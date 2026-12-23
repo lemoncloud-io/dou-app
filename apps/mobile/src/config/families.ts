@@ -4,7 +4,7 @@ import Config from 'react-native-config';
 import { appleStore, googleStore } from '@chatic/checkout-store';
 import type { StoreStrategy } from '@chatic/checkout-store';
 import type { BadgeMirror, PushCopy } from '@chatic/push-mobile';
-import type { OAuthServiceOptions } from '@chatic/sign-in-mobile';
+import type { OAuthServiceOptions } from '@chatic/host-mobile/signIn';
 
 import { BadgeSyncBridge } from '../app/bridge';
 import { formatPushCopy, getEffectiveLanguage, t } from '../app/utils';

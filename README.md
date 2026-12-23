@@ -179,11 +179,10 @@ dou-app/
 │   │   ├── core/            # Engine, remote, app API, declaration (@chatic/runtime)
 │   │   ├── react/           # React bindings (@chatic/runtime-react)
 │   │   └── adapters/        # web, hybrid-web, mobile and node adapters
-│   ├── host/                # Host capabilities per platform (web, mobile, desktop, node)
+│   ├── host/                # Host capabilities per platform (web, mobile, desktop, node); mobile also holds social sign-in
 │   ├── bridge/              # WebView bridge: client, host and the fake shell behind web-e2e
 │   ├── mini-app/            # Sub WebView pages: protocol, host, sdk (published) and devtools
 │   ├── push/                # Push handling for mobile and desktop
-│   ├── sign-in/             # Social sign-in for the React Native app
 │   ├── checkout/            # Checkout store and web checkout
 │   ├── features/            # layer:feature packages: pairing, channel webhooks, agent tools
 │   └── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat

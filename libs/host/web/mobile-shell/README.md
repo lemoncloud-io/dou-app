@@ -1,7 +1,7 @@
 # @chatic/host-web-mobile-shell
 
 **The web side of the host ports inside the phone app.** The page asks the React Native shell over the
-bridge, and the shell does the work (`push/mobile`, `sign-in/mobile`, `checkout/store` and the shell's own
+bridge, and the shell does the work (`push/mobile`, `host/mobile`, `checkout/store` and the shell's own
 handlers). This is the mobile-shell member of the `host/web` family
 ([ADR-0375](../../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)); the
 contract is `HostPorts` from [`@chatic/ports`](../../../contracts/ports/README.md).

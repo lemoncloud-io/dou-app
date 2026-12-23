@@ -22,10 +22,10 @@ read is in [the WebView document](../webview/README.md#device-contacts).
   A failed `status` reads `DENIED` (askable) rather than `BLOCKED`, so a later request can give the
   real answer where reading it as blocked would not.
 
-## Sign-in (`@chatic/sign-in-mobile`)
+## Sign-in (`@chatic/host-mobile/signIn`)
 
-The Google and Apple sign-in service is its own package; its rules (a cancel resolves `null`, every
-other failure throws) are in [its README](../../../../libs/sign-in/mobile/README.md). The app hands it the
+The Google and Apple sign-in service is a subpath of `@chatic/host-mobile`; its rules (a cancel resolves `null`, every
+other failure throws) are in [its README](../../../../libs/host/mobile/README.md). The app hands it the
 Google web client id from `src/config/families.ts`.
 
 ## SMS (`sms/SmsService.ts`)

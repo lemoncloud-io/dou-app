@@ -49,6 +49,34 @@ their module graph. The custom scheme (`chatic` or `chatic-dev`) is read from `r
 The link helpers and the store links come from the platform-free
 [`@chatic/format`](../../foundation/format/README.md) and `@chatic/mini-app-protocol`.
 
+**`@chatic/host-mobile/signIn` holds social sign-in: Google and Apple through their native SDKs**
+(`@react-native-google-signin/google-signin`, `@invertase/react-native-apple-authentication`). It is a subpath
+of its own so that importing the other services does not load either SDK. The result is `@chatic/ports`'
+`SignInToken`, the same shape the shell hands the web for a provider sign-in. An app that imports this subpath
+lists both SDKs in its own `package.json` so React Native autolinks them; an app that does not import it needs
+neither ([ADR-0458](../../../docs/adr/0458-social-sign-in-is-a-subpath-of-host-mobile.md)).
+
+```ts
+import { OAuthService } from '@chatic/host-mobile/signIn';
+
+const signIn = new OAuthService(logger, { googleWebClientId });
+const token = await signIn.login('google'); // null when the person cancels
+```
+
+| Export                          | Does                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `OAuthService(logger, options)` | configures Google sign-in once, then `login` and `logout` per provider |
+| `OAuthServiceOptions`           | `googleWebClientId`, the OAuth client the id token is issued for       |
+
+The mobile app reads the Google web client id in `apps/mobile/src/config/families.ts`.
+
+- **`login` resolves `null` only when the person cancels** (Google's cancelled result, Apple's
+  `CANCELED` code). Every genuine failure throws, so the bridge reports it as `success: false`
+  (`OAUTH_LOGIN_ERROR`) instead of the cancel-shaped `result: null` that the web reads as a dismissal.
+  A new provider must keep that split: a failure that returns `null` is invisible to the web.
+- **Google signs out before every sign-in.**
+- **Apple's sign-out is a no-op**: Apple has no session on the device to end.
+
 How each service behaves where the reason is not visible in the code (permission states, the SMS URL
 per platform, the unfurl guard) is in
 [`apps/mobile/docs/native/device-services.md`](../../../apps/mobile/docs/native/device-services.md);

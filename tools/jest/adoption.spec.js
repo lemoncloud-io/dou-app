@@ -33,7 +33,6 @@ const WITHOUT_TRANSFORMER_YET = new Set([
     'libs/mini-app/protocol/jest.config.js',
     'libs/push/desktop/jest.config.js',
     'libs/push/mobile/jest.config.js',
-    'libs/sign-in/mobile/jest.config.js',
     'libs/storage/compose/jest.config.js',
     'libs/storage/file/jest.config.js',
     'libs/storage/memory/jest.config.js',

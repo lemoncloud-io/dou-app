@@ -42,7 +42,7 @@ where the new code sits, which lint cannot see. Cite the ADR or module doc a fin
 | #   | Question                                                                                                                                                                             | From      |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
 | A1  | Do the `layer:`, `platform:` and `formfactor:` tags of a new or moved project match its code? Does a temporary widening (for example `platform:any`) say why and when it ends?       | ADR-0377  |
-| A2  | Did a platform implementation land inside an app? It belongs in the `libs/` family of its port (`host`, `storage`, `db`, `checkout`, `push`, `sign-in`, `mini-app`, `design-system`) | ADR-0375  |
+| A2  | Did a platform implementation land inside an app? It belongs in the `libs/` family of its port (`host`, `storage`, `db`, `checkout`, `push`, `mini-app`, `design-system`)            | ADR-0375  |
 | A3  | Did React, the DOM, `@tanstack/*` or `zustand` reach the headless `@chatic/runtime`?                                                                                                 | ADR-0376  |
 | A4  | Is a hook added to `@chatic/runtime-react` used by two apps or more? Count the app folders under `apps/` that import it, this change included. A hook one app uses stays in that app | ADR-0378  |
 | A5  | Is a new package, port or family needed, or would an existing family or port do the job?                                                                                             | ADR-0375  |

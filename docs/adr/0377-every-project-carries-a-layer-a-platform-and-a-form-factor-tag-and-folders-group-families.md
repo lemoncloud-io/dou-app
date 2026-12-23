@@ -7,6 +7,7 @@
 > differs from the folder plan; decision 1's layer order amended by
 > [ADR-0444](./0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md) and
 > [ADR-0447](./0447-port-contracts-have-one-source-and-two-error-conventions.md) (`layer:contract` lowest)
+> · The `sign-in/` folder of the layout amended by [ADR-0458](./0458-social-sign-in-is-a-subpath-of-host-mobile.md)
 > · Scope: `nx.tags` of every project under `apps/` and `libs/`, the module boundary constraints in the root
 > lint config, and the folder layout of `libs/`
 > · Amends: [ADR-0301](./0301-the-runtime-splits-into-contracts-assembly-and-platform-adapters-held-by-lint.md)

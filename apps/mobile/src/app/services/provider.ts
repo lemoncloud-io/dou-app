@@ -40,8 +40,8 @@ import {
 import crashlytics from '@react-native-firebase/crashlytics';
 import type { INotificationService, IPushEventManager } from '@chatic/push-mobile';
 import { NotificationService, PushEventManager } from '@chatic/push-mobile';
-import type { IOAuthService } from '@chatic/sign-in-mobile';
-import { OAuthService } from '@chatic/sign-in-mobile';
+import type { IOAuthService } from '@chatic/host-mobile/signIn';
+import { OAuthService } from '@chatic/host-mobile/signIn';
 import type { IBootSplashService } from './bootSplash';
 import { BootSplashService } from './bootSplash';
 import { BootSplashBridge } from '../bridge/BootSplashBridge';
