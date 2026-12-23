@@ -4,15 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { MOTION_DURATION_MS } from '@chatic/design-system-patterns-mobile';
 import { PickedFileStrip } from '@chatic/design-system-chat-mobile';
-import { IconSpinner } from '@chatic/design-system-assets/icons';
+import { IconChevronDown, IconSpinner } from '@chatic/design-system-assets/icons';
 import { IMAGE_MESSAGE_SLOT_MAX, judgeChatAttachments, type ShellFileRef } from '@chatic/runtime-react';
 
 import { PHONE_SENDS } from '../../../utils';
 import { DestinationPicker, SHARE_DESTINATION_MAX } from '../components/DestinationPicker';
 import { DestinationSender } from '../components/DestinationSender';
 import { ShareSheetFooter } from '../components/ShareSheetFooter';
+import { ShareScopeSheet } from '../components/ShareScopeSheet';
 import { ShareSheetFrame } from '../components/ShareSheetFrame';
-import { useCurrentCloudName } from '../hooks/useCurrentCloudName';
+import { useCurrentScopeName } from '../hooks/useCurrentScopeName';
 import { useShareDestinations } from '../hooks/useShareDestinations';
 import { useShareIntake } from '../hooks/useShareIntake';
 import { useShareSend } from '../hooks/useShareSend';
@@ -28,7 +29,8 @@ export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
     const { toast } = useToast();
     const { id } = handoff;
     const state = useShareIntake(id);
-    const cloudName = useCurrentCloudName();
+    const scopeName = useCurrentScopeName();
+    const [isScopeOpen, setIsScopeOpen] = useState(false);
     const { destinations, isLoading: isDestinationsLoading } = useShareDestinations();
 
     const [open, setOpen] = useState(true);
@@ -83,7 +85,18 @@ export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
                 open={open}
                 onOpenChange={next => !next && leave()}
                 title={t('share.title')}
-                subtitle={t('share.subtitle', { cloud: cloudName, max: SHARE_DESTINATION_MAX })}
+                subtitle={
+                    <button
+                        type="button"
+                        onClick={() => setIsScopeOpen(true)}
+                        disabled={isSending}
+                        aria-label={t('share.scope.change', { scope: scopeName })}
+                        className="flex max-w-full items-center gap-1 font-medium text-foreground disabled:opacity-60"
+                    >
+                        <span className="truncate">{scopeName}</span>
+                        <IconChevronDown className="size-4 shrink-0 text-description" />
+                    </button>
+                }
                 trailing={
                     <span className="shrink-0 text-[14px] font-medium tabular-nums text-description">
                         {t('share.count', { count: selected.length, max: SHARE_DESTINATION_MAX })}
@@ -174,6 +187,8 @@ export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
                     />
                 )}
             </ShareSheetFrame>
+
+            <ShareScopeSheet open={isScopeOpen} onOpenChange={setIsScopeOpen} />
 
             {selected.map(destination => (
                 <DestinationSender

@@ -40,11 +40,12 @@ extension takes the simple path and hands everything else to the app.
    in its private group, which is listed first so it remains the default. A snapshot with no matching
    credential is saved without one, and `null` deletes both.
 3. **The extension sends only what it can send whole.** It lists the snapshot's rooms, takes up to five,
-   a message and the shared items, and sends over its own socket: `device.save`, `auth.update`, a signed
-   `auth.switch` to the snapshot's place, then for each room the upload sequence and `chat.send`. It never
-   refreshes a token and never reads anything but the snapshot.
+   a message and the shared photos and files, and sends over its own socket: `device.save`, `auth.update`,
+   a signed `auth.switch` to the snapshot's place, then for each room the upload sequence and `chat.send`.
+   It keeps no token the server answers with and reads nothing but the snapshot and the credential. Videos
+   always go to the app, which converts them and draws their poster frame.
 4. **Anything else goes to the app, as before.** No or stale snapshot (older than 30 days), a credential
-   that does not match it, a refused token, no network, a video that needs conversion, a failed upload:
+   that does not match it, a refused token, no network, any video, a failed upload:
    the extension writes the ADR-0234 inbox and opens `<scheme>://share?id=<id>`, adding why it fell back,
    the rooms already picked and the rooms already sent to, so the app's sheet starts from there.
 5. **iOS only.** Android keeps ADR-0234's intake; a sheet there is a separate decision.
