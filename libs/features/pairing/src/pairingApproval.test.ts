@@ -191,7 +191,7 @@ describe('createPairingApproval', () => {
         expect(result.current.state).toEqual({ step: 'deciding', check: CHECK });
     });
 
-    it('still reports a decision that lands after reset', async () => {
+    it('drops a decision that lands after reset', async () => {
         let settle: (value: unknown) => void = () => undefined;
         approvePairing.mockReturnValueOnce(new Promise(resolve => (settle = resolve)));
         const { result } = start();
@@ -206,6 +206,74 @@ describe('createPairingApproval', () => {
             await decided;
         });
 
+        expect(onDecided).not.toHaveBeenCalled();
+        expect(result.current.state).toEqual({ step: 'input' });
+    });
+
+    it('drops a failed decision that lands after reset', async () => {
+        let fail: (reason: unknown) => void = () => undefined;
+        denyPairing.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+        const { result } = start();
+        await type(result, '07344168');
+
+        const decided = result.current.deny();
+        await act(() => result.current.reset());
+
+        await act(async () => {
+            fail(new Error('Network Error'));
+            await decided;
+        });
+
+        expect(classify).not.toHaveBeenCalledWith('deny', expect.anything());
+        expect(onDecided).not.toHaveBeenCalled();
+        expect(result.current).toMatchObject({ code: '', error: null, state: { step: 'input' } });
+    });
+
+    it('drops a decision that lands after the code was changed', async () => {
+        let fail: (reason: unknown) => void = () => undefined;
+        approvePairing.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+        const { result } = start();
+        await type(result, '07344168');
+
+        const decided = result.current.approve({ type: 'relay' });
+        await type(result, '0734');
+
+        await act(async () => {
+            fail(new Error('Network Error'));
+            await decided;
+        });
+
+        expect(classify).not.toHaveBeenCalledWith('approve', expect.anything());
+        expect(onDecided).not.toHaveBeenCalled();
+        expect(result.current).toMatchObject({ code: '0734', error: null, state: { step: 'input' } });
+    });
+
+    it('keeps the new decision when an old one lands after a reset', async () => {
+        let failOld: (reason: unknown) => void = () => undefined;
+        let settleNew: (value: unknown) => void = () => undefined;
+        approvePairing
+            .mockReturnValueOnce(new Promise((_resolve, reject) => (failOld = reject)))
+            .mockReturnValueOnce(new Promise(resolve => (settleNew = resolve)));
+        const { result } = start();
+        await type(result, '07344168');
+
+        const oldDecision = result.current.approve({ type: 'relay' });
+        await act(() => result.current.reset());
+        await type(result, '07344168');
+        const newDecision = result.current.approve({ type: 'relay' });
+
+        await act(async () => {
+            failOld(new Error('Network Error'));
+            await oldDecision;
+        });
+        expect(result.current).toMatchObject({ error: null, state: { step: 'deciding', check: CHECK } });
+        expect(onDecided).not.toHaveBeenCalled();
+
+        await act(async () => {
+            settleNew({ pairingId: 'p-1', status: 'approved' });
+            await newDecision;
+        });
+        expect(onDecided).toHaveBeenCalledTimes(1);
         expect(onDecided).toHaveBeenCalledWith('approved');
     });
 
