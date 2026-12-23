@@ -185,7 +185,9 @@ page. With the flag on, the old block in account info is hidden.
 **Logout.** `AccountLogoutDialog` replaces the confirm and the separate pairing dialog. It lists what
 stays (chats and clouds after signing back in, the clouds joined without signing in) and how many devices
 signed in from this one log out with it, counted by device name, with the cloud caveat when a cloud approval
-is among them. Confirm waits until that list has been read and revokes exactly the approvals it showed; a
+is among them. The list is `@chatic/feature-pairing`'s `approvedPairingsQuery`, the same cache entry the
+devices screen fills and invalidates. Confirm waits until that list has been read and revokes exactly the
+approvals it showed; a
 list that could not be read shows no devices and revokes none. The dialog stays open, without a cancel,
 until the revokes settle, then goes to the logout page. A device opened by QR says only it logs out. Without the flag, Settings keeps both old dialogs.
 
