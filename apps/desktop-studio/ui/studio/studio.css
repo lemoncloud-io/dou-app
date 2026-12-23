@@ -1776,7 +1776,6 @@ button.link.danger-text,
     display: flex;
     flex-direction: column;
     gap: 4px;
-    min-width: 80px;
     min-height: 58px;
     padding: 10px 8px;
     border: 1px solid var(--line-strong);
@@ -1795,12 +1794,10 @@ button.link.danger-text,
     word-break: normal;
 }
 .pick-card-name {
-    overflow-wrap: break-word;
     font-size: 14px;
     font-weight: 700;
 }
 .pick-card-sub {
-    overflow-wrap: normal;
     color: var(--muted);
     font-size: 12px;
 }
