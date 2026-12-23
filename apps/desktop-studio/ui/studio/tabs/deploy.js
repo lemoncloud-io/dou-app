@@ -211,7 +211,7 @@ export const render = async (container, context) => {
     const outcome = shown
         ? el(
               'div',
-              { class: 'card' },
+              { class: 'card deploy-outcome' },
               k.line(T.state[shown.state] || shown.state, shown.message, null),
               shown.url ? k.line(T.url, null, el('code', {}, shown.url)) : null,
               shown.receipt ? k.line(T.receipt, null, el('code', {}, shown.receipt)) : null,
@@ -244,7 +244,7 @@ export const render = async (container, context) => {
     const history = runs.length
         ? el(
               'ul',
-              { class: 'card log-list' },
+              { class: 'card log-list runs' },
               runs.map(run =>
                   el(
                       'li',
@@ -273,7 +273,7 @@ export const render = async (container, context) => {
         el('h2', {}, T.folder),
         el(
             'div',
-            { class: 'row' },
+            { class: 'row folder-picker' },
             folder,
             el('button', { type: 'button', class: 'action', onclick: pickFolder }, T.pick)
         ),

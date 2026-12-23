@@ -112,6 +112,11 @@ body {
     stroke-width: 1.4;
 }
 .device-size {
+    flex: 0 1 auto;
+    min-width: 48px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--label);
     font:
         11px ui-monospace,
@@ -260,7 +265,7 @@ body {
     flex: none;
     align-items: center;
     gap: 6px;
-    max-width: 180px;
+    max-width: 220px;
     height: 28px;
     padding: 0 9px;
     border: 0;
@@ -350,6 +355,10 @@ body {
     stroke: currentColor;
     stroke-width: 1.5;
 }
+.tab-body .profile-row .grow {
+    flex-basis: calc(100% - 20px);
+    overflow-wrap: anywhere;
+}
 .profile-row-head {
     display: flex;
     flex-wrap: wrap;
@@ -362,17 +371,48 @@ body {
 }
 .profile-actions {
     display: inline-flex;
+    margin-inline-start: auto;
     align-items: center;
     gap: 6px;
 }
+.profile-actions .action {
+    padding-inline: 8px;
+}
 .profile-rename {
-    max-width: 220px;
+    max-width: min(100%, 220px);
 }
 .profile-tab-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+:where(.profile-tabs:has(> .profile-tab-item:nth-child(4))) .profile-tab-item,
+:where(.profile-tabs:has(> .profile-tab-item:nth-child(4))) .profile-tab {
+    flex: 0 1 auto;
+    min-width: min-content;
+}
+:where(.profile-tabs:has(> .profile-tab-item:nth-child(4))) .profile-tab {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-template-columns: max-content minmax(40px, max-content);
+    grid-auto-columns: max-content;
+    gap: 3px;
+    max-width: none;
+    padding-inline: 4px;
+}
+.profile-tabs:has(> .profile-tab-item:nth-child(4)) :is(.profile-stage, .profile-unread) {
+    padding-inline: 4px;
+}
+.profile-new {
+    padding: 12px;
+}
+.profile-new h2 {
+    margin-top: 0;
+}
+.tab-body .profile-new .item {
+    padding-inline: 0;
+    align-items: flex-start;
 }
 .split {
     display: inline-flex;
@@ -610,10 +650,27 @@ body {
 .tab-body .item .grow {
     min-width: 0;
 }
-.tab-body .item code.desc,
+.tab-body .profile-new .item .grow {
+    min-width: 80px;
+}
+.tab-body :is(.account, .profile-list, .key-list, .deploy-outcome) .item .grow {
+    min-width: min(100%, 180px);
+}
 .tab-body .item .desc {
     font-size: 12px;
     overflow-wrap: anywhere;
+}
+.token-name code,
+.tab-body .item code.desc,
+.tab-body .key-list .desc {
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+.key-list .grant-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
 }
 .tab-body .segmented {
     margin-bottom: 4px;
@@ -621,9 +678,18 @@ body {
 .tab-body .note {
     margin: 6px 2px 0;
 }
+.tab-body :is(.note, .row, .log-list) + .card {
+    margin-top: 12px;
+}
 .row.inline {
     flex-wrap: nowrap;
     margin: 8px 0 0;
+}
+.row.inline:has(> .filter-input[type='text']) {
+    flex-wrap: wrap;
+}
+.row.inline > .filter-input[type='text'] {
+    flex-basis: 120px;
 }
 .row.inline.tight {
     margin: 0;
@@ -682,6 +748,11 @@ body {
     gap: 4px;
     text-align: center;
 }
+.presets .name {
+    max-width: 100%;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
 .presets .sub {
     color: var(--muted);
     font-size: 10px;
@@ -705,12 +776,26 @@ body {
 .swatch[data-empty='true'] {
     background: repeating-linear-gradient(45deg, var(--line) 0 3px, transparent 3px 6px);
 }
+.tokens {
+    container-type: inline-size;
+}
 .tokens .token {
     display: grid;
     grid-template-columns: 16px minmax(0, 1fr) 132px 24px;
     align-items: center;
     gap: 8px;
     padding: 7px 10px;
+}
+@container (max-width: 300px) {
+    .tokens .token {
+        grid-template-columns: 16px minmax(0, 1fr) 24px;
+    }
+    .token-name {
+        grid-column: 2 / -1;
+    }
+    .token-value {
+        grid-column: 1 / 3;
+    }
 }
 .tokens .token + .token {
     border-top: 1px solid var(--line-soft);
@@ -722,7 +807,6 @@ body {
 }
 .token-name code {
     font-size: 12px;
-    overflow-wrap: anywhere;
 }
 .token-name .desc {
     color: var(--muted);
@@ -754,6 +838,10 @@ body {
 .filter-input.wide {
     width: 100%;
     margin-top: 8px;
+}
+.folder-picker .filter-input.wide {
+    align-self: stretch;
+    margin-top: 0;
 }
 .token-gap {
     width: 24px;
@@ -828,6 +916,15 @@ details.more > .filter-input {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.log-list.runs li {
+    flex-wrap: wrap;
+}
+.log-list.runs .what {
+    flex-basis: 100%;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
 .log-tools {
     align-items: center;
 }
@@ -847,6 +944,28 @@ details.more > .filter-input {
         monospace;
     user-select: text;
     -webkit-user-select: text;
+}
+@supports selector(:has(a)) {
+    .tab-body:has(> .log-lines) {
+        display: flex;
+        flex-direction: column;
+    }
+    .tab-body:has(> .log-lines) > :not(.log-lines) {
+        flex: none;
+    }
+    .segmented:has(+ .log-tools) {
+        width: 100%;
+    }
+    .segmented:has(+ .log-tools) button {
+        flex: 1 0 auto;
+        padding-inline: 0;
+        white-space: nowrap;
+    }
+    .tab-body > .log-lines {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 0;
+    }
 }
 .log-lines li {
     display: flex;
@@ -948,6 +1067,7 @@ details.more > .filter-input {
     margin: 0 0 10px;
 }
 .agent-head .me {
+    min-width: 0;
     min-height: 0;
     padding: 0;
 }
@@ -957,26 +1077,26 @@ details.more > .filter-input {
     font-size: 13px;
 }
 .agent-head .place {
-    min-width: 0;
+    flex: none;
     max-width: 55%;
 }
 .agent-tabs {
     display: flex;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 2px;
     margin: 0 0 18px;
     padding: 3px;
     border-radius: 8px;
     background: var(--side);
 }
 .agent-tabs button {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 3px;
     height: 30px;
-    padding: 0 6px;
+    padding: 0 3px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -991,8 +1111,6 @@ details.more > .filter-input {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 .agent-tabs .label {
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
 }
 .agent-tabs svg {
@@ -1007,6 +1125,8 @@ details.more > .filter-input {
     stroke-linejoin: round;
 }
 .agent-tabs .count {
+    flex: none;
+    white-space: nowrap;
     min-width: 18px;
     padding: 0 5px;
     border-radius: 9px;
