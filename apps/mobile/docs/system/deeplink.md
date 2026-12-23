@@ -103,7 +103,10 @@ over through the custom scheme.
 **The app also writes one custom-scheme link itself.** A share from another app opens the app on
 `<scheme>://share?id=<id>` — the iOS share extension opens that URL, and Android rewrites the share
 intent to it before React Native reads the intent — and it resolves like any other custom-scheme link,
-to the web path `/share?id=<id>`. See [../native/share-intake.md](../native/share-intake.md).
+to the web path `/share?id=<id>`. When the iOS share sheet sent part of a share itself, the link also
+carries `why` (`partial`, `auth` or `video`), `to` (the rooms left) and `sent` (the rooms done), as
+comma-separated room ids, and the web's share sheet starts from them. See
+[../native/share-intake.md](../native/share-intake.md).
 
 ## Invite link conversion
 

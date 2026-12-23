@@ -1,14 +1,6 @@
 import os
 import UIKit
 
-/// Dou in other apps' share sheets. The extension receives and nothing more: it copies what was shared
-/// into the App Group inbox the app reads (`<group>/ShareIntake/<app bundle id>/<id>/`), writes the
-/// share's `manifest.json` last, and opens the app on `<scheme>://share?id=<id>`. The app's
-/// `ShareIntake` module moves each copy into an `attach-pick` folder of its own when the share page asks.
-///
-/// No destination list and no network here: the session, the rooms and the sockets live in the app's
-/// WebView. When the app cannot be opened from here, the sheet says so and the inbox entry is swept
-/// by the app a day later.
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
     private typealias Core = ShareIntakeCore
@@ -30,6 +22,10 @@ final class ShareViewController: UIViewController {
     private let message = UILabel()
     private let done = UIButton(type: .system)
     private var started = false
+    private var share: Share?
+    private var credential: ShareIntakeCore.Credential?
+    private var uploads: [ShareSendCore.Upload] = []
+    private weak var composer: ShareComposerViewController?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -129,15 +125,116 @@ final class ShareViewController: UIViewController {
             return show(.cannotSave)
         }
 
-        guard let url = URL(string: "\(scheme)://share?id=\(id)") else { return show(.cannotOpen) }
-        openHost(url) { [weak self] opened in
-            DispatchQueue.main.async {
-                if opened { self?.finish() } else {
-                    Self.log.error("the app could not be opened on the share")
-                    self?.show(.cannotOpen)
+        let share = Share(id: id, scheme: scheme, host: host, container: container, folder: folder, manifest: manifest)
+        self.share = share
+        switch await gate(share) {
+        case let .compose(input, credential): await MainActor.run { showComposer(input, credential) }
+        case let .app(why): handOff(why: why)
+        }
+    }
+
+    private struct Share {
+        let id: String
+        let scheme: String
+        let host: String
+        let container: URL
+        let folder: URL
+        var manifest: Core.Manifest
+    }
+
+    private enum Gate {
+        case compose(ShareComposerInput, ShareIntakeCore.Credential)
+        case app(ShareSendCore.Fallback?)
+    }
+
+    private func gate(_ share: Share) async -> Gate {
+        let snapshotFile = Core.destinationsFolder(in: share.container, host: share.host).appendingPathComponent(Core.snapshotFileName)
+        guard let group = Bundle.main.object(forInfoDictionaryKey: Core.keychainGroupInfoKey) as? String,
+              let data = try? Data(contentsOf: snapshotFile),
+              let snapshot = Core.readSnapshot(data), Core.isFresh(snapshot), !snapshot.rooms.isEmpty,
+              let secret = ShareCredentialKeychain.read(service: Core.credentialService(host: share.host), group: group),
+              let credential = Core.readCredential(secret), Core.credentialMatches(credential, snapshot)
+        else {
+            Self.log.info("no usable room list or credential; handing the share to the app")
+            return .app(nil)
+        }
+        var candidates: [ShareSendCore.Candidate] = []
+        for item in share.manifest.items {
+            guard let file = Core.itemFile(item.path, in: share.folder) else { return .app(nil) }
+            let size = ((try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? NSNumber)?.int64Value ?? 0
+            candidates.append(.init(path: item.path, name: item.name, size: size))
+        }
+        switch ShareSendCore.plan(candidates, refused: share.manifest.refused.count) {
+        case let .app(why):
+            Self.log.info("the share needs the app: \(why?.rawValue ?? "format", privacy: .public)")
+            return .app(why)
+        case var .direct(uploads):
+            guard !uploads.isEmpty || share.manifest.text != nil else { return .app(nil) }
+            for index in uploads.indices where uploads[index].kind == .image {
+                guard let file = Core.itemFile(uploads[index].path, in: share.folder) else { continue }
+                if let size = ShareMedia.pixelSize(at: file) {
+                    uploads[index].width = size.width
+                    uploads[index].height = size.height
+                }
+                if ShareSendCore.wantsThumbnail(uploads[index]) {
+                    let path = "\(uploads[index].path.split(separator: "/")[0])/\(Self.thumbnailName)"
+                    if let target = Core.itemFile(path, in: share.folder),
+                       let thumbnail = ShareMedia.writeThumbnail(of: file, to: target) {
+                        uploads[index].thumbnail = ShareSendCore.Thumbnail(path: path, size: thumbnail.size, width: thumbnail.width, height: thumbnail.height)
+                    }
+                }
+            }
+            let input = ShareComposerInput(
+                placeName: snapshot.placeName,
+                rooms: snapshot.rooms,
+                uploads: uploads,
+                folder: share.folder,
+                text: share.manifest.text
+            )
+            return .compose(input, credential)
+        }
+    }
+
+    private static let thumbnailName = ".share-thumbnail.jpg"
+
+    private func showComposer(_ input: ShareComposerInput, _ credential: ShareIntakeCore.Credential) {
+        self.credential = credential
+        uploads = input.uploads
+        let composer = ShareComposerViewController(input: input)
+        composer.delegate = self
+        addChild(composer)
+        composer.view.frame = view.bounds
+        composer.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(composer.view)
+        composer.didMove(toParent: self)
+        self.composer = composer
+    }
+
+    private func handOff(why: ShareSendCore.Fallback?, to: [String] = [], sent: [String] = []) {
+        guard let share,
+              let url = ShareSendCore.handoffURL(scheme: share.scheme, id: share.id, why: why, to: to, sent: sent)
+        else { return show(.cannotOpen) }
+        DispatchQueue.main.async {
+            self.openHost(url) { [weak self] opened in
+                DispatchQueue.main.async {
+                    if opened { self?.finish() } else {
+                        Self.log.error("the app could not be opened on the share")
+                        self?.show(.cannotOpen)
+                    }
                 }
             }
         }
+    }
+
+    private func keepMessage(_ content: String, in share: Share) {
+        var manifest = share.manifest
+        manifest.text = content.isEmpty ? nil : content
+        guard let data = try? JSONEncoder().encode(manifest) else { return }
+        try? data.write(to: share.folder.appendingPathComponent(Core.manifestFileName), options: .atomic)
+    }
+
+    private func discard() {
+        if let folder = share?.folder { try? FileManager.default.removeItem(at: folder) }
     }
 
     // MARK: - Open the app
@@ -163,6 +260,12 @@ final class ShareViewController: UIViewController {
 
     private func show(_ failure: Failure) {
         DispatchQueue.main.async {
+            if let composer = self.composer {
+                composer.willMove(toParent: nil)
+                composer.view.removeFromSuperview()
+                composer.removeFromParent()
+            }
+            self.isModalInPresentation = false
             self.message.text = NSLocalizedString(failure.rawValue, comment: "Why the share sheet did not hand the share to the app")
             self.spinner.stopAnimating()
             self.message.isHidden = false
@@ -173,6 +276,62 @@ final class ShareViewController: UIViewController {
     @objc private func finish() {
         extensionContext?.completeRequest(returningItems: nil)
     }
+}
+
+extension ShareViewController: ShareComposerDelegate {
+    func composerDidCancel(_ composer: ShareComposerViewController) {
+        discard()
+        finish()
+    }
+
+    func composer(_ composer: ShareComposerViewController, send rooms: [ShareIntakeCore.Snapshot.Room], message: String) {
+        guard let credential, let share else { return handOff(why: nil, to: rooms.map(\.id)) }
+        let uploads = self.uploads
+        let content = ShareSendCore.caption(message)
+        isModalInPresentation = true
+        let total = max(uploads.reduce(Int64(0)) { $0 + $1.size } * Int64(rooms.count), 1)
+        Task {
+            let sender = ShareSender(credential: credential, folder: share.folder)
+            var sent: [String] = []
+            let tally = ProgressTally()
+            let report: (Int64) -> Void = { delta in
+                DispatchQueue.main.async {
+                    tally.bytes += delta
+                    composer.setProgress(Float(tally.bytes) / Float(total))
+                }
+            }
+            do {
+                try await sender.connect()
+                for room in rooms {
+                    try await sender.send(to: room.id, uploads: uploads, content: content, progress: report)
+                    sent.append(room.id)
+                    await MainActor.run { composer.setStatus(room.id, sent: true) }
+                }
+                await sender.close()
+                Self.log.info("sent to \(sent.count) rooms from the share sheet")
+                await MainActor.run { composer.setProgress(1) }
+                discard()
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                await MainActor.run { self.finish() }
+            } catch {
+                await sender.close()
+                let why: ShareSendCore.Fallback = (error as? ShareSendError) == .auth ? .auth : .partial
+                if why == .auth, let group = Bundle.main.object(forInfoDictionaryKey: Core.keychainGroupInfoKey) as? String {
+                    ShareCredentialKeychain.delete(service: Core.credentialService(host: share.host), group: group)
+                }
+                Self.log.error("handing the share to the app after \(sent.count) of \(rooms.count) rooms: \(why.rawValue, privacy: .public)")
+                keepMessage(content, in: share)
+                await MainActor.run {
+                    rooms.filter { !sent.contains($0.id) }.forEach { composer.setStatus($0.id, sent: false) }
+                }
+                handOff(why: why, to: rooms.map(\.id), sent: sent)
+            }
+        }
+    }
+}
+
+private final class ProgressTally {
+    var bytes: Int64 = 0
 }
 
 /// Reading what the other app shared, away from the screen: each provider's callback runs on a queue of

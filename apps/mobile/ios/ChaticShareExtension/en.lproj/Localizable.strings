@@ -2,3 +2,10 @@
 "share.done" = "Done";
 "share.cannotSave" = "This share could not be saved for DoU. Try sharing again.";
 "share.nothing" = "There is nothing here DoU can send.";
+"share.cancel" = "Cancel";
+"share.send" = "Send";
+"share.messagePlaceholder" = "Add a message";
+"share.search" = "Search rooms";
+"share.picked" = "%d of %d rooms";
+"share.limit" = "You can pick up to %d rooms";
+"share.sending" = "Sending…";
