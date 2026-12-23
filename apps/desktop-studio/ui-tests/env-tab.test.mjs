@@ -32,7 +32,6 @@ const viewOf = ({
         screen,
         mismatch: screen !== null && screen !== selected,
         align: screen !== null && screen !== selected ? selected : null,
-        personFile,
         local,
     },
     envFile: {
@@ -42,7 +41,7 @@ const viewOf = ({
     engine: { status: 'running' },
 });
 
-const mount = async view => {
+const mount = async (view, answer = { engine: 'restarting' }) => {
     const calls = [];
     const notices = [];
     let nodes = [];
@@ -53,7 +52,7 @@ const mount = async view => {
         notice: text => notices.push(text),
         invoke: async (name, args) => {
             calls.push([name, args]);
-            return name === 'studio_get' ? view : { engine: 'restarting' };
+            return name === 'studio_get' ? view : answer;
         },
     };
     await render(container, context);
@@ -83,24 +82,29 @@ test('picking a server sends the screen along with it', async () => {
     assert.equal(webFor('local'), LOCAL_WEB);
     assert.equal(webFor('local', 'http://localhost:5003'), 'http://localhost:5003');
     assert.deepEqual(serverRequest('dev'), { value: 'dev' });
-    assert.deepEqual(serverRequest('local'), { value: { server: 'local', replace: false, web: LOCAL_WEB } });
+    assert.deepEqual(serverRequest('local'), { value: { server: 'local', web: LOCAL_WEB } });
+    assert.deepEqual(serverRequest('local', { web: 'http://localhost:5003' }), {
+        value: { server: 'local', web: 'http://localhost:5003' },
+    });
 
     const tab = await mount(viewOf({}));
     await tab.click('로컬 서버');
-    assert.deepEqual(tab.sets(), [{ key: 'env.server', value: { server: 'local', replace: false, web: LOCAL_WEB } }]);
+    assert.deepEqual(tab.sets(), [{ key: 'env.server', value: { server: 'local', web: LOCAL_WEB } }]);
 });
 
-test('a profile with its own env file asks before the local server replaces it', async () => {
-    assert.deepEqual(serverRequest('local', { personFile: true }), { confirm: true });
-    assert.deepEqual(serverRequest('local', { personFile: true, confirmed: true }), {
-        value: { server: 'local', replace: true, web: LOCAL_WEB },
-    });
-    const tab = await mount(viewOf({ personFile: true }));
+test('picking the local server moves to its own profile and says so', async () => {
+    const tab = await mount(viewOf({}), { opening: true });
     await tab.click('로컬 서버');
-    assert.deepEqual(tab.sets(), []);
-    assert.match(tab.text(), /서버 주소 설정을 로컬 서버용으로 바꿀까요/);
-    await tab.click('바꾸기');
-    assert.deepEqual(tab.sets(), [{ key: 'env.server', value: { server: 'local', replace: true, web: LOCAL_WEB } }]);
+    assert.deepEqual(tab.sets(), [{ key: 'env.server', value: { server: 'local', web: LOCAL_WEB } }]);
+    assert.match(tab.notices.join('\n'), /로컬 서버 전용 프로필로 옮겨 가요/);
+
+    const local = await mount(viewOf({ selected: 'local', screen: 'local', url: LOCAL_WEB, local: { status: 'on' } }), {
+        switched: { switched: true },
+    });
+    assert.match(local.text(), /이 프로필은 로컬 서버 전용이에요/);
+    await local.click('운영 서버');
+    assert.deepEqual(local.sets(), [{ key: 'env.server', value: 'prod' }]);
+    assert.match(local.notices.join('\n'), /운영 서버 프로필로 옮겼어요/);
 });
 
 test('changing only the screen shows the warning and the button that aligns it', async () => {
@@ -169,8 +173,10 @@ test('the screen and the match follow the same rules as the shell', () => {
     assert.match(harnessCommands('<repos>'), /export HARNESS_REPOS=<repos>/);
 });
 
-test('clearing the env file while the local server is on goes back to the stage', async () => {
+test('the local server profile offers no clear of its env file', async () => {
     const tab = await mount(viewOf({ selected: 'local', screen: 'local', url: LOCAL_WEB, local: { status: 'on' } }));
-    await tab.click('지우기');
-    assert.deepEqual(tab.sets(), [{ key: 'env.server', value: 'prod' }]);
+    assert.throws(() => tab.button('지우기'));
+    const filed = await mount(viewOf({ personFile: true }));
+    await filed.click('지우기');
+    assert.deepEqual(filed.sets(), [{ key: 'env.file', value: null }]);
 });

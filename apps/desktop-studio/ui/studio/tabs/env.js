@@ -21,16 +21,12 @@ const TEXT = {
             (stage === build
                 ? ''
                 : `이 Studio는 ${build} 빌드라서 소셜 로그인과 푸시는 ${build} 프로필에서만 돼요. 전화번호로 로그인해요. `) +
-            '운영 · 개발 서버를 바꾸면 그 서버의 프로필로 옮겨 가요. 계정은 프로필마다 따로예요.',
+            '다른 서버를 고르면 그 서버의 프로필로 옮겨 가요. 계정과 대화는 프로필마다 따로예요.',
         localNote:
-            '로컬 서버는 이 프로필의 백그라운드만 내 컴퓨터의 로컬 서버로 돌려요. 로컬 서버는 전용 프로필을 따로 쓰는 걸 추천해요.',
+            '이 프로필은 로컬 서버 전용이에요. 운영 · 개발 서버를 고르면 그 서버의 프로필로 옮겨 가고, 이 프로필은 그대로 남아요.',
         stageSwitched: name => `${name} 서버 프로필로 옮겼어요. 처음 여는 프로필이면 로그인해요.`,
-        serverSet: name => `백그라운드를 ${name} 서버로 바꿨어요. 백그라운드가 다시 켜져요.`,
-        replaceTitle: '서버 주소 설정을 로컬 서버용으로 바꿀까요?',
-        replaceText:
-            '이 프로필에는 고급 설정에서 고른 서버 주소 설정(env 파일)이 있어요. 로컬 서버를 쓰는 동안 잠시 치워 두고, 다른 서버로 돌아가면 되돌려요.',
-        replace: '바꾸기',
-        cancel: '취소',
+        localOpening: '로컬 서버 전용 프로필로 옮겨 가요. 처음이면 「로컬 서버」 프로필을 새로 만들어요.',
+        applied: '이 프로필의 화면을 새 웹으로 열었어요.',
         web: '화면',
         webLead: 'Studio에 띄울 웹',
         webs: {
@@ -49,7 +45,6 @@ const TEXT = {
             '코드를 고치면 바로 반영돼요. 로컬 서버 주소로 만든 웹이어야 해요. Studio는 웹이 어느 서버로 만들어졌는지 읽지 못해요.',
         folderHelp: '한 번 빌드한 결과를 그대로 띄워요. 개발 빌드의 Studio에서만 쓸 수 있어요.',
         loopbackNote: '로컬 웹은 이번 실행 동안만 써요. Studio를 다시 켜면 기본 웹으로 돌아가요.',
-        applied: '이 프로필의 화면을 새 웹으로 열었어요.',
         same: name => `화면과 백그라운드가 같은 ${name} 서버를 봐요`,
         sameText: '화면에 보이는 대화와 에이전트가 읽는 대화가 같아요.',
         differ: (screen, engine) => `화면은 ${screen} 서버, 백그라운드는 ${engine} 서버를 봐요`,
@@ -128,16 +123,12 @@ const TEXT = {
             (stage === build
                 ? ''
                 : `This Studio is a ${build} build, so social sign-in and push reach ${build} profiles only: sign in with a phone number. `) +
-            'Picking the production or development server moves to a profile of that server. Each profile has its own account.',
+            'Picking another server moves to a profile of that server. Each profile has its own account and chats.',
         localNote:
-            "The local server moves only this profile's background to the local server on this computer. A profile of its own for the local server is best.",
+            'This profile is for the local server only. Picking the production or development server moves to a profile of that server and leaves this one as it is.',
         stageSwitched: name => `Moved to a ${name} server profile. Sign in if it is new.`,
-        serverSet: name => `The background now uses the ${name} server and starts again.`,
-        replaceTitle: 'Use the local server addresses instead of the server settings?',
-        replaceText:
-            'This profile has server settings (an env file) chosen under Advanced. They are set aside while the local server is used and come back when you pick another server.',
-        replace: 'Replace',
-        cancel: 'Cancel',
+        localOpening: 'Moving to the profile for the local server. The first time, a "Local server" profile is made.',
+        applied: "This profile's screen opened on the new web.",
         web: 'Screen',
         webLead: 'The web shown in Studio',
         webs: {
@@ -156,7 +147,6 @@ const TEXT = {
             'Code changes show at once. The web must be built for the local server; Studio cannot read which server a web was built for.',
         folderHelp: 'Shows a build as it is. Only a development build of Studio can use it.',
         loopbackNote: 'A local web is used for this run only. The next start shows the default web.',
-        applied: "This profile's screen opened on the new web.",
         same: name => `The screen and the background use the same ${name} server`,
         sameText: 'The chats on screen are the chats the agent reads.',
         differ: (screen, engine) => `The screen uses the ${screen} server, the background the ${engine} server`,
@@ -263,11 +253,8 @@ export const screenOf = source => {
 
 export const webFor = (server, localWeb) => (server === 'local' ? localWeb || LOCAL_WEB : server);
 
-export const serverRequest = (wanted, { personFile = false, confirmed = false, web } = {}) => {
-    if (wanted !== 'local') return { value: wanted };
-    if (personFile && !confirmed) return { confirm: true };
-    return { value: { server: 'local', replace: Boolean(personFile && confirmed), web: web || LOCAL_WEB } };
-};
+export const serverRequest = (wanted, { web } = {}) =>
+    wanted === 'local' ? { value: { server: 'local', web: web || LOCAL_WEB } } : { value: wanted };
 
 export const matchOf = server => {
     const engine = server?.selected ?? null;
@@ -322,7 +309,6 @@ let draftText = '';
 let draftLocal = null;
 let localKind = null;
 let localWeb = LOCAL_WEB;
-let confirming = false;
 let advancedOpen = false;
 let stopPoll = null;
 let shownProfile = null;
@@ -333,7 +319,6 @@ const forgetDrafts = () => {
     draftLocal = null;
     localKind = null;
     localWeb = LOCAL_WEB;
-    confirming = false;
 };
 
 const deployedOf = stage => (stage === 'prod' ? PROD_WEB : stage === 'dev' ? DEV_WEB : null);
@@ -391,23 +376,13 @@ export const render = async (container, context) => {
             })
             .catch(() => null);
 
-    const pickServer = (wanted, confirmed = false) => {
+    const pickServer = wanted => {
         const typedWeb = localKindNow() === 'url' ? draftLocal?.trim() : '';
-        const request = serverRequest(wanted, {
-            personFile: server.personFile === true,
-            confirmed,
-            web: typedWeb || localWeb,
-        });
-        if (request.confirm) {
-            confirming = true;
-            rerender();
-            return;
-        }
-        confirming = false;
+        const request = serverRequest(wanted, { web: typedWeb || localWeb });
         k.set('env.server', request.value)
             .then(result => {
-                if (result?.switched?.switched) context.notice(T.stageSwitched(T.names[wanted]));
-                else context.notice(result?.engine === 'attached' ? T.attachedNote : T.serverSet(T.names[wanted]));
+                if (result?.opening) context.notice(T.localOpening);
+                else if (result?.switched?.switched) context.notice(T.stageSwitched(T.names[wanted]));
                 rerender();
             })
             .catch(() => null);
@@ -420,40 +395,9 @@ export const render = async (container, context) => {
             k,
             T.server,
             SERVERS.map(id => [id, T.servers[id]]),
-            confirming ? 'local' : selected,
+            selected,
             value => pickServer(value)
         ),
-        ...(confirming
-            ? [
-                  el(
-                      'div',
-                      { class: 'banner warn', role: 'alertdialog', 'aria-label': T.replaceTitle },
-                      el('strong', {}, T.replaceTitle),
-                      el('p', {}, T.replaceText),
-                      el(
-                          'div',
-                          { class: 'row' },
-                          el(
-                              'button',
-                              { type: 'button', class: 'action primary', onclick: () => pickServer('local', true) },
-                              T.replace
-                          ),
-                          el(
-                              'button',
-                              {
-                                  type: 'button',
-                                  class: 'action',
-                                  onclick: () => {
-                                      confirming = false;
-                                      rerender();
-                                  },
-                              },
-                              T.cancel
-                          )
-                      )
-                  ),
-              ]
-            : []),
         el('p', { class: 'note muted' }, selected === 'local' ? T.localNote : T.serverNote(stage, build)),
     ];
 
@@ -650,7 +594,8 @@ export const render = async (container, context) => {
             })
             .catch(() => null);
     const clear = () =>
-        (origin === 'local' ? k.set('env.server', stage) : k.set('env.file', null))
+        k
+            .set('env.file', null)
             .then(result => changed(result, T.fileCleared))
             .catch(() => null);
     const note = engineNote(T, engine, stage);
@@ -700,7 +645,9 @@ export const render = async (container, context) => {
             'div',
             { class: 'row' },
             el('button', { type: 'button', class: 'action primary', onclick: choose }, T.pick),
-            envFile.present ? el('button', { type: 'button', class: 'action', onclick: clear }, T.clear) : null
+            envFile.present && origin !== 'local'
+                ? el('button', { type: 'button', class: 'action', onclick: clear }, T.clear)
+                : null
         ),
         el('p', { class: 'note muted' }, T.pickNote),
         el('h2', {}, T.source),

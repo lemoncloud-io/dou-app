@@ -20,12 +20,17 @@ pub fn target(home: &Path, stage: &str, hosted: &[PathBuf]) -> PathBuf {
     let entries = super::profiles::list_with(&default_root, &[]);
     entries
         .iter()
+        .filter(|entry| !super::local_server::is_local_profile(&entry.root))
         .find(|entry| {
             hosted
                 .iter()
                 .any(|root| super::profiles::same(root, &entry.root))
         })
-        .or_else(|| entries.first())
+        .or_else(|| {
+            entries
+                .iter()
+                .find(|entry| !super::local_server::is_local_profile(&entry.root))
+        })
         .map(|entry| entry.root.clone())
         .unwrap_or(default_root)
 }
@@ -37,10 +42,14 @@ pub fn set(host: &ProfileHost, value: &Value, origin: Origin) -> Result<Value, S
         ));
     }
     let stage = wanted(value).map_err(|wanted| StudioError::bad_value(KEY, &wanted))?;
-    let current = host.paths.stage();
-    if stage == current {
+    if stage == host.paths.stage() && !super::local_server::applied(&host.paths) {
         return Ok(json!({ "key": KEY, "stage": stage, "switched": false }));
     }
+    open_stage(host, stage)
+}
+
+pub fn open_stage(host: &ProfileHost, stage: &'static str) -> Result<Value, StudioError> {
+    let current = host.paths.stage();
     let app = host.app();
     let home = tauri::Manager::path(app)
         .home_dir()
@@ -104,6 +113,12 @@ mod tests {
         assert_eq!(
             target(home.path(), "prod", &[dou.join("dev-2")]),
             dou.join("prod")
+        );
+        super::super::local_server::apply(&crate::profile::Paths::new(dou.join("dev-3")))
+            .expect("local");
+        assert_eq!(
+            target(home.path(), "dev", &[dou.join("prod"), dou.join("dev-3")]),
+            dou.join("dev")
         );
         let empty = tempfile::tempdir().expect("empty");
         assert_eq!(

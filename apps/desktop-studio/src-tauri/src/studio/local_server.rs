@@ -1,6 +1,6 @@
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -12,7 +12,6 @@ pub const ENTRY: &str = "http://127.0.0.1:18000";
 pub const LOCAL_WEB: &str = "http://localhost:5023";
 pub const MARKER: &str = "# DoU Studio local server";
 pub const PROBE_WAIT: Duration = Duration::from_millis(400);
-const BACKUP: &str = "dou.env.before-local";
 const PROBE_MAX_BYTES: u64 = 256 * 1024;
 
 pub const BUNDLE: &str =
@@ -34,10 +33,10 @@ VITE_ARCHIVE_ENDPOINT=
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Wanted {
     Stage(&'static str),
-    Local { replace: bool, web: Option<String> },
+    Local { web: Option<String> },
 }
 
-const WANTED: &str = "prod, dev or local, or { server, replace, web }";
+const WANTED: &str = "prod, dev or local, or { server, web }";
 
 fn server_name(name: &str) -> Option<&'static str> {
     match name.trim() {
@@ -49,14 +48,10 @@ fn server_name(name: &str) -> Option<&'static str> {
 }
 
 pub fn wanted(value: &Value) -> Result<Wanted, String> {
-    let (name, replace, web) = match value {
-        Value::String(name) => (name.as_str(), false, None),
+    let (name, web) = match value {
+        Value::String(name) => (name.as_str(), None),
         Value::Object(fields) => (
             fields.get("server").and_then(Value::as_str).unwrap_or(""),
-            fields
-                .get("replace")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
             fields
                 .get("web")
                 .and_then(Value::as_str)
@@ -73,23 +68,15 @@ pub fn wanted(value: &Value) -> Result<Wanted, String> {
             {
                 return Err("a web on localhost for the local server".to_string());
             }
-            Ok(Wanted::Local { replace, web })
+            Ok(Wanted::Local { web })
         }
         stage => Ok(Wanted::Stage(stage)),
     }
 }
 
-pub fn backup(paths: &Paths) -> PathBuf {
-    paths.root().join(BACKUP)
-}
-
 pub fn applied(paths: &Paths) -> bool {
     std::fs::read_to_string(paths.dou_env())
         .is_ok_and(|text| text.lines().next().is_some_and(|l| l.starts_with(MARKER)))
-}
-
-pub fn person_file(paths: &Paths) -> bool {
-    backup(paths).is_file() || (paths.dou_env().is_file() && !applied(paths))
 }
 
 pub fn engine_server(paths: &Paths) -> &'static str {
@@ -102,80 +89,41 @@ pub fn engine_server(paths: &Paths) -> &'static str {
     }
 }
 
-pub const NEEDS_REPLACE: &str =
-    "replace: true to put the local server addresses over the env file this profile has";
+pub const NOT_EMPTY: &str = "a profile whose env file is not the local server's";
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum Applied {
-    Fresh,
-    KeptPersonFile,
-    Refreshed,
-}
-
-pub fn apply(paths: &Paths, replace: bool) -> Result<Applied, String> {
-    let env = paths.dou_env();
-    let outcome = if applied(paths) {
-        Applied::Refreshed
-    } else if env.is_file() {
-        if !replace {
-            return Err(NEEDS_REPLACE.to_string());
-        }
-        std::fs::rename(&env, backup(paths))
-            .map_err(|e| format!("the env file was not set aside: {}", e.kind()))?;
-        Applied::KeptPersonFile
-    } else {
-        Applied::Fresh
-    };
-    if let Err(error) = super::env_file::write_private(&env, BUNDLE) {
-        if outcome == Applied::KeptPersonFile {
-            let _ = std::fs::rename(backup(paths), &env);
-        }
-        return Err(format!(
-            "the local server env was not written: {}",
-            error.kind()
-        ));
+pub fn apply(paths: &Paths) -> Result<(), String> {
+    if paths.dou_env().is_file() && !applied(paths) {
+        return Err(NOT_EMPTY.to_string());
     }
-    Ok(outcome)
+    super::env_file::write_private(&paths.dou_env(), BUNDLE)
+        .map_err(|e| format!("the local server env was not written: {}", e.kind()))
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum Reverted {
-    NotApplied,
-    Restored,
-    Removed,
+pub fn is_local_profile(root: &Path) -> bool {
+    applied(&Paths::new(root))
 }
 
-pub fn revert(paths: &Paths) -> Result<Reverted, String> {
-    if !applied(paths) {
-        return Ok(Reverted::NotApplied);
+pub fn pick_local(entries: &[PathBuf], hosted: &[PathBuf]) -> Option<PathBuf> {
+    let local: Vec<&PathBuf> = entries
+        .iter()
+        .filter(|root| is_local_profile(root))
+        .collect();
+    local
+        .iter()
+        .find(|root| {
+            hosted
+                .iter()
+                .any(|other| super::profiles::same(other, root))
+        })
+        .or_else(|| local.first())
+        .map(|root| (*root).clone())
+}
+
+pub fn profile_name(lang: crate::locale::Lang) -> &'static str {
+    match lang {
+        crate::locale::Lang::Ko => "로컬 서버",
+        crate::locale::Lang::En => "Local server",
     }
-    let kept = backup(paths);
-    if kept.is_file() {
-        std::fs::rename(&kept, paths.dou_env())
-            .map_err(|e| format!("the env file was not put back: {}", e.kind()))?;
-        return Ok(Reverted::Restored);
-    }
-    std::fs::remove_file(paths.dou_env())
-        .map_err(|e| format!("the local server env was not removed: {}", e.kind()))?;
-    Ok(Reverted::Removed)
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum Cleared {
-    Reverted(Reverted),
-    File(bool),
-}
-
-pub fn clear_env(paths: &Paths) -> Result<Cleared, String> {
-    if applied(paths) {
-        return revert(paths).map(Cleared::Reverted);
-    }
-    forget_backup(paths);
-    super::env_file::clear(paths).map(Cleared::File)
-}
-
-pub fn forget_backup(paths: &Paths) {
-    let _ = std::fs::remove_file(backup(paths));
 }
 
 fn origin_of(url: &str) -> Option<String> {
@@ -214,7 +162,6 @@ pub fn view(paths: &Paths, source: &Value, local: Option<Value>) -> Value {
         "screen": screen,
         "mismatch": mismatched,
         "align": if mismatched { Some(engine) } else { None },
-        "personFile": person_file(paths),
         "entry": ENTRY,
         "localWeb": LOCAL_WEB,
         "local": local,
@@ -329,17 +276,10 @@ mod tests {
     #[test]
     fn a_server_is_a_name_or_an_object_and_the_local_web_must_be_loopback() {
         assert_eq!(wanted(&json!("dev")), Ok(Wanted::Stage("dev")));
+        assert_eq!(wanted(&json!("local")), Ok(Wanted::Local { web: None }));
         assert_eq!(
-            wanted(&json!("local")),
+            wanted(&json!({ "server": "local", "web": "http://localhost:5003" })),
             Ok(Wanted::Local {
-                replace: false,
-                web: None
-            })
-        );
-        assert_eq!(
-            wanted(&json!({ "server": "local", "replace": true, "web": "http://localhost:5003" })),
-            Ok(Wanted::Local {
-                replace: true,
                 web: Some("http://localhost:5003".to_string())
             })
         );
@@ -349,86 +289,43 @@ mod tests {
     }
 
     #[test]
-    fn the_local_env_goes_on_and_off_a_profile_with_no_env_file() {
+    fn the_local_env_goes_on_a_fresh_profile_and_never_over_another_env_file() {
         let (_dir, paths) = paths();
-        let stage = engine_server(&paths);
-        assert_eq!(stage, paths.stage());
-        assert_eq!(apply(&paths, false), Ok(Applied::Fresh));
+        assert_eq!(engine_server(&paths), paths.stage());
+        assert_eq!(apply(&paths), Ok(()));
         assert!(applied(&paths));
         assert_eq!(engine_server(&paths), "local");
-        assert!(!person_file(&paths));
-        assert_eq!(apply(&paths, false), Ok(Applied::Refreshed));
-        assert_eq!(revert(&paths), Ok(Reverted::Removed));
-        assert!(!paths.dou_env().exists());
-        assert_eq!(engine_server(&paths), stage);
-        assert_eq!(revert(&paths), Ok(Reverted::NotApplied));
-    }
+        assert_eq!(apply(&paths), Ok(()));
 
-    #[test]
-    fn a_person_env_file_is_not_overwritten_without_replace_and_comes_back() {
-        let (_dir, paths) = paths();
-        std::fs::write(paths.dou_env(), "VITE_DOU_ENDPOINT=https://mine.test\n").expect("mine");
-        assert!(person_file(&paths));
-        assert_eq!(apply(&paths, false), Err(NEEDS_REPLACE.to_string()));
+        let (_other, mine) = super::tests::paths();
+        std::fs::write(mine.dou_env(), "VITE_DOU_ENDPOINT=https://mine.test\n").expect("mine");
+        assert_eq!(apply(&mine), Err(NOT_EMPTY.to_string()));
         assert_eq!(
-            std::fs::read_to_string(paths.dou_env()).expect("kept"),
+            std::fs::read_to_string(mine.dou_env()).expect("kept"),
             "VITE_DOU_ENDPOINT=https://mine.test\n"
         );
-        assert_eq!(apply(&paths, true), Ok(Applied::KeptPersonFile));
-        assert!(applied(&paths));
-        assert!(person_file(&paths));
-        assert_eq!(revert(&paths), Ok(Reverted::Restored));
-        assert_eq!(
-            std::fs::read_to_string(paths.dou_env()).expect("back"),
-            "VITE_DOU_ENDPOINT=https://mine.test\n"
-        );
-        assert!(!backup(&paths).exists());
+        assert_eq!(engine_server(&mine), mine.stage());
     }
 
     #[test]
-    fn a_newly_picked_env_file_drops_the_kept_one() {
-        let (_dir, paths) = paths();
-        std::fs::write(paths.dou_env(), "VITE_ENV=DEV\n").expect("mine");
-        apply(&paths, true).expect("apply");
-        std::fs::write(paths.dou_env(), "VITE_ENV=PROD\n").expect("picked");
-        forget_backup(&paths);
-        assert!(!applied(&paths));
-        assert_eq!(revert(&paths), Ok(Reverted::NotApplied));
-        assert!(!backup(&paths).exists());
-    }
-
-    #[test]
-    fn clearing_while_the_local_server_is_on_puts_the_person_file_back() {
-        let (_dir, paths) = paths();
-        std::fs::write(paths.dou_env(), "VITE_ENV=DEV\n").expect("mine");
-        apply(&paths, true).expect("apply");
-        assert_eq!(clear_env(&paths), Ok(Cleared::Reverted(Reverted::Restored)));
+    fn the_local_profile_is_the_hosted_one_else_the_first() {
+        let home = tempfile::tempdir().expect("home");
+        let roots: Vec<PathBuf> = ["dev", "dev-2", "dev-3", "dev-4"]
+            .iter()
+            .map(|name| home.path().join(name))
+            .collect();
+        for root in &roots {
+            std::fs::create_dir_all(root).expect("folder");
+        }
+        assert_eq!(pick_local(&roots, &[]), None);
+        apply(&Paths::new(&roots[1])).expect("dev-2");
+        apply(&Paths::new(&roots[3])).expect("dev-4");
+        assert_eq!(pick_local(&roots, &[]), Some(roots[1].clone()));
         assert_eq!(
-            std::fs::read_to_string(paths.dou_env()).expect("back"),
-            "VITE_ENV=DEV\n"
+            pick_local(&roots, &[roots[0].clone(), roots[3].clone()]),
+            Some(roots[3].clone())
         );
-        assert_eq!(clear_env(&paths), Ok(Cleared::File(true)));
-        assert!(!paths.dou_env().exists());
-        assert_eq!(clear_env(&paths), Ok(Cleared::File(false)));
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_refused_apply_leaves_the_person_file_in_place() {
-        use std::os::unix::fs::PermissionsExt;
-        let (dir, paths) = paths();
-        std::fs::write(paths.dou_env(), "VITE_ENV=DEV\n").expect("mine");
-        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o500))
-            .expect("readonly");
-        let outcome = apply(&paths, true);
-        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700))
-            .expect("writable");
-        assert!(outcome.is_err());
-        assert_eq!(
-            std::fs::read_to_string(paths.dou_env()).expect("kept"),
-            "VITE_ENV=DEV\n"
-        );
-        assert!(!applied(&paths));
+        assert!(!is_local_profile(&roots[0]));
     }
 
     #[test]
@@ -471,7 +368,7 @@ mod tests {
     #[test]
     fn after_a_restart_the_default_web_against_a_local_engine_is_a_mismatch() {
         let (_dir, paths) = paths();
-        apply(&paths, false).expect("apply");
+        apply(&paths).expect("apply");
         let restarted = source("default", "https://dou.chatic.io");
         let shown = view(&paths, &restarted, None);
         assert_eq!(shown["selected"], "local");

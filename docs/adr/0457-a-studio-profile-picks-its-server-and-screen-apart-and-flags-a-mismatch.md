@@ -26,13 +26,15 @@ development web, local web) for the focused profile. Picking a server moves the 
 screen can be changed alone. When they differ, the tab says so and offers one button that moves the
 screen back to the server's web.**
 
-- **The server is the engine's.** Production and development are the profile's stages, as before. Local
-  writes an env bundle the Studio carries, every address under the harness entry and no secret, as the
-  profile's `dou.env`, and restarts that profile's engine only. The bundle overrides every address key the
-  engine build bakes in, checked by a test against the CLI build's key list, and the engine runs with push
-  off while it is on.
-- **A person's env file is set aside, not overwritten.** Picking local over a file the person chose asks
-  first, keeps the file beside `dou.env`, and puts it back when another server is picked.
+- **Each server has profiles of its own.** Production and development are the profile's stages, as
+  before. The local server is a profile of the window's stage whose `dou.env` is an env bundle the Studio
+  carries, every address under the harness entry and no secret. Picking local shows such a profile, or
+  creates one named "Local server" and writes the bundle before its engine starts; picking production or
+  development from it shows a profile of that stage that is not a local one. The bundle overrides every
+  address key the engine build bakes in, checked by a test against the CLI build's key list, and the
+  engine runs with push off while it is on.
+- **No profile is turned into a local one.** The profile that was shown keeps its folder, account and
+  env file, so node data, device id and vault never cross from a real server to the local one.
 - **A mismatch is computed, not stored.** The engine's server is local while the bundle is on, else the
   stage; the screen's server comes from the web's origin, with `localhost` and a folder read as local.
   `studio.get` carries both and the mismatch, so an agent can check them before it verifies anything. It
@@ -46,9 +48,11 @@ screen back to the server's web.**
 
 ## Consequences
 
-- One profile can sit on the local server for days without touching the person's other profiles or
-  their env files; a profile of its own for it is recommended.
-- The profile folder, with its node data, device id and vault, is the same whichever server the engine uses: the local server sees the session a production profile holds, and the cache can hold rows of both. A dedicated profile for the local server is recommended rather than enforced; giving the local server a folder of its own, as a stage has, is left for later.
+- The local server profile can sit on the local server for days without touching the person's other
+  profiles or their env files, and a session signed in on a real server never reaches the local one.
+- The local server profile is a numbered profile of the stage folder, told apart by the first line of its
+  env file. It shows in the profile list like any other; deleting it deletes its local data only.
+- A person's own env file is never replaced: a local server profile is always one the Studio made.
 - A `localhost` web built for the development server reads as local, so the mismatch notice misses it.
   The Studio cannot read which server a web was built for.
 - Starting and stopping the harness from Studio, picking its clone and checking Node and Docker, is left

@@ -388,7 +388,6 @@ pub fn apply_env_file(
     let folder = host.paths.root().display().to_string();
     let (outcome, keys) = match action {
         env_file::Action::Set(path) => {
-            local_server::forget_backup(&host.paths);
             let keys = env_file::set(&host.paths, Path::new(&path))
                 .map_err(|message| StudioError::bad_value(env_file::KEY, &message))?;
             host.log(&format!(
@@ -397,7 +396,7 @@ pub fn apply_env_file(
             ("set", keys)
         }
         env_file::Action::Clear => {
-            local_server::clear_env(&host.paths).map_err(StudioError::failed)?;
+            env_file::clear(&host.paths).map_err(StudioError::failed)?;
             host.log(&format!(
                 "env file cleared for the profile {folder}; restarting its engine"
             ));
@@ -458,6 +457,83 @@ fn show_web(host: &ProfileHost, text: &str) -> Value {
     }
 }
 
+fn local_profile(host: &ProfileHost) -> Result<PathBuf, String> {
+    let app = host.app();
+    let home = tauri::Manager::path(app)
+        .home_dir()
+        .map_err(|_| "no home folder".to_string())?;
+    let stage_root = crate::profile::default_root(&home, host.paths.stage());
+    let hosted: Vec<PathBuf> = crate::profile_host::all(app)
+        .into_iter()
+        .map(|other| other.paths.root().to_path_buf())
+        .collect();
+    let entries: Vec<PathBuf> = profiles::list_with(&stage_root, &hosted)
+        .into_iter()
+        .map(|entry| entry.root)
+        .collect();
+    if let Some(root) = local_server::pick_local(&entries, &hosted) {
+        return Ok(root);
+    }
+    let name = local_server::profile_name(crate::locale::current(app));
+    let root = profiles::create_named(&stage_root, Some(name))?;
+    local_server::apply(&crate::profile::Paths::new(&root)).inspect_err(|_| {
+        if profiles::is_new_folder(&root) {
+            let _ = std::fs::remove_dir_all(&root);
+        }
+    })?;
+    Ok(root)
+}
+
+fn open_local(host: &ProfileHost, web: String) {
+    let Some(host) = crate::profile_host::find(host.app(), &host.id) else {
+        return;
+    };
+    let weak = host.weak();
+    std::thread::spawn(move || {
+        let Some(host) = weak.upgrade() else {
+            return;
+        };
+        let app = host.app().clone();
+        let root = match local_profile(&host) {
+            Ok(root) => root,
+            Err(message) => {
+                host.log(&format!(
+                    "the local server profile was not opened: {message}"
+                ));
+                record(
+                    &host,
+                    "error",
+                    json!({ "key": local_server::KEY, "origin": "person", "error": { "code": "failed", "message": message } }),
+                );
+                emit_changed(&host);
+                return;
+            }
+        };
+        drop(host);
+        let opened = crate::shell_host::on_main(&app, move |app| {
+            let other = profiles::host_for(app, &root)?;
+            profiles::show(&other);
+            crate::shell_ui::panes_changed(app);
+            Ok(other)
+        });
+        match opened {
+            Ok(other) => {
+                if local_server::screen_server(&current_source(&other)) != Some("local") {
+                    show_web(&other, &web);
+                }
+                other.log(&format!(
+                    "the window shows the local server profile {}",
+                    other.paths.root().display()
+                ));
+                emit_changed(&other);
+            }
+            Err(message) => crate::logs::shell_warn(&format!(
+                "the local server profile was not shown: {message}"
+            )),
+        }
+    });
+}
+
 fn set_server(host: &ProfileHost, value: &Value, origin: Origin) -> Result<Value, StudioError> {
     if origin == Origin::Agent {
         return Err(StudioError::unavailable(
@@ -466,53 +542,27 @@ fn set_server(host: &ProfileHost, value: &Value, origin: Origin) -> Result<Value
     }
     let wanted = local_server::wanted(value)
         .map_err(|wanted| StudioError::bad_value(local_server::KEY, &wanted))?;
-    let folder = host.paths.root().display().to_string();
+    let here = local_server::engine_server(&host.paths);
     let result = match wanted {
-        local_server::Wanted::Local { replace, web } => {
-            let applied = local_server::apply(&host.paths, replace)
-                .map_err(|message| StudioError::bad_value(local_server::KEY, &message))?;
-            host.log(&format!(
-                "local server env put on the profile {folder} ({applied:?}); restarting its engine"
-            ));
-            let engine = restart_engine(host);
-            emit_when_engine_moves(host);
+        local_server::Wanted::Local { web } => {
             let web = web.unwrap_or_else(|| local_server::LOCAL_WEB.to_string());
-            let screen = show_web(host, &web);
-            json!({ "key": local_server::KEY, "server": "local", "engine": engine, "screen": screen })
+            if here == "local" {
+                let screen = (local_server::screen_server(&current_source(host)) != Some("local"))
+                    .then(|| show_web(host, &web));
+                json!({ "key": local_server::KEY, "server": "local", "screen": screen })
+            } else {
+                open_local(host, web);
+                json!({ "key": local_server::KEY, "server": "local", "opening": true })
+            }
+        }
+        local_server::Wanted::Stage(stage) if stage == here => {
+            let screen = (local_server::screen_server(&current_source(host)) != Some(stage))
+                .then(|| show_web(host, "default"));
+            json!({ "key": local_server::KEY, "server": stage, "screen": screen })
         }
         local_server::Wanted::Stage(stage) => {
-            let reverted = local_server::revert(&host.paths).map_err(StudioError::failed)?;
-            let engine = if reverted == local_server::Reverted::NotApplied {
-                "unchanged"
-            } else {
-                host.log(&format!(
-                    "local server env taken off the profile {folder} ({reverted:?}); restarting its engine"
-                ));
-                let engine = restart_engine(host);
-                emit_when_engine_moves(host);
-                engine
-            };
-            let own = host.paths.stage();
-            let screen = (local_server::screen_server(&current_source(host)) != Some(own))
-                .then(|| show_web(host, "default"));
-            let switched = if stage == own {
-                Value::Null
-            } else {
-                match stage_switch::set(host, &json!(stage), origin) {
-                    Ok(switched) => switched,
-                    Err(error) => {
-                        emit_changed(host);
-                        return Err(error);
-                    }
-                }
-            };
-            json!({
-                "key": local_server::KEY,
-                "server": stage,
-                "engine": engine,
-                "screen": screen,
-                "switched": switched,
-            })
+            let switched = stage_switch::open_stage(host, stage)?;
+            json!({ "key": local_server::KEY, "server": stage, "switched": switched })
         }
     };
     record(
