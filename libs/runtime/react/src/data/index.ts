@@ -1,5 +1,9 @@
 export * from '@chatic/runtime/api/data';
 export { useRuntimeRepositories } from './hooks/useRuntimeRepositories';
+export { useBackfill } from './hooks/useBackfill';
+export type { UseBackfillInput } from './hooks/useBackfill';
+export { useBackfillStatus } from './hooks/useBackfillStatus';
+export type { BackfillRoomStatus, BackfillStatus } from './hooks/useBackfillStatus';
 export { useChannelMutations } from './hooks/useChannelMutations';
 export type { ChannelMutationKey, ChannelMutationsPending, ChannelNotifyInput } from './hooks/useChannelMutations';
 export { useChatFeed } from './hooks/useChatFeed';

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { RELAY_CLOUD_ID, toMentionBody, type ChatSendPayload, type DomainChat } from '@chatic/data-model';
 import { getCloudRepositories, sendChatInCloud, type ChatOutbox } from '@chatic/runtime/api/data';
 
+import { beginUserFeedActivity } from './userFeedActivity';
 import { useRuntimeRepositories } from './useRuntimeRepositories';
 
 export interface ChatSendTrace {
@@ -66,6 +67,7 @@ export const useChatMutations = ({ outbox, traceSend }: ChatMutationsOptions = N
             }
             setIsSending(true);
             const trace = traceSend?.({ reply: !!payload.parentId });
+            const endActivity = beginUserFeedActivity();
             return sendChatInCloud(cid, payload)
                 .then(
                     chat => {
@@ -77,7 +79,10 @@ export const useChatMutations = ({ outbox, traceSend }: ChatMutationsOptions = N
                         throw error;
                     }
                 )
-                .finally(() => setIsSending(false));
+                .finally(() => {
+                    endActivity();
+                    setIsSending(false);
+                });
         },
         [traceSend]
     );
