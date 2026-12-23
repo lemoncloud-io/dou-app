@@ -8,7 +8,12 @@ other). It becomes two packages only if the two stores come to need different na
 ([ADR-0375](../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
 
 Tags: `layer:adapter` · `platform:mobile` · `formfactor:any`. Product and purchase types are
-`@chatic/ports`' `StoreProduct` and `StorePurchase`.
+`@chatic/ports`' `StoreProduct` and `StorePurchase`, which hold only the fields read outside this
+package. The strategies read the store's objects through `react-native-iap`'s own types, and `finish`
+casts a `StorePurchase` back to `Purchase` for `finishTransaction`: sound because the purchase arrives
+as the store's own object, passed through whole, and `finishTransaction` reads only `id` (iOS) and
+`purchaseToken` (Android), both of which `StorePurchase` keeps. Recheck that when `react-native-iap` is
+upgraded.
 
 ```ts
 import { SubscriptionIapService, appleStore, googleStore } from '@chatic/checkout-store';

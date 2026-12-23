@@ -7,6 +7,9 @@ import {
     requestPurchase,
 } from 'react-native-iap';
 
+import type { StoreProduct, StorePurchase, StorePurchaseError } from '@chatic/ports';
+import type { ProductSubscription, Purchase, PurchaseError } from 'react-native-iap';
+
 import { appleStore } from './apple';
 import { googleStore, replacementModeFor } from './google';
 import { SubscriptionIapService } from './SubscriptionIapService';
@@ -220,7 +223,7 @@ describe('google strategy', () => {
             periodNumber: 1,
             androidOfferToken: { freeTrial: 'trial-token', base: 'base-token' },
         });
-        expect(plans[0].subscriptionOffers).toHaveLength(2);
+        expect(plans[0]).toMatchObject({ subscriptionOffers: [expect.anything(), expect.anything()] });
         expect(plans[1]).toMatchObject({
             basePlanId: 'yearly',
             periodUnit: 'year',
@@ -312,5 +315,23 @@ describe('replacementModeFor', () => {
     it('ranks an unlisted plan below every listed one', () => {
         expect(replacementModeFor(order, 'plan_basic', 'unknown')).toBe('deferred');
         expect(replacementModeFor(order, 'unknown', 'plan_basic')).toBe('with-time-proration');
+    });
+});
+
+describe('the store library’s own objects fit the port types', () => {
+    it('takes a purchase, a purchase error and a product without a cast', () => {
+        const fit = (
+            purchase: Purchase,
+            error: PurchaseError,
+            product: ProductSubscription
+        ): [StorePurchase, StorePurchaseError, StoreProduct] => [purchase, error, product];
+
+        expect(
+            fit(
+                { id: 'p' } as Purchase,
+                { code: 'unknown', message: 'x' } as PurchaseError,
+                { id: 'q' } as ProductSubscription
+            )
+        ).toEqual([{ id: 'p' }, { code: 'unknown', message: 'x' }, { id: 'q' }]);
     });
 });

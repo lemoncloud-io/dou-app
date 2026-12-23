@@ -84,10 +84,14 @@ from here.
   speaks the wire. While the shapes are equal, an adapter that passes a payload through compiles
   unchanged; `@chatic/runtime`'s `src/api/host/contractShapes.spec.ts` checks at typecheck that every one
   of them is still exactly equal (no extra optional field, `readonly` or `any` slips through).
-- **No UI framework.** React and React Native are refused. The one exception is
-  `checkout.ts`, whose store product and purchase are still `react-native-iap`'s own types, imported as
-  types with an `eslint-disable` that says why. They become domain types when the app-store checkout
-  family owns that conversion.
+- **No UI framework.** React and React Native are refused, and so is `react-native-iap`: the store
+  product and purchase are domain types holding only the fields a reader outside the store
+  implementation uses. A store's own object satisfies them, so the app-store checkout passes it through
+  unchanged and casts it back where the store library takes its own type (`finishTransaction`).
+- **Three web-platform types.** `URLSearchParams` (the auth port), `File` and `AbortSignal` (the upload
+  port) are named as they are, and each host's own definition applies. The build keeps `lib: ["es2022"]`
+  and declares the three names, empty, in `src/web-platform.d.ts`, so naming any other DOM type here
+  does not compile. `URLSearchParams` leaves the auth port in a later step.
 
 ## What is still shaped like the wire
 
@@ -97,7 +101,6 @@ than a platform-neutral model:
 - `ProviderSignInOutcome` is the whole `OnOAuthLogin` message — `type`, `success`, `error`, `data`, and
   the envelope's optional `refId`, `version` and `nonce` — because a screen's handler takes that message
   as it is.
-- `StoreProduct` and `StorePurchase` are `react-native-iap`'s types (above).
 - The cache rows (`db/views.ts`) are the backend API's views (`@lemoncloud/chatic-socials-api`,
   `@lemoncloud/chatic-backend-api`) with the cache's own fields, imported as types: they are what the server
   sends and what every cache engine stores.

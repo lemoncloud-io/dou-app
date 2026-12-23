@@ -5,7 +5,8 @@ import type { ShellHandlerTable } from '../support/fake-shell/handlerTable';
 import type { FakeBackend } from './backend';
 import { GUEST, guestProfile, registerDeviceAnswer } from './guest';
 
-type Purchase = OnPurchaseSuccessPayload['purchase'];
+type StoreFields = Record<string, unknown>;
+type Purchase = OnPurchaseSuccessPayload['purchase'] & StoreFields;
 type PurchaseErrorCode = OnPurchaseErrorPayload['error']['code'];
 
 export const PLAN = {
@@ -102,7 +103,7 @@ export const installSubscriptions = (backend: FakeBackend, platform: ShellPlatfo
     return relay;
 };
 
-export const storeProduct = (platform: ShellPlatform): IapProductSubscription =>
+export const storeProduct = (platform: ShellPlatform): IapProductSubscription & StoreFields =>
     platform === 'ios'
         ? {
               platform: 'ios',

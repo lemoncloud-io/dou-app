@@ -9,7 +9,9 @@ import {
 } from 'react-native-iap';
 
 import { useServices } from './useServices';
-import type { IapProductSubscription } from '@chatic/bridge-messages';
+import type { FinishPurchaseTransactionPayload, IapProductSubscription } from '@chatic/bridge-messages';
+
+type StorePurchase = FinishPurchaseTransactionPayload['purchase'];
 
 interface UseIapOptions {
     onPurchaseSuccess?: (purchase: Purchase) => void;
@@ -21,7 +23,7 @@ const PURCHASE_TIMEOUT_MS = 15_000;
 export const useSubscriptionIap = ({ onPurchaseSuccess, onPurchaseError }: UseIapOptions = {}) => {
     const { subscriptionIapService, logService } = useServices();
     const [products, setProducts] = useState<IapProductSubscription[]>([]);
-    const [currentPurchases, setCurrentPurchases] = useState<Purchase[]>([]);
+    const [currentPurchases, setCurrentPurchases] = useState<StorePurchase[]>([]);
     const [loading, setLoading] = useState(false);
     const callbacks = useRef({ onPurchaseSuccess, onPurchaseError });
     const purchaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -156,7 +158,7 @@ export const useSubscriptionIap = ({ onPurchaseSuccess, onPurchaseError }: UseIa
     };
 
     const finishPurchase = useCallback(
-        async (purchase: Purchase) => {
+        async (purchase: StorePurchase) => {
             try {
                 await subscriptionIapService.finish(purchase);
                 await refreshPurchases();

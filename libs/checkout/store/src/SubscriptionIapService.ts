@@ -6,6 +6,7 @@ import {
     initConnection,
     requestPurchase,
 } from 'react-native-iap';
+import type { Purchase } from 'react-native-iap';
 import type { Logger } from '@chatic/logger';
 import type { StoreProduct, StorePurchase } from '@chatic/ports';
 
@@ -69,7 +70,7 @@ export class SubscriptionIapService implements ISubscriptionIapService {
 
     public async finish(purchase: StorePurchase): Promise<StorePurchase> {
         try {
-            await finishTransaction({ purchase, isConsumable: false });
+            await finishTransaction({ purchase: purchase as Purchase, isConsumable: false });
         } catch (error) {
             this.logService.error('IAP', `Finish transaction failed: id=${purchase.productId}`, error as Error);
             throw error;

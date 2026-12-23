@@ -1,5 +1,4 @@
 {
-    "libs/contracts/ports/src/host/checkout.ts": 1,
     "libs/runtime/react/src/data/hooks/useSendImages.test.ts": 1,
     "libs/runtime/react/src/data/hooks/useSendImages.ts": 1,
     "libs/runtime/react/src/socket/sync/backgroundReceiveScenario.test.ts": 1
