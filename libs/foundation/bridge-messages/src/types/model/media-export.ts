@@ -1,3 +1,5 @@
+import type { SavedFile } from '@chatic/ports';
+
 export type MediaExportErrorCode =
     | 'PERMISSION_DENIED'
     | 'UNSUPPORTED_TYPE'
@@ -43,9 +45,4 @@ export type SaveFilePayload = {
     name: string;
 };
 
-export type OnSaveFilePayload =
-    | {
-          saved: true;
-          location: string;
-      }
-    | { saved: false };
+export type OnSaveFilePayload = SavedFile;

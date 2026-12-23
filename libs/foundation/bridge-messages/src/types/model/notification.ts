@@ -1,8 +1,6 @@
-export type NotificationInfo = {
-    title?: string;
-    body?: string;
-    data?: Record<string, any>;
-};
+import type { LocalBannerRequest, NotificationContent, ReceivedNotification } from '@chatic/ports';
+
+export type NotificationInfo = NotificationContent;
 
 export type FetchFcmTokenPayload = {};
 
@@ -18,9 +16,7 @@ export type OnDeleteFcmTokenPayload = {
     success: boolean;
 };
 
-export type OnNotificationPayload = {
-    notification: NotificationInfo;
-};
+export type OnNotificationPayload = ReceivedNotification;
 
 export type SetBadgeCountPayload = {
     count: number;
@@ -41,12 +37,7 @@ export type OnSetBadgeCountPayload = {
     success: boolean;
 };
 
-export type ShowNotificationPayload = {
-    title: string;
-    body: string;
-    channelId?: string;
-    deeplink?: string;
-};
+export type ShowNotificationPayload = LocalBannerRequest;
 
 export type OnShowNotificationPayload = {
     success: boolean;

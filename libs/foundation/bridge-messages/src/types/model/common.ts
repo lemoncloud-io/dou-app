@@ -1,3 +1,5 @@
+import type { PendingReport } from '@chatic/ports';
+
 export type Platform = 'ios' | 'android' | 'windows' | 'macos' | 'web';
 
 export type AppLogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -97,14 +99,7 @@ export type OnClearLogUploadQueuePayload = {
     size: number;
 };
 
-export type PendingReportInfo = {
-    id: string;
-    category: string;
-    message?: string;
-    stack?: string;
-    detectedAt: number;
-    extra?: unknown;
-};
+export type PendingReportInfo = PendingReport;
 
 export type FetchPendingReportsPayload = {};
 
