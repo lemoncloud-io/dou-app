@@ -168,11 +168,45 @@ const failedSteps = output =>
         .filter(line => line.startsWith('✗ '))
         .map(line => line.slice(2).replace(/\s*\(\d+(?:\.\d+)?s\)$/, '').trim());
 
-const yarnEnv = () => ({ ...process.env, NODE_AUTH_TOKEN: process.env.NODE_AUTH_TOKEN || 'unused' });
+const yarnEnv = (env = process.env) => ({ ...env, NODE_AUTH_TOKEN: env.NODE_AUTH_TOKEN || 'unused' });
 
-const installCurrent = root =>
+const readVersionFile = root => {
+    try {
+        return fs.readFileSync(path.join(root, '.nvmrc'), 'utf8').trim().replace(/^v/, '');
+    } catch {
+        return '';
+    }
+};
+
+const isVersion = (wanted, version) => version === wanted || version.startsWith(`${wanted}.`);
+
+const nvmNode = (wanted, env) => {
+    const versions = path.join(env.NVM_DIR || path.join(env.HOME || '', '.nvm'), 'versions', 'node');
+    let names;
+    try {
+        names = fs.readdirSync(versions);
+    } catch {
+        return null;
+    }
+    const [newest] = names
+        .filter(name => isVersion(wanted, name.replace(/^v/, '')) && fs.existsSync(path.join(versions, name, 'bin', 'node')))
+        .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+    return newest ? path.join(versions, newest, 'bin') : null;
+};
+
+const nodeEnv = (root, env = process.env) => {
+    const wanted = readVersionFile(root);
+    if (!wanted) return { env };
+    const current = (spawnSync('node', ['-v'], { cwd: root, env, encoding: 'utf8' }).stdout ?? '').trim().replace(/^v/, '');
+    if (isVersion(wanted, current)) return { env };
+    const bin = nvmNode(wanted, env);
+    if (bin) return { env: { ...env, PATH: `${bin}${path.delimiter}${env.PATH ?? ''}` } };
+    return { missing: { wanted, current: current || 'none' } };
+};
+
+const installCurrent = (root, env) =>
     !fs.existsSync(path.join(root, 'yarn.lock')) ||
-    spawnSync('yarn', ['check', '--integrity'], { cwd: root, env: yarnEnv(), encoding: 'utf8', timeout: 120_000 })
+    spawnSync('yarn', ['check', '--integrity'], { cwd: root, env: yarnEnv(env), encoding: 'utf8', timeout: 120_000 })
         .status === 0;
 
 const SLOT_WAIT_MIN = 20;
@@ -181,14 +215,13 @@ const NO_SLOT = 75;
 const TIMED_OUT = 124;
 
 const gateEnv = (env = process.env) => ({
-    ...env,
-    NODE_AUTH_TOKEN: env.NODE_AUTH_TOKEN || 'unused',
+    ...yarnEnv(env),
     DOU_GATE_WAIT_MIN: String(Math.min(Number(env.DOU_GATE_WAIT_MIN || SLOT_WAIT_MIN), SLOT_WAIT_MIN)),
     DOU_GATE_RUN_MIN: String(GATE_RUN_MIN),
 });
 
-const passedBefore = root =>
-    spawnSync('node', [path.join('scripts', 'gate.js'), 'passed'], { cwd: root, encoding: 'utf8', timeout: 60_000 }).status === 0;
+const passedBefore = (root, env) =>
+    spawnSync('node', [path.join('scripts', 'gate.js'), 'passed'], { cwd: root, env, encoding: 'utf8', timeout: 60_000 }).status === 0;
 
 const gateProblems = (root, runGate, isInstallCurrent = installCurrent, hasPassed = passedBefore) => {
     if (!hasGate(root)) {
@@ -197,10 +230,15 @@ const gateProblems = (root, runGate, isInstallCurrent = installCurrent, hasPasse
             notes: ['yarn gate is not defined in package.json yet; run lint, typecheck and test for the affected projects by hand (dou-ship).'],
         };
     }
-    if (hasPassed(root)) {
+    const { env, missing } = nodeEnv(root);
+    if (missing) {
+        const why = `.nvmrc asks for Node ${missing.wanted}, which nvm does not have; the hook runs Node ${missing.current}`;
+        return { problems: [], notes: [`yarn gate was not run in ${root}: ${why}. Run \`nvm install ${missing.wanted}\`, then \`yarn gate\` before pushing.`], unrun: why };
+    }
+    if (hasPassed(root, env)) {
         return { problems: [], notes: ['yarn gate already passed on this exact working tree, so it was not run again.'], reused: true };
     }
-    const result = runGate(root);
+    const result = runGate(root, env);
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim();
     const said = output.split(/\r?\n|\r/).filter(line => line.startsWith('gate: lowered'));
     if (result.status === 0) return { problems: [], notes: said };
@@ -229,7 +267,7 @@ const gateProblems = (root, runGate, isInstallCurrent = installCurrent, hasPasse
             steps,
         };
     }
-    if (!isInstallCurrent(root)) {
+    if (!isInstallCurrent(root, env)) {
         return {
             problems: [],
             notes: [`yarn gate failed in ${root}, but \`yarn check --integrity\` says node_modules does not match yarn.lock, so the failure may be the install; run \`yarn install\` and \`yarn gate\` before pushing.\n${tail}`],
@@ -322,10 +360,10 @@ const decide = (input, base, deps) => {
     return notes.length ? { exit: 0, stdout: notice(notes.join(' ')) } : { exit: 0 };
 };
 
-const runYarnGate = root =>
+const runYarnGate = (root, env) =>
     spawnSync('yarn', ['gate'], {
         cwd: root,
-        env: gateEnv(),
+        env: gateEnv(env),
         encoding: 'utf8',
         timeout: (SLOT_WAIT_MIN + GATE_RUN_MIN + 1) * 60_000,
         maxBuffer: 64 * 1024 * 1024,
@@ -351,6 +389,7 @@ module.exports = {
     maskQuoted,
     installCurrent,
     gateEnv,
+    nodeEnv,
     passedBefore,
     commitSegment,
     decide,

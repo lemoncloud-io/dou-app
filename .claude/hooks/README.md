@@ -23,10 +23,13 @@ never committed); `DOU_HOOK_LOG_DIR` and `DOU_HOOK_MODES` point them elsewhere f
 
 At most two gates run at once on a machine
 ([ADR-0453](../../docs/adr/0453-the-local-gate-queues-for-machine-wide-slots-and-remembers-a-pass.md)), so a
-commit may wait. In order:
+commit may wait. The hook runs everything below on the Node version in the worktree's `.nvmrc`: when `PATH` has
+another one it uses the copy in `$NVM_DIR` (or `~/.nvm`), and when nvm does not have it the gate is not run, the
+commit passes and `could-not-run` names both versions. In order:
 
 1. `node scripts/gate.js passed` — a full `yarn gate` already passed on exactly this working tree: the commit goes on and
-   `reused` is logged. Stage new and deleted files before that gate; staging them later counts as a change.
+   `reused` is logged. Stage new and deleted files before that gate; staging them later counts as a change, and
+   so does running that gate on another Node version.
 2. Up to 20 minutes for a slot. Without one the commit is blocked, the message names the worktrees holding the
    slots, and the block goes to `gate-slot.jsonl`, apart from gate failures. It follows the mode of
    `gate-before-commit` and has its own count for `DOU_HOOK_REASON`.

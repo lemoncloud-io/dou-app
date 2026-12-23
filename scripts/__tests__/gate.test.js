@@ -346,6 +346,16 @@ describe('gate pass fingerprint', () => {
         expect(key()).toBe(unchanged);
     });
 
+    it('does not take a touched attribute for an edit', () => {
+        const before = gate.snapshot(root);
+        const file = path.join(root, 'a.ts');
+        const changed = fs.statSync(file).ctimeMs;
+        fs.chmodSync(file, 0o600);
+        fs.chmodSync(file, 0o644);
+        expect(fs.statSync(file).ctimeMs).toBeGreaterThan(changed);
+        expect(gate.sameCode(before, gate.snapshot(root))).toBe(true);
+    });
+
     it('changes when a deletion is staged', () => {
         fs.rmSync(path.join(root, 'a.ts'));
         const unstaged = key();

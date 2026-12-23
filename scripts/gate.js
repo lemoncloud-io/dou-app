@@ -183,7 +183,7 @@ const snapshot = (root = ROOT) => {
         );
         if ([...files.values()].some(entry => entry.startsWith('160000'))) throw new Error('a nested repository');
         const install = sha256(fs.readFileSync(path.join(root, 'node_modules', '.yarn-integrity')));
-        const changedAt = new Map([...files.keys()].map(file => [file, fs.lstatSync(path.join(root, file)).ctimeMs]));
+        const changedAt = new Map([...files.keys()].map(file => [file, fs.lstatSync(path.join(root, file)).mtimeMs]));
         return { files, changedAt, tracked, install };
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true });

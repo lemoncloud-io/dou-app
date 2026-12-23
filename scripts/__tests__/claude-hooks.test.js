@@ -2,7 +2,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { isCommit, commitDir, decide, gateEnv, reasonOf } = require('../../.claude/hooks/gate-before-commit.cjs');
+const {
+    isCommit,
+    commitDir,
+    decide,
+    gateEnv,
+    nodeEnv,
+    reasonOf,
+} = require('../../.claude/hooks/gate-before-commit.cjs');
 const { evaluate } = require('../../.claude/hooks/verify-before-stop.cjs');
 const { lint, configDirFor } = require('../../.claude/hooks/lint-edited-file.cjs');
 
@@ -420,6 +427,100 @@ describe('gate modes, trailer and escape hatch', () => {
                 .PreToolUse.flatMap(group => group.hooks)
                 .filter(entry => entry.command.endsWith(' gate-before-commit'));
             expect(hook.timeout).toBe(50 * 60);
+        });
+    });
+
+    describe('the Node version the gate runs on', () => {
+        const current = process.version.slice(1);
+        const stubNode = (dir, version) => {
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(path.join(dir, 'node'), `#!/bin/sh\necho v${version}\n`, { mode: 0o755 });
+            return dir;
+        };
+        const setup = ({ nvmrc, installed = [], onPath = '18.19.0' }) => {
+            const root = repoWith({ gate: 'x' });
+            if (nvmrc) fs.writeFileSync(path.join(root, '.nvmrc'), `${nvmrc}\n`);
+            const nvm = path.join(root, 'nvm');
+            installed.forEach(version => stubNode(path.join(nvm, 'versions/node', `v${version}`, 'bin'), version));
+            const env = { NVM_DIR: nvm, PATH: `${stubNode(path.join(root, 'path'), onPath)}:/usr/bin:/bin` };
+            return { root, nvm, env };
+        };
+
+        it('keeps the environment when the version already matches or none is asked for', () => {
+            for (const options of [{ nvmrc: 'v18.19.0' }, { nvmrc: '18' }, {}]) {
+                const { root, env } = setup({ ...options, installed: ['18.20.0'] });
+                expect(nodeEnv(root, env)).toEqual({ env });
+            }
+        });
+
+        it('puts the nvm copy first on PATH when the version differs', () => {
+            const { root, nvm, env } = setup({ nvmrc: 'v22.15.1', installed: ['22.15.1', '22.23.2'] });
+            const bin = path.join(nvm, 'versions/node/v22.15.1/bin');
+            expect(nodeEnv(root, env).env.PATH).toBe(`${bin}:${env.PATH}`);
+            const home = { HOME: root, PATH: env.PATH };
+            fs.renameSync(nvm, path.join(root, '.nvm'));
+            expect(nodeEnv(root, home).env.PATH).toContain(path.join(root, '.nvm/versions/node/v22.15.1/bin'));
+        });
+
+        it('takes the newest installed release of a partial version', () => {
+            const { root, env } = setup({ nvmrc: '22', installed: ['22.9.0', '22.15.1', '20.1.0'] });
+            expect(nodeEnv(root, env).env.PATH).toContain('v22.15.1');
+        });
+
+        it('says which version is missing instead of falling back to another', () => {
+            const { root, env } = setup({ nvmrc: 'v22.15.1', installed: ['22.15.10', '20.1.0'] });
+            expect(nodeEnv(root, env)).toEqual({ missing: { wanted: '22.15.1', current: '18.19.0' } });
+        });
+
+        const commit = root => {
+            const deps = {
+                runGate: jest.fn(() => ({ status: 1 })),
+                hasPassed: jest.fn(() => false),
+                isInstallCurrent: jest.fn(() => true),
+            };
+            const id = session();
+            const outcome = decide({ session_id: id, tool_input: { command: MSG } }, root, {
+                mode: 'enforce',
+                trailerMode: 'observe',
+                resolveDir: () => root,
+                ...deps,
+            });
+            return { ...deps, id, outcome };
+        };
+        const withNvm = (nvm, work) => {
+            const before = process.env.NVM_DIR;
+            process.env.NVM_DIR = nvm;
+            try {
+                return work();
+            } finally {
+                if (before === undefined) delete process.env.NVM_DIR;
+                else process.env.NVM_DIR = before;
+            }
+        };
+
+        it('hands that environment to the pass check, the gate and the install check', () => {
+            const { root, nvm } = setup({ nvmrc: '0.0.1', installed: ['0.0.1'] });
+            const { runGate, hasPassed, isInstallCurrent } = withNvm(nvm, () => commit(root));
+            for (const call of [hasPassed, runGate, isInstallCurrent]) {
+                expect(call.mock.calls[0][1].PATH.startsWith(path.join(nvm, 'versions/node/v0.0.1/bin'))).toBe(true);
+            }
+        });
+
+        it('passes the commit without running anything when the version is missing, and logs both versions', () => {
+            const { root, nvm } = setup({ nvmrc: '0.0.1' });
+            const { runGate, hasPassed, id, outcome } = withNvm(nvm, () => commit(root));
+            expect(outcome.exit).toBe(0);
+            expect(outcome.stdout).toContain('nvm install 0.0.1');
+            expect(runGate).not.toHaveBeenCalled();
+            expect(hasPassed).not.toHaveBeenCalled();
+            const line = fs
+                .readFileSync(path.join(process.env.DOU_HOOK_LOG_DIR, 'gate-before-commit.jsonl'), 'utf8')
+                .split('\n')
+                .find(entry => entry.includes(`"${id}"`));
+            const { why } = JSON.parse(line).detail;
+            expect(why).toContain('Node 0.0.1');
+            expect(why).toContain(`Node ${current}`);
+            expect(why).not.toContain('node_modules');
         });
     });
 
