@@ -54,7 +54,8 @@ pipeline used to keep alongside the queue is gone, and so is its own persistence
 
 ## Global error detection (`app.tsx`)
 
-Every path below ends the same way: one `logger.error` call. There is no separate error-report
+Every path below ends in one `logger.error` call, except a failed `<img>`, which is a `logger.warn` so that
+missing pictures do not fill the error list (`warn` is uploaded too). There is no separate error-report
 pipeline any more — `runtime.report.reportIssue` (used by the feedback form) is the only remaining
 caller of the report endpoint, and it is for user-submitted text, not automatic capture.
 
@@ -62,13 +63,13 @@ caller of the report endpoint, and it is for user-submitted text, not automatic 
 | ------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `window.onerror`          | `[window.onerror] …` — `filename`/`lineno`/`colno`, `data.errorWasNull` when the browser gave no stack |
 | `unhandledrejection`      | `[unhandledrejection] …`                                                                               |
-| `error` (capture phase)   | `[resource-error] …` — a failed `<img>`/`<script>`/`<link>` load                                       |
+| `error` (capture phase)   | `[resource-error] …` — a failed `<img>` (`warn`), or script, link, audio, video or source (`error`)    |
 | `securitypolicyviolation` | `[csp-violation] …`                                                                                    |
 | react-query `onError`     | `[query] …` / `[mutation] …`                                                                           |
 | `ErrorBoundary`           | `[error-boundary] …` (`data.componentStack`)                                                           |
 
 ```bash
-grep -n "logger.error" apps/web/src/app/app.tsx
+grep -n "logger\.\(error\|warn\)" apps/web/src/app/app.tsx apps/web/src/app/resourceErrorLog.ts
 ```
 
 The message prefix is the only classification left — admin groups by it — which is coarser than

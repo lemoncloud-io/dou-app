@@ -124,8 +124,9 @@ and the vault now answers, the page starts over on it.
   left.
 - An unhandled rejection's reason is often a raw DOM `Event` (a WebSocket connect race), which `String()`
   turns into `[object Event]`, so the reason is converted before logging.
-- Resource load failures (`img`, `script`, `link`) fire on the element and do not bubble, so only a
-  capture-phase listener on `window` sees them. There is no `Error`, so one is built that carries the
-  element and URL.
+- Resource load failures (`img`, `script`, `link`, `audio`, `video`, `source`) fire on the element and do
+  not bubble, so only a capture-phase listener on `window` sees them (`logResourceError` in
+  `resourceErrorLog.ts`). There is no `Error`, so the message carries the element and URL. A failed `img`
+  is logged at `warn`, since the screen still works without the picture; the others stay at `error`.
 - CSP violations never reach `window.onerror`; a blocked script inside the WebView is a prime
   correlate of a "Script error." entry, so they are listened for separately.
