@@ -339,19 +339,19 @@ const deployedOf = stage => (stage === 'prod' ? PROD_WEB : stage === 'dev' ? DEV
 const choices = (k, label, options, chosen, onPick) =>
     k.el(
         'div',
-        { class: 'choices', role: 'radiogroup', 'aria-label': label },
+        { class: 'pick-cards', role: 'radiogroup', 'aria-label': label },
         options.map(([value, [name, sub]]) =>
             k.el(
                 'button',
                 {
                     type: 'button',
                     role: 'radio',
-                    class: 'choice',
+                    class: 'pick-card',
                     'aria-checked': String(value === chosen),
                     onclick: () => value !== chosen && onPick(value),
                 },
-                k.el('span', { class: 'choice-name' }, name),
-                k.el('span', { class: 'choice-sub' }, sub)
+                k.el('span', { class: 'pick-card-name' }, name),
+                k.el('span', { class: 'pick-card-sub' }, sub)
             )
         )
     );
@@ -554,12 +554,7 @@ export const render = async (container, context) => {
         ? el(
               'section',
               { class: 'card setup', 'aria-label': T.prep },
-              el(
-                  'div',
-                  { class: 'item' },
-                  el('span', { class: 'name grow' }, T.prep),
-                  el('span', { class: 'desc' }, T.prepCount(setup.done))
-              ),
+              k.line(T.prep, null, el('span', { class: 'desc' }, T.prepCount(setup.done))),
               el(
                   'div',
                   { class: 'item step' },

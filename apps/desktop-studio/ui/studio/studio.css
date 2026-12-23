@@ -1755,12 +1755,12 @@ button.link.danger-text,
     color: var(--muted);
     font-weight: 400;
 }
-.choices {
+.pick-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
 }
-.choice {
+.pick-card {
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -1773,16 +1773,16 @@ button.link.danger-text,
     text-align: left;
     cursor: pointer;
 }
-.choice[aria-checked='true'] {
+.pick-card[aria-checked='true'] {
     border: 2px solid var(--accent);
     padding: 9px 11px;
     background: var(--accent-bg);
 }
-.choice-name {
+.pick-card-name {
     font-size: 14px;
     font-weight: 700;
 }
-.choice-sub {
+.pick-card-sub {
     color: var(--muted);
     font-size: 12px;
 }
