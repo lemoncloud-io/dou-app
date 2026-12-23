@@ -100,9 +100,6 @@
             "path": "./libs/core/subscription"
         },
         {
-            "path": "./libs/subscription/ui"
-        },
-        {
             "path": "./libs/push/desktop"
         },
         {

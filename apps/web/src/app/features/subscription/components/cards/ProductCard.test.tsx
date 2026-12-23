@@ -1,3 +1,5 @@
+import '@testing-library/jest-dom';
+
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PlanBadge } from '@chatic/design-system-components-mobile';

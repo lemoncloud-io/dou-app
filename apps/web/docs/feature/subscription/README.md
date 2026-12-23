@@ -460,6 +460,7 @@ fastest way to exercise a purchase path without a real charge → [debug/](../de
 
 - [purchase-and-restore.md](./purchase-and-restore.md) — the store price, the purchase handshake, restore,
   the keep-clouds choice and what is measured against the device clock.
+- [cards.md](./cards.md) — the plan cards, status banner and key/value tables in `components/cards/`.
 - [bridge/](../../bridge/README.md) — the single native ↔ web message seam.
 - [state/stores.md](../../state/stores.md) — why the cross-feature request seams are zustand stores.
 - [home/README.md](../home/README.md) — the banners and the cloud switcher that raise the requests.

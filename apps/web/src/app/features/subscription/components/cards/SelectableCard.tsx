@@ -22,6 +22,7 @@ export const SelectableCard = ({
     className,
 }: SelectableCardProps) => {
     return (
+        // eslint-disable-next-line jsx-a11y/control-has-associated-label -- the title span inside names the radio, deeper than the rule looks
         <button
             type="button"
             role="radio"

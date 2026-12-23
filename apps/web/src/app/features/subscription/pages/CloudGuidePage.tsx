@@ -4,7 +4,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 
 import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
-import { PlanBulletList, PlanCompareCard, type PlanBullet } from '@chatic/subscription-ui';
+import { PlanBulletList, PlanCompareCard, type PlanBullet } from '../components/cards';
 import { IconBack } from '@chatic/design-system-assets/icons';
 import { myCloudIllustration } from '@chatic/design-system-assets/images';
 

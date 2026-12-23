@@ -10,7 +10,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
-import { KeyValueRows, type KeyValueRow } from '@chatic/subscription-ui';
+import { KeyValueRows, type KeyValueRow } from '../components/cards';
 import { IconBack, IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { useClouds } from '../../../hooks/useCloudCatalog';

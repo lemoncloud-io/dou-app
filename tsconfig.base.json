@@ -94,7 +94,6 @@
             "@chatic/runtime-web": ["libs/runtime/adapters/web/src/index.ts"],
             "@chatic/session": ["libs/core/session/src/index.ts"],
             "@chatic/subscription": ["libs/core/subscription/src/index.ts"],
-            "@chatic/subscription-ui": ["libs/subscription/ui/src/index.ts"],
             "@chatic/session/*": ["libs/core/session/src/*"],
             "@chatic/sign-in-mobile": ["libs/sign-in/mobile/src/index.ts"],
             "@chatic/storage-compose": ["libs/storage/compose/src/index.ts"],

@@ -8,7 +8,7 @@ import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { Button, IconButton } from '@chatic/design-system-components-mobile';
 import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
-import { KeyValueRows, StatusBanner, type KeyValueRow } from '@chatic/subscription-ui';
+import { KeyValueRows, StatusBanner, type KeyValueRow } from '../components/cards';
 import {
     IconBack,
     IconCheckCircleSolid,
