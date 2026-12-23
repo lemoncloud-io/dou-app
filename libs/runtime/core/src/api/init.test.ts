@@ -2,7 +2,13 @@ import type { RuntimeEngine } from '../engine';
 
 import { logger } from '@chatic/logger';
 
-import { initAppRuntime, resetRuntimeEngine, runtimeEngine } from './init';
+import { coreEngine } from '../engine/engine';
+import { fakeSessionView } from '../engine/testing/sessionView';
+import { host } from './host/hostPorts';
+import { providePlatform } from './platform';
+import { initAppRuntime, resetRuntime, resetRuntimeEngine, runtimeEngine } from './init';
+import { reportIssue } from './report/reportIssue';
+import { registerSessionLogoutCallback } from './session/logoutCallbacks';
 
 jest.mock('@chatic/logger', () => ({
     ...jest.requireActual('@chatic/logger'),
@@ -37,5 +43,25 @@ describe('initAppRuntime', () => {
 
         initAppRuntime({ ...engine } as RuntimeEngine);
         expect(logger.warn).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('resetRuntime', () => {
+    it('returns the runtime to its state before the entry point ran', async () => {
+        const session = fakeSessionView();
+        const onLogout = jest.fn();
+        const stop = registerSessionLogoutCallback(onLogout);
+        initAppRuntime({ ...coreEngine, session });
+        providePlatform({ issueOrigin: { hasShellBridge: () => false, pageUrl: () => '' }, device: () => ({}) });
+        host.publish({ push: { kind: 'browser' } } as unknown as Parameters<typeof host.publish>[0]);
+
+        resetRuntime();
+        session.logout();
+
+        expect(() => runtimeEngine()).toThrow(/initAppRuntime/);
+        await expect(reportIssue('title', 'body', {})).rejects.toThrow('startRuntime');
+        expect(host.isPublished).toBe(false);
+        expect(onLogout).not.toHaveBeenCalled();
+        stop();
     });
 });

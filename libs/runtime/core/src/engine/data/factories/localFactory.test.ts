@@ -4,10 +4,9 @@ import type { CacheRoute, LocalCachePorts } from '@chatic/data-local';
 import { MemoryStore } from '@chatic/storage-memory';
 
 import { localCachePlatform } from '../localCachePlatform';
+import { resetRuntimeInstance } from '../../runtimeInstance';
 import { runtimeStores } from '../../storage/runtimeStores';
 import { createLocalDataSources } from './localFactory';
-
-import type * as LocalFactory from './localFactory';
 
 const contextProvider: DataContextProvider = {
     getContext: () => ({ cid: 'c1', uid: 'u1' }),
@@ -118,9 +117,8 @@ describe('createLocalDataSources route per type', () => {
     });
 
     it('refuses to assemble before the cache ports were configured, and names the fix', () => {
-        jest.isolateModules(() => {
-            const fresh = jest.requireActual<typeof LocalFactory>('./localFactory');
-            expect(() => fresh.createLocalDataSources({ contextProvider })).toThrow(/createRuntime/);
-        });
+        resetRuntimeInstance();
+
+        expect(() => createLocalDataSources({ contextProvider })).toThrow(/createRuntime/);
     });
 });

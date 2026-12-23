@@ -1,12 +1,10 @@
-import type * as ForegroundModule from './foreground';
+import { resetRuntimeInstance } from '../runtimeInstance';
+import { foregroundPlatform } from './foreground';
 
 describe('foregroundPlatform', () => {
-    const load = (): typeof ForegroundModule => {
-        let loaded: typeof ForegroundModule | undefined;
-        jest.isolateModules(() => {
-            loaded = jest.requireActual<typeof ForegroundModule>('./foreground');
-        });
-        return loaded as typeof ForegroundModule;
+    const load = () => {
+        resetRuntimeInstance();
+        return { foregroundPlatform };
     };
 
     it('throws when read before the entry point configured it — there is no default', () => {

@@ -22,7 +22,7 @@ libs/runtime/core/src/api/
 ├── domain.ts              the domain's names, flat beside `runtime`
 ├── boot.ts                the `boot` group: initAppRuntime, isNativeApp, the secret-storage boot step
 ├── platform.ts            what the platform adapter hands in (`providePlatform`); its type is engine/platform.ts
-├── init.ts                hands the engine to the default instance: initAppRuntime · runtimeEngine · resetRuntimeEngine (tests)
+├── init.ts                hands the engine to the default instance: initAppRuntime · runtimeEngine · resetRuntimeEngine and resetRuntime (tests)
 ├── host/                  the host ports: the one holder (host), its live bindings, HOST_PORT_NAMES and
 │                          re-exports of the contracts from @chatic/ports
 ├── settings/              the config facade's reads and writes (settings.ts), and the `settings` group

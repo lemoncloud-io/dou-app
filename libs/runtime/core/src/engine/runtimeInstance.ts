@@ -1,4 +1,6 @@
+import type { DbPort } from '@chatic/data-local';
 import type { DataRepositoriesOptions } from '@chatic/data-repositories';
+import type { ForegroundSignal } from '@chatic/ports';
 
 import type { DataRuntime } from './data/runtime';
 import type { CacheAssemblyOptions } from './data/types';
@@ -12,6 +14,8 @@ export interface RuntimeInstance {
     engine: RuntimeEngine | null;
     platform: RuntimePlatform | null;
     stores: RuntimeStorePorts | null;
+    db: DbPort | null;
+    foreground: ForegroundSignal | null;
     data: DataRuntime | null;
     pendingRepositoryOptions: DataRepositoriesOptions | undefined;
     pendingCacheOptions: CacheAssemblyOptions | undefined;
@@ -26,6 +30,8 @@ export const createRuntimeInstance = (): RuntimeInstance => ({
     engine: null,
     platform: null,
     stores: null,
+    db: null,
+    foreground: null,
     data: null,
     pendingRepositoryOptions: undefined,
     pendingCacheOptions: undefined,
@@ -38,3 +44,11 @@ export const createRuntimeInstance = (): RuntimeInstance => ({
 const defaultInstance: RuntimeInstance = createRuntimeInstance();
 
 export const runtimeInstance = (): RuntimeInstance => defaultInstance;
+
+export const resetRuntimeInstance = (): RuntimeInstance => {
+    const instance = defaultInstance;
+    instance.stopStateObserver?.();
+    instance.stopConfigStateLog?.();
+    instance.stopLogoutCallbacks?.();
+    return Object.assign(instance, createRuntimeInstance());
+};
