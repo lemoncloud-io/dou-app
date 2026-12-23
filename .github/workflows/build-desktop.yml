@@ -32,7 +32,7 @@ on:
             - 'apps/desktop/**'
             - 'apps/cli/**'
             - '!apps/cli/**/*.md'
-            - 'libs/agent-tools/**'
+            - 'libs/features/agent-tools/**'
             - 'libs/bridge/**'
             - 'libs/contracts/**'
             - 'libs/core/**'

@@ -3,6 +3,7 @@
 > Status: Accepted · Decided: 2026-12-21 · Implemented: `refactor/hardening-p5-pairing-feature`
 > · Scope: `libs/features/pairing` (`@chatic/feature-pairing`), the pairing folders of `apps/web` and
 > `apps/desktop-web`
+> · Amended by: [ADR-0455](./0455-every-layer-feature-package-lives-under-libs-features.md) (`libs/agent-tools` moved under `libs/features`)
 > · Builds on: [ADR-0444](./0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md) (the
 > `layer:feature` allow-list)
 
