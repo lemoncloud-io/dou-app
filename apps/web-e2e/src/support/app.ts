@@ -55,3 +55,6 @@ export const swipe = async (target: Locator, deltaX: number, durationMs = 60, st
         { deltaX, durationMs, steps }
     );
 };
+
+export const turnOffMessageBackfill = (page: Page): Promise<unknown> =>
+    page.addInitScript(() => sessionStorage.setItem('@chatic/config.sync.backfill.chat.enabled', 'false'));
