@@ -11,6 +11,7 @@ import { LoadingFallback } from '@chatic/design-system-components';
 import { logger } from '@chatic/logger';
 
 import i18n from '../i18n';
+import { logResourceError } from './resourceErrorLog';
 import { toError } from './utils/errors';
 import { AppRuntime } from './runtime';
 import { GlobalBridgeListener } from './bridge';
@@ -19,8 +20,6 @@ import { ThemeApplier } from './runtime/ThemeApplier';
 import { bootSplash } from './runtime/bootSplash';
 import { DebugOverlayHost } from './features/debug/overlay/DebugOverlayHost';
 import { markBoot } from './features/debug/metrics/bootMarks';
-
-const RESOURCE_TAGS = new Set(['img', 'script', 'link', 'audio', 'video', 'source']);
 
 if (typeof window !== 'undefined') {
     window.addEventListener('error', event => {
@@ -39,19 +38,7 @@ if (typeof window !== 'undefined') {
         const error = toError(event.reason);
         logger.error('GLOBAL', `[unhandledrejection] ${error.message}`, { error });
     });
-    window.addEventListener(
-        'error',
-        event => {
-            const target = event.target as Element | null;
-            if (!target || !('tagName' in target)) return;
-            const tagName = target.tagName?.toLowerCase();
-            if (!tagName || !RESOURCE_TAGS.has(tagName)) return;
-            const url = (target as HTMLImageElement).src || (target as HTMLLinkElement).href || '(unknown url)';
-            const message = `Resource load failed: <${tagName}> ${url}`;
-            logger.error('GLOBAL', `[resource-error] ${message}`);
-        },
-        true
-    );
+    window.addEventListener('error', logResourceError, true);
     window.addEventListener('securitypolicyviolation', event => {
         const detail = `${event.violatedDirective} blocked ${event.blockedURI || '(inline)'}`;
         logger.error('GLOBAL', `[csp-violation] ${detail}`, {

@@ -91,6 +91,10 @@ them; comparing against only some left the picker with no row checked while the 
 change records the icon the app says it applied, not the one asked for. A label without a translation falls
 back to the app's own label.
 
+The hook asks for the icon and the list only once the shell's capability report includes `FetchAppIcon`. The
+report arrives after the first render, so the hook waits for it instead of reading it once on mount. A shell
+without the handler is asked nothing: the row stays hidden and no failure is logged.
+
 ## Mini app launcher
 
 Ids for owner-saved mini apps come from `crypto.getRandomValues`, not `crypto.randomUUID`, which exists

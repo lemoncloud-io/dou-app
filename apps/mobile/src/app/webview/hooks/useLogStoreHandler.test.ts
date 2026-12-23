@@ -75,6 +75,83 @@ describe('useLogStoreHandler — 배출', () => {
         expect(res).toMatchObject({ type: 'OnFetchLogUploadQueue', success: true, data: { size: 1 } });
     });
 
+    it('keeps the message and stack of an Error once the response is JSON', async () => {
+        const { result } = renderHook(() => useLogStoreHandler());
+        const error = new Error('socket closed');
+        error.stack = 'Error: socket closed\n    at connect (socket.ts:1:1)';
+        const entry: LogEntry = {
+            id: 'e1',
+            level: 'error',
+            tag: 'SOCKET',
+            message: 'connect failed',
+            timestamp: 1,
+            source: 'native',
+            data: { accessToken: 'secret-value', attempt: 2 },
+            error,
+        };
+        queue.seed(entry);
+
+        const res = await result.current.handleFetchLogUploadQueue({
+            type: 'FetchLogUploadQueue',
+            data: {},
+        } as WebMessageData<'FetchLogUploadQueue'>);
+
+        const [received] = JSON.parse(JSON.stringify(res)).data.logs;
+        expect(received).toMatchObject({
+            id: 'e1',
+            level: 'error',
+            tag: 'SOCKET',
+            message: 'connect failed',
+            timestamp: 1,
+            source: 'native',
+        });
+        expect(JSON.parse(received.error)).toEqual({ name: 'Error', message: 'socket closed', stack: error.stack });
+        expect(received.data).not.toContain('secret-value');
+        expect(received.data).toContain('"attempt":2');
+        expect(queue.held[0]).toBe(entry);
+        expect(entry.error).toBe(error);
+    });
+
+    it('still answers with the whole batch when one entry holds a message that is not text', async () => {
+        const { result } = renderHook(() => useLogStoreHandler());
+        queue.seed({ id: 'null', level: 'info', tag: 'TEST', message: null as unknown as string, timestamp: 1 });
+        queue.seed({
+            id: 'object',
+            level: 'info',
+            tag: 'TEST',
+            message: { attempt: 1 } as unknown as string,
+            timestamp: 2,
+        });
+        queue.seed({ id: 'text', level: 'info', tag: 'TEST', message: 'a', timestamp: 3 });
+
+        const res = await result.current.handleFetchLogUploadQueue({
+            type: 'FetchLogUploadQueue',
+            data: {},
+        } as WebMessageData<'FetchLogUploadQueue'>);
+
+        expect(res.success).toBe(true);
+        expect(res.data?.logs.map(({ id, message }) => [id, message])).toEqual([
+            ['null', ''],
+            ['object', '{"attempt":1}'],
+            ['text', 'a'],
+        ]);
+    });
+
+    it('returns every requested entry, however large the batch is', async () => {
+        const { result } = renderHook(() => useLogStoreHandler());
+        const count = 300;
+        for (let i = 0; i < count; i += 1) {
+            queue.seed({ id: `e${i}`, level: 'info', tag: 'TEST', message: 'x'.repeat(2_000), timestamp: i });
+        }
+
+        const res = await result.current.handleFetchLogUploadQueue({
+            type: 'FetchLogUploadQueue',
+            data: {},
+        } as WebMessageData<'FetchLogUploadQueue'>);
+
+        expect(res.data?.logs).toHaveLength(count);
+    });
+
     it('ack은 ids를 큐로 넘기고 남은 크기를 답한다', async () => {
         const { result } = renderHook(() => useLogStoreHandler());
 

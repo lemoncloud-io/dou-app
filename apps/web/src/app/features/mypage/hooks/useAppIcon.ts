@@ -5,19 +5,21 @@ import { logger } from '@chatic/logger';
 import type { AppIconOption } from '@chatic/bridge-messages';
 import { runtime } from '@chatic/runtime-react';
 
+import { useShellSupports } from '../../../bridge/shellCapabilities';
 import { recordAppIconChange } from '../../../runtime/telemetry/appIcon';
 
 export const isDefaultAppIcon = (id: string | null): boolean => id === null || id === 'default' || id === 'DefaultIcon';
 
 export const useAppIcon = () => {
     const { t } = useTranslation();
+    const shellHasAppIcon = useShellSupports('FetchAppIcon');
     const [isSupported, setIsSupported] = useState(false);
     const [currentIcon, setCurrentIcon] = useState<string | null>('default');
     const [availableIcons, setAvailableIcons] = useState<AppIconOption[]>([]);
 
     useEffect(() => {
         const appIcon = runtime.appShell.appIcon;
-        if (!appIcon) return;
+        if (!appIcon || !shellHasAppIcon) return;
 
         appIcon
             .current()
@@ -41,7 +43,7 @@ export const useAppIcon = () => {
             .catch(err => {
                 logger.error('APP_ICON', '[useAppIcon] failed to fetch app icon list', { error: err });
             });
-    }, []);
+    }, [shellHasAppIcon]);
 
     const selectIcon = async (iconId: string | null) => {
         const appIcon = runtime.appShell.appIcon;

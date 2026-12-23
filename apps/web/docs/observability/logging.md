@@ -54,7 +54,8 @@ pipeline used to keep alongside the queue is gone, and so is its own persistence
 
 ## Global error detection (`app.tsx`)
 
-Every path below ends the same way: one `logger.error` call. There is no separate error-report
+Every path below ends in one `logger.error` call, except a failed `<img>`, which is a `logger.warn` so that
+missing pictures do not fill the error list (`warn` is uploaded too). There is no separate error-report
 pipeline any more — `runtime.report.reportIssue` (used by the feedback form) is the only remaining
 caller of the report endpoint, and it is for user-submitted text, not automatic capture.
 
@@ -62,13 +63,13 @@ caller of the report endpoint, and it is for user-submitted text, not automatic 
 | ------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `window.onerror`          | `[window.onerror] …` — `filename`/`lineno`/`colno`, `data.errorWasNull` when the browser gave no stack |
 | `unhandledrejection`      | `[unhandledrejection] …`                                                                               |
-| `error` (capture phase)   | `[resource-error] …` — a failed `<img>`/`<script>`/`<link>` load                                       |
+| `error` (capture phase)   | `[resource-error] …` — a failed `<img>` (`warn`), or script, link, audio, video or source (`error`)    |
 | `securitypolicyviolation` | `[csp-violation] …`                                                                                    |
 | react-query `onError`     | `[query] …` / `[mutation] …`                                                                           |
 | `ErrorBoundary`           | `[error-boundary] …` (`data.componentStack`)                                                           |
 
 ```bash
-grep -n "logger.error" apps/web/src/app/app.tsx
+grep -n "logger\.\(error\|warn\)" apps/web/src/app/app.tsx apps/web/src/app/resourceErrorLog.ts
 ```
 
 The message prefix is the only classification left — admin groups by it — which is coarser than
@@ -83,6 +84,10 @@ build it calls `appBridge.fetchLogUploadQueue()` (a bridge round trip against th
 queue); on plain web it reads `getLogQueueView()` synchronously. Because the view is
 registration-based rather than a singleton, the screen can tell "no uploader running" from "nothing
 logged yet" — an `undefined` view is the former.
+
+In the native-held queue `data` and `error` arrive as text, already masked and cut at 2,000 characters, because
+the app converts entries to the wire form before they cross the bridge; an older app sends them as objects, and
+an `Error` in one shows at most its name.
 
 While uploads are enabled the screen normally empties itself, since the uploader is draining what
 it shows. The **hold** toggle in this same screen is what turns it into a monitoring view — flip it

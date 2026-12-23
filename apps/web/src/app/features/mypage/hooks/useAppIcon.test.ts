@@ -1,5 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
+import { logger } from '@chatic/logger';
+
+import { shellCapabilities } from '../../../bridge/shellCapabilities';
 import { recordAppIconChange } from '../../../runtime/telemetry/appIcon';
 import { isDefaultAppIcon, useAppIcon } from './useAppIcon';
 
@@ -34,8 +37,16 @@ const mockSilentFrame = () => {
     mockAppIcon.change.mockResolvedValue(null);
 };
 
+const reportShell = (supportedWebMessages: string[]) =>
+    shellCapabilities.setReport({ protocolVersion: '2.6.0', supportedWebMessages, supportedAppMessages: [] });
+
 beforeEach(() => {
     jest.clearAllMocks();
+    reportShell(['FetchAppIcon']);
+});
+
+afterEach(() => {
+    act(() => shellCapabilities.reset());
 });
 
 describe('useAppIcon — 네이티브 앱 아이콘', () => {
@@ -155,5 +166,35 @@ describe('useAppIcon — a frame without alternate icons', () => {
         expect(changed).toBe(false);
         expect(mockAppIcon.change).not.toHaveBeenCalled();
         expect(recordAppIconChange).not.toHaveBeenCalled();
+    });
+});
+
+describe('useAppIcon — what the shell says it supports', () => {
+    it('asks nothing and logs nothing on a shell without an app icon handler', () => {
+        mockIsNative.mockReturnValue(true);
+        mockAppIcon.current.mockRejectedValue(new Error('no handler'));
+        mockAppIcon.options.mockRejectedValue(new Error('no handler'));
+        reportShell(['OpenURL']);
+        const { result } = renderHook(() => useAppIcon());
+
+        expect(mockAppIcon.current).not.toHaveBeenCalled();
+        expect(mockAppIcon.options).not.toHaveBeenCalled();
+        expect(logger.error).not.toHaveBeenCalled();
+        expect(result.current.isSupported).toBe(false);
+    });
+
+    it('asks once the report arrives after the first render', async () => {
+        mockIsNative.mockReturnValue(true);
+        mockFrame();
+        shellCapabilities.reset();
+        const { result } = renderHook(() => useAppIcon());
+        expect(mockAppIcon.current).not.toHaveBeenCalled();
+
+        act(() => reportShell(['FetchAppIcon']));
+
+        await waitFor(() => expect(result.current.isSupported).toBe(true));
+        expect(result.current.availableIcons).toEqual([{ id: 'alt', label: 'Alt Icon' }]);
+        expect(mockAppIcon.current).toHaveBeenCalledTimes(1);
+        expect(mockAppIcon.options).toHaveBeenCalledTimes(1);
     });
 });

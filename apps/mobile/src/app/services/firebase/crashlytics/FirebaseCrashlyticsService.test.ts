@@ -158,6 +158,22 @@ describe('FirebaseCrashlyticsService', () => {
         expect(recordError).toHaveBeenCalledTimes(1);
     });
 
+    it('records a tagged copy and leaves the logged error as it was', () => {
+        const listener = startService();
+        const error = new TypeError('socket closed');
+
+        listener(entry({ level: 'error', tag: 'SOCKET', message: 'connect failed', error }));
+
+        const recorded = recordError.mock.calls[0][0] as Error;
+        expect(recorded).toBeInstanceOf(Error);
+        expect(recorded).not.toBe(error);
+        expect(recorded.name).toBe('SOCKET');
+        expect(recorded.message).toBe('socket closed');
+        expect(recorded.stack).toBe(error.stack);
+        expect(error.name).toBe('TypeError');
+        expect(Object.keys(error)).toEqual([]);
+    });
+
     it('drops debug entries instead of spending the breadcrumb budget on them', () => {
         const listener = startService();
 
