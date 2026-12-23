@@ -50,6 +50,8 @@ export const ChannelWebhooksSection = ({ channelId }: ChannelWebhooksSectionProp
         }
     };
 
+    if (status === 'unavailable') return null;
+
     return (
         <section
             className="flex flex-col gap-2 border-t border-hairline pt-4"

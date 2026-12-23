@@ -54,6 +54,12 @@ describe('ChannelWebhooksSection', () => {
         expect(h.retry).toHaveBeenCalled();
     });
 
+    it('draws nothing when the installed app cannot list webhooks', () => {
+        setHook({ status: 'unavailable' });
+        const { container } = render(<ChannelWebhooksSection channelId="C1" />);
+        expect(container.innerHTML).toBe('');
+    });
+
     it('shows an empty state with the issue button', () => {
         setHook({});
         render(<ChannelWebhooksSection channelId="C1" />);

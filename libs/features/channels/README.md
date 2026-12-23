@@ -21,7 +21,7 @@ too little to be worth a package.
 
 ## The webhook controller
 
-`createChannelWebhooks({ repository, isUnavailable })`:
+`createChannelWebhooks({ repository })`:
 
 - `repository()` is read on every call, so the app hands the current webhook repository and a session
   switch needs no new controller.
@@ -32,20 +32,19 @@ too little to be worth a package.
 - `retry()` runs the last watch again.
 - A write changes a row only after the repository accepted it; a refusal rejects and leaves the row.
   `issue` hands the token back and keeps only the webhook.
-- `isUnavailable(error)` decides when a failed read is `unavailable` rather than `error`. apps/web passes
-  its `RUNTIME_NOT_AVAILABLE` check and hides the section on it; desktop-web passes none, so such a
-  read shows its error line there.
+- A read the runtime answers with `RUNTIME_NOT_AVAILABLE` (an installed app built before the webhook
+  methods) is `unavailable`, and both apps leave the section out, since only an app update can make that
+  read succeed. The controller then reads nothing more and stays `unavailable` until `repository()`
+  hands a different repository, so a reconnect does not draw the section again for a moment. Any other
+  failed read is `error`, with "Try again".
 
 ## What each app still chooses
 
-| Choice                              | web                                     | desktop-web                              |
-| ----------------------------------- | --------------------------------------- | ---------------------------------------- |
-| A read the installed app cannot run | `unavailable`: the section is not drawn | `error`: the error line with "Try again" |
-| Expiry preset labels                | `chat.settings.webhooks.*`              | `channels.webhooks.*`                    |
+| Choice               | web                        | desktop-web           |
+| -------------------- | -------------------------- | --------------------- |
+| Expiry preset labels | `chat.settings.webhooks.*` | `channels.webhooks.*` |
 
-The first row is drift, not a product choice: hiding the section is the safer answer, since "Try again"
-cannot succeed until the app is updated, and desktop-web is to take web's behaviour in its own change. The
-labels follow each app's translation layout.
+The labels follow each app's translation layout.
 
 ## Tests
 

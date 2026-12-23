@@ -135,4 +135,6 @@ preset labels stay in `utils/webhookExpiry.ts`.
   post.
 
 A cloud server that does not have the webhook action yet answers an error, which the list shows as the
-error line. The posted messages themselves are drawn as in [webhook-messages.md](./webhook-messages.md).
+error line. A desktop app (`apps/desktop`) built before the webhook methods crossed to its engine
+answers `RUNTIME_NOT_AVAILABLE`, and the section is not drawn at all, as on apps/web: "Try again" could
+not succeed until the desktop app is updated. The posted messages themselves are drawn as in [webhook-messages.md](./webhook-messages.md).
