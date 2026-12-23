@@ -19,4 +19,11 @@ export const mobileShellPush =
         },
         tokenRenewal: null,
         localBanner: null,
+        cloudMarks: {
+            fetch: () =>
+                bridge
+                    .request({ type: 'FetchPushMarks', data: {} })
+                    .then(response => response?.data?.marks ?? [])
+                    .catch(() => []),
+        },
     });

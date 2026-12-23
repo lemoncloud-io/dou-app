@@ -23,6 +23,7 @@ export interface PushPort {
     readonly deviceToken: DeviceTokenSource | null;
     readonly tokenRenewal: DeviceTokenRenewal | null;
     readonly localBanner: LocalBanner | null;
+    readonly cloudMarks: PushCloudMarks | null;
 }
 
 export interface NotificationFeed {
@@ -35,6 +36,18 @@ export interface DeviceTokenSource {
 
 export interface DeviceTokenRenewal {
     onRenew(listener: () => void): () => void;
+}
+
+export type PushCloudMark = {
+    cid?: string;
+    uid?: string;
+    channelId?: string;
+    sid?: string;
+    channelName?: string;
+};
+
+export interface PushCloudMarks {
+    fetch(): Promise<PushCloudMark[]>;
 }
 
 export interface LocalBanner {

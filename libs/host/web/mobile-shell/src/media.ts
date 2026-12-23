@@ -80,5 +80,8 @@ export const mobileShellMedia =
                     )
                 ).data?.status ?? null,
         },
+        camera: {
+            capture: async request => (await bridge.request({ type: 'OpenCamera', data: request }))?.data,
+        },
         images: browserImages,
     });

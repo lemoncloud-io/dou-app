@@ -10,6 +10,7 @@ describe('desktopMedia', () => {
                 photoLibrary: null,
                 videoConverter: null,
                 cameraPermission: null,
+                camera: null,
             });
         }
     );

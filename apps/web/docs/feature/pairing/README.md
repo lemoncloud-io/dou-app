@@ -265,9 +265,9 @@ DoU QR" for two seconds while scanning goes on.
 
 ### From a photo
 
-The fallback takes a photo through the existing camera bridge and reads the code from it in the page:
+The fallback takes a photo through the app's camera and reads the code from it in the page:
 
-1. `appBridge.openCamera({ mediaType: 'photo', includeBase64: true, maxWidth: 1024, quality: 0.7 })`.
+1. `runtime.media.camera.capture({ mediaType: 'photo', includeBase64: true, maxWidth: 1024, quality: 0.7 })`.
    Always send `maxWidth` and `quality` with `includeBase64`: an original-size photo is several MB of
    base64 crossing the bridge, and 1024 px is plenty for a QR code.
 2. `decodePairingQr(asset.base64, { mimeType: asset.type })` draws the photo on a canvas — scaled to
@@ -287,4 +287,5 @@ The contract of the reader:
   of the app, so the screen has to treat an asset without `base64` as "update the app to scan; type
   the code for now", not as a failed read.
 - **Desktop has no camera bridge.** The desktop shell handles no `OpenCamera`, so the approval screen
-  there offers typing only.
+  there offers typing only. Where `runtime.media.camera` is `null` (a browser, DoU Studio) the photo
+  fallback throws, and the approval screen shows the same "no QR" note a refused camera request did.

@@ -18,8 +18,8 @@ Each returns a half of runtime-hybrid-web's `ShellOrBrowserImplementations`, han
 | `desktopShellAppShell(bridge)`         | `appShell`    | owns its window; dock badge (`SetBadgeCount`), self-update (`OnUpdateStatus`, `StartUpdateDownload`, `RestartToUpdate`); the phone's members `null` |
 | `desktopShellDiagnostics`              | `diagnostics` | `entry: 'icon'`; debug switch, boot metrics and pending reports `null`                                                                              |
 | `desktopShellLinks(bridge)`            | `links`       | `pageLinks`, link preview (`FetchUrlMetadata`), sub web view (`WebAppReady` on demand, `OpenSubWebView`, `OnSubWebViewClosed`)                      |
-| `desktopMedia`                         | `media`       | both sides: picker, photo library, video converter and camera permission `null`, and no `images`                                                    |
-| `desktopShellPush(bridge)`             | `push`        | notification feed, device token (`FetchFcmToken`), renewal (`OnFetchFcmToken`), OS banner (`ShowNotification`)                                      |
+| `desktopMedia`                         | `media`       | both sides: picker, photo library, video converter, camera permission and camera `null`, and no `images`                                            |
+| `desktopShellPush(bridge)`             | `push`        | notification feed, device token (`FetchFcmToken`), renewal (`OnFetchFcmToken`), OS banner (`ShowNotification`); cloud marks `null`                  |
 | `desktopShellSignIn(bridge)`           | `signIn`      | `sessionScope: 'device'`, approves pairing; relay OAuth in the system browser, hand-off deeplinks read off the notification feed                    |
 | `desktopBrowserSignIn`                 | `signIn`      | desktop-web in a plain tab: `sessionScope: 'tab'`, requests pairing; relay OAuth navigates the tab and hands the code back                          |
 | `desktopShellNotificationFeed(bridge)` | —             | the one reader of `OnReceiveNotification`, shared by `push.notifications` and `signIn.relayOAuth.handoffLinks`                                      |

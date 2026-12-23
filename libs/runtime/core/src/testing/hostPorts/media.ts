@@ -6,4 +6,5 @@ export const browserMedia = (): MediaPort => ({
     photoLibrary: null,
     videoConverter: null,
     cameraPermission: null,
+    camera: null,
 });

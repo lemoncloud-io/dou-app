@@ -41,14 +41,16 @@ that moves one port to the page, or a host that does the work a third way, chang
 
 - **media** — the phone app's `picker` (its own picker for photos, videos and documents),
   `photoLibrary` (the device library the in-app grid reads), `videoConverter` (turns a video it keeps
-  into one the server takes, with its poster) and `cameraPermission` (asked before the page opens a
+  into one the server takes, with its poster), `cameraPermission` (asked before the page opens a
   capturing input: Android's WebView never asks for itself, so without it a refusal never reaches the
-  page). All four are `null` in a browser, where the attach panel opens the page's own input.
+  page) and `camera` (the app's own camera, which the pairing QR fallback photographs the code with).
+  All five are `null` in a browser, where the attach panel opens the page's own input.
   `images` (`prepareImage`, `videoPoster`) is the page's canvas on both sides; screens still call the
   same functions from `@chatic/host-web-browser`, so nothing reads the member yet.
 - **files** — `put` everywhere: the phone app's transfer module, which hands the page's own PUT
   whatever it does not move itself, or the page's PUT in a browser. The phone app's `transfers` is its
-  transfer module — `putShellFile`, `syncUploads`, `openFile`, `saveFile`, `readVideoFrame` — and
+  transfer module — `putShellFile`, `syncUploads`, `openFile`, `saveFile`, `readVideoFrame`,
+  `shareFile` (the share sheet for a file it keeps) and `saveToPhotoLibrary` — and
   `null` in a browser, where the page PUTs, fetches and saves the file itself and draws frames from the
   bucket. The module is made once per page, on the first upload, so every waiting upload stays
   reachable from its one event listener.
@@ -64,7 +66,7 @@ that moves one port to the page, or a host that does the work a third way, chang
 - **appShell** — `ownsWindow` and `reportsKeyboardHeight` (the keyboard in the attach panel), and the
   phone app's `haptics`, `preferences` (its own store: the theme and language sync, the preference
   loader), `backGesture` (whether back is the page's to spend, and `edgeSwipe`: who draws iOS's edge
-  swipe, [page-transitions](../shell/page-transitions.md#the-edge-swipe-on-ios)), `iconBadge` (the badge `UnreadBadgeRunner` reads for logs; the iOS/Android
+  swipe, [page-transitions](../shell/page-transitions.md#the-edge-swipe-on-ios)), `iconBadge` (the badge `UnreadBadgeRunner` writes, and reads back for logs; the iOS/Android
   split lives in the implementation), `appIcon`, `storeUpdate` (the update check, the update prompt,
   the required-update screen and the settings page's store link) and `systemSettings` (the app's page
   in the OS settings, which the contact invite's permission banner `PermissionDeniedBanner`, the attach
@@ -97,7 +99,9 @@ that moves one port to the page, or a host that does the work a third way, chang
   there and the shell injected its platform, the push-mute toggle (`useDevicePushMute`) is supported
   under the same gate, and the debug page reads the same member, so the three cannot disagree.
   `tokenRenewal` and `localBanner` are the desktop app's, `null` here: the phone app raises its
-  banners from the push itself and picks a renewed token up at the next launch. `runtime.push` was
+  banners from the push itself and picks a renewed token up at the next launch. `cloudMarks` is the
+  phone app's alone: the marks it kept for chat pushes that arrived in the background, read and
+  cleared in one call by `CloudPushMarkRunner`, empty when the request fails. `runtime.push` was
   already the push hooks' group, so the port joins it member by member — `runtime.push.kind`,
   `runtime.push.notifications`, … — rather than replacing it.
 

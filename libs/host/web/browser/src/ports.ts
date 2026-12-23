@@ -55,6 +55,7 @@ export const browserMedia = (base: Pick<MediaPort, 'kind'>): MediaPort => ({
     photoLibrary: null,
     videoConverter: null,
     cameraPermission: null,
+    camera: null,
     images: browserImages,
 });
 
@@ -64,6 +65,7 @@ export const browserPush = (base: Pick<PushPort, 'kind'>): PushPort => ({
     deviceToken: null,
     tokenRenewal: null,
     localBanner: null,
+    cloudMarks: null,
 });
 
 export const browserSignIn = (base: Pick<SignInPort, 'kind' | 'os'>): SignInPort => ({

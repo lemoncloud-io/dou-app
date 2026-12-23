@@ -116,20 +116,6 @@ describe('appBridge — 네이티브 브릿지 호출', () => {
         );
     });
 
-    it('saves and shares with a wait long enough for the permission prompt and the share sheet', () => {
-        appBridge.saveToPhotoLibrary('file:///cache/transfer-download/x/a.jpg');
-        expect(requestMock).toHaveBeenLastCalledWith(
-            { type: 'SaveToPhotoLibrary', data: { uri: 'file:///cache/transfer-download/x/a.jpg' } },
-            { timeoutMs: 600_000 }
-        );
-
-        appBridge.shareFile('file:///cache/transfer-download/x/a.jpg', 'a.jpg');
-        expect(requestMock).toHaveBeenLastCalledWith(
-            { type: 'ShareFile', data: { uri: 'file:///cache/transfer-download/x/a.jpg', title: 'a.jpg' } },
-            { timeoutMs: 600_000 }
-        );
-    });
-
     it('fetchProducts는 10초 timeout으로 request를 호출한다', () => {
         appBridge.fetchProducts();
         expect(requestMock).toHaveBeenLastCalledWith({ type: 'FetchProducts', data: {} }, { timeoutMs: 10_000 });
@@ -222,21 +208,6 @@ describe('appBridge — 네이티브 브릿지 호출', () => {
 
             appBridge.deletePreferenceConfirmed({ key: 'theme' });
             expect(requestMock).toHaveBeenLastCalledWith({ type: 'DeletePreference', data: { key: 'theme' } });
-        });
-    });
-
-    describe('fetchPushMarks (ADR-0056)', () => {
-        it('request로 FetchPushMarks를 호출하고 marks 배열을 반환한다', async () => {
-            requestMock.mockResolvedValueOnce({ success: true, data: { marks: [{ cid: 'cloud_1' }] } });
-
-            await expect(appBridge.fetchPushMarks()).resolves.toEqual([{ cid: 'cloud_1' }]);
-            expect(requestMock).toHaveBeenLastCalledWith({ type: 'FetchPushMarks', data: {} });
-        });
-
-        it('구버전 셸/평범한 브라우저에서 요청이 실패하면 빈 배열이다', async () => {
-            requestMock.mockRejectedValueOnce(new Error('no native bridge'));
-
-            await expect(appBridge.fetchPushMarks()).resolves.toEqual([]);
         });
     });
 });

@@ -4,7 +4,6 @@ import { runtime } from '@chatic/runtime-react';
 
 import { useCloudSessionCatalog } from '../../hooks/useCloudCatalog';
 
-import { appBridge } from '../../bridge/appBridge';
 import { useOnBackgroundStatusChanged, useOnReceiveNotification } from '../../bridge/useHandleAppMessage';
 import { useInvitedClouds } from '../../hooks';
 import { CloudPushMarkRunner } from './CloudPushMarkRunner';
@@ -12,8 +11,13 @@ import { useCloudPushMarkStore } from './stores/useCloudPushMarkStore';
 import { resolvePushCloudId } from './utils/resolvePushCloudId';
 
 jest.mock('../../hooks/useCloudCatalog', () => ({ useCloudSessionCatalog: jest.fn() }));
+const mockFetchPushMarks = jest.fn();
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
+        push: {
+            ...require('@chatic/runtime-react/testing').browserPush(),
+            cloudMarks: { fetch: () => mockFetchPushMarks() },
+        },
         data: {
             useGlobalCacheSearch: jest.fn(),
         },
@@ -30,7 +34,6 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 
-jest.mock('../../bridge/appBridge', () => ({ appBridge: { fetchPushMarks: jest.fn() } }));
 jest.mock('../../bridge/useHandleAppMessage', () => ({
     useOnReceiveNotification: jest.fn(),
     useOnBackgroundStatusChanged: jest.fn(),
@@ -47,7 +50,7 @@ let capturedBgHandler: ((message: { data: { isForeground: boolean } }) => void) 
 
 const resolveContext = jest.fn();
 const resolveMock = resolvePushCloudId as jest.Mock;
-const fetchPushMarksMock = appBridge.fetchPushMarks as jest.Mock;
+const fetchPushMarksMock = mockFetchPushMarks;
 
 const receive = (data: Record<string, unknown>) => captured!({ data: { notification: { data } } });
 

@@ -85,7 +85,7 @@ export type {
     HapticKind,
     PaintableDockBadge,
     PreferenceKey,
-    ReadableIconBadge,
+    IconBadge,
     SelfUpdate,
     SelfUpdateStatus,
     ShellBackGesture,
@@ -118,7 +118,16 @@ export type {
     PendingReport,
     PendingReportQueue,
 } from './host/diagnostics';
-export type { AppFileTransfers, FilesMethod, FilesPort, SavedFile, VideoFrame, VideoFrameRequest } from './host/files';
+export type {
+    AppFileTransfers,
+    FileShareOutcome,
+    FilesMethod,
+    FilesPort,
+    PhotoLibrarySave,
+    SavedFile,
+    VideoFrame,
+    VideoFrameRequest,
+} from './host/files';
 export type {
     Contact,
     ContactBirthday,
@@ -152,6 +161,10 @@ export type {
     AttachmentPickSource,
     AttachmentRefusalReason,
     CameraPermission,
+    CameraCapture,
+    CameraCaptureRequest,
+    CapturedMedia,
+    DeviceCamera,
     CompressProfile,
     DevicePhotoLibrary,
     ImageFit,
@@ -189,6 +202,8 @@ export type {
     DeviceTokenRenewal,
     DeviceTokenSource,
     LocalBanner,
+    PushCloudMark,
+    PushCloudMarks,
     LocalBannerRequest,
     NotificationContent,
     NotificationFeed,

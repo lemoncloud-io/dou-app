@@ -159,7 +159,7 @@ Two arrival paths, one resolver:
   this repository, and a chat push without the field must still mark.
 - **Background or killed** — the push never reaches the web layer at all. The native shell records
   the raw hint alongside its badge increment, and this runner drains that store with
-  `appBridge.fetchPushMarks()`, which reads and clears in one call. It drains on mount — by the time
+  `runtime.push.cloudMarks.fetch()`, which reads and clears in one call. It drains on mount — by the time
   the runner mounts inside `RuntimeConnectionHost` the `WebAppReady` handshake has completed, so a
   plain mount effect already means "after boot" — and again on every foreground return, because a
   mark can land while the app is merely backgrounded. The shells only record from a chat
@@ -190,7 +190,7 @@ its mark stays until the user enters it. Entering clears it: a standing effect k
 socket verified still gets swept, because the condition re-evaluates on every state change rather
 than only on the transition into it.
 
-On a browser or an older native shell `fetchPushMarks()` degrades to an empty array, and the feature
+A browser has no `cloudMarks`. On an older native shell the read degrades to an empty array. Either way the feature
 falls back to foreground marks plus each cloud's cached count.
 
 The drain is destructive, so the runner logs what it read: the count and the cloud ids, never the

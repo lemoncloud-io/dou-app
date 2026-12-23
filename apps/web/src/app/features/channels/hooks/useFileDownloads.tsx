@@ -7,7 +7,6 @@ import { ToastAction } from '@chatic/design-system-primitives/components/ui/toas
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { messageFileKind, type MessageFileDownloadState } from '@chatic/design-system-chat-mobile';
 
-import { appBridge } from '../../../bridge/appBridge';
 import { getShellDownloads } from '../../../bridge/shellDownload';
 import { downloadInBrowser, fetchInBrowser } from '../lib/fileDownload';
 import { exportFile, type FileExportDeps, type FileExportOutcome, type FileUse } from '../lib/fileExport';
@@ -83,7 +82,7 @@ const depsFor = (
         acknowledge: ids => downloads.acknowledge(ids),
         open: uri => transfers.openFile(uri),
         save: async (uri, name) => ({ data: await transfers.saveFile(uri, name) }),
-        share: (uri, title) => appBridge.shareFile(uri, title),
+        share: async (uri, title) => ({ data: await transfers.shareFile(uri, title) }),
         freshUrl: () => freshFileUrl(cid, chatId, file),
         kept: () => kept.get(file.key),
         keep: uri => {

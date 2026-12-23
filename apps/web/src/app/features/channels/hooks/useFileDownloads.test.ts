@@ -24,11 +24,6 @@ jest.mock('@chatic/bridge-client', () => ({
 
 const shareFile = jest.fn();
 const openSettings = jest.fn();
-jest.mock('../../../bridge/appBridge', () => ({
-    appBridge: {
-        shareFile: (uri: string, title?: string) => shareFile(uri, title),
-    },
-}));
 
 interface Started {
     url: string;
@@ -59,6 +54,8 @@ const mockAppTransfers = {
     },
     saveFile: async (uri: string, name: string) =>
         ((await request({ type: 'SaveFile', data: { uri, name } }, undefined)) as { data?: unknown } | undefined)?.data,
+    shareFile: async (uri: string, title?: string) =>
+        ((await shareFile(uri, title)) as { data?: unknown } | undefined)?.data,
 };
 jest.mock('@chatic/runtime-react', () => {
     const testing = require('@chatic/runtime-react/testing');

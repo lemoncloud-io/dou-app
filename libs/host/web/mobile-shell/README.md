@@ -12,16 +12,16 @@ Tags: `layer:adapter` · `platform:web` · `formfactor:any`.
 `@chatic/bridge-*`' web client) instead of reaching for an app's bridge wrapper. Each returns the `shell`
 half of runtime-hybrid-web's `ShellOrBrowserImplementations`, handed the runtime's choice (`base`):
 
-| Export                                              | Port          | What it asks the shell                                                                                                                  |
-| --------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `mobileShellAppShell(bridge)`                       | `appShell`    | haptics, preferences, back gesture, icon badge (iOS reads the live badge, Android the shared base), app icon, store update, OS settings |
-| `mobileShellDiagnostics(bridge)`                    | `diagnostics` | debug switch, boot metrics, pending reports                                                                                             |
-| `mobileShellFiles({ bridge, sender, syncUploads })` | `files`       | open and save a file, read a video frame; `put` and `putShellFile` go to the app's transfer module (`sender`)                           |
-| `mobileShellLinks({ bridge, subWebViewOpenScope })` | `links`       | open, copy, share sheet and intake, contacts, SMS, link preview, sub web view                                                           |
-| `mobileShellMedia(bridge)`                          | `media`       | picker, photo library, video conversion, camera permission; `images` is the page's own `browserImages`                                  |
-| `mobileShellPush(bridge)`                           | `push`        | notification feed and device token                                                                                                      |
-| `mobileShellSignIn(bridge)`                         | `signIn`      | the native provider sign-in (Apple only on iOS)                                                                                         |
-| `mobileShellStoreCheckout(bridge)(store)`           | `checkout`    | the store's catalog, purchase, finish, held purchases and management                                                                    |
+| Export                                              | Port          | What it asks the shell                                                                                                                                                                     |
+| --------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mobileShellAppShell(bridge)`                       | `appShell`    | haptics, preferences, back gesture, icon badge (written with `SetBadgeCount`; iOS reads the live badge, Android the shared base), app icon, store update, OS settings                      |
+| `mobileShellDiagnostics(bridge)`                    | `diagnostics` | debug switch, boot metrics, pending reports                                                                                                                                                |
+| `mobileShellFiles({ bridge, sender, syncUploads })` | `files`       | open and save a file, share it (`ShareFile`), save it to the photo library (`SaveToPhotoLibrary`), read a video frame; `put` and `putShellFile` go to the app's transfer module (`sender`) |
+| `mobileShellLinks({ bridge, subWebViewOpenScope })` | `links`       | open, copy, share sheet and intake, contacts, SMS, link preview, sub web view                                                                                                              |
+| `mobileShellMedia(bridge)`                          | `media`       | picker, photo library, video conversion, camera permission, camera (`OpenCamera`); `images` is the page's own `browserImages`                                                              |
+| `mobileShellPush(bridge)`                           | `push`        | notification feed, device token and cloud marks (`FetchPushMarks`)                                                                                                                         |
+| `mobileShellSignIn(bridge)`                         | `signIn`      | the native provider sign-in (Apple only on iOS)                                                                                                                                            |
+| `mobileShellStoreCheckout(bridge)(store)`           | `checkout`    | the store's catalog, purchase, finish, held purchases and management                                                                                                                       |
 
 Two values stay with the app because they are the app's state, not the shell's: the transfer module that
 moves uploads (`sender`, made once per page on the first upload) and the open scope the handshake reported

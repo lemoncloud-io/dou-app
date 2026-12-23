@@ -85,16 +85,16 @@ The two halves that are not a page's:
   `currentPurchases()`, `openManagement()`), `web` (`open(url)`, the website sells) or `none`. Every
   other port keeps its choice, `kind: 'shell' | 'browser'` (`ShellOrBrowser`, with `os` on `appShell`
   and `signIn`, the phone platform behind a `'shell'` answer), and carries the work as members:
-  `MediaPort` (the app's picker, photo library, video conversion and camera permission), `FilesPort`
+  `MediaPort` (the app's picker, photo library, video conversion, camera permission and camera), `FilesPort`
   (`put`, and the app's transfer module: a kept file's put, the upload catch-up, opening and saving a
-  downloaded file, reading a video's frame), `LinksPort` (`openUrl`, `copyText`, and the share sheet,
+  downloaded file, sharing it or saving it to the photo library, reading a video's frame), `LinksPort` (`openUrl`, `copyText`, and the share sheet,
   share intake, contacts, SMS, link preview and sub web view), `AppShellPort` (`ownsWindow`,
   `reportsKeyboardHeight`, and haptics, the frame's preference store, the back gesture, the icon and
   dock badges, alternate icons, the store update, the app's own updater and its page in the OS
   settings), `SignInPort` (`sessionScope`, `approvesPairing`, `requestsPairing`, and the app's own
   provider sign-in and a sign-in through the OAuth relay), `DiagnosticsPort` (`entry`, and the app's
   debug switch, boot metrics sink and pending-report queue) and `PushPort` (the app's notification
-  feed, device token, token renewal and local banner). A member every host does is a method or a field;
+  feed, device token, token renewal, local banner and the cloud marks of background pushes). A member every host does is a method or a field;
   a capability only some hosts have is a member that is `null` where the host lacks it, so a feature
   asks for the member, never for `kind` — `@nx/workspace-host-port-kind`
   ([`tools/eslint-rules/host-port-kind.js`](../../../../../tools/eslint-rules/host-port-kind.js)) reports a read
@@ -107,8 +107,8 @@ The two halves that are not a page's:
 
 Beside the holder sit the bindings `facade.ts` sells as `runtime.<port>`: `checkoutPort`,
 `mediaPort`, `filesPort`, `linksPort`, `appShellPort`, `signInPort`, `diagnosticsPort`, and push's
-fields one by one — `pushKind`, `pushNotifications`, `pushDeviceToken`, `pushTokenRenewal` and
-`pushLocalBanner`.
+fields one by one — `pushKind`, `pushNotifications`, `pushDeviceToken`, `pushTokenRenewal`,
+`pushLocalBanner` and `pushCloudMarks`.
 They are module-level `let`s the process's `host` reassigns on every publish and reset, and a
 re-export of a `let` is live — so `runtime.checkout` _is_ `host.ports.checkout`, with no getter of the
 facade's own. Before the publish each port binding is a stand-in whose every property read throws the

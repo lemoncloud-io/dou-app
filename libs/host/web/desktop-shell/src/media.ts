@@ -6,4 +6,5 @@ export const desktopMedia = (base: Pick<MediaPort, 'kind'>): MediaPort => ({
     photoLibrary: null,
     videoConverter: null,
     cameraPermission: null,
+    camera: null,
 });

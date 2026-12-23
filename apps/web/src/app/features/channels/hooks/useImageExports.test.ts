@@ -14,12 +14,6 @@ jest.mock('react-i18next', () => ({
 
 const saveToPhotoLibrary = jest.fn();
 const shareFile = jest.fn();
-jest.mock('../../../bridge/appBridge', () => ({
-    appBridge: {
-        saveToPhotoLibrary: (uri: string) => saveToPhotoLibrary(uri),
-        shareFile: (uri: string, title?: string) => shareFile(uri, title),
-    },
-}));
 
 let nextResult: Promise<DownloadResult>;
 const cancel = jest.fn();
@@ -40,7 +34,16 @@ jest.mock('@chatic/runtime-react', () => {
         data: { getCloudRepositories: () => ({ chat: { getChat: (input: unknown) => getChat(input) } }) },
         get files() {
             const files = testing.browserFiles();
-            return filesKind === 'shell' ? { ...files, kind: 'shell', transfers: {} } : files;
+            return filesKind === 'shell'
+                ? {
+                      ...files,
+                      kind: 'shell',
+                      transfers: {
+                          saveToPhotoLibrary: async (uri: string) => (await saveToPhotoLibrary(uri))?.data,
+                          shareFile: async (uri: string, title?: string) => (await shareFile(uri, title))?.data,
+                      },
+                  }
+                : files;
         },
     });
 });

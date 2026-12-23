@@ -1,25 +1,29 @@
 import { act, render } from '@testing-library/react';
 
-import { appBridge } from '../../bridge/appBridge';
 import { useOnBackgroundStatusChanged } from '../../bridge/useHandleAppMessage';
 import { useActiveCloudUnreads, useOtherCloudUnread } from '../../hooks';
 import { divergenceReporter } from '../../runtime/logging/divergenceReporter';
 import { UnreadBadgeRunner } from './UnreadBadgeRunner';
 
 const mockReadBadge = jest.fn();
+const mockSetBadge = jest.fn();
 let mockIconBadge = true;
 jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
     return fakeRuntimeModule({
         get appShell() {
-            return { ...browserAppShell(), iconBadge: mockIconBadge ? { read: () => mockReadBadge() } : null };
+            return {
+                ...browserAppShell(),
+                iconBadge: mockIconBadge
+                    ? { read: () => mockReadBadge(), set: (count: number) => mockSetBadge(count) }
+                    : null,
+            };
         },
         session: {
             useSessionSelection: () => ({ selectedCloudId: 'cloud_1' }),
         },
     });
 });
-jest.mock('../../bridge/appBridge', () => ({ appBridge: { setBadgeCount: jest.fn() } }));
 jest.mock('../../bridge/useHandleAppMessage', () => ({ useOnBackgroundStatusChanged: jest.fn() }));
 jest.mock('../../runtime/logging/divergenceReporter', () => ({ divergenceReporter: { badge: jest.fn() } }));
 jest.mock('../../hooks', () => ({
@@ -27,7 +31,7 @@ jest.mock('../../hooks', () => ({
     useOtherCloudUnread: jest.fn(),
 }));
 
-const setBadge = appBridge.setBadgeCount as jest.Mock;
+const setBadge = mockSetBadge;
 const useBg = useOnBackgroundStatusChanged as jest.Mock;
 const unreadsMock = useActiveCloudUnreads as jest.Mock;
 const otherMock = useOtherCloudUnread as jest.Mock;

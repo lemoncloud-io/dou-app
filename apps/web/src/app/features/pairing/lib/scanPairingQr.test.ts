@@ -1,6 +1,6 @@
 import { scanPairingQr } from './scanPairingQr';
 
-jest.mock('../../../bridge', () => ({ appBridge: { openCamera: jest.fn() } }));
+jest.mock('@chatic/runtime-react', () => require('@chatic/runtime-react/testing').fakeRuntimeModule({}));
 const readQrText = jest.fn();
 jest.mock('./pairingQr', () => ({
     loadImagePixels: jest.fn(),
@@ -10,19 +10,19 @@ jest.mock('./pairingQr', () => ({
 
 const PIXELS = { data: new Uint8ClampedArray(4), width: 1, height: 1 };
 const scan = (assets: unknown[], pixels: unknown = PIXELS) => {
-    const openCamera = jest.fn().mockResolvedValue({ data: { assets } });
+    const capture = jest.fn().mockResolvedValue({ assets });
     const loadPixels = jest.fn().mockResolvedValue(pixels);
-    return { result: scanPairingQr({ openCamera, loadPixels } as never), openCamera, loadPixels };
+    return { result: scanPairingQr({ capture, loadPixels } as never), capture, loadPixels };
 };
 
 beforeEach(() => jest.clearAllMocks());
 
 describe('scanPairingQr', () => {
     it('asks for a small base64 photo', async () => {
-        const { result, openCamera } = scan([]);
+        const { result, capture } = scan([]);
         await result;
 
-        expect(openCamera).toHaveBeenCalledWith({
+        expect(capture).toHaveBeenCalledWith({
             mediaType: 'photo',
             includeBase64: true,
             maxWidth: 1024,
@@ -55,5 +55,9 @@ describe('scanPairingQr', () => {
 
     it('treats an undecodable photo as no QR', async () => {
         await expect(scan([{ base64: 'abc' }], null).result).resolves.toEqual({ kind: 'noQr' });
+    });
+
+    it('fails, as a refused camera request did, where the app has no camera', async () => {
+        await expect(scanPairingQr()).rejects.toThrow('the app has no camera');
     });
 });

@@ -164,7 +164,6 @@
     "apps/web-e2e/src/support/env.ts": {"export:E2E_PORT":1,"export:WEB_SERVER_ENV":1},
     "apps/web-e2e/src/support/fake-shell/handlerTable.ts": {"type:ShellHandler":1,"type:ShellReply":1},
     "apps/web/src/app/app.tsx": {"duplicate:App|default":1,"export:App":1},
-    "apps/web/src/app/bridge/appBridge.ts": {"export:MEDIA_EXPORT_TIMEOUT_MS":1},
     "apps/web/src/app/bridge/haptics.ts": {"type:Haptics":1},
     "apps/web/src/app/bridge/navigation/pendingNavigationStore.ts": {"type:PendingNavigationStore":1},
     "apps/web/src/app/bridge/navigation/resolvePushNavigation.ts": {"type:ResolvedPushNavigation":1},

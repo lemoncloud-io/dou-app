@@ -22,4 +22,5 @@ export const desktopShellPush =
                 void bridge.request({ type: 'ShowNotification', data: banner }).catch(() => undefined);
             },
         },
+        cloudMarks: null,
     });

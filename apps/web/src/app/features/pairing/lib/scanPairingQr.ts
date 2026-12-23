@@ -1,4 +1,5 @@
-import { appBridge } from '../../../bridge';
+import { runtime } from '@chatic/runtime-react';
+
 import { loadImagePixels, readQrText, toPairingCode } from './pairingQr';
 
 export type PairingQrScan = { kind: 'code'; code: string } | { kind: 'cancel' | 'oldApp' | 'notOurs' | 'noQr' };
@@ -6,10 +7,17 @@ export type PairingQrScan = { kind: 'code'; code: string } | { kind: 'cancel' | 
 const CAPTURE = { mediaType: 'photo', includeBase64: true, maxWidth: 1024, quality: 0.7 } as const;
 
 export const scanPairingQr = async (
-    deps = { openCamera: appBridge.openCamera.bind(appBridge), loadPixels: loadImagePixels }
+    deps = {
+        capture: async (request: typeof CAPTURE) => {
+            const camera = runtime.media.camera;
+            if (!camera) throw new Error('the app has no camera');
+            return camera.capture(request);
+        },
+        loadPixels: loadImagePixels,
+    }
 ): Promise<PairingQrScan> => {
-    const response = await deps.openCamera(CAPTURE);
-    const asset = response?.data?.assets?.[0];
+    const response = await deps.capture(CAPTURE);
+    const asset = response?.assets?.[0];
     if (!asset) return { kind: 'cancel' };
     if (!asset.base64) return { kind: 'oldApp' };
 

@@ -6,4 +6,5 @@ export const browserPush = (): PushPort => ({
     deviceToken: null,
     tokenRenewal: null,
     localBanner: null,
+    cloudMarks: null,
 });

@@ -5,7 +5,6 @@ import { logger } from '@chatic/logger';
 import { useCloudSessionCatalog } from '../../hooks/useCloudCatalog';
 import type { AppMessageData } from '@chatic/bridge-messages';
 
-import { appBridge } from '../../bridge/appBridge';
 import { useOnBackgroundStatusChanged, useOnReceiveNotification } from '../../bridge/useHandleAppMessage';
 import { extractPushCloudHint } from '../../utils/resolveInAppPushRoute';
 import { useInvitedClouds } from '../../hooks';
@@ -78,7 +77,7 @@ export const CloudPushMarkRunner = (): null => {
     useOnReceiveNotification(handleReceiveNotification);
 
     const drainNativeMarks = useCallback(async () => {
-        const records = await appBridge.fetchPushMarks();
+        const records = (await runtime.push.cloudMarks?.fetch()) ?? [];
         if (records.length > 0) {
             logger.info('PUSH_EVENT', `drained ${records.length} background push mark(s) (lower bound)`, {
                 count: records.length,

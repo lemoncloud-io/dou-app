@@ -15,7 +15,14 @@ export const NODE_HOST_KIND = 'browser';
 
 export const nodeHostPorts = ({ writeLine = writeToStdout, put = fetchPut }: NodeHostOptions = {}): HostPorts => ({
     checkout: { kind: 'none' },
-    media: { kind: NODE_HOST_KIND, picker: null, photoLibrary: null, videoConverter: null, cameraPermission: null },
+    media: {
+        kind: NODE_HOST_KIND,
+        picker: null,
+        photoLibrary: null,
+        videoConverter: null,
+        cameraPermission: null,
+        camera: null,
+    },
     files: { kind: NODE_HOST_KIND, put, transfers: null },
     links: {
         kind: NODE_HOST_KIND,
@@ -53,5 +60,12 @@ export const nodeHostPorts = ({ writeLine = writeToStdout, put = fetchPut }: Nod
         relayOAuth: null,
     },
     diagnostics: { kind: NODE_HOST_KIND, entry: 'browser', debugMode: null, bootMetrics: null, pendingReports: null },
-    push: { kind: NODE_HOST_KIND, notifications: null, deviceToken: null, tokenRenewal: null, localBanner: null },
+    push: {
+        kind: NODE_HOST_KIND,
+        notifications: null,
+        deviceToken: null,
+        tokenRenewal: null,
+        localBanner: null,
+        cloudMarks: null,
+    },
 });

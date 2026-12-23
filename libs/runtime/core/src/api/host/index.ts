@@ -8,6 +8,7 @@ export {
     host,
     linksPort,
     mediaPort,
+    pushCloudMarks,
     pushDeviceToken,
     pushKind,
     pushLocalBanner,
@@ -20,7 +21,7 @@ export type {
     AppShellHaptics,
     AppShellPort,
     PaintableDockBadge,
-    ReadableIconBadge,
+    IconBadge,
     SelfUpdate,
     ShellBackGesture,
     ShellPreferenceStore,
@@ -47,12 +48,24 @@ export type { AppFileTransfers, FilesMethod, FilesPort } from './files';
 export type {
     AppAttachmentPicker,
     CameraPermission,
+    CameraCapture,
+    CameraCaptureRequest,
+    CapturedMedia,
+    DeviceCamera,
     DevicePhotoLibrary,
     MediaMethod,
     MediaPort,
     VideoConverter,
 } from './media';
-export type { DeviceTokenRenewal, DeviceTokenSource, LocalBanner, NotificationFeed, PushPort } from './push';
+export type {
+    DeviceTokenRenewal,
+    DeviceTokenSource,
+    LocalBanner,
+    NotificationFeed,
+    PushCloudMark,
+    PushCloudMarks,
+    PushPort,
+} from './push';
 export type { HandoffLinks, ProviderSignIn, RelayOAuth, SignInPort } from './signIn';
 export type { HostOs, HostPorts, ShellOrBrowser } from './ports';
 export type {

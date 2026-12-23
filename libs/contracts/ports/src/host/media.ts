@@ -193,6 +193,7 @@ export interface MediaPort {
     readonly photoLibrary: DevicePhotoLibrary | null;
     readonly videoConverter: VideoConverter | null;
     readonly cameraPermission: CameraPermission | null;
+    readonly camera: DeviceCamera | null;
     readonly images?: MediaImages | null;
 }
 
@@ -213,6 +214,33 @@ export interface DevicePhotoLibrary {
 
 export interface VideoConverter {
     prepare(uri: string): Promise<PreparedVideo>;
+}
+
+export type CameraCaptureRequest = {
+    mediaType?: 'photo' | 'video' | 'mixed';
+    quality?: 0 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1;
+    maxWidth?: number;
+    maxHeight?: number;
+    includeBase64?: boolean;
+    cameraType?: 'back' | 'front';
+};
+
+export type CapturedMedia = {
+    uri?: string;
+    fileName?: string;
+    type?: string;
+    width?: number;
+    height?: number;
+    fileSize?: number;
+    base64?: string;
+};
+
+export type CameraCapture = {
+    assets: CapturedMedia[];
+};
+
+export interface DeviceCamera {
+    capture(request: CameraCaptureRequest): Promise<CameraCapture | undefined>;
 }
 
 export interface CameraPermission {
