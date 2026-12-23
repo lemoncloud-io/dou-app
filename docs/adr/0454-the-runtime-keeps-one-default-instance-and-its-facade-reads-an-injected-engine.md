@@ -1,7 +1,6 @@
 # ADR-0454: The runtime keeps one default instance, and its facade reads an injected engine
 
-> Status: Proposed · Proposed: 2026-12-23 · Waits for: the owner's choice between option A and option B (see
-> "Open question")
+> Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Not yet implemented
 > · Scope: `@chatic/runtime` (`libs/runtime/core`), `@chatic/runtime-react` (`libs/runtime/react`), the runtime
 > adapters, and the core packages the engine configures (`@chatic/session`, `@chatic/auth`,
 > `@chatic/transport`, `@chatic/sync`, `@chatic/data-repositories`)
@@ -199,21 +198,35 @@ checks "the same top-level names as `@chatic/runtime`, with its own `runtime`", 
 drops or adds a name. No app import changes (the 454 files keep their names). With option A the hook groups
 stay as they are; with option B each group is rebuilt over the instance, and the list is rewritten anyway.
 
-## Recommendation
+## Decision
 
-Choose **option A**, with the double-export cleanup. No requirement needs a second runtime in a process:
-Studio, the hub and the CLI all run one engine per profile per process, by decision (ADR-0405 decision 4,
-ADR-0416 decision 1). A takes A9 from 25 to 1 and puts the runtime's own state in one object that a test can
-replace, in about 15 files, with no call site and no behaviour changed. B would rewrite the session,
-transport and sync packages for a need nobody has, at a risk out of proportion to what it returns.
+**Option A, with the double-export cleanup.** No requirement needs a second runtime in a process: Studio, the
+hub and the CLI all run one engine per profile per process, by decision (ADR-0405 decision 4, ADR-0416
+decision 1). The owner confirmed on 2026-12-23 that no near-term plan has one page or one engine serve several
+accounts or profiles.
 
-If an in-process multi-runtime need appears later (an account hub in one page, or an engine serving several
-profiles), A is the first half of B: the instance object exists, and the work left is pushing it down into
-the core packages one package at a time, each its own decision.
+1. **One default instance.** `createRuntime` builds one `RuntimeInstance` that holds what the 25 slots in
+   `libs/runtime/core` hold today; one module slot keeps it, and `startRuntime` fills it. `logoutCallbacks.ts`
+   reads the instance instead of its own copy of the engine.
+2. **An injectable facade.** runtime-react gains a `RuntimeProvider` that takes an engine; hooks read the
+   provided engine and fall back to the default instance, and the non-hook facade calls read the default
+   instance. No call site changes.
+3. **One reset for tests.** `resetRuntime()` replaces `jest.resetModules` in the runtime-core tests that reset
+   its state; `initAppRuntime` and `resetRuntimeEngine` stay as thin wrappers so the tests that use them keep
+   working.
+4. **The core packages keep their singletons.** Session, auth, transport, sync and data-repositories state stays
+   one per process; pushing the instance into them is option B and is not part of this decision.
+5. **runtime-react's surface becomes a list.** `index.ts` and `facade.ts` export named groups and an explicit
+   list of the headless names, with no `export *` whose names are shadowed; `public-surface.test.ts` holds it,
+   and no app import changes.
 
-## Open question for the owner
+## Consequences
 
-Is there a near-term plan that needs two runtimes in one process — one page or one engine serving several
-accounts or profiles — rather than one process per profile as ADR-0405 decided? If no, this ADR is accepted as
-option A and the step is scoped to it. If yes, name the need, and option B is planned package by package
-starting from the core package that need touches first.
+- A9 goes from 25 to 1; the ratchet baseline follows in the change that does it.
+- Behaviour and bridge messages do not change; the change stays inside `libs/runtime/core` and
+  `libs/runtime/react`, about 15 files.
+- Two engines in one process would still share sessions, sockets and caches. An in-process multi-runtime need
+  (an account hub in one page, an engine serving several profiles) reopens option B, which starts from the
+  instance object this decision creates and moves into the core packages one package at a time, each its own
+  decision.
+- Option B is not rejected for good; it is not worth its risk without a need.
