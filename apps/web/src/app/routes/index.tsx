@@ -12,6 +12,7 @@ import { privateRoutes } from './PrivateRoutes';
 import { publicRoutes } from './PublicRoutes';
 import { ROUTES } from './paths';
 import { fillsSwipeSnapshots, installSwipeSnapshotFill, observeRouterRoutes } from '../navigation';
+import { screenRenderTrace } from '../runtime/perf';
 import { observeScreenViews } from '../runtime/telemetry';
 import { bootSplash } from '../runtime/bootSplash';
 
@@ -47,6 +48,8 @@ export const Router = () => {
     // ratchet-allow useEffect -- wraps history.pushState and listens to popstate for the app's lifetime, undone on unmount
     useEffect(() => (fillsSwipeSnapshots(runtime.appShell) ? installSwipeSnapshotFill() : undefined), []);
     useEffect(() => observeScreenViews(router), [router]);
+    // ratchet-allow useEffect -- subscribes to the router for as long as it lives, undone when it is replaced
+    useEffect(() => screenRenderTrace.observe(router), [router]);
 
     if (!isInitialized) {
         logger.warn('ROUTER', 'Router blocked: isInitialized is false, rendering null');

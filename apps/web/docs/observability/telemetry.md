@@ -134,8 +134,6 @@ statistics fields, and the forwarder never folds a statistic into a "+N identica
 
 ## What is not wired here
 
-- **`screen_render`** is defined in `@chatic/perf`'s catalogue but nothing records it yet: it needs
-  each screen's own "first meaningful paint" signal.
 - **The policy source** is the built-in policy until the server serves one; it then becomes
   `@chatic/http`'s `TelemetryPolicyHttpGateway`.
 - **`session_start`'s `entry`** is `icon` for every run inside the app — a push or link entry is not

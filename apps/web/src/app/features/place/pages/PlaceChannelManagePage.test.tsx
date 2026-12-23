@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { screenRenderTrace } from '../../../runtime/perf';
 import { PlaceChannelManagePage } from './PlaceChannelManagePage';
 
 const deleteChannel = jest.fn().mockResolvedValue({});
@@ -12,6 +13,7 @@ const toast = jest.fn();
 
 let placeValue: any;
 let channelsValue: any[];
+let channelsLoading = false;
 let unreadByChannel: Record<string, number>;
 let pinnedIds: string[];
 let selectedCloudId = 'cloud-1';
@@ -94,7 +96,7 @@ jest.mock('../../channels/components', () => ({
 
 jest.mock('../../../hooks', () => ({
     useMyProfile: () => ({ profile: { nick: '내프로필' } }),
-    useHomeChannels: () => ({ channels: channelsValue, isLoading: false }),
+    useHomeChannels: () => ({ channels: channelsValue, isLoading: channelsLoading }),
     useActiveCloudData: () => ({
         channels: channelsValue,
         isLoaded: true,
@@ -360,5 +362,20 @@ describe('PlaceChannelManagePage — 초대 행 (ADR-0089 Track B)', () => {
         render(<PlaceChannelManagePage />);
 
         expect(screen.queryByText('channelList.empty')).not.toBeInTheDocument();
+    });
+});
+
+describe('PlaceChannelManagePage — screen_render', () => {
+    it('has its content once the skeleton is gone, also for an empty list', () => {
+        const committed = jest.spyOn(screenRenderTrace, 'committed');
+        channelsValue = [];
+        channelsLoading = true;
+        const { rerender } = render(<PlaceChannelManagePage />);
+        expect(committed.mock.calls).toEqual([['/place/:id/settings/channels', false, true]]);
+
+        channelsLoading = false;
+        rerender(<PlaceChannelManagePage />);
+        expect(committed).toHaveBeenLastCalledWith('/place/:id/settings/channels', true, true);
+        committed.mockRestore();
     });
 });

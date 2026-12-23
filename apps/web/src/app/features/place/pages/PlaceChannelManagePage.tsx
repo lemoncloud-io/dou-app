@@ -35,6 +35,7 @@ import { sortChannels } from '../../../utils/sortChannels';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { toCloudId } from '../../../hooks/useCloudScope';
 import { ROUTES } from '../../../routes/paths';
+import { MEASURED_SCREENS, useScreenRenderTrace } from '../../../runtime/perf';
 import { InviteChannelRow } from '../../invite/components/InviteChannelRow';
 import { useInviteListRows } from '../../invite/hooks/useInviteListRows';
 import { lastChatPreview } from '../../channels/utils/lastChatPreview';
@@ -87,6 +88,9 @@ export const PlaceChannelManagePage = () => {
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isRemoving, setIsRemoving] = useState(false);
+
+    const showsSkeleton = isLoading && sortedChannels.length === 0;
+    useScreenRenderTrace(MEASURED_SCREENS.placeChannels, { hasContent: !showsSkeleton });
 
     const selectableKey = sortedChannels
         .filter(isSelectable)
@@ -227,7 +231,7 @@ export const PlaceChannelManagePage = () => {
                     );
                 })}
 
-                {isLoading && sortedChannels.length === 0
+                {showsSkeleton
                     ? Array.from({ length: 3 }).map((_, index) => (
                           <div key={index} className="flex items-center gap-3 px-4 py-3">
                               <div className="size-[42px] animate-pulse rounded-full bg-muted" />

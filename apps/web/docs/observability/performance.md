@@ -52,6 +52,7 @@ nothing; outside the app it still carries nothing.
 | `invite_accept`   | the invite accept pipelines, per run — [below](#invite_accept)                                                                                | `lane` · `outcome` · `step` · `room`                                                 |
 | `image_load`      | `imageLoadTrace.ts`, as samples, pipeline only — [below](#image_load-and-image_refresh)                                                       | `variant` · `source` · `store` · `fallback`                                          |
 | `image_refresh`   | `imageLoadTrace.ts`, as samples, pipeline only — [below](#image_load-and-image_refresh)                                                       | `outcome`                                                                            |
+| `screen_render`   | `screenRenderTrace.ts`, pipeline only — [below](#screen_render)                                                                               | `screen` · `cache`                                                                   |
 
 The switch traces are taken at chokepoints rather than call sites. They sit wherever a user selection
 is the only caller, and they record failures as well as successes: a switch slow enough to fail is
@@ -185,6 +186,25 @@ is still waiting then, and `cache = miss` is what separates those opens from the
 The page's existing push-entry log line (`push-opened room showed its messages`) still gates on the
 chat half alone. It is left as it is, because changing it would change what an existing diagnostic
 measures. The trace does not depend on it.
+
+## `screen_render`
+
+How long a screen takes to show something worth reading, from the route change to its first commit with content.
+Three screens are measured, named by their route template:
+
+| Screen             | `screen`                       | Its content is up when                                       |
+| ------------------ | ------------------------------ | ------------------------------------------------------------ |
+| home               | `/`                            | the place list and the channel section have both loaded      |
+| a place's channels | `/place/:id/settings/channels` | the skeleton has given way to the list, or to the empty note |
+| settings           | `/mypage/settings`             | its first commit                                             |
+
+`Router` hands the router to `screenRenderTrace.observe`, which starts a trace when the path changes to one of them.
+The page calls `useScreenRenderTrace` with whether its content is up. The first commit sets the `mount` metric and
+`cache`: `hit` when the content was already there, `miss` when a skeleton came first. Settings reads no cache and
+sends no `cache`. The first commit with content stops the trace.
+
+One trace runs at a time. Going to another path, hiding the page, or 30 seconds without content drops it unrecorded.
+The screen a launch, or a sign-in that replaces the router, lands on is not measured: `boot` and `first_screen` cover that stretch.
 
 ## `chat_room_sync`
 
