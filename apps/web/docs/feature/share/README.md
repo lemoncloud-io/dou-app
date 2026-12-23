@@ -15,7 +15,7 @@ Both pick rooms with the same `DestinationPicker` over the same `useShareDestina
 **The page composes what the share sheet could not.** On Android the share intent only receives. The
 iOS share sheet sends to the session place's rooms by itself, from a snapshot this feature writes
 (below), and opens this page for everything it cannot send whole
-([ADR-0451](../../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)).
+([ADR-0456](../../../../../docs/adr/0456-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)).
 How the items reach the shell's folder is the shell's
 [share-intake.md](../../../../mobile/docs/native/share-intake.md).
 

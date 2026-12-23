@@ -7,7 +7,7 @@ them, and opens the app on `<scheme>://share?id=<id>`. The web's share page asks
 the person pick where they go, and sends them as it sends a pick from the documents picker.
 
 On iOS the share sheet sends by itself when it can, from what the shell keeps for it
-([ADR-0451](../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)):
+([ADR-0456](../../../../docs/adr/0456-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)):
 the web hands it the current place's rooms with `SaveShareDestinations`, and the shell stores them in
 the App Group with a copy of the current cloud's credential in a shared keychain group. Anything the
 share sheet cannot send whole still comes to the app as above. Android only receives.
@@ -117,7 +117,7 @@ other writer of `attach-pick` does.
 ## iOS
 
 The `ChaticShareExtension` target is Dou in the share sheet. It first copies what it was given into the App Group's inbox, `<group>/ShareIntake/<app bundle id>/<id>/`, one folder per item, and writes the share's `manifest.json` last — the same entry the app reads. Then it decides where the share is composed
-([ADR-0451](../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)):
+([ADR-0456](../../../../docs/adr/0456-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)):
 
 - **In the sheet**, when the app left a fresh room list and a credential for the same cloud and place
   (see "Destinations for the share sheet"), and every item is something the web would send as it is:

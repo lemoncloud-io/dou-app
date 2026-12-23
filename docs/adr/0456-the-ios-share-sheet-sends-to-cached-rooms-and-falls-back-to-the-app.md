@@ -1,4 +1,4 @@
-# ADR-0451: The iOS share sheet sends to cached rooms and falls back to the app
+# ADR-0456: The iOS share sheet sends to cached rooms and falls back to the app
 
 > Status: Accepted · Decided: 2026-12-23 · Supersedes [ADR-0234](./0234-a-share-from-another-app-is-composed-in-the-app-not-in-the-share-sheet.md) on iOS
 > · Scope: `libs/foundation/bridge-messages` (`SaveShareDestinations`), `libs/contracts/ports` (`ShareIntakeSource.saveDestinations`),

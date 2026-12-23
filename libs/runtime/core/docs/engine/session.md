@@ -256,7 +256,7 @@ bound.
 `readShareCredential(cid, siteId, { userAgent, deviceId })` answers the selected cloud's token, its
 `authId`, `accountId` and `identityId`, the user id in that cloud and the socket address — what the iOS
 share extension needs to open its own socket and sign an `auth.switch`
-([ADR-0451](../../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)).
+([ADR-0456](../../../../../docs/adr/0456-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)).
 It answers `null` for the relay, for a cloud or place that is not the selected one, and whenever a
 field is missing. The phone's share intake handler is its only caller; the answer is a live credential
 and goes nowhere but the shared keychain item.
