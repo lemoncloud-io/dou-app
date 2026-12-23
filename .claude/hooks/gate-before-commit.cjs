@@ -175,12 +175,30 @@ const installCurrent = root =>
     spawnSync('yarn', ['check', '--integrity'], { cwd: root, env: yarnEnv(), encoding: 'utf8', timeout: 120_000 })
         .status === 0;
 
-const gateProblems = (root, runGate, isInstallCurrent = installCurrent) => {
+const SLOT_WAIT_MIN = 20;
+const GATE_RUN_MIN = 25;
+const NO_SLOT = 75;
+const TIMED_OUT = 124;
+
+const gateEnv = (env = process.env) => ({
+    ...env,
+    NODE_AUTH_TOKEN: env.NODE_AUTH_TOKEN || 'unused',
+    DOU_GATE_WAIT_MIN: String(Math.min(Number(env.DOU_GATE_WAIT_MIN || SLOT_WAIT_MIN), SLOT_WAIT_MIN)),
+    DOU_GATE_RUN_MIN: String(GATE_RUN_MIN),
+});
+
+const passedBefore = root =>
+    spawnSync('node', [path.join('scripts', 'gate.js'), 'passed'], { cwd: root, encoding: 'utf8', timeout: 60_000 }).status === 0;
+
+const gateProblems = (root, runGate, isInstallCurrent = installCurrent, hasPassed = passedBefore) => {
     if (!hasGate(root)) {
         return {
             problems: [],
             notes: ['yarn gate is not defined in package.json yet; run lint, typecheck and test for the affected projects by hand (dou-ship).'],
         };
+    }
+    if (hasPassed(root)) {
+        return { problems: [], notes: ['yarn gate already passed on this exact working tree, so it was not run again.'], reused: true };
     }
     const result = runGate(root);
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim();
@@ -188,6 +206,15 @@ const gateProblems = (root, runGate, isInstallCurrent = installCurrent) => {
     if (result.status === 0) return { problems: [], notes: said };
     const tail = output.split(/\r?\n|\r/).slice(-60).join('\n');
     const steps = failedSteps(output);
+    if (result.status === NO_SLOT && /^gate: no slot/m.test(output)) {
+        const said = output.slice(output.search(/^gate: no slot/m)).split(/\r?\n/).filter(line => !/^(?:error Command|info Visit)/.test(line));
+        return { problems: [], notes: [], noSlot: `yarn gate did not run in ${root}; this is not a gate failure.\n${said.join('\n')}` };
+    }
+    if (result.status === TIMED_OUT && /^gate: stopped after/m.test(output)) {
+        const why = `ETIMEDOUT: ${output.match(/^gate: stopped after.*$/m)[0]}`;
+        const failed = steps.length ? ` Failed before the limit: ${steps.join(', ')}.` : '';
+        return { problems: [], notes: [`yarn gate could not finish in ${root} (${why}); run it by hand before pushing.${failed}`], unrun: why, steps };
+    }
     if (result.error || result.signal || (result.status === 2 && /cannot resolve a merge base/.test(output))) {
         const why = result.error ? result.error.message : result.signal ? `killed by ${result.signal}` : `exit 2: ${tail.split('\n').pop()}`;
         return { problems: [], notes: [`yarn gate could not run in ${root} (${why}); run it by hand before pushing.`], unrun: why, steps };
@@ -225,6 +252,7 @@ const decide = (input, base, deps) => {
         log = record,
         blocksSoFar = name => loadState(input?.session_id).blocks[name] ?? 0,
         isInstallCurrent = installCurrent,
+        hasPassed = passedBefore,
     } = deps;
     const command = input?.tool_input?.command;
     if (!isCommit(command) || (mode === 'off' && trailerMode === 'off')) return { exit: 0 };
@@ -261,15 +289,28 @@ const decide = (input, base, deps) => {
         notes.push('Could not tell which checkout this commit runs in (a `cd` or `-C` to a variable, or not a git checkout); yarn gate was not run. Run it by hand before pushing.');
     } else if (mode !== 'off' && reason && blocksSoFar('gate-before-commit') >= BLOCKS_BEFORE_ESCAPE) {
         judge('gate-before-commit', mode, ['yarn gate not rerun: override requested after two blocks']);
+    } else if (mode !== 'off' && reason && blocksSoFar('gate-slot') >= BLOCKS_BEFORE_ESCAPE) {
+        const failures = blocksSoFar('gate-before-commit');
+        judge('gate-slot', mode, ['yarn gate not run: override requested after two waits without a slot'], { gateFailuresOpen: failures });
+        if (failures) notes.push('The last yarn gate that did run in this session failed; run it before pushing.');
     } else if (mode !== 'off') {
-        const gate = gateProblems(root, runGate, isInstallCurrent);
+        const gate = gateProblems(root, runGate, isInstallCurrent, hasPassed);
         notes.push(...gate.notes);
+        if (gate.reused) log('gate-before-commit', { session, outcome: 'reused', detail });
         const extra = gate.steps ? { steps: gate.steps } : {};
         if (gate.unrun) log('gate-before-commit', { session, outcome: 'could-not-run', detail: { ...detail, why: gate.unrun, ...extra } });
-        if (wip && gate.problems.length) {
+        if (wip && gate.noSlot) {
+            log('gate-before-commit', { session, outcome: 'wip-passed', detail: { ...detail, why: 'no gate slot' } });
+            notes.push('A wip commit is let through without a gate slot; the gate runs on the commit that replaces it.');
+        } else if (gate.noSlot) {
+            judge('gate-slot', mode, [gate.noSlot]);
+        } else if (wip && gate.problems.length) {
             log('gate-before-commit', { session, outcome: 'wip-passed', detail: { ...detail, ...extra } });
             notes.push('A wip commit is let through with a failing gate; the gate runs again on the commit that replaces it.');
-        } else if (!gate.unrun) judge('gate-before-commit', mode, gate.problems, extra);
+        } else if (!gate.unrun) {
+            judge('gate-slot', mode, []);
+            judge('gate-before-commit', mode, gate.problems, extra);
+        }
     }
 
     if (blocked.length) {
@@ -282,7 +323,13 @@ const decide = (input, base, deps) => {
 };
 
 const runYarnGate = root =>
-    spawnSync('yarn', ['gate'], { cwd: root, env: yarnEnv(), encoding: 'utf8', timeout: 25 * 60_000, maxBuffer: 64 * 1024 * 1024 });
+    spawnSync('yarn', ['gate'], {
+        cwd: root,
+        env: gateEnv(),
+        encoding: 'utf8',
+        timeout: (SLOT_WAIT_MIN + GATE_RUN_MIN + 1) * 60_000,
+        maxBuffer: 64 * 1024 * 1024,
+    });
 
 if (require.main === module) {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
@@ -303,6 +350,8 @@ module.exports = {
     failedSteps,
     maskQuoted,
     installCurrent,
+    gateEnv,
+    passedBefore,
     commitSegment,
     decide,
 };

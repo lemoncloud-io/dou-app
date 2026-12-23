@@ -269,22 +269,50 @@ const cloneNodeModules = plan => {
 
 const NO_DAEMON_LINE = 'NX_DAEMON=false';
 
-const planNoDaemon = root => {
+const MAIN_DAEMON_LINE = 'NX_DAEMON=true';
+const DAEMON_SETTING = /^\s*NX_DAEMON\s*=.*$/m;
+
+const planDaemonLine = (root, line) => {
     const file = path.join(root, '.env.local');
-    if (isSymlink(file)) return { file, action: `kept (.env.local is a link; add ${NO_DAEMON_LINE} by hand)` };
+    if (isSymlink(file)) return { file, line, action: `kept (.env.local is a link; add ${line} by hand)` };
     let text = '';
     try {
         text = fs.readFileSync(file, 'utf8');
     } catch {
-        return { file, action: 'create' };
+        return { file, line, action: 'create' };
     }
-    if (/^\s*NX_DAEMON\s*=/m.test(text)) return { file, action: 'kept (NX_DAEMON already set)' };
-    return { file, action: 'append', separator: text.length && !text.endsWith('\n') ? '\n' : '' };
+    if (DAEMON_SETTING.test(text)) return { file, line, action: 'kept (NX_DAEMON already set)' };
+    return { file, line, action: 'append', separator: text.length && !text.endsWith('\n') ? '\n' : '' };
 };
 
-const applyNoDaemon = plan => {
-    if (plan.action === 'create') fs.writeFileSync(plan.file, `${NO_DAEMON_LINE}\n`);
-    else if (plan.action === 'append') fs.appendFileSync(plan.file, `${plan.separator}${NO_DAEMON_LINE}\n`);
+const applyDaemonLine = plan => {
+    if (plan.action === 'create') fs.writeFileSync(plan.file, `${plan.line}\n`);
+    else if (plan.action === 'append') fs.appendFileSync(plan.file, `${plan.separator}${plan.line}\n`);
+};
+
+const planNoDaemon = root => planDaemonLine(root, NO_DAEMON_LINE);
+const applyNoDaemon = applyDaemonLine;
+
+const dropCopiedDaemonLine = (root, localFiles) => {
+    if (!localFiles.some(plan => plan.relative === '.env.local' && plan.action === 'copy')) return;
+    const file = path.join(root, '.env.local');
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    fs.writeFileSync(file, lines.filter(line => !DAEMON_SETTING.test(line)).join('\n'));
+};
+
+const describeDaemonLine = (plan, dryRun) =>
+    ['create', 'append'].includes(plan.action)
+        ? `${dryRun ? 'would ' : ''}${plan.action} ${plan.line} in .env.local`
+        : plan.action;
+
+const setupMainDaemon = ({ mainCheckout, dryRun }) => {
+    const plan = planDaemonLine(mainCheckout, MAIN_DAEMON_LINE);
+    if (!dryRun) applyDaemonLine(plan);
+    const note = isSymlink(plan.file)
+        ? `kept (.env.local is a link that worktrees share; start Nx with ${MAIN_DAEMON_LINE} in the environment instead)`
+        : describeDaemonLine(plan, dryRun);
+    console.log(`nx daemon (main checkout): ${note}`);
+    return plan;
 };
 
 const WATCHMAN_CONFIG = '.watchmanconfig';
@@ -334,6 +362,7 @@ const tuneAll = ({ root = ROOT, dryRun = false } = {}) => {
     const mainCheckout = findMainCheckout(root);
     const worktrees = linkedWorktrees(mainCheckout);
     console.log(`worktree:setup --all — ${worktrees.length} linked worktree(s)${dryRun ? ' (dry run)' : ''}`);
+    setupMainDaemon({ mainCheckout, dryRun });
     for (const dir of worktrees) {
         const noDaemon = planNoDaemon(dir);
         const watchman = planWatchmanConfig({ root: dir, mainCheckout });
@@ -373,15 +402,14 @@ const main = ({ root = ROOT, dryRun = false } = {}) => {
     console.log(
         `worktree: ${root}\nmain checkout: ${mainCheckout}\n\nenv and Firebase files (values are never printed):`
     );
-    for (const plan of setupLocalFiles({ root, mainCheckout, dryRun }))
-        console.log(`  ${plan.action.padEnd(15)} ${plan.relative}`);
+    const localFiles = setupLocalFiles({ root, mainCheckout, dryRun });
+    for (const plan of localFiles) console.log(`  ${plan.action.padEnd(15)} ${plan.relative}`);
+    if (!dryRun) dropCopiedDaemonLine(root, localFiles);
 
     const noDaemon = planNoDaemon(root);
     if (!dryRun) applyNoDaemon(noDaemon);
-    const daemonNote = ['create', 'append'].includes(noDaemon.action)
-        ? `${dryRun ? 'would ' : ''}${noDaemon.action} ${NO_DAEMON_LINE} in .env.local`
-        : noDaemon.action;
-    console.log(`\nnx daemon: ${daemonNote}`);
+    console.log(`\nnx daemon: ${describeDaemonLine(noDaemon, dryRun)}`);
+    setupMainDaemon({ mainCheckout, dryRun });
 
     const watchman = planWatchmanConfig({ root, mainCheckout });
     if (!dryRun) applyWatchmanConfig(watchman);
@@ -475,6 +503,8 @@ if (require.main === module) {
 }
 
 module.exports = {
+    dropCopiedDaemonLine,
+    setupMainDaemon,
     applyNoDaemon,
     applyWatchmanConfig,
     planWatchmanConfig,

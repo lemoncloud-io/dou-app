@@ -2,7 +2,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { isCommit, commitDir, decide, reasonOf } = require('../../.claude/hooks/gate-before-commit.cjs');
+const { isCommit, commitDir, decide, gateEnv, reasonOf } = require('../../.claude/hooks/gate-before-commit.cjs');
 const { evaluate } = require('../../.claude/hooks/verify-before-stop.cjs');
 const { lint, configDirFor } = require('../../.claude/hooks/lint-edited-file.cjs');
 
@@ -313,6 +313,114 @@ describe('gate modes, trailer and escape hatch', () => {
         go(MSG);
         expect(go(`DOU_HOOK_REASON="flake noted in the PR" ${MSG}`).exit).toBe(0);
         expect(runs).toBe(2);
+    });
+
+    describe('slots, limits and passes the gate remembers', () => {
+        const NO_SLOT = {
+            status: 75,
+            stderr: 'gate: no slot after 20 min; nothing was checked.\n  /other (pid 7, since 2026-01-01T00:00:00.000Z)\nTry again once one of them ends.\nerror Command failed with exit code 75.\n',
+        };
+        const entries = (file, id) => {
+            const log = path.join(process.env.DOU_HOOK_LOG_DIR, `${file}.jsonl`);
+            if (!fs.existsSync(log)) return [];
+            return fs
+                .readFileSync(log, 'utf8')
+                .split('\n')
+                .filter(line => line.includes(`"${id}"`))
+                .map(line => JSON.parse(line));
+        };
+        const commit = (id, result, { command = MSG, hasPassed = () => false } = {}) => {
+            const root = repoWith({ gate: 'x' });
+            const runGate = jest.fn(() => result);
+            const outcome = decide({ session_id: id, tool_input: { command } }, root, {
+                mode: 'enforce',
+                trailerMode: 'observe',
+                resolveDir: () => root,
+                runGate,
+                hasPassed,
+                isInstallCurrent: () => false,
+            });
+            return { ...outcome, runs: runGate.mock.calls.length };
+        };
+
+        it('blocks a commit that got no slot, names the holder and records it apart from a gate failure', () => {
+            const id = session();
+            const outcome = commit(id, NO_SLOT);
+            expect(outcome.exit).toBe(2);
+            expect(outcome.stderr).toContain('not a gate failure');
+            expect(outcome.stderr).toContain('/other (pid 7, since 2026-01-01T00:00:00.000Z)');
+            expect(outcome.stderr).not.toContain('error Command');
+            expect(entries('gate-slot', id).map(entry => entry.outcome)).toEqual(['blocked']);
+            expect(entries('gate-before-commit', id)).toEqual([]);
+        });
+
+        it('opens the escape hatch after two waits without a slot', () => {
+            const id = session();
+            commit(id, NO_SLOT);
+            expect(commit(id, NO_SLOT).stderr).toContain('DOU_HOOK_REASON');
+            const third = commit(id, NO_SLOT, { command: `DOU_HOOK_REASON="slots stuck" ${MSG}` });
+            expect([third.exit, third.runs]).toEqual([0, 0]);
+            expect(entries('gate-slot', id).pop()).toMatchObject({ outcome: 'override', reason: 'slots stuck' });
+        });
+
+        it('says so when a slot override follows a gate that failed', () => {
+            const id = session();
+            const failed = decide({ session_id: id, tool_input: { command: MSG } }, ROOT, {
+                mode: 'enforce',
+                trailerMode: 'observe',
+                resolveDir: () => repoWith({ gate: 'x' }),
+                runGate: () => ({ status: 1 }),
+            });
+            expect(failed.exit).toBe(2);
+            commit(id, NO_SLOT);
+            commit(id, NO_SLOT);
+            const outcome = commit(id, NO_SLOT, { command: `DOU_HOOK_REASON="slots stuck" ${MSG}` });
+            expect(outcome.stdout).toContain('did run in this session failed');
+            expect(entries('gate-slot', id).pop().detail.gateFailuresOpen).toBe(1);
+        });
+
+        it('lets a wip commit through without a slot', () => {
+            const id = session();
+            expect(commit(id, NO_SLOT, { command: 'git commit -m "wip: x"' }).exit).toBe(0);
+            expect(entries('gate-before-commit', id).map(entry => entry.outcome)).toEqual(['wip-passed']);
+        });
+
+        it('passes a gate stopped at the run limit with a note, as before', () => {
+            const id = session();
+            const outcome = commit(id, {
+                status: 124,
+                stdout: '✗ lint (9.0s)\n■ test (1491.0s)\n',
+                stderr: 'gate: stopped after 25 min of running, during test\n',
+            });
+            expect(outcome.exit).toBe(0);
+            expect(outcome.stdout).toContain('Failed before the limit: lint.');
+            expect(entries('gate-before-commit', id)).toMatchObject([
+                { outcome: 'could-not-run', detail: { why: expect.stringContaining('ETIMEDOUT') } },
+            ]);
+        });
+
+        it('does not run the gate again on code it already passed on', () => {
+            const id = session();
+            const outcome = commit(id, { status: 1 }, { hasPassed: () => true });
+            expect([outcome.exit, outcome.runs]).toEqual([0, 0]);
+            expect(outcome.stdout).toContain('already passed');
+            expect(entries('gate-before-commit', id).map(entry => entry.outcome)).toEqual(['reused']);
+        });
+
+        it('runs the gate when the checkout cannot say whether it passed', () => {
+            expect(commit(session(), { status: 0 }, { hasPassed: undefined }).runs).toBe(1);
+        });
+
+        it('waits at most 20 minutes and runs at most 25, inside the hook timeout', () => {
+            expect(gateEnv({})).toMatchObject({ DOU_GATE_WAIT_MIN: '20', DOU_GATE_RUN_MIN: '25' });
+            expect(gateEnv({ DOU_GATE_WAIT_MIN: '60' }).DOU_GATE_WAIT_MIN).toBe('20');
+            expect(gateEnv({ DOU_GATE_WAIT_MIN: '5' }).DOU_GATE_WAIT_MIN).toBe('5');
+            const { hooksConfig } = require('../install-claude-hooks.js');
+            const [hook] = hooksConfig()
+                .PreToolUse.flatMap(group => group.hooks)
+                .filter(entry => entry.command.endsWith(' gate-before-commit'));
+            expect(hook.timeout).toBe(50 * 60);
+        });
     });
 
     it('ships with the gate enforced and the trailer observed', () => {
