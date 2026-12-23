@@ -15,7 +15,12 @@ jest.mock('react-i18next', () => ({
 }));
 
 const openSettings = jest.fn();
-jest.mock('../../../bridge/appBridge', () => ({ appBridge: { openSettings: () => openSettings() } }));
+jest.mock('@chatic/runtime-react', () => {
+    const testing = require('@chatic/runtime-react/testing');
+    return testing.fakeRuntimeModule({
+        appShell: { ...testing.browserAppShell(), systemSettings: { open: () => openSettings() } },
+    });
+});
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: jest.fn() } }));
 
 const recording = {

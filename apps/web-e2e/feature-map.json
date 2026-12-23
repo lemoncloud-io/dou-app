@@ -20,6 +20,7 @@
             "chaos/room-entry-socket-loss.spec.ts",
             "chaos/room-first-page-refused.spec.ts",
             "chaos/send-confirm-slow-cache.spec.ts",
+            "chaos/send-confirm-store-failure.spec.ts",
             "load/image-room.spec.ts",
             "load/long-room.spec.ts",
             "load/message-burst.spec.ts",
@@ -69,7 +70,7 @@
         "pairing": ["device-pairing-scenarios.spec.ts", "device-pairing.spec.ts"],
         "place": [],
         "search": ["search-thread-source.spec.ts"],
-        "share": [],
+        "share": ["share-sheet.spec.ts"],
         "subscription": ["subscription-purchase.spec.ts", "subscription-web-checkout.spec.ts", "visual/screens.spec.ts"]
     },
     "crossCutting": [

@@ -30,7 +30,12 @@ const sync = {
 
 beforeEach(() => {
     jest.clearAllMocks();
-    initAppRuntime({ ...coreEngine, sync: sync as never });
+    initAppRuntime({
+        ...coreEngine,
+        sync,
+        session: { ...coreEngine.session, snapshot: () => ({ uidByCloud: {} }) },
+        data: { ...coreEngine.data, cloudRepositories: () => ({ chat: { cacheReadList: async () => null } }) },
+    } as never);
 });
 
 afterEach(() => resetRuntimeEngine());

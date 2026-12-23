@@ -41,10 +41,14 @@ export const useChannelHeadRefresh = ({
         const target = { key, no: channelChatNo };
         askedRef.current = target;
         void (async () => {
-            const page = await runtime.sync.fetchRoomFeed(cid, channelId, { cache: 'hit' });
+            const page = await runtime.sync.fetchRoomFeed(cid, channelId, { cache: 'hit', knownNo: cachedNewestNo });
             if (liveChannelRef.current !== channelId || readSelectedCloudId() !== cid) return;
             if (page.latestNo >= target.no || cachedNewestRef.current >= target.no) return;
-            await runtime.sync.fetchRoomFeed(cid, channelId, { cache: 'hit', fresh: true });
+            await runtime.sync.fetchRoomFeed(cid, channelId, {
+                cache: 'hit',
+                fresh: true,
+                knownNo: cachedNewestNo,
+            });
         })().catch(error => {
             if (askedRef.current === target) askedRef.current = null;
             logger.warn('chat.head_refresh_failed', '[useChannelHeadRefresh] could not fetch the newest page', {

@@ -53,6 +53,12 @@ vi.mock('@chatic/runtime-react', async () =>
 
 import { useChats } from './useChats';
 
+const answerFor = (...covered: Array<[number, number]>) =>
+    observeFeedCoverage.mockImplementationOnce((_channelId, onChange) => {
+        onChange(covered);
+        return () => undefined;
+    });
+
 afterEach(() => {
     state.deferEmission = false;
     state.verified = Promise.resolve(true);
@@ -329,6 +335,7 @@ describe('useChats loadOlder', () => {
 
     it('does not ask for the same page again before the widened window has been read back', async () => {
         refreshList.mockResolvedValue({ fetchedCount: 50 });
+        answerFor([1, 100]);
         const { result } = renderHook(() => useChats('C-gap'));
 
         state.deferEmission = true;
@@ -525,6 +532,7 @@ describe('useChats paging with nothing shown', () => {
 
     it('starts the next page from the cursor the server named, not the oldest row shown', async () => {
         refreshList.mockResolvedValue({ fetchedCount: 2, cursorNo: 30 });
+        answerFor([1, 100]);
         state.rows = [{ id: 'C-floor:80', channelId: 'C-floor', chatNo: 80 }];
         const { result } = renderHook(() => useChats('C-floor'));
 
@@ -633,5 +641,178 @@ describe('useChats window depth', () => {
         renderHook(() => useChats('C-deep', undefined, { persist: false }));
 
         expect(lastLimit()).toBe(100);
+    });
+});
+
+describe('useChats on a room whose window has missing numbers', () => {
+    const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    const requests: Array<number | undefined> = [];
+
+    const openRoom = async ({
+        channelId,
+        cached,
+        head,
+        rowsPerPage = Infinity,
+        deleted = [],
+        failing = [],
+    }: {
+        channelId: string;
+        cached: number[];
+        head: number;
+        rowsPerPage?: number;
+        deleted?: number[];
+        failing?: number[];
+    }) => {
+        requests.length = 0;
+        const held = new Set(cached);
+        let covered: Array<[number, number]> = [];
+        let emitCovered: () => void = () => undefined;
+        let emitRows: () => void = () => undefined;
+        observeFeedCoverage.mockImplementation((_id, onChange) => {
+            emitCovered = () => onChange([...covered]);
+            emitCovered();
+            return () => undefined;
+        });
+        observeList.mockImplementation((query, onChange) => {
+            const { limit } = query as { limit: number };
+            emitRows = () =>
+                onChange({
+                    list: [...held]
+                        .sort((a, b) => a - b)
+                        .slice(-limit)
+                        .map(chatNo => ({ id: `${channelId}:${chatNo}`, channelId, chatNo })),
+                });
+            emitRows();
+            return () => undefined;
+        });
+        refreshList.mockReset().mockImplementation(async query => {
+            const { cursorNo, limit } = query as { cursorNo?: number; limit: number };
+            requests.push(cursorNo);
+            if (failing.includes(requests.length)) throw new Error('socket closed');
+            const top = Math.min(cursorNo ?? head + 1, head + 1);
+            const counted = numbers(Math.max(1, top - limit), top - 1).reverse();
+            const alive = counted.filter(no => !deleted.includes(no));
+            const list = alive.slice(0, rowsPerPage);
+            const reached = list.length < alive.length ? list : counted;
+            const oldest = reached[reached.length - 1] ?? 0;
+            list.forEach(no => held.add(no));
+            covered = [...covered, [oldest, top - 1] as [number, number]].sort((a, b) => a[0] - b[0]);
+            act(() => {
+                emitCovered();
+                emitRows();
+            });
+            return { fetchedCount: list.length, latestNo: list[0] ?? 0, cursorNo: oldest <= 1 ? 0 : oldest };
+        });
+        const view = renderHook(() => useChats(channelId, head));
+        await act(async () => undefined);
+        await act(async () => undefined);
+        return { ...view, held, shown: () => view.result.current.messages.map(row => row.chatNo) };
+    };
+
+    beforeEach(() => {
+        state.prime = 'ready';
+        state.isVerified = true;
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        observeList.mockImplementation((_query, onChange) => {
+            state.emit = rows => onChange({ list: rows });
+            onChange({ list: state.rows });
+            return () => undefined;
+        });
+        observeFeedCoverage.mockImplementation((_id, onChange) => {
+            onChange([]);
+            return () => undefined;
+        });
+    });
+
+    it('receives every new message when the newest page comes in several', async () => {
+        const room = await openRoom({ channelId: 'H1', cached: numbers(1, 60), head: 95, rowsPerPage: 10 });
+
+        expect(room.shown()).toEqual(numbers(46, 95));
+    });
+
+    it('fills the numbers below a newest page the sidebar put in the cache first', async () => {
+        const room = await openRoom({
+            channelId: 'H2',
+            cached: [...numbers(1, 60), ...numbers(76, 95)],
+            head: 95,
+        });
+
+        expect(room.shown()).toEqual(numbers(46, 95));
+        expect(requests).toEqual([76]);
+    });
+
+    it('asks once for numbers that were all deleted', async () => {
+        const deleted = numbers(61, 75);
+        const room = await openRoom({
+            channelId: 'H3',
+            cached: [...numbers(1, 60), ...numbers(76, 95)],
+            head: 95,
+            deleted,
+        });
+        room.rerender();
+        await act(async () => undefined);
+
+        expect(requests).toEqual([76]);
+    });
+
+    it('stops where the window ends instead of fetching a long absence whole', async () => {
+        const room = await openRoom({
+            channelId: 'H4',
+            cached: [...numbers(1, 60), ...numbers(981, 1000)],
+            head: 1000,
+            rowsPerPage: 10,
+        });
+
+        expect(requests).toEqual([981, 971, 961]);
+        expect(room.shown()).toEqual(numbers(951, 1000));
+    });
+
+    it('stays under its request budget in a room of deleted messages', async () => {
+        await openRoom({
+            channelId: 'H5',
+            cached: [...numbers(1, 60), ...numbers(9_981, 10_000)],
+            head: 10_000,
+            deleted: numbers(61, 9_980),
+        });
+
+        expect(requests).toHaveLength(50);
+    });
+
+    it('waits for the socket, then asks', async () => {
+        state.isVerified = false;
+        const room = await openRoom({
+            channelId: 'H6',
+            cached: [...numbers(1, 60), ...numbers(76, 95)],
+            head: 95,
+        });
+        expect(requests).toEqual([]);
+
+        state.isVerified = true;
+        room.rerender();
+        await act(async () => undefined);
+
+        expect(requests).toEqual([76]);
+    });
+
+    it('tries what a failure left again after 30 seconds, not before', async () => {
+        vi.useFakeTimers();
+        const room = await openRoom({
+            channelId: 'H7',
+            cached: [...numbers(1, 60), ...numbers(76, 95)],
+            head: 95,
+            rowsPerPage: 10,
+            failing: [2],
+        });
+        expect(requests).toEqual([76, 66]);
+
+        await act(async () => vi.advanceTimersByTimeAsync(29_000));
+        expect(requests).toEqual([76, 66]);
+
+        await act(async () => vi.advanceTimersByTimeAsync(1_000));
+        await act(async () => undefined);
+        expect(requests).toEqual([76, 66, 66]);
+        expect(room.shown()).toEqual(numbers(46, 95));
     });
 });

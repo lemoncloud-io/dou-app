@@ -17,6 +17,7 @@ import { launchSessionOwner, launchSessionOwnerChoice } from './launchSessionOwn
 import { restartOnSessionEnd } from './restartOnSessionEnd';
 import { runtimeHold } from './runtimeHold';
 import { openRuntimeStorageFiles } from './runtimeStorageFiles';
+import { clearPushAvatars } from '../pushAvatar';
 
 const PUSH_RECORD_KEY = 'pushRegistration' as const;
 
@@ -68,6 +69,7 @@ export const nativeRuntimeHost = createNativeRuntimeHost({
     logService: provider.logService,
 });
 
+nativeRuntimeHost.onSessionEnded(clearPushAvatars);
 restartOnSessionEnd(nativeRuntimeHost, appRestart, () =>
     ShareIntakeBridge.canSaveDestinations ? ShareIntakeBridge.saveDestinations(null, null) : Promise.resolve()
 );

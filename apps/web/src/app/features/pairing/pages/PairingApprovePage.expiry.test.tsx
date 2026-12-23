@@ -62,7 +62,6 @@ jest.mock('../hooks', () => ({
     usePairingApproval: () => approval,
 }));
 jest.mock('../lib/scanPairingQr', () => ({ scanPairingQr: jest.fn() }));
-jest.mock('../../../bridge', () => ({ appBridge: { openSettings: jest.fn() } }));
 jest.mock('../lib/liveQrScanner', () => ({ canScanLive: () => false }));
 
 describe('PairingApprovePage expiry (web)', () => {

@@ -29,7 +29,6 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import { Button, Checkbox, CloudAvatar, TextLink } from '@chatic/design-system-components-mobile';
 import { AlertDialog, BottomSheet, ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
 
-import { appBridge } from '../../../bridge';
 import { canGoBackInApp } from '../../../navigation';
 
 import {
@@ -221,7 +220,7 @@ const PairingApproveScreen = () => {
                     confirmLabel={t('pairing.approve.cameraRefused.settings')}
                     onConfirm={() => {
                         setCameraRefused(false);
-                        appBridge.openSettings();
+                        runtime.appShell.systemSettings?.open();
                     }}
                 />
                 <SafeAreaBottomSpacer />

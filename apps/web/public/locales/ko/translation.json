@@ -3024,7 +3024,6 @@
             "notePlaceholder": "한마디 덧붙이기 (선택)",
             "sent_one": "{{count}}곳에 공유했어요",
             "sent_other": "{{count}}곳에 공유했어요",
-            "view": "보기",
             "attachments_one": "첨부 {{count}}개",
             "attachments_other": "첨부 {{count}}개",
             "leftOut_one": "첨부 {{count}}개는 보낼 수 없어 빠져요",
@@ -3032,6 +3031,14 @@
             "fetching": "첨부 받는 중 {{done}}/{{total}}",
             "fetchFailed": "첨부를 받지 못했어요. 다시 시도해 주세요.",
             "retry": "다시 시도"
+        },
+        "view": "보기",
+        "alreadySent": "보냄",
+        "sendFailedIn": "{{room}}에 보내지 못했어요.",
+        "handoff": {
+            "partial": "공유 시트에서 일부 방에 보내지 못했어요. 여기서 이어서 보내 주세요.",
+            "auth": "다시 로그인해야 해서 DoU에서 이어서 보내요.",
+            "video": "이 영상은 DoU에서 변환해서 보내요."
         }
     },
     "miniApps": {

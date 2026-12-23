@@ -67,7 +67,8 @@ import { MmkvSecureStorageInstallFlag, MmkvStorage } from '@chatic/storage-mmkv'
 
 import type { INativeStorageService } from './storage';
 import { NativeStorageService } from './storage';
-import type { ICacheCrudService, ICacheSearchService, ISqliteDatabase } from '@chatic/db-sqlite';
+import type { CacheProfileView, ProfileQueryOptions } from '@chatic/bridge-messages';
+import type { ICacheCrudService, ICacheDataSource, ICacheSearchService, ISqliteDatabase } from '@chatic/db-sqlite';
 import {
     CacheCrudService,
     CacheSearchService,
@@ -86,6 +87,20 @@ import {
 } from '@chatic/db-sqlite';
 import { openSqliteDatabase } from '@chatic/db-sqlite-op';
 import type { ILogUploadQueueService } from './log/uploadQueue/types';
+import type * as NativeRuntimeModule from './runtime/nativeRuntime';
+import { clearPushAvatars, PushAvatarProfileDataSource, pushAvatarStore, startPushAvatarSync } from './pushAvatar';
+
+const nativeEngineUids = (): string[] | null => {
+    if (launchSessionOwner() !== 'native') return [];
+    const { nativeRuntimeHost } = require('./runtime/nativeRuntime') as typeof NativeRuntimeModule;
+    const engine = nativeRuntimeHost.engine();
+    return engine ? Object.values(engine.session.snapshot().uidByCloud) : null;
+};
+
+const withPushAvatars = (source: ProfileDataSource): ICacheDataSource<CacheProfileView, ProfileQueryOptions> => {
+    const store = pushAvatarStore();
+    return store ? new PushAvatarProfileDataSource(source, store) : source;
+};
 
 class DependencyProvider {
     private static instance: DependencyProvider;
@@ -130,7 +145,7 @@ class DependencyProvider {
         site: SiteDataSource;
         user: UserDataSource;
         inviteCloud: InviteCloudDataSource;
-        profile: ProfileDataSource;
+        profile: ICacheDataSource<CacheProfileView, ProfileQueryOptions>;
         meta: MetaDataSource;
         invite: InviteDataSource;
         testRecord: TestRecordDataSource;
@@ -182,6 +197,14 @@ class DependencyProvider {
         attachNativeLoggerBridge();
 
         this.secureStorageService.start();
+        startPushAvatarSync({
+            vaultValues: async () => {
+                const vault = await this.secureStorageService.get();
+                return vault.status === 'available' ? vault.values : null;
+            },
+            engineUids: nativeEngineUids,
+            database: () => this.sqliteDatabase,
+        });
 
         this.firebaseCrashlyticsService.init();
         void this.firebaseCrashlyticsService.setupUser();
@@ -218,7 +241,7 @@ class DependencyProvider {
                 site: new SiteDataSource(db, TABLES.SITES),
                 user: new UserDataSource(db, TABLES.USERS),
                 inviteCloud: new InviteCloudDataSource(db, TABLES.INVITE_CLOUDS),
-                profile: new ProfileDataSource(db, TABLES.PROFILES),
+                profile: withPushAvatars(new ProfileDataSource(db, TABLES.PROFILES)),
                 meta: new MetaDataSource(db, TABLES.METAS),
                 invite: new InviteDataSource(db, TABLES.INVITES),
                 testRecord: new TestRecordDataSource(db, TABLES.TEST_RECORDS),
@@ -267,7 +290,8 @@ class DependencyProvider {
                 this.logService,
                 this.sqliteDatabase,
                 this.keyValueStorage,
-                () => this.secureStorageService.keyCount()
+                () => this.secureStorageService.keyCount(),
+                clearPushAvatars
             );
         }
         return this._nativeStorageService;

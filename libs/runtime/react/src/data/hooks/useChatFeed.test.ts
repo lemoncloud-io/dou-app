@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import type { DomainChat } from '@chatic/data-model';
+import { unfinishedFeed } from '@chatic/data-repositories';
 
 import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
 import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';
@@ -94,6 +95,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     chatRefreshList.mockResolvedValue({ fetchedCount: 0 });
     coverage.clear();
+    unfinishedFeed.clear();
     (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({
         chat: {
             observeList: chatObserveList,
@@ -1339,5 +1341,247 @@ describe('useChatFeed — the policies an app picks', () => {
         rerender();
 
         expect(chatObserveList.mock.calls.length).toBeGreaterThan(subscriptions);
+    });
+});
+
+describe('useChatFeed — a range the server answers in several pages', () => {
+    const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+    const liveRoom = ({
+        cached,
+        head,
+        rowsPerPage = Infinity,
+        deleted = [],
+    }: {
+        cached: number[];
+        head: number;
+        rowsPerPage?: number;
+        deleted?: number[];
+    }) => {
+        const held = new Set(cached);
+        const windows = new Set<() => void>();
+        const row = (chatNo: number) => chat({ id: `c1:${chatNo}`, chatNo, ownerId: 'u1' });
+        chatObserveList.mockImplementation((query: { limit: number }, cb: (result: unknown) => void) => {
+            const emit = () =>
+                cb({
+                    list: [...held]
+                        .sort((a, b) => a - b)
+                        .slice(-query.limit)
+                        .map(row),
+                });
+            windows.add(emit);
+            emit();
+            return () => windows.delete(emit);
+        });
+        const requests: Array<[number | undefined, number]> = [];
+        const failures = new Set<number>();
+        chatRefreshList.mockImplementation(
+            async ({ channelId, cursorNo, limit }: { channelId: string; cursorNo?: number; limit: number }) => {
+                requests.push([cursorNo, limit]);
+                if (failures.has(requests.length)) throw new Error('socket closed');
+                const top = Math.min(cursorNo ?? head + 1, head + 1);
+                const counted = numbers(Math.max(1, top - limit), top - 1).reverse();
+                const alive = counted.filter(no => !deleted.includes(no));
+                const list = alive.slice(0, rowsPerPage);
+                const isCut = list.length < alive.length;
+                const oldest = (isCut ? list : counted)[(isCut ? list : counted).length - 1] ?? 0;
+                list.forEach(no => held.add(no));
+                act(() => {
+                    if (oldest > 0) coverage.add(channelId, oldest, top - 1);
+                    windows.forEach(emit => emit());
+                });
+                return {
+                    fetchedCount: list.length,
+                    latestNo: list[0] ?? 0,
+                    cursorNo: oldest <= 1 ? 0 : oldest,
+                };
+            }
+        );
+        return { requests, held, failures };
+    };
+
+    const shown = (messages: DomainChat[]) => messages.map(message => message.chatNo);
+
+    it('fills the 50 numbers of a gap in one press, however many pages they come in', async () => {
+        const room = liveRoom({ cached: [100, 200], head: 200, rowsPerPage: 20 });
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        await act(() => result.current.fillGap(result.current.gaps[0], 'newer'));
+
+        expect(room.requests).toEqual([
+            [200, 50],
+            [180, 30],
+            [160, 10],
+        ]);
+        expect(shown(result.current.messages)).toEqual([100, ...numbers(150, 200)]);
+    });
+
+    it('asks once when the server answers the whole range', async () => {
+        const room = liveRoom({ cached: [100, 200], head: 200 });
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        await act(() => result.current.fillGap(result.current.gaps[0], 'newer'));
+
+        expect(room.requests).toEqual([[200, 50]]);
+    });
+
+    it('brings a thread root the first page did not reach', async () => {
+        const room = liveRoom({ cached: [5, 900], head: 900, rowsPerPage: 20 });
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        await act(async () => {
+            await result.current.fetchThrough(500);
+        });
+
+        expect(room.held.has(500)).toBe(true);
+        expect(result.current.isFetched(500)).toBe(true);
+    });
+
+    it('shows what an interrupted range left open, small as it is, until it arrives', async () => {
+        const room = liveRoom({ cached: [154, 200], head: 200, rowsPerPage: 20 });
+        room.failures.add(3);
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        await act(() => result.current.fillGap(result.current.gaps[0], 'newer'));
+        expect(result.current.gaps).toEqual([{ olderNo: 154, newerNo: 160, missing: 5 }]);
+        expect(result.current.gapStatus.get('154-160')).toBe('failed');
+
+        await act(() => result.current.fillGap(result.current.gaps[0], 'newer'));
+        expect(result.current.gaps).toEqual([]);
+        expect(shown(result.current.messages)).toEqual(numbers(110, 200));
+    });
+
+    it('does not call a block re-checked when only part of it arrived', async () => {
+        const room = liveRoom({ cached: [70, 75, 80], head: 200, rowsPerPage: 20 });
+        room.failures.add(2);
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        await act(async () => result.current.revalidateAround(75));
+        expect(room.requests).toEqual([
+            [101, 50],
+            [81, 30],
+        ]);
+        await act(async () => result.current.revalidateAround(75));
+        expect(room.requests).toHaveLength(2);
+
+        jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
+        await act(async () => result.current.revalidateAround(75));
+        jest.restoreAllMocks();
+        expect(result.current.isFetched(51)).toBe(true);
+    });
+
+    it('stops between pages once the room changes, and remembers what that room is missing', async () => {
+        const room = liveRoom({ cached: [154, 200], head: 200, rowsPerPage: 40 });
+        const { result, rerender } = renderHook(({ channelId }) => useChats({ channelId, limit: 100 }), {
+            initialProps: { channelId: 'c1' },
+        });
+
+        let filling: Promise<void> | undefined;
+        act(() => {
+            filling = result.current.fillGap(result.current.gaps[0], 'newer');
+        });
+        rerender({ channelId: 'c2' });
+        await act(async () => filling);
+        expect(room.requests).toEqual([[200, 50]]);
+
+        rerender({ channelId: 'c1' });
+        expect(result.current.gaps).toEqual([{ olderNo: 154, newerNo: 160, missing: 5 }]);
+    });
+
+    it('keeps a gap loading, and sends nothing twice, when its divider asks again between two pages', async () => {
+        const room = liveRoom({ cached: [100, 200], head: 200, rowsPerPage: 20 });
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+        const answer = chatRefreshList.getMockImplementation() as (query: unknown) => Promise<unknown>;
+        const held: Array<() => void> = [];
+        chatRefreshList.mockImplementation(async query => {
+            await new Promise<void>(resolve => held.push(resolve));
+            return answer(query);
+        });
+        const answerNext = () => act(async () => held.shift()?.());
+        const askAgain = () => act(async () => void result.current.fillGap(result.current.gaps[0], 'newer'));
+
+        await askAgain();
+        for (const newerNo of [200, 180, 160]) {
+            expect(result.current.gaps).toEqual([expect.objectContaining({ olderNo: 100, newerNo })]);
+            if (newerNo > 160) await answerNext();
+            expect([...result.current.gapStatus.values()]).toEqual(['loading']);
+            await askAgain();
+        }
+        await answerNext();
+
+        expect(held).toEqual([]);
+        expect(room.requests).toEqual([
+            [200, 50],
+            [180, 30],
+            [160, 10],
+        ]);
+        expect(result.current.gapStatus.size).toBe(0);
+    });
+
+    it('widens the window by what landed above the point where a fill broke off', async () => {
+        const room = liveRoom({ cached: [...numbers(1, 10), 150, 151, 152, 200], head: 200, rowsPerPage: 2 });
+        room.failures.add(2);
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 14 }));
+
+        await act(() => result.current.fillGap(result.current.gaps[1], 'newer'));
+
+        expect(shown(result.current.messages)).toEqual([...numbers(1, 10), 150, 151, 152, 198, 199, 200]);
+    });
+
+    it('asks for a hole once when two screens show the room', async () => {
+        const room = liveRoom({ cached: [...numbers(1, 60), ...numbers(76, 95)], head: 95 });
+        renderHook(() => [
+            useChats({ channelId: 'c1', limit: 100, fillHoles: true }),
+            useChats({ channelId: 'c1', limit: 50, fillHoles: true }),
+        ]);
+        await act(async () => undefined);
+
+        expect(room.requests).toEqual([[76, 50]]);
+    });
+
+    it('spends one request budget on a room, not one per screen', async () => {
+        const room = liveRoom({
+            cached: [...numbers(1, 60), ...numbers(9_981, 10_000)],
+            head: 10_000,
+            deleted: numbers(61, 9_980),
+        });
+        renderHook(() => [
+            useChats({ channelId: 'c1', limit: 100, fillHoles: true }),
+            useChats({ channelId: 'c1', limit: 50, fillHoles: true }),
+        ]);
+        await act(async () => new Promise(resolve => setTimeout(resolve, 20)));
+
+        expect(room.requests).toHaveLength(50);
+    });
+
+    it('goes on below what an earlier visit already had answered', async () => {
+        const room = liveRoom({
+            cached: [...numbers(1, 60), ...numbers(9_981, 10_000)],
+            head: 10_000,
+            deleted: numbers(61, 9_980),
+        });
+        const visit = () => renderHook(() => useChats({ channelId: 'c1', limit: 100, fillHoles: true }));
+        const first = visit();
+        await act(async () => new Promise(resolve => setTimeout(resolve, 20)));
+        first.unmount();
+        expect(room.requests).toHaveLength(50);
+
+        visit();
+        await act(async () => new Promise(resolve => setTimeout(resolve, 20)));
+        expect(room.requests[50]).toEqual([7_481, 50]);
+    });
+
+    it('stops a hole walk when the room is left', async () => {
+        const room = liveRoom({
+            cached: [...numbers(1, 60), ...numbers(9_981, 10_000)],
+            head: 10_000,
+            deleted: numbers(61, 9_980),
+        });
+        const { unmount } = renderHook(() => useChats({ channelId: 'c1', limit: 100, fillHoles: true }));
+        expect(room.requests).toHaveLength(1);
+        unmount();
+        await act(async () => new Promise(resolve => setTimeout(resolve, 20)));
+
+        expect(room.requests).toHaveLength(1);
     });
 });

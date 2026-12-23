@@ -209,6 +209,11 @@ render source.
 number yet, so its `chatNo` is `0`. If the remote call fails it is marked `isFailed`; if it succeeds it
 is replaced by the server snapshot.
 
+Once the server has answered, a local store failure no longer fails the send: marking the row failed
+would invite a retry, and the retry would send the message a second time. `sendChat` still resolves with
+the server's message. What the cache looks like when the store keeps failing is in
+[domains.md](./docs/repositories/domains.md#chat).
+
 ### 3. The orchestrator pushes channel deltas
 
 `syncChannels(since)` calls `channel.sync({ since })`. `since: 0` is a full sync, `since > 0` is a

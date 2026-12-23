@@ -93,6 +93,10 @@
 	<string>채팅 사진과 동영상을 사진첩에 저장하기 위해 사용됩니다.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>친구 추가 및 초대를 위해 연락처 목록 접근 권한이 필요합니다.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIBackgroundModes</key>

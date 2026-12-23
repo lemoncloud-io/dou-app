@@ -88,16 +88,18 @@ flowchart TD
     R --> P
     H --> P[usePushNavigate]
     P -- "a sub WebView page link" --> SW2[openSubWebView]
+    P -- "a /share link" --> SH[useShareSheetRequest.open]
     P --> RES[resolvePushNavigation]
     P --> SW["switch: relay return / cloud / site"]
-    SW --> NAV[navigateNormalized]
+    SW --> CL[useShareSheetRequest.close]
+    CL --> NAV[navigateNormalized]
     NAV --> T["hopToThread, when chatId is present"]
 ```
 
 `UnifiedLayout` mounts `useHandlePushNavigation()` and `useInAppPushMessage()`. Both need the router
 tree — they rely on `useNavigate`.
 
-**One kind of path is not a route.** A sub WebView page's app link reaches the web as its own path,
+**Two kinds of path are not routes.** A sub WebView page's app link reaches the web as its own path,
 `/apps/<appId>?<query>`, which names an app rather than a page. `usePushNavigate` checks for it first
 (`@chatic/mini-app-protocol`'s `readSubWebViewLinkPath`), resolves the id with `bridge/subWebViewApps.ts` for this
 build's stage (through `bridge/subWebViewLink.ts`, which a tapped link in a chat message shares), and opens `<the app's origin>/?<query>` with `openSubWebView` — passing the id, which
@@ -111,6 +113,12 @@ An app built on the earlier mapping hands `/sub-webview?url=<page URL>` instead,
 given, without an id, and only for a page on a sub WebView origin: that path can arrive through the
 app's custom scheme from any website. A refusal (`NOT_ALLOWED`, `ALREADY_OPEN`) is logged and the
 screen stays. Being in `usePushNavigate`, the check covers an in-app banner as much as an OS tap.
+
+**A share link opens a sheet, not a screen.** `/share?id=…` (with the share sheet's hints) hands its
+query to `useShareSheetRequest`, which `ShareSheetHost` in the private shell shows over the current
+screen; nothing is pushed onto the history and no switch is waited for. Every other landing closes an
+open share sheet first, so a notification never opens its room under it. See
+[`feature/share`](../feature/share/README.md).
 
 **Everything routing-related goes in `usePushNavigate` and nowhere else.** That is the rule the
 diagram exists to make visible: a branch added there applies to an OS tap and an in-app banner tap
@@ -281,8 +289,11 @@ public-channel convention this product has no equivalent of, and the payload car
 was landing on 1:1 and self rooms too.
 
 The body is the copy the shell assembled, drawn as it arrives — a group's body names the sender
-(`Sunny : hi`), a reply is marked (`[Thread] …`) — and `thumbnail` in the push data, when present, is
-the avatar.
+(`Sunny : hi`), a reply is marked (`[Thread] …`). The avatar is the sender's place-profile photo from
+the local profile cache (`sid@ownerId`, read with `cacheRead`, no network), else `thumbnail` in the push
+data, else the default avatar glyph — the same order and the same glyph as the native banner. The card
+shows at once and fills the cached photo in when the read settles; a push from another cloud than the
+open one usually has no cached row and keeps the fallback.
 
 A tap registers the push's id against the channel before navigating, so the room's own log entry
 joins the receipt under one correlation key. One push can cross app runs when the app was killed,

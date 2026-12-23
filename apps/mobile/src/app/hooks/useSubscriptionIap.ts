@@ -8,7 +8,7 @@ import {
     purchaseUpdatedListener,
 } from 'react-native-iap';
 
-import { useServices } from './index';
+import { useServices } from './useServices';
 import type { IapProductSubscription } from '@chatic/bridge-messages';
 
 interface UseIapOptions {

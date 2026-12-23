@@ -104,13 +104,13 @@ Files whose contents the name does not give away:
   questions about a join row that nothing else can answer.
 - `utils/displayName.ts` — the one chain that turns a user id into a name.
 
-Three native bridge calls are made from this feature directly: `openSettings` (the attach panel's
-and the voice recorder's permission prompts, and a refused save), and the viewer's and the file card's
+Two native bridge calls are made from this feature directly: the viewer's and the file card's
 `saveToPhotoLibrary` and `shareFile`. The rest go through the host's ports
 ([host-ports.md](../../bridge/host-ports.md)): contacts, the share sheet, external links, the clipboard
 and link previews through `runtime.links`; a document's open and save and a received video's first
 frame (`hooks/useFileDownloads`, `hooks/useVideoFrames`) through the app's transfer module,
-`runtime.files.transfers`; the contact invite's permission banner through
+`runtime.files.transfers`; the OS settings page, from the contact invite's permission banner, the
+attach panel's and the voice recorder's permission prompts and a refused save or download, through
 `runtime.appShell.systemSettings`. Attachments reach the shell through the page's `bridge/` modules,
 which call the `media` and `files` ports, rather than from the feature itself
 ([image-send.md](./image-send.md)): the photo grid through `bridge/photoLibrary.ts`

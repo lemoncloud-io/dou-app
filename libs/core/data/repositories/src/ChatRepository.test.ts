@@ -491,6 +491,46 @@ describe('ChatRepository', () => {
             expect(uncoveredOf(repository, 'ch-1', 1, 29)).toEqual([]);
         });
 
+        it('hides nothing below a page the server cut short, whose rows are still to come', async () => {
+            const { repository, chatSocketDataSource, chatLocalDataSource } = createRepository();
+            const page = [row(99), row(97), row(96)];
+            chatSocketDataSource.fetchChat.mockResolvedValue({ list: page, cursorNo: 96, limit: 4 });
+            chatLocalDataSource.cacheReadList.mockResolvedValue({
+                list: [99, 98, 97, 96, 95, 60, 51].map(chatNo => row(chatNo)),
+            });
+
+            await repository.refreshList(
+                { channelId: 'ch-1', cursorNo: 100, limit: 50 },
+                {
+                    markMissingHidden: true,
+                    cursorIsRow: true,
+                }
+            );
+
+            expect(chatLocalDataSource.cacheWriteMany).toHaveBeenCalledWith(
+                [...page, expect.objectContaining({ chatNo: 98, hidden: true, hiddenByFeed: true })],
+                expect.anything()
+            );
+        });
+
+        it('answers for the deleted numbers right below a known row when the server cut the page short', async () => {
+            const { repository, chatSocketDataSource } = createRepository();
+            const page = Array.from({ length: 10 }, (_, index) => row(97 - index));
+            chatSocketDataSource.fetchChat.mockResolvedValue({ list: page, cursorNo: 88, limit: 10 });
+
+            await repository.refreshList({ channelId: 'ch-1', cursorNo: 100, limit: 50 });
+            expect(uncoveredOf(repository, 'ch-1', 80, 100)).toEqual([
+                [80, 87],
+                [98, 100],
+            ]);
+
+            await repository.refreshList({ channelId: 'ch-1', cursorNo: 100, limit: 50 }, { cursorIsRow: true });
+            expect(uncoveredOf(repository, 'ch-1', 80, 100)).toEqual([
+                [80, 87],
+                [100, 100],
+            ]);
+        });
+
         it('forgets what pages answered for when the cache is cleared', async () => {
             const { repository, chatSocketDataSource } = createRepository();
             chatSocketDataSource.fetchChat.mockResolvedValue({ list: [row(99)], cursorNo: 50, limit: 50 });

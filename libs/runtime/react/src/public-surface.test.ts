@@ -271,6 +271,7 @@ const DOMAIN_VALUES = [
     'tokenizeMessage',
     'uncoveredIn',
     'uploadSlotKind',
+    'walkFeed',
 ];
 
 describe('@chatic/runtime-react public surface', () => {
