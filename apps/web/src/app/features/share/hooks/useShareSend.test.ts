@@ -173,6 +173,24 @@ describe('useShareSend', () => {
         }
     });
 
+    it('keeps the copies when the screen is remounted for the same share, as a cloud switch does', async () => {
+        jest.useFakeTimers();
+        try {
+            const first = setup({});
+            const second = setup({});
+
+            first.unmount();
+            act(() => jest.runOnlyPendingTimers());
+            expect(releaseShareIntake).not.toHaveBeenCalled();
+
+            second.unmount();
+            act(() => jest.runOnlyPendingTimers());
+            expect(releaseShareIntake).toHaveBeenCalledWith(intakeId, { discard: true });
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     it('does not discard the copies once a send has released them', async () => {
         const { result, unmount } = setup({ a: jest.fn().mockResolvedValue(undefined) });
         await act(async () => result.current.send({ destinations: [room('a')], files: [file('a.pdf')], content: '' }));

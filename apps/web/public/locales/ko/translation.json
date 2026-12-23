@@ -3013,7 +3013,6 @@
         "sendFailed": "보내지 못했어요. 다시 시도해 주세요.",
         "sendFailedSome": "일부 대화방에 보내지 못했어요.",
         "loadingDestinations": "대화방을 불러오고 있어요",
-        "subtitle": "현재 클라우드 · {{cloud}} · 최대 {{max}}곳",
         "count": "{{count}}/{{max}}",
         "sendTo": "{{count}}곳에 보내기",
         "message": {
@@ -3039,6 +3038,13 @@
             "partial": "공유 시트에서 일부 방에 보내지 못했어요. 여기서 이어서 보내 주세요.",
             "auth": "다시 로그인해야 해서 DoU에서 이어서 보내요.",
             "video": "이 영상은 DoU에서 변환해서 보내요."
+        },
+        "scope": {
+            "title": "공유할 곳",
+            "clouds": "클라우드",
+            "places": "플레이스",
+            "change": "공유할 곳 바꾸기: {{scope}}",
+            "switchFailed": "전환하지 못했어요. 다시 시도해 주세요."
         }
     },
     "miniApps": {

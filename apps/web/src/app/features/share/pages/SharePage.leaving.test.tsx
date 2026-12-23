@@ -34,7 +34,10 @@ jest.mock('react-i18next', () => ({
         i18n: { language: 'ko' },
     }),
 }));
-jest.mock('../hooks/useCurrentCloudName', () => ({ useCurrentCloudName: () => 'Acme' }));
+jest.mock('../hooks/useCurrentScopeName', () => ({ useCurrentScopeName: () => 'Acme · Lobby' }));
+jest.mock('../components/ShareScopeSheet', () => ({
+    ShareScopeSheet: ({ open }: { open: boolean }) => (open ? <div role="dialog" aria-label="scope" /> : null),
+}));
 const mockDestinations = [
     { id: 'ch-1', cid: 'cloud-a', kind: 'group', title: 'General', channel: { id: 'ch-1' } },
     { id: 'ch-2', cid: 'cloud-a', kind: 'group', title: 'Design', channel: { id: 'ch-2' } },

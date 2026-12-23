@@ -28,7 +28,10 @@ const mockSend = jest.fn();
 jest.mock('../hooks/useShareSend', () => ({
     useShareSend: () => ({ register: jest.fn(), send: mockSend, isSending: false }),
 }));
-jest.mock('../hooks/useCurrentCloudName', () => ({ useCurrentCloudName: () => 'Acme' }));
+jest.mock('../hooks/useCurrentScopeName', () => ({ useCurrentScopeName: () => 'Acme · Lobby' }));
+jest.mock('../components/ShareScopeSheet', () => ({
+    ShareScopeSheet: ({ open }: { open: boolean }) => (open ? <div role="dialog" aria-label="scope" /> : null),
+}));
 const mockHaptic = jest.fn();
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
 let mockDestinations: Array<Record<string, unknown>>;
@@ -308,15 +311,14 @@ describe('SharePage — sending', () => {
 });
 
 describe('SharePage — the sheet', () => {
-    it('is a sheet over the current cloud and place, with no cloud or place row', async () => {
+    it('names the current cloud and place, and opens the switcher from it', async () => {
         (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
         renderAt(`/share?id=${id}`);
         await screen.findByText('a.pdf');
 
-        expect(screen.getByRole('dialog')).toBeTruthy();
-        expect(screen.getByText('share.subtitle|{"cloud":"Acme","max":5}')).toBeTruthy();
-        expect(screen.queryByText('share.cloud')).toBeNull();
-        expect(screen.queryByText('share.place')).toBeNull();
+        expect(screen.queryByRole('dialog', { name: 'scope', hidden: true })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'share.scope.change|{"scope":"Acme · Lobby"}' }));
+        expect(screen.getByRole('dialog', { name: 'scope', hidden: true })).toBeTruthy();
     });
 
     it('lists notes to self first, then 1:1s, then channels, and counts the picks', async () => {
