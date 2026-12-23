@@ -154,7 +154,8 @@ before any app code runs, in the OS appearance. So for an OS-light, app-dark use
 | iOS          | OS theme    | app theme — `overrideUserInterfaceStyle` on the overlay |
 
 `App.tsx` sends `themeStore`'s mode through `BootSplashBridge.setStartupTheme` on every start and
-change, which is what the next launch reads. On iOS the override is set on the overlay view only:
+change, which is what the next launch reads (and, on iOS, the share sheet:
+[share-intake](../native/share-intake.md)). On iOS the override is set on the overlay view only:
 setting it on the window would change what React Native's `useColorScheme` reports, and `'system'`
 is resolved from that value. On Android `setApplicationNightMode` does change the app's
 configuration, which is safe here because `android:configChanges` includes `uiMode` (no Activity

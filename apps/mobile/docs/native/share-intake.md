@@ -124,9 +124,16 @@ The `ChaticShareExtension` target is Dou in the share sheet. It first copies wha
   one of the server's formats by extension, within its kind's size limit, a name of at most 255 bytes,
   and no video — a video always goes to the app, which converts it and makes its poster frame. HTML is
   not taken, as the web's share page does not take it. The extension's own
-  view is clear and presents a system bottom sheet (`UISheetPresentationController`, medium and large
-  detents, a grabber) drawn in the mobile design tokens, which `ShareTheme` copies as light and dark
-  colours. The sheet's title is the snapshot's place with a chevron: tapping it keeps the typed message
+  view is all but clear (iOS passes touches through a fully clear one) and presents a system bottom sheet (`UISheetPresentationController`, medium and large
+  detents, a grabber). iOS already puts an extension in a full-height sheet of its own, whose detents no
+  public API reaches, so the extension clears the background of the views around its own and hides their
+  siblings (the sheet's shadow); otherwise that empty sheet shows behind ours. Our sheet adds no dimming,
+  since the system already dims the other app and a second one is cut to the hidden sheet's shape; a tap
+  outside closes the share as a swipe down does, except while it sends. It is drawn in the mobile design tokens, which `ShareTheme` copies as light and dark
+  colours, and follows the theme chosen in the app, not the phone's: `BootSplashOverlay.setStartupTheme`
+  also writes the app's `light` / `dark` / `system` to `<group>/ShareDestinations/<app bundle id>/theme`
+  on every start and change, and the extension overrides its interface style with it. `system`, or an app
+  not opened since this was added, follows the phone. The sheet's title is the snapshot's place with a chevron: tapping it keeps the typed message
   in the manifest and hands the share to the app's share screen, where another cloud or place is
   chosen. Below it are a search of the place's rooms, All / Groups / 1:1 filters and the snapshot's
   rooms as the web's `SelectableUserItem` draws them; up to five rooms, a sixth shakes, plays `warning`
@@ -162,7 +169,7 @@ room is skipped. A room can be sent twice: when the socket drops or the answer t
 server took the message, the app offers that room again.
 
 The server renews the token during `auth.switch`; the extension keeps no token it answers with, and
-reads nothing but the snapshot and the credential. Swiping the sheet away cancels and deletes the inbox entry. A refused credential
+reads nothing but the snapshot, the credential and the theme. Swiping the sheet away, or a tap outside it, cancels and deletes the inbox entry, also while the items are still being copied. A refused credential
 is also deleted from the keychain, so the next share goes straight to the app until the app writes a
 new one. When the app cannot be opened after a failed send, the sheet drops the composer and shows why,
 with Done.

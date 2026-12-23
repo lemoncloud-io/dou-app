@@ -23,10 +23,12 @@ final class ShareViewController: UIViewController {
     private let done = UIButton(type: .system)
     private var started = false
     private var share: Share?
+    private var inboxEntry: URL?
     private var credential: ShareIntakeCore.Credential?
     private var uploads: [ShareSendCore.Upload] = []
     private weak var composer: ShareComposerViewController?
     private let card = UIViewController()
+    private static let touchableClear = UIColor.black.withAlphaComponent(0.01)
     private var closing = false
 
     override init(nibName: String?, bundle: Bundle?) {
@@ -41,7 +43,11 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .clear
+        view.backgroundColor = Self.touchableClear
+        isModalInPresentation = true
+        let style = Self.interfaceStyle()
+        overrideUserInterfaceStyle = style
+        card.overrideUserInterfaceStyle = style
         card.view.backgroundColor = ShareTheme.background
         card.view.tintColor = ShareTheme.foreground
         card.modalPresentationStyle = .pageSheet
@@ -51,8 +57,10 @@ final class ShareViewController: UIViewController {
             sheet.preferredCornerRadius = ShareTheme.sheetRadius
             sheet.prefersScrollingExpandsWhenScrolledToEdge = true
             sheet.prefersEdgeAttachedInCompactHeight = true
+            sheet.largestUndimmedDetentIdentifier = .large
             sheet.delegate = self
         }
+        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapOutside)))
         spinner.color = ShareTheme.description
         spinner.startAnimating()
         message.font = ShareTheme.font(16)
@@ -75,6 +83,37 @@ final class ShareViewController: UIViewController {
             stack.leadingAnchor.constraint(equalTo: card.view.layoutMarginsGuide.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: card.view.layoutMarginsGuide.trailingAnchor),
         ])
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        hideSystemSheet()
+    }
+
+    private func hideSystemSheet() {
+        var inner: UIView = view
+        while let outer = inner.superview, !(outer is UIWindow) {
+            outer.backgroundColor = .clear
+            for sibling in outer.subviews where sibling !== inner { sibling.isHidden = true }
+            inner = outer
+        }
+    }
+
+    @objc private func tapOutside() {
+        guard !closing, !card.isModalInPresentation else { return }
+        discard()
+        finish()
+    }
+
+    private static func interfaceStyle() -> UIUserInterfaceStyle {
+        guard let host = Bundle.main.object(forInfoDictionaryKey: "HostBundleIdentifier") as? String,
+              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Core.appGroup)
+        else { return .unspecified }
+        switch Core.readTheme(in: container, host: host) {
+        case .light: return .light
+        case .dark: return .dark
+        case .system, nil: return .unspecified
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -101,12 +140,14 @@ final class ShareViewController: UIViewController {
             .appendingPathComponent("ShareIntake", isDirectory: true)
             .appendingPathComponent(host, isDirectory: true)
             .appendingPathComponent(id, isDirectory: true)
+        inboxEntry = folder
         var manifest = Core.Manifest()
         var texts: [String] = []
 
         let inputItems = extensionContext?.inputItems as? [NSExtensionItem] ?? []
         let providers = inputItems.flatMap { $0.attachments ?? [] }
         for provider in providers {
+            guard !closing else { return discard() }
             switch Core.content(of: provider.registeredTypeIdentifiers) {
             case let .text(type):
                 if let text = await SharedItems.loadText(provider, type: type) {
@@ -138,6 +179,7 @@ final class ShareViewController: UIViewController {
         }
         manifest.text = texts.isEmpty ? nil : texts.joined(separator: "\n")
 
+        guard !closing else { return discard() }
         guard !manifest.items.isEmpty || !manifest.refused.isEmpty || manifest.text != nil else {
             Self.log.info("nothing to share in \(inputItems.count) items")
             return show(.nothing)
@@ -225,6 +267,7 @@ final class ShareViewController: UIViewController {
     private static let thumbnailName = ".share-thumbnail.jpg"
 
     private func showComposer(_ input: ShareComposerInput, _ credential: ShareIntakeCore.Credential) {
+        guard !closing else { return discard() }
         self.credential = credential
         uploads = input.uploads
         let composer = ShareComposerViewController(input: input)
@@ -242,7 +285,9 @@ final class ShareViewController: UIViewController {
               let url = ShareSendCore.handoffURL(scheme: share.scheme, id: share.id, why: why, to: to, sent: sent)
         else { return show(.cannotOpen) }
         DispatchQueue.main.async { [weak self] in
-            self?.openHost(url) { opened in
+            guard let self, !self.closing else { return }
+            self.card.isModalInPresentation = true
+            self.openHost(url) { [weak self] opened in
                 DispatchQueue.main.async {
                     if opened { self?.finish() } else {
                         Self.log.error("the app could not be opened on the share")
@@ -261,7 +306,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func discard() {
-        if let folder = share?.folder { try? FileManager.default.removeItem(at: folder) }
+        if let inboxEntry { try? FileManager.default.removeItem(at: inboxEntry) }
     }
 
     // MARK: - Open the app
@@ -317,7 +362,7 @@ extension ShareViewController: UISheetPresentationControllerDelegate {
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         guard !closing else { return }
         closing = true
-        if composer != nil { discard() }
+        discard()
         extensionContext?.completeRequest(returningItems: nil)
     }
 }
