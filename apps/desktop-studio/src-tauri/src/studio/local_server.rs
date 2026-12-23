@@ -412,25 +412,23 @@ mod tests {
         assert_eq!(clear_env(&paths), Ok(Cleared::File(false)));
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_refused_apply_leaves_the_person_file_in_place() {
+        use std::os::unix::fs::PermissionsExt;
         let (dir, paths) = paths();
         std::fs::write(paths.dou_env(), "VITE_ENV=DEV\n").expect("mine");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let readonly = std::fs::Permissions::from_mode(0o500);
-            std::fs::set_permissions(dir.path(), readonly).expect("readonly");
-            let outcome = apply(&paths, true);
-            std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700))
-                .expect("writable");
-            assert!(outcome.is_err());
-            assert_eq!(
-                std::fs::read_to_string(paths.dou_env()).expect("kept"),
-                "VITE_ENV=DEV\n"
-            );
-            assert!(!applied(&paths));
-        }
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o500))
+            .expect("readonly");
+        let outcome = apply(&paths, true);
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700))
+            .expect("writable");
+        assert!(outcome.is_err());
+        assert_eq!(
+            std::fs::read_to_string(paths.dou_env()).expect("kept"),
+            "VITE_ENV=DEV\n"
+        );
+        assert!(!applied(&paths));
     }
 
     #[test]
