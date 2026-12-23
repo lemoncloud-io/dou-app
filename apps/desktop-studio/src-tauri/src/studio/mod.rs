@@ -5,6 +5,7 @@ pub mod env_file;
 pub mod events;
 pub mod input;
 pub mod kind;
+pub mod local_server;
 pub mod manage;
 pub mod mini_app;
 pub mod page;
@@ -286,6 +287,7 @@ pub fn view(host: &ProfileHost) -> Value {
         "app": config::app_view(read_config(host)),
         "source": source,
         "envFile": env_file::view(&host.paths),
+        "server": server_view(host, &source),
         "engine": engine_view(host),
         "devices": state::DEVICES,
         "sandboxAllowed": sandbox_allowed(),
@@ -386,6 +388,7 @@ pub fn apply_env_file(
     let folder = host.paths.root().display().to_string();
     let (outcome, keys) = match action {
         env_file::Action::Set(path) => {
+            local_server::forget_backup(&host.paths);
             let keys = env_file::set(&host.paths, Path::new(&path))
                 .map_err(|message| StudioError::bad_value(env_file::KEY, &message))?;
             host.log(&format!(
@@ -394,6 +397,7 @@ pub fn apply_env_file(
             ("set", keys)
         }
         env_file::Action::Clear => {
+            local_server::forget_backup(&host.paths);
             env_file::clear(&host.paths).map_err(StudioError::failed)?;
             host.log(&format!(
                 "env file cleared for the profile {folder}; restarting its engine"
@@ -437,6 +441,82 @@ pub fn env_file_sock(host: &ProfileHost, params: &Value) -> Result<Value, Studio
         None => Ok(env_file::view(&host.paths)),
         Some(action) => apply_env_file(host, action, Origin::Agent),
     }
+}
+
+pub fn server_view(host: &ProfileHost, source: &Value) -> Value {
+    let local = (local_server::engine_server(&host.paths) == "local").then(local_server::probe);
+    local_server::view(&host.paths, source, local)
+}
+
+fn current_source(host: &ProfileHost) -> Value {
+    crate::shell_sock::Host::app_source(&crate::shell_host::ShellHost::of(host))
+}
+
+fn show_web(host: &ProfileHost, text: &str) -> Value {
+    match crate::shell_sock::Host::set_app_source(&crate::shell_host::ShellHost::of(host), text) {
+        Ok(outcome) => outcome,
+        Err(message) => json!({ "switched": false, "error": message }),
+    }
+}
+
+fn set_server(host: &ProfileHost, value: &Value, origin: Origin) -> Result<Value, StudioError> {
+    if origin == Origin::Agent {
+        return Err(StudioError::unavailable(
+            "the server is picked in the Studio panel; studio_get reads it",
+        ));
+    }
+    let wanted = local_server::wanted(value)
+        .map_err(|wanted| StudioError::bad_value(local_server::KEY, &wanted))?;
+    let folder = host.paths.root().display().to_string();
+    let result = match wanted {
+        local_server::Wanted::Local { replace, web } => {
+            let applied = local_server::apply(&host.paths, replace)
+                .map_err(|message| StudioError::bad_value(local_server::KEY, &message))?;
+            host.log(&format!(
+                "local server env put on the profile {folder} ({applied:?}); restarting its engine"
+            ));
+            let engine = restart_engine(host);
+            emit_when_engine_moves(host);
+            let web = web.unwrap_or_else(|| local_server::LOCAL_WEB.to_string());
+            let screen = show_web(host, &web);
+            json!({ "key": local_server::KEY, "server": "local", "engine": engine, "screen": screen })
+        }
+        local_server::Wanted::Stage(stage) => {
+            let reverted = local_server::revert(&host.paths).map_err(StudioError::failed)?;
+            let engine = if reverted == local_server::Reverted::NotApplied {
+                "unchanged"
+            } else {
+                host.log(&format!(
+                    "local server env taken off the profile {folder} ({reverted:?}); restarting its engine"
+                ));
+                let engine = restart_engine(host);
+                emit_when_engine_moves(host);
+                engine
+            };
+            let own = host.paths.stage();
+            let screen = (local_server::screen_server(&current_source(host)) != Some(own))
+                .then(|| show_web(host, "default"));
+            let switched = if stage == own {
+                Value::Null
+            } else {
+                stage_switch::set(host, &json!(stage), origin)?
+            };
+            json!({
+                "key": local_server::KEY,
+                "server": stage,
+                "engine": engine,
+                "screen": screen,
+                "switched": switched,
+            })
+        }
+    };
+    record(
+        host,
+        "changed",
+        json!({ "key": local_server::KEY, "value": result["server"], "origin": origin.name() }),
+    );
+    emit_changed(host);
+    Ok(result)
 }
 
 fn emit_changed(host: &ProfileHost) {
@@ -565,6 +645,9 @@ pub fn set(
     }
     if key == stage_switch::KEY {
         return stage_switch::set(host, value, origin);
+    }
+    if key == local_server::KEY {
+        return set_server(host, value, origin);
     }
     let studio = ready(host)?;
     if key == PANEL_KEY || batches_panel(key, value) {

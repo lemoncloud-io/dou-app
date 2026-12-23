@@ -76,7 +76,8 @@ pub fn locate(
     command: &str,
 ) -> Option<Spec> {
     let mut spec = program(exe_dir, env, profile_args(paths, command))?;
-    if paths.stage() != crate::bridge::build_stage() {
+    if paths.stage() != crate::bridge::build_stage() || crate::studio::local_server::applied(paths)
+    {
         spec.env.push((PUSH_ENV.to_string(), "off".to_string()));
     }
     Some(spec)

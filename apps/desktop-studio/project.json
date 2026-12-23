@@ -22,7 +22,7 @@
         "ui-test": {
             "executor": "nx:run-commands",
             "options": {
-                "command": "node --test apps/desktop-studio/ui-tests/deploy-tabs.test.mjs apps/desktop-studio/ui-tests/page-input.test.mjs",
+                "command": "node --test apps/desktop-studio/ui-tests/deploy-tabs.test.mjs apps/desktop-studio/ui-tests/page-input.test.mjs apps/desktop-studio/ui-tests/env-tab.test.mjs",
                 "cwd": "{workspaceRoot}"
             }
         },

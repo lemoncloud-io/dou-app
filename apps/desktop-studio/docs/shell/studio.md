@@ -23,32 +23,33 @@ Device presets are the virtual shell's (`iphone-15`, `iphone-15-pro-max`, `iphon
 
 `studio.set` and `studio_set` take one `key` and one `value`. An unknown key answers `unknown_key`, a value of the wrong type or range `bad_value`; neither changes anything.
 
-| Key                    | Value                                              | Area       | Applies                                              |
-| ---------------------- | -------------------------------------------------- | ---------- | ---------------------------------------------------- |
-| `screen.view`          | `device` or `web`                                  | `screen`   | stored, event                                        |
-| `screen.device`        | a preset id, or `{ width, height }` (240–3840)     | `screen`   | stored, event                                        |
-| `screen.webWidth`      | 240–3840                                           | `screen`   | stored, event                                        |
-| `screen.webHeight`     | 240–3840                                           | `screen`   | stored, event                                        |
-| `screen.webSize`       | `{ width, height }`, each 240–3840                 | `screen`   | stored, event                                        |
-| `screen.zoom`          | 50–200 (percent)                                   | `screen`   | stored, event                                        |
-| `screen.safeArea`      | boolean                                            | `screen`   | stored, event                                        |
-| `net.offline`          | boolean                                            | `net`      | live                                                 |
-| `net.latencyMs`        | 0–30000                                            | `net`      | live                                                 |
-| `notify.mode`          | `auto`, `inapp`, `os` or `off`                     | `notify`   | next push                                            |
-| `checkout.mode`        | `none` or `web`                                    | `checkout` | reload                                               |
-| `checkout.sandbox`     | boolean; `true` only in a debug or dev-stage build | `checkout` | reload                                               |
-| `theme.preset`         | `none`, `light`, `dark` or a saved name            | `theme`    | live                                                 |
-| `theme.token.<--name>` | a CSS value; `null` removes the token              | `theme`    | live                                                 |
-| `theme.tokens`         | `{ "--name": value }`, or `null` to clear          | `theme`    | live                                                 |
-| `theme.reset`          | anything; clears the preset and the tokens         | `theme`    | live                                                 |
-| `theme.save`           | a name (`a-z`, `0-9`, `-`, not `light` or `dark`)  | `theme`    | live                                                 |
-| `theme.remove`         | a saved name                                       | `theme`    | live                                                 |
-| `app.<config key>`     | the key's type; `null` clears it                   | `app`      | reload                                               |
-| `env.source`           | `prod`, `dev`, a URL, a folder or `default`        | `env`      | this profile's page reopens                          |
-| `env.stage`            | `prod` or `dev`                                    | panel only | a profile of that stage is shown in the focused pane |
-| `panel.expanded`       | boolean; not in a `batch`                          | `screen`   | the window, event                                    |
-| `perms.<area>`         | boolean                                            | —          | [Permissions](#permissions)                          |
-| `batch`                | a list of up to 64 `{ key, value }`                | each key's | together, one reload                                 |
+| Key                    | Value                                                | Area       | Applies                                              |
+| ---------------------- | ---------------------------------------------------- | ---------- | ---------------------------------------------------- |
+| `screen.view`          | `device` or `web`                                    | `screen`   | stored, event                                        |
+| `screen.device`        | a preset id, or `{ width, height }` (240–3840)       | `screen`   | stored, event                                        |
+| `screen.webWidth`      | 240–3840                                             | `screen`   | stored, event                                        |
+| `screen.webHeight`     | 240–3840                                             | `screen`   | stored, event                                        |
+| `screen.webSize`       | `{ width, height }`, each 240–3840                   | `screen`   | stored, event                                        |
+| `screen.zoom`          | 50–200 (percent)                                     | `screen`   | stored, event                                        |
+| `screen.safeArea`      | boolean                                              | `screen`   | stored, event                                        |
+| `net.offline`          | boolean                                              | `net`      | live                                                 |
+| `net.latencyMs`        | 0–30000                                              | `net`      | live                                                 |
+| `notify.mode`          | `auto`, `inapp`, `os` or `off`                       | `notify`   | next push                                            |
+| `checkout.mode`        | `none` or `web`                                      | `checkout` | reload                                               |
+| `checkout.sandbox`     | boolean; `true` only in a debug or dev-stage build   | `checkout` | reload                                               |
+| `theme.preset`         | `none`, `light`, `dark` or a saved name              | `theme`    | live                                                 |
+| `theme.token.<--name>` | a CSS value; `null` removes the token                | `theme`    | live                                                 |
+| `theme.tokens`         | `{ "--name": value }`, or `null` to clear            | `theme`    | live                                                 |
+| `theme.reset`          | anything; clears the preset and the tokens           | `theme`    | live                                                 |
+| `theme.save`           | a name (`a-z`, `0-9`, `-`, not `light` or `dark`)    | `theme`    | live                                                 |
+| `theme.remove`         | a saved name                                         | `theme`    | live                                                 |
+| `app.<config key>`     | the key's type; `null` clears it                     | `app`      | reload                                               |
+| `env.source`           | `prod`, `dev`, a URL, a folder or `default`          | `env`      | this profile's page reopens                          |
+| `env.stage`            | `prod` or `dev`                                      | panel only | a profile of that stage is shown in the focused pane |
+| `env.server`           | `prod`, `dev`, `local` or `{ server, replace, web }` | panel only | [Server and screen](#server-and-screen)              |
+| `panel.expanded`       | boolean; not in a `batch`                            | `screen`   | the window, event                                    |
+| `perms.<area>`         | boolean                                              | —          | [Permissions](#permissions)                          |
+| `batch`                | a list of up to 64 `{ key, value }`                  | each key's | together, one reload                                 |
 
 `device` and `zoom` are accepted for `screen.device` and `screen.zoom`, the virtual shell's names.
 
@@ -70,9 +71,47 @@ The page gets a mirror of the state: `{ launch, rev, offline, latencyMs, css, sa
 - **Checkout.** `CHATIC_APP_CAPABILITIES.checkout` is `[]` for `none` and `['web']` for `web`: `globals.rs` reads it through `studio::globals_patch()` when the init script is built, and the runtime replaces it on each load. The page reloads to pick it up. A release build that is not on the dev stage refuses the sandbox and drops `checkout.sandbox` from the bag.
 - **Screen.** Stored, then the window lays the view out again ([studio](../studio/README.md#layout)): the `main` webview takes the frame's size times the zoom, scaled down whole to fit the stage, and `Webview::set_zoom` keeps the page at the frame's CSS size. In the device layout with `safeArea` on and the panel expanded, `safe` carries the preset's top and bottom insets and the runtime sets `--safe-top` and `--safe-bottom` on the root element, the variables the phone shell injects; otherwise it removes them. A new mirror is sent only when the insets change.
 - **Stage.** `env.stage` does not rewrite the profile folder's `stage` file: a folder's node data, device id and vault belong to the stage `dou` recorded for it. Choosing the other stage shows a profile of that stage in the focused pane, the one already hosted or else that stage's default folder (`~/.dou/dev` or `~/.dou/prod`), opening it when needed, and answers `{ stage, switched, dir }`. An agent's `studio.set` of the key is refused; the hub opens a profile of another stage with `profile_create` or `profile_show`.
+- **Server.** `env.server` picks the server this profile's engine uses and moves the screen with it ([Server and screen](#server-and-screen)).
 - **Source.** `env.source` goes through the same path as `shell.sock` `app_source`: only this profile's page reopens on the new source ([Changing the source](./README.md#changing-the-source)).
 
-Every change emits the event `studio-changed` to the `studio` webview only, with what `studio.get` returns. Besides the state, the app settings, the source, `envFile` (`{ stage, present, origin }`), `engine` (`{ status, reason?, message? }`, `reason` being `no_server` for an engine with no server address), the devices and the keys, that carries `panel` (whether it is expanded) and `tokens`: the `light` and `dark` preset tokens and the `effective` ones, for the Theme tab.
+Every change emits the event `studio-changed` to the `studio` webview only, with what `studio.get` returns. Besides the state, the app settings, the source, `envFile` (`{ stage, present, origin }`, `origin` being `build`, `file` or `local`), `engine` (`{ status, reason?, message? }`, `reason` being `no_server` for an engine with no server address), `server` ([Server and screen](#server-and-screen)), the devices and the keys, that carries `panel` (whether it is expanded) and `tokens`: the `light` and `dark` preset tokens and the `effective` ones, for the Theme tab.
+
+## Server and screen
+
+The Environment tab picks two things per profile, apart: the **server**, where this profile's engine (shown as "background" in the panel) sends and reads messages, and the **screen**, the web the profile's window shows. Each server has its web: production `https://dou.chatic.io`, development `https://dou-dev.chatic.io`, and the local web, a web served on this computer and built for the local server (default `http://localhost:5023`).
+
+- **Production and development** are the stages as before: picking the stage the profile already has changes nothing on the engine, and picking the other one shows a profile of that stage ([Stage](#apply)).
+- **Local server** is the DoU backend harness running on this computer, with one entry at `http://127.0.0.1:18000`. Picking it writes the local server env below as the profile's `dou.env` and restarts only this profile's engine; the stage and the profile folder stay. The engine starts with `DOU_PUSH=off` while it is on, so it registers no push token with a real push service.
+- **The person's env file is never lost.** When the profile already has a `dou.env` chosen under Advanced, `env.server` `local` answers `bad_value` unless the value carries `replace: true`; the panel asks first. The file is set aside as `dou.env.before-local` and comes back when another server is picked. Choosing or clearing an env file under Advanced drops the set-aside copy: the new choice wins.
+- **The screen follows the server.** Picking a server shows its web (`local` takes `web`, a `localhost` address, default `http://localhost:5023`); picking production or development shows the profile's default web when the screen was elsewhere. The screen can then be changed alone with `env.source`.
+- **A release build opens the local web by address only.** It never serves a local folder as the main window, so the built-folder choice appears only in a debug build. It also refuses a `localhost` source saved in `app.json`, so after a restart the screen is back on the default web while the engine stays on the local server; the mismatch rule below catches it and offers the local web again in one click.
+
+`studio.get` carries `server`: `{ selected, screen, mismatch, align, personFile, entry, localWeb, local }`. `selected` is the engine's server (`local` while the local server env is on, else the stage), `screen` the screen's (`prod` and `dev` by the web's origin, `local` for a `localhost` address or a folder, `null` for any other address), `mismatch` true when both are known and differ, `align` the server whose web would match. `local` is read only while the local server is selected: `{ status: "on", routes }` when `GET /` on the entry answers 2xx (`routes` counts the routes the harness lists) and `{ status: "off" }` when nothing answers within 400 ms. A `localhost` web built for the development server reads as `local`: the Studio cannot tell what a web was built for.
+
+While the local server is selected and off, the tab shows the three steps to get it ready (Docker, starting the local server, signing in with a test account) and the terminal commands to copy. The Studio does not start or stop the harness itself.
+
+An agent cannot set `env.server`; it reads `server` from `studio_get` to check that the screen and the engine use the same server before it verifies anything, and changes the screen with `app_source` `set` under the `env` area.
+
+### Local server env
+
+The engine reads its addresses from the preset baked into the build (`PRESET_KEYS` in `apps/cli/scripts/bundle-options.cjs`) with the env file over it, so the local server env overrides every baked key: one left out would keep the real server's address. A test reads `PRESET_KEYS` and fails when a baked key is missing here. No value is a secret.
+
+| Key                          | Value                                  |
+| ---------------------------- | -------------------------------------- |
+| `VITE_ENV`                   | `LOCAL`                                |
+| `VITE_PROJECT`               | `CHATIC`                               |
+| `VITE_REGION`                | `ap-northeast-2`                       |
+| `VITE_HOST`                  | `http://localhost:5023`                |
+| `VITE_WEBVIEW_BASE_URL`      | `http://localhost:5023`                |
+| `VITE_DOU_ENDPOINT`          | `http://127.0.0.1:18000/relay/backend` |
+| `VITE_WS_ENDPOINT`           | `ws://127.0.0.1:18000/relay/sockets`   |
+| `VITE_OAUTH_ENDPOINT`        | `http://127.0.0.1:18000/none/oauth`    |
+| `VITE_SOCIAL_OAUTH_ENDPOINT` | `http://127.0.0.1:18000/none/social`   |
+| `VITE_BACKEND_ENDPOINT`      | `http://127.0.0.1:18000/none/backend`  |
+| `VITE_IAP_ENDPOINT`          | `http://127.0.0.1:18000/none/iap`      |
+| `VITE_ARCHIVE_ENDPOINT`      | empty                                  |
+
+The services the harness does not run point at `/none/...` on the entry, which answers 404, so nothing leaves the computer. The FCM keys are not addresses the engine sends messages to; push is turned off instead. The first line of the file marks it as the Studio's, which is how the Studio tells it from a person's file.
 
 ## Notify and test push
 
@@ -95,7 +134,7 @@ Calls from the Studio view may change anything, the table included. Calls from `
 | `theme`    | off     | `theme.*`                                                                                                          |
 | `app`      | off     | `app.*`                                                                                                            |
 | `checkout` | off     | `checkout.*`                                                                                                       |
-| `env`      | off     | `env.source`, `app_source` with `set`                                                                              |
+| `env`      | off     | `env.source`, `app_source` with `set` (`env.server` is panel only)                                                 |
 | `input`    | off     | `page.scroll`, `page.click`, `page.type`, `page.key`, `page.navigate`                                              |
 | `eval`     | off     | `page.eval`, on a profile showing a local web only                                                                 |
 | `chat`     | off     | sending chat from the page (no method yet)                                                                         |
