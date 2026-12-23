@@ -235,6 +235,9 @@
             "path": "./libs/features/pairing"
         },
         {
+            "path": "./libs/features/channels"
+        },
+        {
             "path": "./apps/desktop"
         }
     ]
