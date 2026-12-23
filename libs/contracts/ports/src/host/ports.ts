@@ -1,3 +1,4 @@
+import type { AllRequired } from '../runtime';
 import type { AppShellPort } from './appShell';
 import type { CheckoutPort } from './checkout';
 import type { DiagnosticsPort } from './diagnostics';
@@ -23,3 +24,7 @@ export interface HostPorts {
 }
 
 export type HostPortName = keyof HostPorts;
+
+type Assert<T extends true> = T;
+
+export type HostPortMembersAreRequired = Assert<{ [K in HostPortName]: AllRequired<HostPorts[K]> }[HostPortName]>;

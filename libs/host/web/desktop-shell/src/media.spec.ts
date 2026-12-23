@@ -11,6 +11,7 @@ describe('desktopMedia', () => {
                 videoConverter: null,
                 cameraPermission: null,
                 camera: null,
+                images: null,
             });
         }
     );

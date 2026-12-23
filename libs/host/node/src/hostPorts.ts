@@ -22,6 +22,7 @@ export const nodeHostPorts = ({ writeLine = writeToStdout, put = fetchPut }: Nod
         videoConverter: null,
         cameraPermission: null,
         camera: null,
+        images: null,
     },
     files: { kind: NODE_HOST_KIND, put, transfers: null },
     links: {

@@ -194,7 +194,7 @@ export interface MediaPort {
     readonly videoConverter: VideoConverter | null;
     readonly cameraPermission: CameraPermission | null;
     readonly camera: DeviceCamera | null;
-    readonly images?: MediaImages | null;
+    readonly images: MediaImages | null;
 }
 
 export type MediaMethod = ShellOrBrowser;
