@@ -1,33 +1,35 @@
 name: pr assets cleanup
 
-# Deletes the orphan branch `pr-assets/pr-<n>` when its pull request closes without merging. The
-# branch holds the screenshots verify.yml's `e2e-results` job and dou-ship's `pr-assets.mjs` push for
-# that pull request, and the pull request's body and "Verification results" comment keep linking
-# them. A merged pull request keeps its branch, so anyone opening it later still sees what it changed;
-# an abandoned one has nothing worth keeping.
+# Once a day, removes from the orphan branch `pr-evidence` the folders `pr-<n>/` of pull requests
+# that closed without merging. The branch holds the screenshots verify.yml's `e2e-results` job and
+# dou-ship's `pr-assets.mjs` push, and a pull request's body and "Verification results" comment keep
+# linking them. A merged pull request keeps its folder, so anyone opening it later still sees what it
+# changed; so does an open one, and one whose state could not be read.
 #
-# `pull_request_target` for a token that can delete the branch; nothing from the pull request's
-# branch runs. The script comes from the base branch, and a base without it has nothing to clean.
+# Only develop's own code runs, on a schedule rather than when a pull request closes: GitHub blocks
+# the trigger that would give that event a token able to write.
 
 on:
-    pull_request_target:
-        types: [closed]
+    schedule:
+        - cron: '23 18 * * *'
+    workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-    group: pr-assets-${{ github.event.pull_request.number }}
+    group: pr-assets-cleanup
 
 jobs:
     cleanup:
-        if: ${{ !github.event.pull_request.merged }}
-        name: delete pr-assets/pr-${{ github.event.pull_request.number }}
+        name: remove the folders of unmerged pull requests
         runs-on: ubuntu-latest
         permissions:
             contents: write
+            pull-requests: read
         steps:
             - uses: actions/checkout@v4
               with:
+                  ref: develop
                   persist-credentials: false
                   sparse-checkout: apps/web-e2e/scripts
 
@@ -35,15 +37,10 @@ jobs:
               with:
                   node-version-file: '.nvmrc'
 
-            - name: Delete the branch
+            - name: Remove the folders
               env:
                   GITHUB_TOKEN: ${{ github.token }}
                   REPO: ${{ github.repository }}
-                  PR: ${{ github.event.pull_request.number }}
               run: |
-                  script=apps/web-e2e/scripts/pr-verification.mjs
-                  if [ ! -f "$script" ]; then
-                      echo "The base branch has no $script; nothing to clean."
-                      exit 0
-                  fi
-                  node "$script" cleanup --pr "$PR" --remote-url "https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git"
+                  node apps/web-e2e/scripts/pr-verification.mjs cleanup --repo "$REPO" \
+                      --remote-url "https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git"

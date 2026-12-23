@@ -40,7 +40,7 @@ label, and open screens by deep link instead of tapping through tabs: the simula
 
 The shots that show the change — `final.png` and the relevant `checkpoint-*.png` from the scenario folder under
 `tmp/mobile-verify/<timestamp>-<platform>/` — go into the session's completion report, each with a caption, iOS
-and Android side by side when both ran. The same shots go into the PR body through `pr-assets/pr-<n>`
+and Android side by side when both ran. The same shots go into the PR body through `pr-assets.mjs`
 ([`dou-ship/references/pr.md`](../../dou-ship/references/pr.md) § Visuals) as they are when the run used the dev
 backend, whose data is all fictional; a run against production stays in the session report.
 

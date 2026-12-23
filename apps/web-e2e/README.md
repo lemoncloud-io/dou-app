@@ -401,31 +401,38 @@ install), so a CI job can run it straight from a checkout:
 ```bash
 node apps/web-e2e/scripts/pr-verification.mjs publish --pr <n> --run <run id> \
     --evidence <evidence dir> [--evidence <evidence dir>...] [--dry-run]
-node apps/web-e2e/scripts/pr-verification.mjs cleanup --pr <n>
+node apps/web-e2e/scripts/pr-verification.mjs cleanup [--dry-run]
 ```
 
 `publish` reads each evidence folder's `summary.json` and the images the reporter writes beside it
 (`evidence/images/`), and picks at most 24: every visual difference (baseline, actual, diff), one end
-state per chaos scenario, and the last screen of each other failure. It pushes them to the orphan
-branch `pr-assets/pr-<n>` — replacing its own `web-e2e-*` files and keeping anything else there, such
-as the images a pull request body links — and creates or updates one comment, marked
-`<!-- web-e2e-verification -->`, titled "Verification results": the verdict, counts per platform,
+state per chaos scenario, and the last screen of each other failure. It pushes them to the folder
+`pr-<n>/` of the orphan branch `pr-evidence` — replacing its own `web-e2e-*` files and keeping
+everything else, such as the images a pull request body links — and creates or updates one comment,
+marked `<!-- web-e2e-verification -->`, titled "Verification results": the verdict, counts per platform,
 what failed, the visual diffs side by side, the chaos scenarios with their end states, the load
 medians, and every scenario's result. Image addresses carry `?run=<id>` so GitHub does not show a
-cached image from an earlier run. `--dry-run` prints the picked files and the comment instead.
-`cleanup` deletes the branch, for a pull request closed without merging. The token is `GITHUB_TOKEN` (or
-`GH_TOKEN`), which needs `contents: write` and `pull-requests: write`.
+cached image from an earlier run. `--dry-run` prints the picked files and the comment instead. The
+token is `GITHUB_TOKEN` (or `GH_TOKEN`), which needs `contents: write` and `pull-requests: write`.
+
+Every pull request shares that one branch, and `dou-ship`'s `pr-assets.mjs` pushes body images to the same
+folders through the same function, `updateEvidence`. It fetches the branch's tip without the images
+(`--depth=1 --filter=blob:none`), commits its own folder on top and pushes a fast-forward, never forced. When
+another push gets in first it starts again from the new tip, up to 12 times, and then fails. A push refused
+for any other reason fails at once.
+
+`cleanup` removes the folders of pull requests closed without merging. The folder of a merged or open
+pull request stays, and so does one whose state could not be read; when no state can be read at all it
+fails. `.github/workflows/pr-assets-cleanup.yml` runs it once a day and by hand (`workflow_dispatch`).
 
 The images come from fake-data runs only, which is all this suite has: the repository is public, and
-a pushed image stays in git history after the branch is deleted. `npx nx run web-e2e:test` runs the
-script's own tests (`node --test`), one of which pushes to and deletes from a local bare repository.
+a pushed image stays in the branch's history after its folder is removed. `npx nx run web-e2e:test` runs
+the script's own tests (`node --test`), which push to local bare repositories, several at once.
 
 In CI, every `web e2e` job in `.github/workflows/verify.yml` uploads its evidence folder as the artifact
 `web-e2e-evidence-<entry>` (`<project>-<shard>`, or `visual`) whatever the result, and the `web e2e · results in the pull request` job runs
-`publish` with one `--evidence` per artifact once they are all done. `.github/workflows/pr-assets-cleanup.yml`
-runs `cleanup` when a pull request closes without merging; a merged one keeps its branch, because its body
-and comment still link the images. A pull request from a fork has no token that can write, so
-`publish` and the visual status skip it.
+`publish` with one `--evidence` per artifact once they are all done. A pull request from a fork has no
+token that can write, so `publish` and the visual status skip it.
 
 ## The scenarios
 
