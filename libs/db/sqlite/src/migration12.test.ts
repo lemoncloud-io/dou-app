@@ -120,7 +120,7 @@ describe('migration 12 — chat media table and the restored newest-first chat i
                 'c1',
                 'u1'
             )
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ code: 'SQLITE_CONSTRAINT_NOTNULL' });
 
         expect(db.prepare(`SELECT COUNT(*) AS n FROM chats WHERE id = 'room:60'`).all()).toEqual([{ n: 0 }]);
     });
