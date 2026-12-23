@@ -184,6 +184,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'usePlaceSync',
     ],
     push: [
+        'cloudMarks',
         'deviceToken',
         'kind',
         'localBanner',

@@ -56,9 +56,9 @@ Other small contracts on the facade:
 
 - `setCanGoBack` always marks its report as covering history, so the shell knows the answer already
   includes the page's own stack ([routing](../shell/routing.md)).
-- `fetchPushMarks` drains the cross-cloud push marks the shell recorded for a background chat push:
-  read and clear in one native call, so a mark is delivered once. It resolves empty in a browser or on
-  a failed request.
+- `push.cloudMarks.fetch` drains the cross-cloud push marks the shell recorded for a background chat push:
+  read and clear in one native call, so a mark is delivered once. It resolves empty on a failed
+  request; a browser has no member.
 - `sendSms` opens the native SMS composer and reports only whether the composer opened. The user
   still has to press send, so a resolved call is not a delivered message; it rejects in a browser and
   answers `success: false` when the composer did not open.

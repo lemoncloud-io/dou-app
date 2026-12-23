@@ -13,7 +13,14 @@ const none = (): HostPorts => ({
     appShell: { kind: 'browser', os: null } as HostPorts['appShell'],
     signIn: { kind: 'browser', os: null } as HostPorts['signIn'],
     diagnostics: { kind: 'browser' } as HostPorts['diagnostics'],
-    push: { kind: 'browser', notifications: null, deviceToken: null, tokenRenewal: null, localBanner: null },
+    push: {
+        kind: 'browser',
+        notifications: null,
+        deviceToken: null,
+        tokenRenewal: null,
+        localBanner: null,
+        cloudMarks: null,
+    },
 });
 
 const shellPush = (): HostPorts['push'] => ({
@@ -22,6 +29,7 @@ const shellPush = (): HostPorts['push'] => ({
     deviceToken: { fetch: async () => 'token' },
     tokenRenewal: { onRenew: () => () => undefined },
     localBanner: { present: () => undefined },
+    cloudMarks: { fetch: async () => [] },
 });
 
 const pushMembers = {
@@ -29,6 +37,7 @@ const pushMembers = {
     deviceToken: () => bindings.pushDeviceToken,
     tokenRenewal: () => bindings.pushTokenRenewal,
     localBanner: () => bindings.pushLocalBanner,
+    cloudMarks: () => bindings.pushCloudMarks,
 } as const;
 
 describe('host', () => {

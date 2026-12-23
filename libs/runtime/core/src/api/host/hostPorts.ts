@@ -38,6 +38,7 @@ export let pushTokenRenewal: PushPort['tokenRenewal'] =
     unpublished<NonNullable<PushPort['tokenRenewal']>>('push.tokenRenewal');
 export let pushLocalBanner: PushPort['localBanner'] =
     unpublished<NonNullable<PushPort['localBanner']>>('push.localBanner');
+export let pushCloudMarks: PushPort['cloudMarks'] = unpublished<NonNullable<PushPort['cloudMarks']>>('push.cloudMarks');
 
 const bindPorts = (ports: Readonly<HostPorts> | null): void => {
     checkoutPort = ports?.checkout ?? unpublished('checkout');
@@ -60,6 +61,9 @@ const bindPorts = (ports: Readonly<HostPorts> | null): void => {
     pushLocalBanner = ports
         ? ports.push.localBanner
         : unpublished<NonNullable<PushPort['localBanner']>>('push.localBanner');
+    pushCloudMarks = ports
+        ? ports.push.cloudMarks
+        : unpublished<NonNullable<PushPort['cloudMarks']>>('push.cloudMarks');
 };
 
 export class HostFacade {

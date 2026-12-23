@@ -2,16 +2,12 @@ import { webClient } from '@chatic/bridge-client';
 import { ACKED_APP_EVENTS } from '@chatic/bridge-messages';
 import type {
     HapticKind,
-    OnFetchPushMarksPayload,
     OnWebAppReadyPayload,
-    PushCloudMarkRecord,
     SessionOwnerName,
     WebMessageData,
     WebMessageResponse,
     WebMessageType,
 } from '@chatic/bridge-messages';
-
-export const MEDIA_EXPORT_TIMEOUT_MS = 10 * 60_000;
 
 type Payload<K extends WebMessageType> = WebMessageData<K>['data'];
 
@@ -81,13 +77,6 @@ export const appBridge = {
 
     setBadgeCount(count: number): void {
         webClient.post({ type: 'SetBadgeCount', data: { count } });
-    },
-
-    fetchPushMarks(): Promise<PushCloudMarkRecord[]> {
-        return webClient
-            .request({ type: 'FetchPushMarks', data: {} })
-            .then(response => (response?.data as OnFetchPushMarksPayload | undefined)?.marks ?? [])
-            .catch(() => []);
     },
 
     savePreference(data: Payload<'SavePreference'>): void {
@@ -279,17 +268,6 @@ export const appBridge = {
 
     managePhotoSelection(timeoutMs = 300_000): Promise<WebMessageResponse<'ManagePhotoSelection'>> {
         return webClient.request({ type: 'ManagePhotoSelection', data: {} }, { timeoutMs });
-    },
-
-    saveToPhotoLibrary(uri: string): Promise<WebMessageResponse<'SaveToPhotoLibrary'>> {
-        return webClient.request({ type: 'SaveToPhotoLibrary', data: { uri } }, { timeoutMs: MEDIA_EXPORT_TIMEOUT_MS });
-    },
-
-    shareFile(uri: string, title?: string): Promise<WebMessageResponse<'ShareFile'>> {
-        return webClient.request(
-            { type: 'ShareFile', data: { uri, ...(title ? { title } : {}) } },
-            { timeoutMs: MEDIA_EXPORT_TIMEOUT_MS }
-        );
     },
 
     postHaptic(kind: HapticKind): void {

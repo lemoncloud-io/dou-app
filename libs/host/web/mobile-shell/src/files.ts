@@ -38,5 +38,19 @@ export const mobileShellFiles =
                         { timeoutMs: READ_VIDEO_FRAME_TIMEOUT_MS }
                     )
                 ).data,
+            shareFile: async (uri, title) =>
+                (
+                    await bridge.request(
+                        { type: 'ShareFile', data: { uri, ...(title ? { title } : {}) } },
+                        { timeoutMs: SHELL_USE_TIMEOUT_MS }
+                    )
+                )?.data,
+            saveToPhotoLibrary: async uri =>
+                (
+                    await bridge.request(
+                        { type: 'SaveToPhotoLibrary', data: { uri } },
+                        { timeoutMs: SHELL_USE_TIMEOUT_MS }
+                    )
+                )?.data,
         },
     });

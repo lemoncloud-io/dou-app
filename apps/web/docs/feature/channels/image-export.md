@@ -70,8 +70,8 @@ as well as images — and differ only in how their toasts are worded:
    thumbnail when it has none, the same rule the viewer opens by. A second 403, or no newer address,
    is a failure. The retry depends on the server signing a different address: one it signed moments
    ago comes back unchanged, and downloading that again would only meet the same 403.
-3. **Save or share** the file the shell returned — `appBridge.saveToPhotoLibrary(uri)` or
-   `appBridge.shareFile(uri, name)`.
+3. **Save or share** the file the shell returned — `runtime.files.transfers.saveToPhotoLibrary(uri)`
+   or `runtime.files.transfers.shareFile(uri, name)`.
 4. **A `SOURCE` failure runs the flow once more from the download.** The OS may clear the shell's
    cache between the download and its use.
 5. **Acknowledge** that download, after the save or share. The flow acknowledges only downloads it
@@ -100,7 +100,7 @@ the buttons come back while the chooser is still open.
 
 ## The waits
 
-- **Save and share wait ten minutes** (`MEDIA_EXPORT_TIMEOUT_MS`), not the bridge's default fifteen
+- **Save and share wait ten minutes** (`SHELL_USE_TIMEOUT_MS` in `@chatic/host-web-mobile-shell`), not the bridge's default fifteen
   seconds. The first save waits for the OS permission prompt, and on iOS a share answers only when
   the sheet closes, however long the user keeps it open. Messages are dispatched concurrently in the
   shell, so a long share holds nothing else up.
@@ -214,7 +214,7 @@ the download catch-up would then find no record and fail a save that had succeed
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `bridge/shellCapabilities.ts`                                       | the handshake reading                                                    |
 | `bridge/shellDownload.ts`                                           | the one download registry per page, and the page's catch-up              |
-| `bridge/appBridge.ts`                                               | `saveToPhotoLibrary`, `shareFile`                                        |
+| `@chatic/host-web-mobile-shell` (`files.ts`)                        | `saveToPhotoLibrary`, `shareFile`                                        |
 | `runtime/transfer/nativeGet.ts`                                     | start, wait, stall window, cancel, acknowledge, list catch-up            |
 | `features/channels/lib/imageExport.ts`                              | the flow above, save all, and their toasts                               |
 | `features/channels/lib/browserMediaExport.ts`                       | a browser tab's fetch, save and share, and the file name it uses         |

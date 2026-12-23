@@ -51,3 +51,21 @@ describe('mobileShellPush — the phone app', () => {
         await expect(phone().deviceToken?.fetch()).rejects.toThrow('FCM_ERROR');
     });
 });
+
+describe('mobileShellPush — the cloud marks the app kept from background pushes', () => {
+    it('reads the marks the app answers', async () => {
+        bridge.request.mockResolvedValueOnce({ data: { marks: [{ cid: 'cloud-2' }, { uid: 'u1' }] } });
+
+        await expect(phone().cloudMarks?.fetch()).resolves.toEqual([{ cid: 'cloud-2' }, { uid: 'u1' }]);
+
+        expect(bridge.request).toHaveBeenCalledWith({ type: 'FetchPushMarks', data: {} });
+    });
+
+    it('reads no marks when the app answers none or the request fails', async () => {
+        bridge.request.mockResolvedValueOnce({ data: {} });
+        await expect(phone().cloudMarks?.fetch()).resolves.toEqual([]);
+
+        bridge.request.mockRejectedValueOnce(new Error('UNSUPPORTED'));
+        await expect(phone().cloudMarks?.fetch()).resolves.toEqual([]);
+    });
+});

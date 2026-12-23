@@ -137,3 +137,21 @@ describe('mobileShellMedia — the phone app picks', () => {
         expect(shell().images).toBe(browserImages);
     });
 });
+
+describe('mobileShellMedia — the phone app takes a photo', () => {
+    it('opens the camera with the request as given and answers the assets', async () => {
+        const assets = [{ uri: 'file:///cam/1.jpg', base64: 'abc', type: 'image/jpeg' }];
+        bridge.request.mockResolvedValueOnce({ data: { assets } });
+        const request = { mediaType: 'photo', includeBase64: true, maxWidth: 1024, quality: 0.7 } as const;
+
+        await expect(shell().camera?.capture(request)).resolves.toEqual({ assets });
+
+        expect(bridge.request).toHaveBeenCalledWith({ type: 'OpenCamera', data: request });
+    });
+
+    it('answers nothing when the app answers without data', async () => {
+        bridge.request.mockResolvedValueOnce(undefined);
+
+        await expect(shell().camera?.capture({})).resolves.toBeUndefined();
+    });
+});

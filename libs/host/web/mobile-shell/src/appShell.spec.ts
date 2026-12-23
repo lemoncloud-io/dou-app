@@ -196,3 +196,12 @@ describe('mobileShellAppShell — the phone app’s alternate icons', () => {
         await expect(phone().appIcon?.change(null)).resolves.toBeNull();
     });
 });
+
+describe('mobileShellAppShell — writing the icon badge', () => {
+    it('posts the count to the app and waits for no answer', () => {
+        phone('ios').iconBadge?.set(5);
+
+        expect(bridge.post).toHaveBeenCalledWith({ type: 'SetBadgeCount', data: { count: 5 } });
+        expect(bridge.request).not.toHaveBeenCalled();
+    });
+});

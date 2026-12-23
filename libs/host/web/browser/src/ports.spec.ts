@@ -113,6 +113,7 @@ describe('browserMedia — a browser picks with its own input', () => {
             photoLibrary: null,
             videoConverter: null,
             cameraPermission: null,
+            camera: null,
             images: browserImages,
         });
         expect(browserMedia).toHaveLength(1);
@@ -131,6 +132,7 @@ describe('browserPush — a browser', () => {
             deviceToken: null,
             tokenRenewal: null,
             localBanner: null,
+            cloudMarks: null,
         });
     });
 });

@@ -30,7 +30,7 @@ export interface AppShellPort {
     readonly haptics: AppShellHaptics | null;
     readonly preferences: ShellPreferenceStore | null;
     readonly backGesture: ShellBackGesture | null;
-    readonly iconBadge: ReadableIconBadge | null;
+    readonly iconBadge: IconBadge | null;
     readonly dockBadge: PaintableDockBadge | null;
     readonly appIcon: AlternateAppIcon | null;
     readonly storeUpdate: StoreUpdate | null;
@@ -52,8 +52,9 @@ export interface ShellBackGesture {
     setCanGoBack(canGoBack: boolean): void;
 }
 
-export interface ReadableIconBadge {
+export interface IconBadge {
     read(): Promise<number | null>;
+    set(count: number): void;
 }
 
 export interface PaintableDockBadge {

@@ -3,7 +3,7 @@ export type {
     AppShellHaptics,
     AppShellPort,
     PaintableDockBadge,
-    ReadableIconBadge,
+    IconBadge,
     SelfUpdate,
     ShellBackGesture,
     ShellPreferenceStore,

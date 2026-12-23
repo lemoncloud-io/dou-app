@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
 
-import { appBridge } from '../../bridge/appBridge';
 import { useOnBackgroundStatusChanged } from '../../bridge/useHandleAppMessage';
 import { useActiveCloudUnreads, useOtherCloudUnread } from '../../hooks';
 import { divergenceReporter } from '../../runtime/logging/divergenceReporter';
@@ -15,7 +14,7 @@ export const UnreadBadgeRunner = (): null => {
 
     const pushBadge = useCallback(() => {
         const next = total + otherTotal;
-        appBridge.setBadgeCount(next);
+        runtime.appShell.iconBadge?.set(next);
         lastPushedRef.current = next;
     }, [total, otherTotal]);
 

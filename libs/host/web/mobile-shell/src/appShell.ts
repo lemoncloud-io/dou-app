@@ -39,6 +39,7 @@ export const mobileShellAppShell =
                     return null;
                 }
             },
+            set: count => bridge.post({ type: 'SetBadgeCount', data: { count } }),
         },
         dockBadge: null,
         appIcon: {

@@ -112,3 +112,50 @@ describe('mobileShellFiles — the phone app moves the files', () => {
         expect(READ_VIDEO_FRAME_TIMEOUT_MS).toBe(25_000);
     });
 });
+
+describe('mobileShellFiles — the phone app shares and saves media', () => {
+    it('opens the share sheet for a kept file, with its title, and answers what the app said', async () => {
+        bridge.request.mockResolvedValueOnce({ data: { completed: true, activityType: 'mail' } });
+
+        await expect(shell().transfers?.shareFile('file:///kept/a.pdf', 'a.pdf')).resolves.toEqual({
+            completed: true,
+            activityType: 'mail',
+        });
+
+        expect(bridge.request).toHaveBeenCalledWith(
+            { type: 'ShareFile', data: { uri: 'file:///kept/a.pdf', title: 'a.pdf' } },
+            { timeoutMs: SHELL_USE_TIMEOUT_MS }
+        );
+    });
+
+    it('sends no title when there is none', async () => {
+        bridge.request.mockResolvedValueOnce(undefined);
+
+        await expect(shell().transfers?.shareFile('file:///kept/a.pdf')).resolves.toBeUndefined();
+
+        expect(bridge.request).toHaveBeenCalledWith(
+            { type: 'ShareFile', data: { uri: 'file:///kept/a.pdf' } },
+            { timeoutMs: SHELL_USE_TIMEOUT_MS }
+        );
+    });
+
+    it('saves a kept image to the photo library and answers its type', async () => {
+        bridge.request.mockResolvedValueOnce({ data: { mimeType: 'image/jpeg' } });
+
+        await expect(shell().transfers?.saveToPhotoLibrary('file:///kept/p.jpg')).resolves.toEqual({
+            mimeType: 'image/jpeg',
+        });
+
+        expect(bridge.request).toHaveBeenCalledWith(
+            { type: 'SaveToPhotoLibrary', data: { uri: 'file:///kept/p.jpg' } },
+            { timeoutMs: SHELL_USE_TIMEOUT_MS }
+        );
+        expect(SHELL_USE_TIMEOUT_MS).toBe(10 * 60_000);
+    });
+
+    it('lets a refused save reach the caller', async () => {
+        bridge.request.mockRejectedValueOnce(new Error('PERMISSION_DENIED'));
+
+        await expect(shell().transfers?.saveToPhotoLibrary('file:///kept/p.jpg')).rejects.toThrow('PERMISSION_DENIED');
+    });
+});

@@ -104,9 +104,8 @@ Files whose contents the name does not give away:
   questions about a join row that nothing else can answer.
 - `utils/displayName.ts` — the one chain that turns a user id into a name.
 
-Two native bridge calls are made from this feature directly: the viewer's and the file card's
-`saveToPhotoLibrary` and `shareFile`. The rest go through the host's ports
-([host-ports.md](../../bridge/host-ports.md)): contacts, the share sheet, external links, the clipboard
+Every native call goes through the host's ports ([host-ports.md](../../bridge/host-ports.md)): the
+viewer's and the file card's save to the photo library and file share sheet through `runtime.files.transfers`; contacts, the share sheet, external links, the clipboard
 and link previews through `runtime.links`; a document's open and save and a received video's first
 frame (`hooks/useFileDownloads`, `hooks/useVideoFrames`) through the app's transfer module,
 `runtime.files.transfers`; the OS settings page, from the contact invite's permission banner, the

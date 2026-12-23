@@ -6,7 +6,6 @@ import { logger } from '@chatic/logger';
 import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { appBridge } from '../../../bridge/appBridge';
 import { useCanExportImages } from '../../../bridge/shellCapabilities';
 import { getShellDownloads } from '../../../bridge/shellDownload';
 import { exportMediaInBrowser, type BrowserMediaDeps, type BrowserMediaOutcome } from '../lib/browserMediaExport';
@@ -82,11 +81,16 @@ export const useImageExports = ({ cid, chatId }: { cid: string; chatId?: string 
     const depsFor = useCallback(
         (item: ExportableMedia): MediaExportDeps => {
             const downloads = getShellDownloads();
+            const transfers = (): NonNullable<typeof runtime.files.transfers> => {
+                const shell = runtime.files.transfers;
+                if (!shell) throw new Error('the app has no file transfers');
+                return shell;
+            };
             return {
                 download: input => downloads.start({ ...input, title: item.name }),
                 acknowledge: ids => downloads.acknowledge(ids),
-                save: uri => appBridge.saveToPhotoLibrary(uri),
-                share: (uri, title) => appBridge.shareFile(uri, title),
+                save: async uri => ({ data: await transfers().saveToPhotoLibrary(uri) }),
+                share: async (uri, title) => ({ data: await transfers().shareFile(uri, title) }),
                 freshUrl: () => freshUrlOf(item),
                 log: (message, data) => logger.error('DOWNLOAD', message, data),
             };
