@@ -77,7 +77,10 @@ The two halves that are not a page's:
   each port). `host/ports.ts` and the per-port files here (`host/checkout.ts`, `host/media.ts`,
   `host/files.ts`, `host/links.ts`, `host/appShell.ts`, `host/signIn.ts`, `host/diagnostics.ts`,
   `host/push.ts`) re-export them under the names they always had, so no caller changed; `host/ports.ts`
-  also keeps `HOST_PORT_NAMES`, the one value, because `@chatic/ports` holds types only.
+  also keeps `HOST_PORT_NAMES`, the one value, because `@chatic/ports` holds types only;
+  `HostPortNamesAreComplete` (`ListsExactly` from `@chatic/ports`) stops compiling when it misses a port or
+  names one that is not there, as `PortNamesAreComplete` does for `PORT_NAMES`, and the public-surface tests of `@chatic/runtime` and `@chatic/runtime-react` read their port lists from
+  `HOST_PORT_NAMES`.
   `host/contractShapes.spec.ts` checks at typecheck that each domain type the contracts use is exactly the same
   shape as the bridge payload an adapter hands through. `HostPorts` has one field per port, and each
   port has its type.

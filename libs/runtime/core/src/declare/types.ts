@@ -11,7 +11,7 @@ import type {
     RuntimePorts,
 } from '../engine';
 
-import type { HostPortName } from '@chatic/ports';
+import type { HostPortName, ListsExactly } from '@chatic/ports';
 
 import type { HostPorts } from '../api/host/ports';
 import type * as connectionGroup from '../api/connection';
@@ -27,13 +27,7 @@ export type PortName = keyof RuntimePorts;
 export const PORT_NAMES = ['storage', 'transport', 'auth', 'db', 'foreground'] as const;
 
 type Assert<T extends true> = T;
-export type PortNamesAreComplete = Assert<
-    [Exclude<PortName, (typeof PORT_NAMES)[number]>] extends [never]
-        ? [Exclude<(typeof PORT_NAMES)[number], PortName>] extends [never]
-            ? true
-            : false
-        : false
->;
+export type PortNamesAreComplete = Assert<ListsExactly<typeof PORT_NAMES, PortName>>;
 
 export type { HostPortName };
 

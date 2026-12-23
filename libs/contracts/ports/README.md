@@ -71,7 +71,8 @@ from here.
 
 - **Types only.** No value, no function, nothing that runs. A bundler or a test runner never has to
   resolve this package: every import of it is erased. The one value the host ports need,
-  `HOST_PORT_NAMES`, stays in `@chatic/runtime` (`src/api/host/ports.ts`), which publishes the ports.
+  `HOST_PORT_NAMES`, stays in `@chatic/runtime` (`src/api/host/ports.ts`), which publishes the ports; the
+  type `ListsExactly` here is what checks that such a list names every port and nothing else.
 - **The lowest layer.** Tagged `layer:contract · platform:any · formfactor:any`, below the foundation and the
   core packages, which take their port types from here
   ([ADR-0447](../../../docs/adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)). It imports
