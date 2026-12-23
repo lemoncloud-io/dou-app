@@ -19,7 +19,6 @@ export interface ChannelWebhooksWatch {
 
 export interface ChannelWebhooksOptions {
     repository: () => WebhookRepository;
-    isUnavailable?: (error: unknown) => boolean;
 }
 
 export interface ChannelWebhooks {
@@ -33,14 +32,15 @@ export interface ChannelWebhooks {
     remove: (id: string) => Promise<void>;
 }
 
-export const createChannelWebhooks = ({
-    repository,
-    isUnavailable = () => false,
-}: ChannelWebhooksOptions): ChannelWebhooks => {
+const isRuntimeNotAvailable = (error: unknown): boolean =>
+    typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'RUNTIME_NOT_AVAILABLE';
+
+export const createChannelWebhooks = ({ repository }: ChannelWebhooksOptions): ChannelWebhooks => {
     let state: ChannelWebhooksState = { webhooks: [], status: 'loading' };
     const listeners = new Set<() => void>();
     let watched: ChannelWebhooksWatch | null = null;
     let cancelLoad: (() => void) | null = null;
+    let refusedBy: WebhookRepository | null = null;
 
     const set = (change: Partial<ChannelWebhooksState>) => {
         state = { ...state, ...change };
@@ -56,6 +56,9 @@ export const createChannelWebhooks = ({
     const run = ({ channelId, isVerified }: ChannelWebhooksWatch) => {
         cancelLoad?.();
         cancelLoad = null;
+        const source = repository();
+        if (refusedBy === source) return;
+        refusedBy = null;
         setWebhooks(() => []);
         if (!channelId) return;
         set({ status: 'loading' });
@@ -64,14 +67,17 @@ export const createChannelWebhooks = ({
         cancelLoad = () => {
             cancelled = true;
         };
-        repository()
+        source
             .list(channelId)
             .then(rows => {
                 if (cancelled) return;
                 set({ webhooks: rows, status: 'ready' });
             })
             .catch(error => {
-                if (!cancelled) set({ status: isUnavailable(error) ? 'unavailable' : 'error' });
+                if (cancelled) return;
+                if (!isRuntimeNotAvailable(error)) return set({ status: 'error' });
+                refusedBy = source;
+                set({ status: 'unavailable' });
             });
     };
 

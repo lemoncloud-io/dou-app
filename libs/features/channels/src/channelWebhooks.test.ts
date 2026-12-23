@@ -32,8 +32,7 @@ const repo = {
     remove: jest.fn(),
 };
 
-const make = (isUnavailable?: (error: unknown) => boolean) =>
-    createChannelWebhooks({ repository: () => repo as unknown as WebhookRepository, isUnavailable });
+const make = () => createChannelWebhooks({ repository: () => repo as unknown as WebhookRepository });
 
 beforeEach(() => Object.values(repo).forEach(fn => fn.mockReset()));
 
@@ -109,18 +108,56 @@ describe('createChannelWebhooks', () => {
         expect(webhooks.getState()).toEqual({ webhooks: [w('b')], status: 'ready' });
     });
 
-    it('reports unavailable only for what the app counts as unavailable', async () => {
-        const notInApp = Object.assign(new Error('not in this app'), { code: 'RUNTIME_NOT_AVAILABLE' });
-        repo.list.mockRejectedValue(notInApp);
-
-        const withCheck = make(error => (error as { code?: string }).code === 'RUNTIME_NOT_AVAILABLE');
-        withCheck.watch({ channelId: 'C1', isVerified: true });
-        const withoutCheck = make();
-        withoutCheck.watch({ channelId: 'C1', isVerified: true });
+    it('reports unavailable when the runtime answers RUNTIME_NOT_AVAILABLE, and error otherwise', async () => {
+        repo.list.mockRejectedValueOnce(Object.assign(new Error('not in this app'), { code: 'RUNTIME_NOT_AVAILABLE' }));
+        const notInApp = make();
+        notInApp.watch({ channelId: 'C1', isVerified: true });
+        await flush();
+        repo.list.mockRejectedValueOnce(Object.assign(new Error('server'), { code: 'INTERNAL' }));
+        const failed = make();
+        failed.watch({ channelId: 'C1', isVerified: true });
         await flush();
 
-        expect(withCheck.getState().status).toBe('unavailable');
-        expect(withoutCheck.getState().status).toBe('error');
+        expect(notInApp.getState().status).toBe('unavailable');
+        expect(failed.getState().status).toBe('error');
+    });
+
+    it('reads a rejection that is not an object as an error', async () => {
+        repo.list.mockRejectedValueOnce(null).mockRejectedValueOnce('RUNTIME_NOT_AVAILABLE');
+        const first = make();
+        first.watch({ channelId: 'C1', isVerified: true });
+        const second = make();
+        second.watch({ channelId: 'C1', isVerified: true });
+        await flush();
+
+        expect(first.getState().status).toBe('error');
+        expect(second.getState().status).toBe('error');
+    });
+
+    it('stays unavailable across re-watches until the repository changes', async () => {
+        repo.list.mockRejectedValue(Object.assign(new Error('not in this app'), { code: 'RUNTIME_NOT_AVAILABLE' }));
+        let current = repo as unknown as WebhookRepository;
+        const webhooks = createChannelWebhooks({ repository: () => current });
+        webhooks.watch({ channelId: 'C1', isVerified: true });
+        await flush();
+        const seen: string[] = [];
+        webhooks.subscribe(() => seen.push(webhooks.getState().status));
+
+        webhooks.watch({ channelId: 'C1', isVerified: false });
+        webhooks.watch({ channelId: 'C2', isVerified: true });
+        webhooks.retry();
+        await flush();
+
+        expect(seen).toEqual([]);
+        expect(repo.list).toHaveBeenCalledTimes(1);
+        expect(webhooks.getState().status).toBe('unavailable');
+
+        const updated = { ...repo, list: jest.fn().mockResolvedValue([w('a')]) };
+        current = updated as unknown as WebhookRepository;
+        webhooks.watch({ channelId: 'C1', isVerified: true });
+        await flush();
+
+        expect(webhooks.getState()).toEqual({ webhooks: [w('a')], status: 'ready' });
     });
 
     it('issues into the watched channel and refuses without one', async () => {

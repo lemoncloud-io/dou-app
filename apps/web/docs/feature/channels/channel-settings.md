@@ -281,7 +281,7 @@ The owner of a group room manages the webhooks that let another service post int
 [`libs/core/data/docs/remote/socket.md`](../../../../../libs/core/data/docs/remote/socket.md#webhook).
 The hook wraps `createChannelWebhooks` and the expiry presets' days come from
 [`@chatic/feature-channels`](../../../../../libs/features/channels/README.md), which desktop-web shares;
-the hook passes `isRuntimeNotAvailable` in, and the preset labels stay in `utils/webhookExpiry.ts`.
+the preset labels stay in `utils/webhookExpiry.ts`.
 
 - **List.** A "New webhook" row, then one row per live webhook: its name ("Unnamed webhook" when
   empty), "Last used <date>" or "Never used", the expiry date or "No expiry", and a trailing "Paused"
@@ -302,7 +302,7 @@ A cloud server that does not have the webhook action yet answers an error, which
 its error line.
 
 An installed app that owns the session and was built before the webhook methods crossed the bridge
-answers `RUNTIME_NOT_AVAILABLE` (`isRuntimeNotAvailable`, `utils/runtimeNotAvailable.ts`), and the
+answers `RUNTIME_NOT_AVAILABLE`, which `createChannelWebhooks` reports as `unavailable`, and the
 section is not drawn at all — the same treatment as the room files entry. Before the methods crossed,
 such a session had no `webhook` repository whatsoever and the owner's settings screen fell to the error
 boundary; the next app release carries them, and the section appears there with no web change.
