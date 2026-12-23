@@ -100,6 +100,8 @@ export type CacheMetaView = CacheViewBase & {
     uid: string;
     syncedAt?: number;
     routing?: string;
+    low?: number;
+    high?: number;
 };
 
 export type CacheInviteView = Omit<MyInviteView, 'code' | 'deeplink'> &

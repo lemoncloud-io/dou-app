@@ -22,6 +22,7 @@ import {
 } from '@chatic/data-model';
 import type { DataContext, DataContextProvider } from '@chatic/data-model';
 import type { CacheStorage, ScopedCacheStorage } from '../ports';
+import { type BackfillMarks, CHAT_BACKFILL_KIND } from './backfillMarks';
 import { type ChatMediaIndexMarks, createMemoryChatMediaIndexMarks } from './chatMediaIndexMarks';
 import {
     BaseLocalDataSource,
@@ -126,7 +127,8 @@ export class ChatLocalDataSource extends BaseLocalDataSource<'chat'> implements 
     constructor(
         contextProvider: DataContextProvider,
         storages: ScopedCacheStorage<'chat'>,
-        private readonly mediaIndexMarks: ChatMediaIndexMarks = createMemoryChatMediaIndexMarks()
+        private readonly mediaIndexMarks: ChatMediaIndexMarks = createMemoryChatMediaIndexMarks(),
+        private readonly backfillMarks?: Pick<BackfillMarks, 'forget'>
     ) {
         super(contextProvider, storages);
     }
@@ -355,7 +357,9 @@ export class ChatLocalDataSource extends BaseLocalDataSource<'chat'> implements 
     }
 
     public async cacheClear(contextOverride?: LocalDataSourceContextOverride): Promise<void> {
+        await this.forgetBackfill(undefined, this.resolveContext(contextOverride));
         await this.storage(contextOverride).clearAll();
+        await this.forgetBackfill(undefined, this.resolveContext(contextOverride));
         this.scheduleFullReemit();
     }
 
@@ -365,8 +369,20 @@ export class ChatLocalDataSource extends BaseLocalDataSource<'chat'> implements 
     ): Promise<void> {
         const scope = this.resolveContext(contextOverride);
         const requiredChannelId = this.assertRequiredString(channelId, 'channelId');
+        await this.forgetBackfill(requiredChannelId, scope);
         await this.storage(scope).clearByChannelId(requiredChannelId);
+        await this.forgetBackfill(requiredChannelId, scope);
         this.scheduleListReemit(this.getAffectedListPrefixes([requiredChannelId], scope));
+    }
+
+    private async forgetBackfill(channelId: string | undefined, scope: DataContext): Promise<void> {
+        try {
+            await this.backfillMarks?.forget(CHAT_BACKFILL_KIND, channelId, scope);
+        } catch (error) {
+            logger.warn('CACHE', '[ChatLocalDataSource] could not forget the backfill marks', {
+                error: (error as Error)?.name,
+            });
+        }
     }
 
     public async listRoomMedia(

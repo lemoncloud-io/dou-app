@@ -219,6 +219,10 @@ Chat is cursor-based, so two responsibilities are kept apart.
 They are not the same value. `cursorNo` is a query discriminator for fetching an older page, not a
 baseline for the latest sync.
 
+`syncMeta` also passes through the backfill's marks (`readBackfillRange`, `writeBackfillRange`,
+`forgetBackfill`, `readBackfillUsage`, `addBackfillUsage`), described under
+[Backfill marks](../local/README.md#backfill-marks).
+
 ### What a feed page proves
 
 `chat.feed` answers a page by counting `limit` chat numbers down from the request cursor — or from

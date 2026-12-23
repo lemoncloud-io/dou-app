@@ -9,7 +9,16 @@ describe('SyncMetaRepository', () => {
     let repository: SyncMetaRepository;
 
     beforeEach(() => {
-        localDataSource = { getSyncedAt: jest.fn(), setSyncedAt: jest.fn(), cacheClear: jest.fn() };
+        localDataSource = {
+            getSyncedAt: jest.fn(),
+            setSyncedAt: jest.fn(),
+            readBackfillRange: jest.fn(),
+            writeBackfillRange: jest.fn(),
+            forgetBackfill: jest.fn(),
+            readBackfillUsage: jest.fn(),
+            addBackfillUsage: jest.fn(),
+            cacheClear: jest.fn(),
+        };
         repository = new SyncMetaRepository(localDataSource, new DataContextHolder({ cid: 'cloud-a', uid: 'user-1' }));
     });
 
@@ -75,6 +84,25 @@ describe('SyncMetaRepository', () => {
         } as never);
         await expect(graphA.getSyncedAt('channel-sync:cloud-a')).resolves.toBe(42);
         await expect(graphB.getSyncedAt('channel-sync:cloud-a')).resolves.toBe(0);
+    });
+
+    it("keeps the backfill marks in its own graph's partition", async () => {
+        const metas = createPartitionedMemoryStorage('meta');
+        const selectedB = new DataContextHolder({ cid: 'cloud-b', uid: 'user-b' });
+        const shared = new SyncMetaLocalDataSource(selectedB, metas);
+        const graphA = new SyncMetaRepository(shared, new DataContextHolder({ cid: 'cloud-a', uid: 'user-a' }));
+        const graphB = new SyncMetaRepository(shared, selectedB);
+
+        await graphA.writeBackfillRange('chat', 'ch-1', { low: 5, high: 9 });
+        await graphA.addBackfillUsage('chat', '2026-12-22');
+
+        await expect(graphA.readBackfillRange('chat', 'ch-1')).resolves.toEqual({ low: 5, high: 9 });
+        await expect(graphA.readBackfillUsage('chat', '2026-12-22')).resolves.toBe(1);
+        await expect(graphB.readBackfillRange('chat', 'ch-1')).resolves.toBeNull();
+        await expect(graphB.readBackfillUsage('chat', '2026-12-22')).resolves.toBe(0);
+
+        await graphA.forgetBackfill('chat', 'ch-1');
+        await expect(graphA.readBackfillRange('chat', 'ch-1')).resolves.toBeNull();
     });
 
     it("cacheClear — clears its own graph's partition, not the selected one", async () => {

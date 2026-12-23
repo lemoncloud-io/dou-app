@@ -270,6 +270,22 @@ room's plain rows and runs the same `chatMediaEntries` over them: the same page 
 and nothing filled or marked. A read the index fails on (`null`, a bridge error) is answered the same
 way, for that read only.
 
+## Backfill marks
+
+`createBackfillMarks` (`data-sources/backfillMarks.ts`) keeps, in `meta` rows of the same `(cid, uid)`
+partition as the messages, which chat numbers of a room the background backfill has confirmed, and how many
+server pages it used today. `SyncMetaRepository` exposes both; the engine that uses them is
+[in the runtime](../../../../runtime/core/docs/engine/backfill.md).
+
+- A range row is `chat-backfill:v1:<channelId>` with `low` and `high`. Every number in it is either cached or
+  known not to exist. It does not expire, unlike a sync cursor, because the messages do not either.
+- A range answers "nothing" when the chat routing fingerprint changed or the row predates `cursorsValidAfter()`:
+  the messages it describes may be in another store or gone.
+- **Clearing messages forgets the range before and after**, for the room or for the whole partition. Before, so a
+  failure in between cannot leave a range that vouches for rows that are gone; after, for a range written while the
+  rows were being removed.
+- Usage is one row per local day; writing a new day removes the older ones.
+
 ## Sync cursors and cache lifetime
 
 `SyncMetaLocalDataSource.getSyncedAt` answers 0 ("sync everything") whenever it cannot vouch for a

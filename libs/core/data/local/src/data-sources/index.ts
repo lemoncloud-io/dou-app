@@ -1,5 +1,6 @@
 import type { DataContextProvider } from '@chatic/data-model';
 import type { LocalCacheStorages } from '../ports';
+import { createBackfillMarks } from './backfillMarks';
 import { ChannelLocalDataSource, type IChannelLocalDataSource } from './ChannelLocalDataSource';
 import { ChatLocalDataSource, type IChatLocalDataSource } from './ChatLocalDataSource';
 import { createChatMediaIndexMarks } from './chatMediaIndexMarks';
@@ -12,6 +13,7 @@ import { SyncMetaLocalDataSource, type ISyncMetaLocalDataSource } from './SyncMe
 import { UserLocalDataSource, type IUserLocalDataSource } from './UserLocalDataSource';
 
 export * from './types';
+export * from './backfillMarks';
 export * from './ChannelLocalDataSource';
 export * from './ChatLocalDataSource';
 export * from './chatMediaIndexMarks';
@@ -47,7 +49,8 @@ export const createLocalDataSources = (
     chat: new ChatLocalDataSource(
         contextProvider,
         storages.chat,
-        createChatMediaIndexMarks(storages.meta, options?.routingFingerprint, options?.cursorsValidAfter)
+        createChatMediaIndexMarks(storages.meta, options?.routingFingerprint, options?.cursorsValidAfter),
+        createBackfillMarks(storages.meta, options?.routingFingerprint, options?.cursorsValidAfter)
     ),
     cloud: new CloudLocalDataSource(contextProvider, storages.inviteCloud),
     invite: new InviteLocalDataSource(contextProvider, storages.invite),
