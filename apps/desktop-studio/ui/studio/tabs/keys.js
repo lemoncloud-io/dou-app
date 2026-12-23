@@ -115,13 +115,13 @@ export const render = async (container, context) => {
                   chosen ? T.using : T.use
               )
             : null;
-        return k.line(grant.name, desc, control, el('span', {}, ...badges));
+        return k.line(grant.name, desc, el('div', { class: 'grant-actions' }, ...badges, control));
     };
 
     const cards = rows.map(cloud =>
         el(
             'div',
-            { class: 'card' },
+            { class: 'card key-list' },
             k.line(
                 cloud.name,
                 cloud.error ? `${T.unreadable}: ${cloud.error}` : cloud.enabled ? cloud.cloudId : T.cloudOff,

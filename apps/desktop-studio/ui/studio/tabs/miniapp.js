@@ -108,7 +108,7 @@ export const render = async (container, context) => {
         },
     });
     const extra = el('textarea', {
-        class: 'filter-input wide code',
+        class: 'filter-input wide',
         rows: '4',
         spellcheck: 'false',
         'aria-label': T.extra,
