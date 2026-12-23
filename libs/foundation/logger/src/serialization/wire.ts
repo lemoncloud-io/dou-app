@@ -39,9 +39,18 @@ export interface WireLogBatch {
     list: WireLogEntry[];
 }
 
-const cap = (value: string): string => truncateText(value, WIRE_FIELD_CHAR_LIMIT);
+const CUT_MARKER = /…\(\+\d{1,7}\)$/;
+
+const cap = (text: string, mask: (head: string) => string = head => head): string => {
+    const marker = CUT_MARKER.exec(text);
+    if (!marker || marker.index > WIRE_FIELD_CHAR_LIMIT) return truncateText(mask(text), WIRE_FIELD_CHAR_LIMIT);
+    return `${mask(text.slice(0, marker.index)).slice(0, WIRE_FIELD_CHAR_LIMIT)}${marker[0]}`;
+};
+
+const maskAndCap = (text: string): string => cap(text, head => redactText(head));
 
 const asWireText = (value: unknown): string | undefined => {
+    if (typeof value === 'string') return maskAndCap(value);
     const serialized = safeStringify(value);
     return serialized === undefined ? undefined : cap(serialized);
 };
@@ -108,7 +117,7 @@ export const toWireLogEntry = (entry: LogEntry): WireLogEntry =>
         id: entry.id,
         level: entry.level,
         tag: entry.tag,
-        message: entry.message === undefined ? undefined : cap(redactText(entry.message)),
+        message: entry.message === undefined ? undefined : maskAndCap(entry.message),
         data: asWireText(entry.data),
         error: asWireText(entry.error),
         timestamp: entry.timestamp,

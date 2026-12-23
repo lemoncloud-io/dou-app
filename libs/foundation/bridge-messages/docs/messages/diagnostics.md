@@ -33,7 +33,9 @@ asserts the agreement because this package cannot import the logger.
   entries can come back on a repeat call, and only `AckLogUploadQueue` releases them. If fetching removed
   entries the only copy would vanish before the upload succeeded, so a crash in that window would lose exactly
   the log that matters most, the one from the moment the app died. The reply's `size` is the whole queue's size
-  at fetch time, not the batch's.
+  at fetch time, not the batch's. In the reply from a newer app, `data` and `error` are masked
+  text, and one over 2,000 characters is cut and ends in `…(+N)`. An older app sends them as objects, where an
+  `Error` keeps at most its name, or as text for entries restored after a restart; a reader has to accept both.
 - **`AckLogUploadQueue`** — remove entries by `ids` after the server accepted them; replies the new `size`.
 - **`ClearLogUploadQueue`** — discard the whole queue. Reserved for a device opt-out ("stop collecting on this
   device"), where letting queued entries still go out would contradict that. **Do not use it on logout:**

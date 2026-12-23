@@ -161,11 +161,11 @@ address inside it is still masked.
 
 Pick by what the consumer needs, not by which is nearer.
 
-| Function           | Output         | Masks                                                  | Used for                              |
-| ------------------ | -------------- | ------------------------------------------------------ | ------------------------------------- |
-| `safeStringify`    | `string`       | everything it walks, by name and by shape              | Any field being stored or sent        |
-| `safeSerializable` | structure      | only the axios detail it takes apart                   | The bridge payload a debug UI renders |
-| `toWireLogEntry`   | `WireLogEntry` | `data`/`error` via `safeStringify`; `message` directly | The server                            |
+| Function           | Output         | Masks                                                  | Used for                                              |
+| ------------------ | -------------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| `safeStringify`    | `string`       | everything it walks, by name and by shape              | Any field being stored or sent                        |
+| `safeSerializable` | structure      | only the axios detail it takes apart                   | The bridge payload a debug UI renders                 |
+| `toWireLogEntry`   | `WireLogEntry` | `data`/`error` via `safeStringify`; `message` directly | The server, and the app's `FetchLogUploadQueue` reply |
 
 `safeStringify` is defensive first: circular references become `[Circular]`, `Error`s expand to
 `{ name, message, stack }`, anything that still throws falls back to `String()`, and nullish input
@@ -214,6 +214,12 @@ Three things about this mapper are easy to get wrong.
 
 Field caps: `WIRE_FIELD_CHAR_LIMIT` = 2,000 per stringified field. `truncateText` keeps the head and
 appends `…(+N)`, so a reader can always tell a short value from a shortened one.
+
+**A shortened value keeps its count when it is mapped again.** An entry from the app's queue is mapped
+before it crosses the bridge and again by the web uploader. A value that is at most the limit plus an
+existing `…(+N)` has that marker set aside, the text before it masked and held to the limit, and the marker
+put back. Masking the marker along with the text would let the URL query rule swallow it, and cutting again
+would replace the real count with the length of the first marker.
 
 ### The store shape
 
