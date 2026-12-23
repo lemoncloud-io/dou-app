@@ -1360,8 +1360,6 @@ export const en = {
     'search.nothingLoaded':
         "This device hasn't loaded any messages yet. Open a channel to load its messages, then search again.",
     'search.channelOffers': 'Channels with that name',
-    'search.scopeLimited':
-        'Searched {{limit}} of your {{total}} channels, and only messages already loaded on this device.',
     'search.openChannel': 'Open {{name}}',
     'search.scope': 'Searches this place, in the history this device has loaded.',
     'search.scopeOne': 'Searching only this channel, in the history this device has loaded.',

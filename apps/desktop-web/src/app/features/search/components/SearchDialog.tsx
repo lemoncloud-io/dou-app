@@ -18,7 +18,7 @@ import {
     useChannelLabels,
     usePlaceProfilesStore,
 } from '../../../shared';
-import { SEARCH_MAX_CHANNELS, useMessageSearch } from '../hooks';
+import { useMessageSearch } from '../hooks';
 import { useSearchDialogStore } from '../stores';
 
 const MAX_CHANNEL_OFFERS = 3;
@@ -71,10 +71,7 @@ export const SearchDialog = ({ channels, onSelect, onJumpToMessage, currentChann
         () => (scope === 'current' && currentChannel ? [currentChannel] : channels),
         [scope, currentChannel, channels]
     );
-    const { results, isSearching, isTruncated, scannedCount, failedCount } = useMessageSearch(
-        open ? query : '',
-        scopedChannels
-    );
+    const { results, isSearching, nothingLoaded, failed } = useMessageSearch(open ? query : '', scopedChannels);
     const labelOf = useChannelLabels(scopedChannels);
     const ownerIds = useMemo(() => results.flatMap(result => result.matches.map(chat => chat.ownerId)), [results]);
     const names = useAuthorNames(ownerIds);
@@ -107,7 +104,6 @@ export const SearchDialog = ({ channels, onSelect, onJumpToMessage, currentChann
 
     const trimmed = query.trim();
     const showEmpty = trimmed.length >= 2 && !isSearching && results.length === 0;
-    const nothingLoaded = showEmpty && scannedCount === 0;
     const channelOffers = showEmpty
         ? scopedChannels
               .filter(channel => channel.id && labelOf(channel).toLowerCase().includes(trimmed.toLowerCase()))
@@ -195,13 +191,14 @@ export const SearchDialog = ({ channels, onSelect, onJumpToMessage, currentChann
                 ) : showEmpty ? (
                     <div className="flex flex-col gap-1">
                         <p className="px-3 py-4 text-center text-caption text-foreground">
-                            {t(nothingLoaded ? 'search.nothingLoaded' : 'search.noResults')}
+                            {t(
+                                failed
+                                    ? 'search.partialFailed'
+                                    : nothingLoaded
+                                      ? 'search.nothingLoaded'
+                                      : 'search.noResults'
+                            )}
                         </p>
-                        {failedCount > 0 && (
-                            <p role="status" className="px-3 pb-2 text-center text-micro text-muted-foreground">
-                                {t('search.partialFailed')}
-                            </p>
-                        )}
                         {channelOffers.length > 0 && (
                             <>
                                 <p
@@ -329,12 +326,9 @@ export const SearchDialog = ({ channels, onSelect, onJumpToMessage, currentChann
                         })}
                     </div>
                 )}
-                {trimmed.length >= 2 && (!showEmpty || isTruncated) && (
+                {trimmed.length >= 2 && !showEmpty && (
                     <p className="border-t border-hairline px-3 pt-2 text-micro text-muted-foreground">
-                        {isTruncated
-                            ? t('search.scopeLimited', { limit: SEARCH_MAX_CHANNELS, total: scopedChannels.length })
-                            : t(scope === 'current' ? 'search.scopeOne' : 'search.scope')}
-                        {failedCount > 0 && ` ${t('search.partialFailed')}`}
+                        {t(scope === 'current' ? 'search.scopeOne' : 'search.scope')}
                     </p>
                 )}
             </DialogContent>

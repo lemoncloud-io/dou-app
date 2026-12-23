@@ -1,66 +1,128 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DomainChannel, DomainChat } from '@chatic/runtime-react';
 
 import { useMessageSearch } from './useMessageSearch';
 
-const cached: DomainChat[] = [
-    { id: 'top', chatNo: 1, content: 'budget review' } as DomainChat,
-    { id: 'reply', chatNo: 2, parentId: '1', content: 'budget numbers' } as DomainChat,
-    { id: 'gone', chatNo: 3, hidden: true, content: 'budget draft' } as DomainChat,
-    { id: 'react', chatNo: 4, subType: 'reaction', content: 'budget' } as DomainChat,
-];
+const chat = (id: string, channelId: string, fields: Partial<DomainChat> = {}): DomainChat =>
+    ({ id, channelId, content: 'budget review', ...fields }) as DomainChat;
 
-const repositories = {
-    chat: { cacheReadList: vi.fn(async (): Promise<{ list: DomainChat[] }> => ({ list: cached })) },
-};
+const search = vi.fn();
+const cacheReadList = vi.fn();
+const selection = { selectedCloudId: 'cloud-a' as string | null };
+const repositories = { chat: { cacheReadList } };
 
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
-        data: { useRuntimeRepositories: () => repositories },
+        data: {
+            useRuntimeRepositories: () => repositories,
+            useGlobalCacheSearch: () => ({ search, resolveContext: vi.fn() }),
+        },
+        session: { useSessionSelection: () => selection },
     })
 );
 
-const channels = [{ id: 'C1', name: 'general' } as DomainChannel];
+const channels = [{ id: 'C1', name: 'general' } as DomainChannel, { id: 'C2', name: 'random' } as DomainChannel];
+
+const searchFor = (query: string, within = channels) => renderHook(() => useMessageSearch(query, within)).result;
 
 describe('useMessageSearch', () => {
-    it('returns messages and thread replies, never deleted rows or reaction events', async () => {
-        const { result } = renderHook(() => useMessageSearch('budget', channels));
+    beforeEach(() => {
+        vi.clearAllMocks();
+        search.mockResolvedValue({ chats: [], channels: [], sites: [] });
+        cacheReadList.mockResolvedValue({ list: [chat('any', 'C1')] });
+        selection.selectedCloudId = 'cloud-a';
+    });
+
+    it("asks the selected cloud's cache for the newest 200 matches", async () => {
+        searchFor(' Budget ');
+
+        await waitFor(() => expect(search).toHaveBeenCalledWith('budget', { cid: 'cloud-a', chatLimit: 200 }));
+    });
+
+    it('asks the relay when no cloud is selected', async () => {
+        selection.selectedCloudId = null;
+        searchFor('budget');
+
+        await waitFor(() => expect(search).toHaveBeenCalledWith('budget', { cid: 'default', chatLimit: 200 }));
+    });
+
+    it("puts no limit on a search in one room, so other rooms' newer matches cannot push its own out", async () => {
+        search.mockResolvedValue({ chats: [chat('newer', 'C2'), chat('mine', 'C1')] });
+        const result = searchFor('budget', [channels[0]]);
 
         await waitFor(() => expect(result.current.results).toHaveLength(1));
-        expect(result.current.results[0]?.matches.map(chat => chat.id)).toEqual(['reply', 'top']);
-        expect(result.current.results[0]?.matchCount).toBe(2);
+        expect(search).toHaveBeenCalledWith('budget', { cid: 'cloud-a' });
+        expect(result.current.results[0].matches.map(({ id }) => id)).toEqual(['mine']);
     });
 
-    it('counts every cached row it read, matching or not', async () => {
-        const { result } = renderHook(() => useMessageSearch('nothing like this', channels));
+    it('groups matches by channel in the order the search returned them', async () => {
+        search.mockResolvedValue({
+            chats: [
+                chat('5', 'C2'),
+                chat('4', 'C1'),
+                chat('3', 'C1'),
+                chat('2', 'C1', { parentId: '1' }),
+                chat('1', 'C1'),
+            ],
+        });
+        const result = searchFor('budget');
 
-        await waitFor(() => expect(result.current.scannedCount).toBe(cached.length));
-        expect(result.current.results).toEqual([]);
+        await waitFor(() => expect(result.current.results).toHaveLength(2));
+        expect(
+            result.current.results.map(({ channel, matches, matchCount }) => [
+                channel.id,
+                matches.map(({ id }) => id),
+                matchCount,
+            ])
+        ).toEqual([
+            ['C2', ['5'], 1],
+            ['C1', ['4', '3', '2'], 4],
+        ]);
     });
 
-    it('reports zero read when the device has nothing loaded', async () => {
-        repositories.chat.cacheReadList.mockResolvedValueOnce({ list: [] });
-        const { result } = renderHook(() => useMessageSearch('budget', channels));
+    it('leaves out deleted rows, reaction events, other channels and messages from before I joined', async () => {
+        search.mockResolvedValue({
+            chats: [
+                chat('gone', 'C1', { hidden: true }),
+                chat('react', 'C1', { subType: 'reaction' }),
+                chat('elsewhere', 'C9'),
+                chat('before', 'J1', { chatNo: 10 }),
+                chat('after', 'J1', { chatNo: 11 }),
+            ],
+        });
+        const joined = { id: 'J1', $join: { joinedNo: 10 } } as DomainChannel;
+        const result = searchFor('budget', [...channels, joined]);
 
-        await waitFor(() => expect(result.current.scannedCount).toBe(0));
+        await waitFor(() => expect(result.current.results).toHaveLength(1));
+        expect(result.current.results[0].matches.map(({ id }) => id)).toEqual(['after']);
     });
 
-    it('counts failed channels apart from scanned rows', async () => {
-        repositories.chat.cacheReadList.mockRejectedValueOnce(new Error('locked'));
-        const { result } = renderHook(() => useMessageSearch('nothing like this', channels));
+    it('says whether this device has any message to search', async () => {
+        const some = searchFor('nothing like this');
+        await waitFor(() => expect(cacheReadList).toHaveBeenCalled());
+        await waitFor(() => expect(some.current.isSearching).toBe(false));
+        expect(some.current.nothingLoaded).toBe(false);
 
-        await waitFor(() => expect(result.current.isSearching).toBe(false));
-        expect(result.current.results).toEqual([]);
-        expect(result.current.scannedCount).toBe(0);
-        expect(result.current.failedCount).toBe(1);
+        cacheReadList.mockResolvedValue({ list: [] });
+        const none = searchFor('nothing like that');
+        await waitFor(() => expect(none.current.nothingLoaded).toBe(true));
     });
 
-    it('reports no failures when every channel reads', async () => {
-        const { result } = renderHook(() => useMessageSearch('nothing like this', channels));
+    it('reports a failed search instead of an empty one', async () => {
+        search.mockRejectedValue(new Error('locked'));
+        const result = searchFor('budget');
 
-        await waitFor(() => expect(result.current.isSearching).toBe(false));
-        expect(result.current.failedCount).toBe(0);
+        await waitFor(() => expect(result.current.failed).toBe(true));
+        expect(result.current.isSearching).toBe(false);
+        expect(result.current.nothingLoaded).toBe(false);
+    });
+
+    it('searches nothing under two letters', () => {
+        const result = searchFor('b');
+
+        expect(result.current).toEqual({ results: [], nothingLoaded: false, failed: false, isSearching: false });
+        expect(search).not.toHaveBeenCalled();
     });
 });

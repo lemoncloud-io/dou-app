@@ -8,7 +8,8 @@ import '../../../../i18n';
 const search = vi.hoisted(() => ({
     isSearching: false,
     empty: false,
-    scannedCount: 2 as number | null,
+    nothingLoaded: false,
+    failed: false,
     ownMatch: false,
 }));
 const seenChannels = vi.hoisted(() => ({ list: [] as unknown[][] }));
@@ -16,7 +17,6 @@ const channel = { id: 'c1', name: 'general', sid: 's1', $join: { userId: 'me-clo
 const chat = (id: string, ownerId: string, content: string) => ({ id, chatNo: 1, ownerId, content, createdAt: 1 });
 
 vi.mock('../hooks', () => ({
-    SEARCH_MAX_CHANNELS: 30,
     useMessageSearch: (_query: string, channels: unknown[]) => {
         seenChannels.list.push(channels);
         return {
@@ -33,8 +33,8 @@ vi.mock('../hooks', () => ({
                       },
                   ],
             isSearching: search.isSearching,
-            isTruncated: false,
-            scannedCount: search.scannedCount,
+            nothingLoaded: search.nothingLoaded,
+            failed: search.failed,
         };
     },
 }));
@@ -78,7 +78,7 @@ describe('SearchDialog rows', () => {
         act(() => useSearchDialogStore.getState().setOpen(false));
         search.isSearching = false;
         search.empty = false;
-        search.scannedCount = 2;
+        search.nothingLoaded = false;
         search.ownMatch = false;
         seenChannels.list = [];
         act(() => usePlaceProfilesStore.setState({ bySid: {} }));
@@ -182,12 +182,12 @@ describe('SearchDialog empty result', () => {
         cleanup();
         act(() => useSearchDialogStore.getState().setOpen(false));
         search.empty = false;
-        search.scannedCount = 2;
+        search.nothingLoaded = false;
         onSelect.mockReset();
     });
 
     it('says the device has nothing loaded yet on a cold start', async () => {
-        search.scannedCount = 0;
+        search.nothingLoaded = true;
         await openEmptyWith('deploy');
         expect(screen.getByText(/hasn't loaded any messages yet/)).toBeTruthy();
         expect(screen.getAllByText(/Searches this place/)).toHaveLength(1);
@@ -199,8 +199,16 @@ describe('SearchDialog empty result', () => {
         expect(screen.queryByRole('option')).toBeNull();
     });
 
+    it('says so when the search itself failed', async () => {
+        search.failed = true;
+        await openEmptyWith('deploy');
+        search.failed = false;
+        expect(screen.getByText('Some channels could not be searched.')).toBeTruthy();
+        expect(screen.queryByText(/No match in the messages/)).toBeNull();
+    });
+
     it('offers a channel whose name matches and opens it', async () => {
-        search.scannedCount = 0;
+        search.nothingLoaded = true;
         await openEmptyWith('gener');
         const offers = screen.getAllByRole('option');
         expect(offers.map(option => option.getAttribute('aria-label'))).toEqual(['Open #general']);
