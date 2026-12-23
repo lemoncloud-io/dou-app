@@ -6,4 +6,4 @@ export * as sync from './socket/sync';
 export * as push from './push';
 export * as settings from './settings';
 
-export * from '@chatic/runtime/api/facade';
+export { appShell, checkout, diagnostics, files, links, media, report, signIn } from '@chatic/runtime/api/facade';
