@@ -2,14 +2,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const {
-    isCommit,
-    commitDir,
-    decide,
-    gateEnv,
-    nodeEnv,
-    reasonOf,
-} = require('../../.claude/hooks/gate-before-commit.cjs');
+const { isCommit, commitDir, decide, gateEnv, reasonOf } = require('../../.claude/hooks/gate-before-commit.cjs');
+const { nodeEnv } = require('../gate');
 const { evaluate } = require('../../.claude/hooks/verify-before-stop.cjs');
 const { lint, configDirFor } = require('../../.claude/hooks/lint-edited-file.cjs');
 

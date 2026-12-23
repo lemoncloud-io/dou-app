@@ -4,6 +4,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const { readInput, modeOf, decideBlock, record, loadState, BLOCKS_BEFORE_ESCAPE } = require('./lib.cjs');
+const { nodeEnv } = require('../../scripts/gate.js');
 
 const COMMIT =
     /(?:^|&&|\|\||[;|(\n])\s*((?:\w+=(?:"[^"]*"|'[^']*'|\S+)\s+)*)(?:\S*\/)?git((?:\s+(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)|-c\s+\S+|--[\w-]+(?:=\S+)?))*)\s+commit(?=\s|$)/;
@@ -169,40 +170,6 @@ const failedSteps = output =>
         .map(line => line.slice(2).replace(/\s*\(\d+(?:\.\d+)?s\)$/, '').trim());
 
 const yarnEnv = (env = process.env) => ({ ...env, NODE_AUTH_TOKEN: env.NODE_AUTH_TOKEN || 'unused' });
-
-const readVersionFile = root => {
-    try {
-        return fs.readFileSync(path.join(root, '.nvmrc'), 'utf8').trim().replace(/^v/, '');
-    } catch {
-        return '';
-    }
-};
-
-const isVersion = (wanted, version) => version === wanted || version.startsWith(`${wanted}.`);
-
-const nvmNode = (wanted, env) => {
-    const versions = path.join(env.NVM_DIR || path.join(env.HOME || '', '.nvm'), 'versions', 'node');
-    let names;
-    try {
-        names = fs.readdirSync(versions);
-    } catch {
-        return null;
-    }
-    const [newest] = names
-        .filter(name => isVersion(wanted, name.replace(/^v/, '')) && fs.existsSync(path.join(versions, name, 'bin', 'node')))
-        .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
-    return newest ? path.join(versions, newest, 'bin') : null;
-};
-
-const nodeEnv = (root, env = process.env) => {
-    const wanted = readVersionFile(root);
-    if (!wanted) return { env };
-    const current = (spawnSync('node', ['-v'], { cwd: root, env, encoding: 'utf8' }).stdout ?? '').trim().replace(/^v/, '');
-    if (isVersion(wanted, current)) return { env };
-    const bin = nvmNode(wanted, env);
-    if (bin) return { env: { ...env, PATH: `${bin}${path.delimiter}${env.PATH ?? ''}` } };
-    return { missing: { wanted, current: current || 'none' } };
-};
 
 const installCurrent = (root, env) =>
     !fs.existsSync(path.join(root, 'yarn.lock')) ||
@@ -389,7 +356,6 @@ module.exports = {
     maskQuoted,
     installCurrent,
     gateEnv,
-    nodeEnv,
     passedBefore,
     commitSegment,
     decide,

@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const { spawn, execFileSync } = require('child_process');
+const { spawn, spawnSync, execFileSync } = require('child_process');
 
 const { acquire, holders } = require('./heavy-slot');
 
@@ -148,6 +148,57 @@ const withGateSlot = async (
     }
 };
 
+const nodeOnPath = (env = process.env) => (spawnSync('node', ['-v'], { env, encoding: 'utf8' }).stdout ?? '').trim();
+
+const readVersionFile = root => {
+    try {
+        return fs.readFileSync(path.join(root, '.nvmrc'), 'utf8').trim().replace(/^v/, '');
+    } catch {
+        return '';
+    }
+};
+
+const isVersion = (wanted, version) => version === wanted || version.startsWith(`${wanted}.`);
+
+const nvmNode = (wanted, env) => {
+    const versions = path.join(env.NVM_DIR || path.join(env.HOME || '', '.nvm'), 'versions', 'node');
+    let names;
+    try {
+        names = fs.readdirSync(versions);
+    } catch {
+        return null;
+    }
+    const [newest] = names
+        .filter(
+            name => isVersion(wanted, name.replace(/^v/, '')) && fs.existsSync(path.join(versions, name, 'bin', 'node'))
+        )
+        .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+    return newest ? path.join(versions, newest, 'bin') : null;
+};
+
+const nodeEnv = (root, env = process.env) => {
+    const wanted = readVersionFile(root);
+    if (!wanted) return { env };
+    const current = nodeOnPath(env).replace(/^v/, '');
+    if (isVersion(wanted, current)) return { env };
+    const bin = nvmNode(wanted, env);
+    if (bin) return { env: { ...env, PATH: `${bin}${path.delimiter}${env.PATH ?? ''}` } };
+    return { missing: { wanted, current: current || 'none' } };
+};
+
+const useRepositoryNode = ({ root = ROOT, env = process.env, say = console.error } = {}) => {
+    const { env: chosen, missing } = nodeEnv(root, env);
+    if (missing) {
+        say(
+            `gate: .nvmrc asks for Node ${missing.wanted}, which nvm does not have; running on Node ${missing.current}. The commit hook will not reuse this pass.`
+        );
+        return;
+    }
+    if (chosen.PATH === env.PATH) return;
+    env.PATH = chosen.PATH;
+    say(`gate: running on Node ${nodeOnPath(env)}, the version in .nvmrc`);
+};
+
 const sha256 = text => crypto.createHash('sha256').update(text).digest('hex');
 
 const snapshot = (root = ROOT) => {
@@ -208,8 +259,9 @@ const sameCode = (before, after, except = []) =>
                 before.changedAt.get(file) === after.changedAt.get(file))
     );
 
-const fingerprint = ({ code, base, scope, node = process.version }) =>
-    sha256(
+const fingerprint = ({ code, base, scope, node = nodeOnPath() }) => {
+    if (!node) throw new Error('no Node version');
+    return sha256(
         JSON.stringify([
             [...code.files].map(([file, entry]) => `${entry}\t${file}`).sort(),
             code.tracked,
@@ -221,6 +273,7 @@ const fingerprint = ({ code, base, scope, node = process.version }) =>
             process.arch,
         ])
     );
+};
 
 const passDir = (root = ROOT) =>
     path.join(
@@ -511,6 +564,7 @@ const scope = options => {
 const main = async () => {
     const options = parseArgs(process.argv.slice(2));
     if (options.command === 'scope') return scope(options);
+    useRepositoryNode({ say: options.command === 'run' ? console.error : () => undefined });
     if (options.command === 'passed') return passed(options);
     return withGateSlot(() => run(options), { command: ['yarn gate', ...process.argv.slice(2)].join(' ') });
 };
@@ -538,6 +592,7 @@ module.exports = {
     withGateSlot,
     snapshot,
     sameCode,
+    nodeEnv,
     fingerprint,
     recordPass,
     hasPass,

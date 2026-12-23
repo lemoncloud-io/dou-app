@@ -438,6 +438,32 @@ describe('gate run, end to end in a stub repository', () => {
         expect(go(['passed']).status).toBe(1);
     });
 
+    it('runs its steps on the Node in .nvmrc, so a pass from another shell is found on that version', () => {
+        const bin = path.join(root, 'node_modules/nvm/versions/node/v0.0.1/bin');
+        write('.nvmrc', 'v0.0.1\n');
+        write(
+            path.relative(root, path.join(bin, 'node')),
+            `#!/bin/sh\n[ "$1" = -v ] && echo v0.0.1 || exec "${process.execPath}" "$@"\n`
+        );
+        fs.chmodSync(path.join(bin, 'node'), 0o755);
+        const nvm = { NVM_DIR: path.join(root, 'node_modules/nvm') };
+        const result = go([], { ...nvm, STUB_NPX: 'node -v >> node_modules/seen' });
+        expect(result.status).toBe(0);
+        expect(result.stderr).toContain('running on Node v0.0.1');
+        const seen = fs.readFileSync(path.join(root, 'node_modules/seen'), 'utf8').trim().split('\n');
+        expect(new Set(seen)).toEqual(new Set(['v0.0.1']));
+        expect(go(['passed'], { NVM_DIR: '/nowhere', PATH: `${bin}:${process.env.PATH}` }).status).toBe(0);
+        expect(go(['passed'], nvm).status).toBe(0);
+        expect(go(['passed'], { NVM_DIR: '/nowhere' }).status).toBe(1);
+    });
+
+    it('still runs, with a warning, when nvm does not have the version in .nvmrc', () => {
+        write('.nvmrc', 'v0.0.1\n');
+        const result = go(['--only', 'lint'], { NVM_DIR: '/nowhere' });
+        expect(result.status).toBe(0);
+        expect(result.stderr).toContain('.nvmrc asks for Node 0.0.1');
+    });
+
     it('does not remember a pass when a file changed while it ran', () => {
         const result = go([], { STUB_NPX: 'echo x >> apps/a.ts' });
         expect(result.status).toBe(0);

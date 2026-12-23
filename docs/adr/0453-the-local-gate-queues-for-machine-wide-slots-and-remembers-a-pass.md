@@ -45,12 +45,13 @@ gate that already passed on exactly the same code.**
   nested repository, no install record), nothing is written.
 - **The commit hook** asks `gate.js passed` first and skips the gate only on a match; any other answer runs
   it. `yarn gate` run by hand never skips.
-- **The repository's Node.** The hook runs the pass check, the gate and the install check on the version in the
-  worktree's `.nvmrc`. Hooks inherit the `PATH` of the app that started them, which held Node 18 where `.nvmrc`
-  asks for 22: checks failed on the version alone, the install check failed too, and the commit was let
-  through as an install mismatch. When the `node` on `PATH` differs, the hook puts the copy nvm already has first on
-  the `PATH` of what it runs; it installs nothing. Without that copy the gate is not run, and the commit
-  passes with a note naming both versions.
+- **The repository's Node.** `yarn gate` runs its steps, and the hook runs the pass check, the gate and the
+  install check on the version in the worktree's `.nvmrc`. Hooks inherit the `PATH` of the app that started
+  them, which held Node 18 where `.nvmrc` asks for 22: checks failed on the version alone, the install check
+  failed too, and the commit was let through as an install mismatch. When the `node` on `PATH` differs, both put
+  the copy nvm already has first on the `PATH` of what they run; nothing is installed. Without that copy the
+  hook does not run the gate and the commit passes with a note naming both versions, while `yarn gate` by hand
+  warns and runs on the `node` it has.
 - **Two limits instead of one.** The hook gives the gate 20 minutes to get a slot and 25 minutes to run,
   counted from the slot (`DOU_GATE_RUN_MIN`); at that limit the gate stops the step's whole process group before
   it frees the slot. The hook's own timeout is 50 minutes. Without a slot the commit is
@@ -67,8 +68,6 @@ gate that already passed on exactly the same code.**
   that is how the 31 attempts went unchecked.
 - A new or deleted file that is staged only after the gate makes the hook run the gate again. Staging before
   the gate avoids it.
-- The Node version is compared in full, so a gate run by hand is reused only when the shell is on the version in
-  `.nvmrc` too. `nvm use` before the gate gets there.
 - The gate reads the working tree, not the index, so a partial commit is judged by the working tree, remembered
   or not. That was so before.
 - When the gate lowers a baseline, the baseline becomes part of the change and widens the scope to every

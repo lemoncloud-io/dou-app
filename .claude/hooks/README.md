@@ -28,8 +28,7 @@ another one it uses the copy in `$NVM_DIR` (or `~/.nvm`), and when nvm does not 
 commit passes and `could-not-run` names both versions. In order:
 
 1. `node scripts/gate.js passed` — a full `yarn gate` already passed on exactly this working tree: the commit goes on and
-   `reused` is logged. Stage new and deleted files before that gate; staging them later counts as a change, and
-   so does running that gate on another Node version.
+   `reused` is logged. Stage new and deleted files before that gate; staging them later counts as a change.
 2. Up to 20 minutes for a slot. Without one the commit is blocked, the message names the worktrees holding the
    slots, and the block goes to `gate-slot.jsonl`, apart from gate failures. It follows the mode of
    `gate-before-commit` and has its own count for `DOU_HOOK_REASON`.
