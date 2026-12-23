@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { SocketRefusal, type SentFrame } from '../fixtures/backend';
 import { cutFeedPage, DM_CHANNEL, feedPage, historyLine, longDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { composer, roomRow } from '../support/app';
+import { composer, roomRow, turnOffMessageBackfill } from '../support/app';
 import { expect, test } from '../support/test';
 
 const HISTORY = 200;
@@ -61,6 +61,8 @@ const openRoom = async (page: Page): Promise<number> => {
     expect(await screensFromTop(page)).toBeGreaterThan(2);
     return shown[0] as number;
 };
+
+test.beforeEach(({ page }) => turnOffMessageBackfill(page));
 
 test('entering a room shows its newest page; scrolling up brings each older page once, in place', async ({
     page,

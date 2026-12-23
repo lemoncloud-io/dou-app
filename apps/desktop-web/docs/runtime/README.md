@@ -122,6 +122,15 @@ the room. The ask is made once per cloud per app session, when the socket is ver
 (the answer carries no place, and the row is tagged with the one it is handed) and no switch is in
 flight; a failure is logged and asked again the next time those hold.
 
+## Message backfill (`MessageBackfillRunner`)
+
+Mounted beside `BackgroundSyncRunner`, it hands the selected place's rooms and the note-to-self rooms
+(`useBackfillRooms`; every room on the relay, where no place is selected) to `runtime.data.useBackfill`, which fetches older messages into the cache a little at a time
+so that search finds them. It runs only while the page is visible (`usePageVisible`). Its rules, budgets and
+limits, the cache cap above among them, are in
+[the engine's document](../../../../libs/runtime/core/docs/engine/backfill.md); the debug panel's Backfill tab
+shows each room's progress.
+
 ## Live place profiles (`useRealtimeProfileSync`)
 
 The plan-based sync only pulls profiles, so without more a peer's nick or photo edit would wait for the

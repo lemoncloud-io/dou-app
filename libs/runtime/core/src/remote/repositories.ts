@@ -235,6 +235,11 @@ export const REPOSITORY_METHODS = {
     syncMeta: {
         getSyncedAt: 'call',
         setSyncedAt: 'call',
+        readBackfillRange: 'call',
+        writeBackfillRange: 'call',
+        forgetBackfill: 'call',
+        readBackfillUsage: 'call',
+        addBackfillUsage: 'call',
         cacheClear: 'call',
     } satisfies CrossingsOf<PageRepositories['syncMeta']>,
 } as const satisfies { [Repository in keyof PageRepositories]: unknown };

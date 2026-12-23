@@ -102,6 +102,12 @@ export const DEBUG_SCREENS = [
         load: () => import('./screens/CacheMetricsScreen').then(m => ({ default: m.CacheMetricsScreen })),
     },
     {
+        key: 'Backfill',
+        icon: 'History',
+        section: 'data',
+        load: () => import('./screens/BackfillScreen').then(m => ({ default: m.BackfillScreen })),
+    },
+    {
         key: 'EmailLogin',
         icon: 'Mail',
         section: 'tools',

@@ -110,6 +110,7 @@ Constraints that keep this cheap and correct:
   When the rows came from entering the room, the entry's own fetch closes a hole of up to 10 numbers
   ([runtime data docs](../../../../libs/runtime/core/docs/data/README.md#a-newest-page-that-stops-above-the-cache)); a larger one,
   and any a stopped walk left, shows in the room as a gap that fills when it is scrolled to.
+  The backfill below also reaches both, more slowly.
 
 ### Catch-up bounds (`hooks/chatCatchUp.ts`)
 
@@ -130,6 +131,14 @@ A room the cache holds nothing of gets its newest page only: it has history, not
 such room would pull the bound for each one on a fresh install. A cursor that does not move down stops the
 walk rather than asking for the same page again. The newest page uses its own size, not the room feed's
 default of 20, so a room opened on fewer than two screens does not immediately ask for an older page.
+
+## Filling old messages for search — `MessageBackfillRunner`
+
+`runtime/MessageBackfillRunner` mounts `runtime.data.useBackfill` once, beside `ChatSyncRunner` and over the same
+rooms (`useSyncedRooms`). While the app is in front and nobody waits for a feed or a send, it fetches older pages
+of each room into the cache, slowly, down to a fixed depth, so that message search finds them. The rules and the
+limits are in [the engine's document](../../../../libs/runtime/core/docs/engine/backfill.md); the numbers are the
+`sync.backfill.*` config keys, and the debug overlay's Backfill screen shows each room's progress.
 
 ## My own profile and place profile
 

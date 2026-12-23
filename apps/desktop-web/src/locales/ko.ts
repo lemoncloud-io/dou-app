@@ -1352,7 +1352,6 @@ export const ko: EnTranslation = {
     'search.nothingLoaded':
         '이 기기에 아직 불러온 메시지가 없어요. 채널을 열면 그 채널의 메시지를 불러와 검색할 수 있어요.',
     'search.channelOffers': '이름이 일치하는 채널',
-    'search.scopeLimited': '채널 {{total}}개 중 {{limit}}개, 그리고 이 기기에 이미 불러온 메시지만 검색했어요.',
     'search.openChannel': '{{name}} 열기',
     'search.scope': '이 기기에 이미 불러온 메시지만 검색해요.',
     'search.scopeOne': '이 채널에서, 이 기기에 이미 불러온 메시지만 검색해요.',

@@ -30,6 +30,7 @@ import {
 import { makeVideoPoster, prepareChatAttachment } from '@chatic/host-web-browser';
 
 import { clearImageSendProgress, setImageSendProgress } from './imageSendProgress';
+import { beginUserFeedActivity } from './userFeedActivity';
 
 interface PendingImages {
     cid: string;
@@ -560,7 +561,10 @@ export const useSendImages = ({
                         });
                         entry.timing.mark('row');
                     }
-                    await run(pendingId).catch(error => void errors.push(error));
+                    const endActivity = beginUserFeedActivity();
+                    await run(pendingId)
+                        .catch(error => void errors.push(error))
+                        .finally(endActivity);
                 }
             } finally {
                 turn.settle();
@@ -592,7 +596,8 @@ export const useSendImages = ({
             }
             timing.mark('row');
             entry.timing = timing;
-            await run(pendingId);
+            const endActivity = beginUserFeedActivity();
+            await run(pendingId).finally(endActivity);
             return true;
         },
         [run]

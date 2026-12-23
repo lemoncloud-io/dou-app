@@ -42,6 +42,8 @@ handed to the engine ([image-send.md](./image-send.md)).
 | `useChannelMutations()`            | Create, update, delete, leave or kick, invite and my notify setting for a channel, with a pending flag per action and `isMutating`          |
 | `useChatFeed(params)`              | One room's message window, offline first: cached rows at once, older pages, gaps, jumps, and a cold room held loading until its first page  |
 | `useChatMutations(options?)`       | Send, retry, discard and the cache delete of unsent rows, and the server edit and delete of sent ones, with their pending flags             |
+| `useBackfill(input)`               | Mounted once per app: fetches old messages in the background, for search ([backfill](../engine/backfill.md))                                |
+| `useBackfillStatus()`              | For the debug screens: each room's confirmed and target range, and the pages used today                                                     |
 | `useCreatePlace()`                 | `{ createPlace }` — creates a place in the selected cloud; `createPlace` keeps one identity per repository graph                            |
 | `useSwitchGuard()`                 | `{ switchesSettled, liveSelection }` — a write waits for a running place or cloud switch, then checks the session landed where it was asked |
 | `useGlobalCacheSearch()`           | `{ search, resolveContext }` — a search across every cloud's partition                                                                      |

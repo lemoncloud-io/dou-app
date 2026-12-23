@@ -54,6 +54,7 @@ and keeps a session-less visitor signed in as a guest ([docs/engine/session](./s
 | [session.md](./session.md)       | the session controller (boot, guest keep-alive), the relay and cloud credential guards, the foreground port they wait on, the session view and the commands |
 | [push.md](./push.md)             | push device-token registration: the delegate contract, the once-per-install record, the triggers                                                            |
 | [connection.md](./connection.md) | the connection controller: the slots it derives from the session, the two binders, background slots and write holds; the sockets as screens read them       |
+| [backfill.md](./backfill.md)     | the slow background fetch of old messages for search: its parts, one step, pausing, limits                                                                  |
 
 ## The engine
 

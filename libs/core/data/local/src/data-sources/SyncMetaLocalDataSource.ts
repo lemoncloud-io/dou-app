@@ -4,15 +4,32 @@ import type { LocalDataSourceContextOverride } from './types';
 import { logger, type ObservationData } from '@chatic/logger';
 import type { ScopedCacheStorage } from '../ports';
 import { resolveTtlMs } from '../ports/policy';
+import { type BackfillMarks, type BackfillRange, createBackfillMarks } from './backfillMarks';
 import { BaseLocalDataSource } from './types';
 
 export interface ISyncMetaLocalDataSource {
     getSyncedAt(kind: string, contextOverride?: LocalDataSourceContextOverride): Promise<number>;
     setSyncedAt(kind: string, syncedAt: number, contextOverride?: LocalDataSourceContextOverride): Promise<void>;
+    readBackfillRange(
+        kind: string,
+        unitKey: string,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<BackfillRange | null>;
+    writeBackfillRange(
+        kind: string,
+        unitKey: string,
+        range: BackfillRange,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<void>;
+    forgetBackfill(kind: string, unitKey?: string, contextOverride?: LocalDataSourceContextOverride): Promise<void>;
+    readBackfillUsage(kind: string, day: string, contextOverride?: LocalDataSourceContextOverride): Promise<number>;
+    addBackfillUsage(kind: string, day: string, contextOverride?: LocalDataSourceContextOverride): Promise<number>;
     cacheClear(contextOverride?: LocalDataSourceContextOverride): Promise<void>;
 }
 
 export class SyncMetaLocalDataSource extends BaseLocalDataSource<'meta'> implements ISyncMetaLocalDataSource {
+    private readonly backfill: BackfillMarks;
+
     constructor(
         contextProvider: DataContextProvider,
         storages: ScopedCacheStorage<'meta'>,
@@ -20,6 +37,7 @@ export class SyncMetaLocalDataSource extends BaseLocalDataSource<'meta'> impleme
         private readonly cursorsValidAfter?: () => number
     ) {
         super(contextProvider, storages);
+        this.backfill = createBackfillMarks(storages, routingFingerprint, cursorsValidAfter);
     }
 
     public async getSyncedAt(kind: string, contextOverride?: LocalDataSourceContextOverride): Promise<number> {
@@ -63,6 +81,47 @@ export class SyncMetaLocalDataSource extends BaseLocalDataSource<'meta'> impleme
             ...(this.routingFingerprint ? { routing: this.routingFingerprint } : {}),
         };
         await this.storage(context).save(kind, view);
+    }
+
+    public readBackfillRange(
+        kind: string,
+        unitKey: string,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<BackfillRange | null> {
+        return this.backfill.readRange(kind, unitKey, this.resolveContext(contextOverride));
+    }
+
+    public writeBackfillRange(
+        kind: string,
+        unitKey: string,
+        range: BackfillRange,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<void> {
+        return this.backfill.writeRange(kind, unitKey, range, this.resolveContext(contextOverride));
+    }
+
+    public forgetBackfill(
+        kind: string,
+        unitKey?: string,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<void> {
+        return this.backfill.forget(kind, unitKey, this.resolveContext(contextOverride));
+    }
+
+    public readBackfillUsage(
+        kind: string,
+        day: string,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<number> {
+        return this.backfill.readUsage(kind, day, this.resolveContext(contextOverride));
+    }
+
+    public addBackfillUsage(
+        kind: string,
+        day: string,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<number> {
+        return this.backfill.addUsage(kind, day, this.resolveContext(contextOverride));
     }
 
     public async cacheClear(contextOverride?: LocalDataSourceContextOverride): Promise<void> {

@@ -21,6 +21,24 @@ export type { ClearLocalCachesResult } from './data/clearLocalCaches';
 export { requestSyncCursorReset } from './data/syncCursorWatermark';
 export { createChatOutbox } from './data/outbox';
 export type { ChatOutbox, ChatOutboxOptions, OutboxEntry, OutboxEnqueueInput } from './data/outbox';
+export {
+    BackfillEngine,
+    ChatBackfillTarget,
+    createConfigBackfillOptions,
+    EnabledGate,
+    FixedDepth,
+    ForegroundGate,
+    ForegroundPeriodicScheduler,
+    IntervalAndDailyBudget,
+    localDay,
+    MetaProgressStore,
+    MetaUsageStore,
+    NotSwitchingGate,
+    RecentActivityFirst,
+    SocketVerifiedGate,
+    UserFeedIdleGate,
+} from './backfill';
+export type { BackfillTarget, BackfillUnit, ChatBackfillRoom, SeqRange } from './backfill';
 export type { ConnectionController, ConnectionControllerOptions } from './connection/connectionController';
 export type { ConnectionSnapshot, RuntimeConnection } from './connection/runtimeConnection';
 export { RELAY_SLOT } from '@chatic/transport';

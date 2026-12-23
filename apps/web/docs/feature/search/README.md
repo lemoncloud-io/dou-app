@@ -237,8 +237,8 @@ npx jest --config apps/web/jest.config.js features/search
 - **`useDebounce` is inlined here rather than imported.** It was written when the only shared copy sat in a
   barrel that also carried `ErrorFallback` and `@chatic/assets`, which this app's jest config could not
   resolve; `@chatic/runtime-react/react-utils` now offers it without that baggage.
-- **The debounce, minimum query length and section caps match desktop-web's own search.** They are
-  constants at the top of `useGlobalSearch`; keep the two in step when changing one.
+- **The debounce, minimum query length and 200-message candidate limit match desktop-web's own search**, which
+  asks the same cache search. They are constants at the top of `useGlobalSearch`; keep the two in step.
 - **A failed cache search still shows cloud-name matches.** Those are derived during render and are
   unaffected by the bridge call, so the screen degrades rather than going blank. The failure is
   logged under `SEARCH`.

@@ -23,6 +23,7 @@ import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketSt
 import { useSessionSelection } from '../../session/hooks/session/readers/useSessionSelection';
 import { useUidInCloud } from '../../session/hooks/session/readers/useUidInCloud';
 import { useChatSync } from '../../socket/sync/hooks/useSyncTarget';
+import { useAnnounceUserFeed } from './userFeedActivity';
 import { useRuntimeRepositories } from './useRuntimeRepositories';
 
 const LOAD_MORE_SIZE = 50;
@@ -626,6 +627,8 @@ const useChatFeedOver = (
         async (chatNo: number): Promise<boolean> => (await fetchRange(chatNo + LOAD_MORE_SIZE)) !== null,
         [fetchRange]
     );
+
+    useAnnounceUserFeed(cid, channelId, isFeedLoading || isLoadingMore || [...gapStatus.values()].includes('loading'));
 
     const [holeTurn, setHoleTurn] = useState(0);
     // ratchet-allow useEffect -- joins the room's one record of holes asked for, shared by every screen showing it

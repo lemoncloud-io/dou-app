@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { DM_CHANNEL, historyLine, longDmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
-import { roomRow } from '../../support/app';
+import { roomRow, turnOffMessageBackfill } from '../../support/app';
 import { HEAP_NOTE, heapMB, msOf, msUntilVisible } from '../../support/load';
 import { expect, test } from '../../support/test';
 
@@ -25,6 +25,7 @@ test(
     { tag: '@load' },
     async ({ page, backend, evidence }) => {
         test.setTimeout(120_000);
+        await turnOffMessageBackfill(page);
         backend.useSocket(roomsSocket(backend, [longDmRoom(HISTORY)]));
         await page.goto('/');
         await roomRow(page, MINA.nick).waitFor();
