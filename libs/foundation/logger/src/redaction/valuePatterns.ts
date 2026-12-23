@@ -49,8 +49,37 @@ export const isEmailShaped = (value: string): boolean => new RegExp(`^${EMAIL.so
 
 const global = (pattern: RegExp, flags = 'g'): RegExp => new RegExp(pattern.source, flags);
 
-const URL_WITH_QUERY =
-    /((?:[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s"'<>{}?#]*|[a-zA-Z][a-zA-Z0-9+.-]*:[^\s"'<>{}/?#]+|\/[^\s"'<>{}?#]*))([?#][^\s"'<>{}]*)/g;
+const URL_HEAD =
+    /((?:[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s"'<>{}?#]*|[a-zA-Z][a-zA-Z0-9+.-]*:[^\s"'<>{}/?#]+|\/[^\s"'<>{}?#]*))/;
+
+const QUERY = /([?#][^\s"'<>{}]*)/;
+
+const QUERY_IN_JSON = /([?#](?:[^\s"'<>{}\\]+|\\\\|\\(?!["nrtf]|u000b))*)/;
+
+const URL_WITH_QUERY = new RegExp(URL_HEAD.source + QUERY.source, 'g');
+
+const URL_WITH_QUERY_IN_JSON = new RegExp(URL_HEAD.source + QUERY_IN_JSON.source, 'g');
+
+const JSON_START = /^\s*(?:\{\s*"|\[\s*[[{"])/;
+
+const JSON_STRUCTURE = /\\[\s\S]|["[\]{}]/g;
+
+const QUERY_CHARACTER = /[^\s"'<>{}]/;
+
+const JSON_ESCAPE = /(\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))/;
+
+const leadingJsonLength = (text: string): number => {
+    if (!JSON_START.test(text)) return 0;
+    let depth = 0;
+    let inString = false;
+    for (const { 0: token, index } of text.matchAll(JSON_STRUCTURE)) {
+        if (token === '"') inString = !inString;
+        else if (inString || token.startsWith('\\')) continue;
+        else if (token === '{' || token === '[') depth += 1;
+        else if (--depth === 0) return token === ']' && QUERY_CHARACTER.test(text[index + 1] ?? '') ? 0 : index + 1;
+    }
+    return text.length;
+};
 
 export const SAFE_QUERY_PARAMS: ReadonlySet<string> = new Set([
     'cid',
@@ -123,22 +152,31 @@ const VALUE_PATTERNS: readonly ValuePattern[] = [
     { pattern: /\b01[016789]\d{7,8}\b/g, replace: (detailed, match) => phonePlaceholder(match, detailed) },
 ];
 
-export const redactText = (text: string, options?: RedactOptions): string => {
-    const detailed = isDetailed(options);
-    const { text: input, shelved } = detailed
-        ? shelveDetailedPlaceholders(text)
-        : { text: foldDetailedPlaceholders(text), shelved: [] };
-    const withoutQueries = input.replace(
-        URL_WITH_QUERY,
-        (_match, head: string, tail: string) => head + maskQuery(tail, !!options?.strict)
-    );
-
-    const masked = VALUE_PATTERNS.reduce(
+const maskShapes = (text: string, detailed: boolean): string =>
+    VALUE_PATTERNS.reduce(
         (current, { pattern, replace }) =>
             current.replace(pattern, (match: string, ...groups: unknown[]) =>
                 replace(detailed, match, ...(groups as string[]))
             ),
-        withoutQueries
+        text
     );
-    return restoreShelved(masked, shelved);
+
+const maskQueries = (text: string, pattern: RegExp, strict: boolean): string =>
+    text.replace(pattern, (_match, head: string, tail: string) => head + maskQuery(tail, strict));
+
+export const redactText = (text: string, options?: RedactOptions): string => {
+    const detailed = isDetailed(options);
+    const strict = !!options?.strict;
+    const { text: input, shelved } = detailed
+        ? shelveDetailedPlaceholders(text)
+        : { text: foldDetailedPlaceholders(text), shelved: [] };
+
+    const jsonLength = leadingJsonLength(input);
+    const json = maskQueries(input.slice(0, jsonLength), URL_WITH_QUERY_IN_JSON, strict)
+        .split(JSON_ESCAPE)
+        .map(piece => maskShapes(piece, detailed))
+        .join('');
+    const plain = maskShapes(maskQueries(input.slice(jsonLength), URL_WITH_QUERY, strict), detailed);
+
+    return restoreShelved(json + plain, shelved);
 };

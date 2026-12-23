@@ -89,6 +89,13 @@ a fragment is not reliably `key=value`. Repeated names collapse. Three url forms
 all three appear in entries: absolute (`https://host/path?…`), scheme-with-opaque-body
 (`sms:…?body=…`, `chatic://…`) and bare path (`/invite/accept?…`).
 
+A query ends at white space or a quote. In text that is already JSON those are written as escapes (`\n`,
+`\t`, `\"`), so in a JSON object or list at the start of the text the query ends at the escape too; otherwise
+the second masking of an entry would take the next word for part of the value. The shape rules below run on
+the pieces between escapes there, because the `n` of a `\n` would otherwise join the word after it and hide a
+token or a number from them. An escaped backslash (`\\`) does not end a query, and outside that JSON a
+backslash is part of the value.
+
 Then the shape rules, most specific first.
 
 | Pattern                                                | Strict           | Otherwise                          |
