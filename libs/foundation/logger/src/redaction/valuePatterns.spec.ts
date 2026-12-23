@@ -206,3 +206,82 @@ describe('redactText in detail', () => {
         for (const id of ids) expect(redactText(id)).toBe(id);
     });
 });
+
+describe('redactText — a query inside text that is already JSON', () => {
+    const json = (text: string): string => JSON.stringify({ t: text });
+
+    it('keeps the text after an escaped line break', () => {
+        expect(redactText(json('GET /a?cid=1\nfailed: boom'))).toBe(json('GET /a?cid=1\nfailed: boom'));
+    });
+
+    it.each(['\n', '\r\n', '\t', '\f', '\v', '"'])('masks a secret and stops at an escaped %j', after => {
+        const masked = redactText(json(`GET /a?token=hunter2&cid=1${after}failed: boom`));
+
+        expect(JSON.parse(masked)).toEqual({ t: `GET /a?token=[REDACTED]&cid=1${after}failed: boom` });
+    });
+
+    it.each([
+        'GET /a?cid=1\nfailed: boom',
+        'at f (http://localhost:8081/index.bundle?platform=ios&dev=true:1:2)\n    at g (/b?token=x#frag)\n',
+        'said "https://a.test/b?token=abc" twice\r\n\tthen left',
+        'C:\\temp\\new /a?path=C:\\temp\\new\nnext',
+        'mail jane@user.test\ncall 010-1234-5678 /a?v=2\tdone',
+    ])('masks %j the same before and after it became JSON', text => {
+        const once = json(redactText(text));
+
+        expect(redactText(once)).toBe(once);
+    });
+
+    it('masks the whole value when a backslash in it only looks like an escape', () => {
+        expect(redactText(json('GET /a?token=hun\\nter2\nnext'))).toBe(json('GET /a?token=[REDACTED]\nnext'));
+        expect(redactText('GET /a?token=hun\\nter2')).toBe('GET /a?token=[REDACTED]');
+        expect(redactText('[NET] GET /a?token=hun\\nter2')).toBe('[NET] GET /a?token=[REDACTED]');
+    });
+
+    it('does the same for JSON that was cut short, and for a list', () => {
+        expect(redactText('{"t":"GET /a?token=x\\nfailed: bo')).toBe('{"t":"GET /a?token=[REDACTED]\\nfailed: bo');
+        expect(redactText('[{"t":"GET /a?token=x\\nfailed"}]')).toBe('[{"t":"GET /a?token=[REDACTED]\\nfailed"}]');
+    });
+
+    describe.each([
+        ['JWT', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk'],
+        ['bearer token', 'Bearer abcdef0123456789'],
+        ['AWS key', 'AKIAIOSFODNN7EXAMPLE'],
+        ['mobile number', '01012345678'],
+        ['separated number', '010-1234-5678'],
+        ['email', 'jane@user.test'],
+    ])('masks a %s right after an escape', (_kind, secret) => {
+        it.each(['\n', '\t', '\r\n', '\b', '\u0001', '"', '\\'])('%j', escape => {
+            for (const before of ['GET /a?cid=1', 'plain words']) {
+                const masked = redactText(json(`${before}${escape}${secret} end`));
+
+                expect(masked).not.toContain(secret);
+                expect(() => JSON.parse(masked)).not.toThrow();
+                expect(redactText(masked)).toBe(masked);
+            }
+            expect(redactText(json(`/a?cid=1${escape}${secret}`), { strict: true })).not.toContain(secret);
+        });
+    });
+
+    it.each(['{"a":1} GET /a?token=hun\\nter2', '["NET"] GET /a?token=hun\\nter2', '{"a":"}\\""} /a?token=hun\\nter2'])(
+        'treats what follows the JSON in %s as plain text',
+        text => {
+            expect(redactText(text)).toBe(text.replace('hun\\nter2', '[REDACTED]'));
+        }
+    );
+
+    it('does not take a bracket inside a query for the end of the JSON', () => {
+        expect(redactText('["a",/p?token=ab]SECRET')).toBe('["a",/p?token=[REDACTED]');
+        expect(redactText('[[NET] GET /a?token=ab]SECRET')).toBe('[[NET] GET /a?token=[REDACTED]');
+    });
+
+    it('masks a very long query', () => {
+        const long = 'x'.repeat(2_000_000);
+
+        expect(redactText(`{"t":"/a?token=${long}\\nend"}`)).toBe('{"t":"/a?token=[REDACTED]\\nend"}');
+    });
+
+    it('stops there for a strict reader too', () => {
+        expect(redactText(json('GET /a?cid=1\nfailed'), { strict: true })).toBe(json('GET /a?cid=[REDACTED]\nfailed'));
+    });
+});
