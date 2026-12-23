@@ -28,4 +28,5 @@ Tags: `layer:adapter` · `platform:any` · `formfactor:any`.
   Node engine uses them in process. How the app wires this and answers the bridge is in
   [`apps/mobile` cache](../../../apps/mobile/docs/storage/cache.md).
 - `src/testing/realSqliteDatabase.ts` runs the SQL on an in-memory `better-sqlite3` in tests; it is not
-  exported.
+  exported. Match its errors by `code` (`rejects.toMatchObject({ code })`), not `toThrow()`: `better-sqlite3`
+  keeps one error class per process, so in a reused Jest worker `toThrow()` may not see an `Error`.
