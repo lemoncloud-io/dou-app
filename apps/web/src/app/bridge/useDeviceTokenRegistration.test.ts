@@ -97,6 +97,18 @@ describe('useDeviceTokenRegistration, the delegate built from the push port', ()
         await expect(lastDelegate().fetchDeviceToken()).resolves.toBeNull();
     });
 
+    it('stays silent when the person turned notifications off', async () => {
+        window.CHATIC_APP_PLATFORM = 'ios';
+        const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+        mockFetch.mockRejectedValue(Object.assign(new Error('Notification permission denied.'), { code: 'FCM_ERROR' }));
+        renderHook(() => useDeviceTokenRegistration());
+
+        await expect(lastDelegate().fetchDeviceToken()).resolves.toBeNull();
+
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
     it('logs the first of consecutive failures, and again after the token was read once', async () => {
         window.CHATIC_APP_PLATFORM = 'android';
         const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
