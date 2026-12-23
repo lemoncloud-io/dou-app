@@ -48,6 +48,7 @@ screen back to the server's web.**
 
 - One profile can sit on the local server for days without touching the person's other profiles or
   their env files; a profile of its own for it is recommended.
+- The profile folder, with its node data, device id and vault, is the same whichever server the engine uses: the local server sees the session a production profile holds, and the cache can hold rows of both. A dedicated profile for the local server is recommended rather than enforced; giving the local server a folder of its own, as a stage has, is left for later.
 - A `localhost` web built for the development server reads as local, so the mismatch notice misses it.
   The Studio cannot read which server a web was built for.
 - Starting and stopping the harness from Studio, picking its clone and checking Node and Docker, is left

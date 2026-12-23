@@ -35,7 +35,10 @@ const viewOf = ({
         personFile,
         local,
     },
-    envFile: { present: personFile, origin: selected === 'local' ? 'local' : personFile ? 'file' : 'build' },
+    envFile: {
+        present: personFile || selected === 'local',
+        origin: selected === 'local' ? 'local' : personFile ? 'file' : 'build',
+    },
     engine: { status: 'running' },
 });
 
@@ -164,4 +167,10 @@ test('the screen and the match follow the same rules as the shell', () => {
         }
     }
     assert.match(harnessCommands('<repos>'), /export HARNESS_REPOS=<repos>/);
+});
+
+test('clearing the env file while the local server is on goes back to the stage', async () => {
+    const tab = await mount(viewOf({ selected: 'local', screen: 'local', url: LOCAL_WEB, local: { status: 'on' } }));
+    await tab.click('지우기');
+    assert.deepEqual(tab.sets(), [{ key: 'env.server', value: 'prod' }]);
 });

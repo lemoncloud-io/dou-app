@@ -225,7 +225,6 @@ const TEXT = {
 
 export const harnessCommands = reposHint =>
     [
-        'cd dou-backend-harness',
         `export HARNESS_REPOS=${reposHint}`,
         'node bin/harness.ts up declarations/declaration.yml --patches declarations/patches.yml --sets invite-waiting',
         'node bin/harness.ts status',
@@ -259,13 +258,6 @@ export const screenOf = source => {
     const kind = kindOf(source || {});
     if (kind === 'prod' || kind === 'dev') return kind;
     if (kind === 'folder' || isLoopback(source?.url || '')) return 'local';
-    return null;
-};
-
-export const webKindOf = (source, stage) => {
-    const url = source.url || '';
-    if (source.kind !== 'folder' && isLoopback(url)) return 'local';
-    if (kindOf(source) === stage) return 'deployed';
     return null;
 };
 
@@ -328,11 +320,21 @@ const pickFile = title =>
 let draftKind = null;
 let draftText = '';
 let draftLocal = null;
-let localKind = 'url';
+let localKind = null;
 let localWeb = LOCAL_WEB;
 let confirming = false;
 let advancedOpen = false;
 let stopPoll = null;
+let shownProfile = null;
+
+const forgetDrafts = () => {
+    draftKind = null;
+    draftText = '';
+    draftLocal = null;
+    localKind = null;
+    localWeb = LOCAL_WEB;
+    confirming = false;
+};
 
 const deployedOf = stage => (stage === 'prod' ? PROD_WEB : stage === 'dev' ? DEV_WEB : null);
 
@@ -367,8 +369,15 @@ export const render = async (container, context) => {
     const build = source.build || stage;
     const current = kindOf(source);
     const rerender = () => render(container, context);
+    const localKindNow = () =>
+        source.folderAllowed === true ? (localKind ?? (source.kind === 'folder' ? 'folder' : 'url')) : 'url';
     stopPoll?.();
     stopPoll = null;
+    const profile = context.profile?.() ?? '';
+    if (profile !== shownProfile) {
+        forgetDrafts();
+        shownProfile = profile;
+    }
 
     const setSource = wanted =>
         k
@@ -383,7 +392,12 @@ export const render = async (container, context) => {
             .catch(() => null);
 
     const pickServer = (wanted, confirmed = false) => {
-        const request = serverRequest(wanted, { personFile: server.personFile === true, confirmed, web: localWeb });
+        const typedWeb = localKindNow() === 'url' ? draftLocal?.trim() : '';
+        const request = serverRequest(wanted, {
+            personFile: server.personFile === true,
+            confirmed,
+            web: typedWeb || localWeb,
+        });
         if (request.confirm) {
             confirming = true;
             rerender();
@@ -446,7 +460,7 @@ export const render = async (container, context) => {
     const screen = server.screen ?? screenOf(source);
     const shownWeb = draftLocal !== null ? 'local' : screen;
     const folderAllowed = source.folderAllowed === true;
-    const kindShown = folderAllowed ? localKind : 'url';
+    const kindShown = localKindNow();
     if (screen === 'local' && draftLocal === null && source.kind !== 'folder' && source.url) {
         localWeb = originOf(source.url) || localWeb;
     }
@@ -493,7 +507,7 @@ export const render = async (container, context) => {
                       'div',
                       { class: 'card pad' },
                       folderAllowed
-                          ? k.seg(T.localKinds.url, Object.entries(T.localKinds), kindShown, value => {
+                          ? k.seg(T.web, Object.entries(T.localKinds), kindShown, value => {
                                 localKind = value;
                                 draftLocal = null;
                                 rerender();
@@ -636,8 +650,7 @@ export const render = async (container, context) => {
             })
             .catch(() => null);
     const clear = () =>
-        k
-            .set('env.file', null)
+        (origin === 'local' ? k.set('env.server', stage) : k.set('env.file', null))
             .then(result => changed(result, T.fileCleared))
             .catch(() => null);
     const note = engineNote(T, engine, stage);
@@ -646,7 +659,7 @@ export const render = async (container, context) => {
     const kind = draftKind ?? current ?? 'prod';
     const kinds = Object.entries(T.kinds).filter(([value]) => value !== 'folder' || folderAllowed);
     const labelled = kinds.map(([value, label]) =>
-        originOf(source.defaultUrl || '') === deployedOf(value)
+        deployedOf(value) && originOf(source.defaultUrl || '') === deployedOf(value)
             ? [value, `${label} · ${T.stageDefault}`]
             : [value, label]
     );
@@ -725,10 +738,11 @@ export const render = async (container, context) => {
         advanced
     );
 
-    if (setup && !setup.on) {
-        stopPoll = k.poll(container, 3000, async () => {
+    if (setupCard && !setup.on) {
+        const stop = k.poll(setupCard, 3000, async () => {
             const next = await k.get();
-            if (next.server?.local?.status === 'on') rerender();
+            if (setupCard.isConnected && next.server?.local?.status === 'on') rerender();
         });
+        stopPoll = stop;
     }
 };

@@ -397,8 +397,7 @@ pub fn apply_env_file(
             ("set", keys)
         }
         env_file::Action::Clear => {
-            local_server::forget_backup(&host.paths);
-            env_file::clear(&host.paths).map_err(StudioError::failed)?;
+            local_server::clear_env(&host.paths).map_err(StudioError::failed)?;
             host.log(&format!(
                 "env file cleared for the profile {folder}; restarting its engine"
             ));
@@ -499,7 +498,13 @@ fn set_server(host: &ProfileHost, value: &Value, origin: Origin) -> Result<Value
             let switched = if stage == own {
                 Value::Null
             } else {
-                stage_switch::set(host, &json!(stage), origin)?
+                match stage_switch::set(host, &json!(stage), origin) {
+                    Ok(switched) => switched,
+                    Err(error) => {
+                        emit_changed(host);
+                        return Err(error);
+                    }
+                }
             };
             json!({
                 "key": local_server::KEY,

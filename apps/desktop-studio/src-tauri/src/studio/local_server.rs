@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -126,8 +126,15 @@ pub fn apply(paths: &Paths, replace: bool) -> Result<Applied, String> {
     } else {
         Applied::Fresh
     };
-    super::env_file::write_private(&env, BUNDLE)
-        .map_err(|e| format!("the local server env was not written: {}", e.kind()))?;
+    if let Err(error) = super::env_file::write_private(&env, BUNDLE) {
+        if outcome == Applied::KeptPersonFile {
+            let _ = std::fs::rename(backup(paths), &env);
+        }
+        return Err(format!(
+            "the local server env was not written: {}",
+            error.kind()
+        ));
+    }
     Ok(outcome)
 }
 
@@ -151,6 +158,20 @@ pub fn revert(paths: &Paths) -> Result<Reverted, String> {
     std::fs::remove_file(paths.dou_env())
         .map_err(|e| format!("the local server env was not removed: {}", e.kind()))?;
     Ok(Reverted::Removed)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Cleared {
+    Reverted(Reverted),
+    File(bool),
+}
+
+pub fn clear_env(paths: &Paths) -> Result<Cleared, String> {
+    if applied(paths) {
+        return revert(paths).map(Cleared::Reverted);
+    }
+    forget_backup(paths);
+    super::env_file::clear(paths).map(Cleared::File)
 }
 
 pub fn forget_backup(paths: &Paths) {
@@ -200,15 +221,33 @@ pub fn view(paths: &Paths, source: &Value, local: Option<Value>) -> Value {
     })
 }
 
+fn left(until: Instant) -> std::io::Result<Duration> {
+    until
+        .checked_duration_since(Instant::now())
+        .filter(|left| !left.is_zero())
+        .ok_or_else(|| std::io::ErrorKind::TimedOut.into())
+}
+
 fn get_root(addr: &SocketAddr, wait: Duration) -> std::io::Result<String> {
+    let until = Instant::now() + wait;
     let mut stream = TcpStream::connect_timeout(addr, wait)?;
-    stream.set_read_timeout(Some(wait))?;
-    stream.set_write_timeout(Some(wait))?;
+    stream.set_write_timeout(Some(left(until)?))?;
     stream.write_all(
         format!("GET / HTTP/1.0\r\nHost: {addr}\r\nConnection: close\r\n\r\n").as_bytes(),
     )?;
     let mut bytes = Vec::new();
-    stream.take(PROBE_MAX_BYTES).read_to_end(&mut bytes)?;
+    let mut chunk = [0u8; 8192];
+    loop {
+        stream.set_read_timeout(Some(left(until)?))?;
+        let read = stream.read(&mut chunk)?;
+        if read == 0 {
+            break;
+        }
+        bytes.extend_from_slice(&chunk[..read]);
+        if bytes.len() as u64 > PROBE_MAX_BYTES {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+    }
     let text = String::from_utf8_lossy(&bytes);
     let (head, body) = text
         .split_once("\r\n\r\n")
@@ -356,6 +395,52 @@ mod tests {
         assert!(!applied(&paths));
         assert_eq!(revert(&paths), Ok(Reverted::NotApplied));
         assert!(!backup(&paths).exists());
+    }
+
+    #[test]
+    fn clearing_while_the_local_server_is_on_puts_the_person_file_back() {
+        let (_dir, paths) = paths();
+        std::fs::write(paths.dou_env(), "VITE_ENV=DEV\n").expect("mine");
+        apply(&paths, true).expect("apply");
+        assert_eq!(clear_env(&paths), Ok(Cleared::Reverted(Reverted::Restored)));
+        assert_eq!(
+            std::fs::read_to_string(paths.dou_env()).expect("back"),
+            "VITE_ENV=DEV\n"
+        );
+        assert_eq!(clear_env(&paths), Ok(Cleared::File(true)));
+        assert!(!paths.dou_env().exists());
+        assert_eq!(clear_env(&paths), Ok(Cleared::File(false)));
+    }
+
+    #[test]
+    fn a_refused_apply_leaves_the_person_file_in_place() {
+        let (dir, paths) = paths();
+        std::fs::write(paths.dou_env(), "VITE_ENV=DEV\n").expect("mine");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let readonly = std::fs::Permissions::from_mode(0o500);
+            std::fs::set_permissions(dir.path(), readonly).expect("readonly");
+            let outcome = apply(&paths, true);
+            std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700))
+                .expect("writable");
+            assert!(outcome.is_err());
+            assert_eq!(
+                std::fs::read_to_string(paths.dou_env()).expect("kept"),
+                "VITE_ENV=DEV\n"
+            );
+            assert!(!applied(&paths));
+        }
+    }
+
+    #[test]
+    fn a_listener_that_never_answers_is_off_within_the_wait() {
+        let silent = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let addr = silent.local_addr().expect("addr");
+        let started = Instant::now();
+        assert_eq!(probe_at(&addr, Duration::from_millis(300))["status"], "off");
+        assert!(started.elapsed() < Duration::from_millis(900));
+        drop(silent);
     }
 
     fn source(kind: &str, url: &str) -> Value {
