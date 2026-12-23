@@ -6,7 +6,7 @@ from `observe` to `enforce`: [ADR-0369](../../docs/adr/0369-agent-gates-start-in
 | Hook                     | Event                                                       | Would block                                                     |
 | ------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------- |
 | `lint-edited-file.cjs`   | PostToolUse `Edit\|Write\|MultiEdit`                        | an edited source file with ESLint errors                        |
-| `gate-before-commit.cjs` | PreToolUse `Bash`                                           | a `git commit` whose `yarn gate` fails; a missing `Verified-by:` trailer is its own check, `verified-by-trailer` |
+| `gate-before-commit.cjs` | PreToolUse `Bash`                                           | a `git commit` whose `yarn gate` fails, or gets no gate slot within 20 minutes (`gate-slot`); a missing `Verified-by:` trailer is its own check, `verified-by-trailer` |
 | `check-escalation.cjs`   | PreToolUse, PostToolUse, PostToolUseFailure `Bash`; prompts | the same check failing a third time in a row                    |
 | `verify-before-stop.cjs` | Stop                                                        | a turn that changed source and produced no verify report        |
 | `studio-not-browser-pane.cjs` | PreToolUse browser `preview_start`, `navigate`, `browser_batch` | opening this repo's web (`apps/web` dev server) in a browser tab while DoU Studio is installed |
@@ -18,6 +18,27 @@ from `observe` to `enforce`: [ADR-0369](../../docs/adr/0369-agent-gates-start-in
 Modes live in `modes.json`. Records go to `dou-hooks/` in the git common directory (shared by every worktree,
 never committed); `DOU_HOOK_LOG_DIR` and `DOU_HOOK_MODES` point them elsewhere for tests, and `DOU_STUDIO_APPS_DIR` the folder
 `studio-not-browser-pane` looks in for an installed Studio.
+
+## How the commit hook runs the gate
+
+At most two gates run at once on a machine
+([ADR-0453](../../docs/adr/0453-the-local-gate-queues-for-machine-wide-slots-and-remembers-a-pass.md)), so a
+commit may wait. The hook runs everything below on the Node version in the worktree's `.nvmrc`: when `PATH` has
+another one it uses the copy in `$NVM_DIR` (or `~/.nvm`), and when nvm does not have it the gate is not run, the
+commit passes and `could-not-run` names both versions. In order:
+
+1. `node scripts/gate.js passed` — a full `yarn gate` already passed on exactly this working tree: the commit goes on and
+   `reused` is logged. Stage new and deleted files before that gate; staging them later counts as a change.
+2. Up to 20 minutes for a slot. Without one the commit is blocked, the message names the worktrees holding the
+   slots, and the block goes to `gate-slot.jsonl`, apart from gate failures. It follows the mode of
+   `gate-before-commit` and has its own count for `DOU_HOOK_REASON`.
+3. Up to 25 minutes to run, counted from the slot. A gate stopped there is logged as `could-not-run` and the
+   commit passes with a note.
+
+The hook's own timeout is 50 minutes: Claude Code lets the command through when a hook times out, so it has to
+stay above the two limits together. Desktop sessions read it from the main checkout's settings, so run
+`yarn hooks:install` after it changes; with an older, shorter timeout a long wait lets a commit through unchecked. `DOU_GATE_SLOTS` changes the number of slots and 0 turns them off. A `wip`
+commit passes whether the gate failed or got no slot.
 
 ## Which checkout runs them
 

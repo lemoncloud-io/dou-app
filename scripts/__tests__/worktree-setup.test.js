@@ -245,6 +245,37 @@ describe('worktree setup — shared footprint', () => {
         expect(exclude.split('\n').filter(line => line === '/.watchmanconfig')).toHaveLength(1);
     });
 
+    it('keeps the daemon in the main checkout and never passes that line on to a worktree', () => {
+        const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+        const main = path.join(tmp, 'main');
+        const wt = path.join(tmp, 'wt');
+        fs.mkdirSync(main);
+        fs.mkdirSync(wt);
+        const mainFile = path.join(main, '.env.local');
+        const file = path.join(wt, '.env.local');
+
+        setup.setupMainDaemon({ mainCheckout: main, dryRun: true });
+        expect(fs.existsSync(mainFile)).toBe(false);
+        fs.writeFileSync(mainFile, 'FOO=1\n');
+        setup.setupMainDaemon({ mainCheckout: main, dryRun: false });
+        setup.setupMainDaemon({ mainCheckout: main, dryRun: false });
+        expect(fs.readFileSync(mainFile, 'utf8')).toBe('FOO=1\nNX_DAEMON=true\n');
+
+        fs.copyFileSync(mainFile, file);
+        setup.dropCopiedDaemonLine(wt, [{ relative: '.env.local', action: 'copy' }]);
+        setup.applyNoDaemon(setup.planNoDaemon(wt));
+        expect(fs.readFileSync(file, 'utf8')).toBe('FOO=1\nNX_DAEMON=false\n');
+
+        fs.writeFileSync(file, 'NX_DAEMON=true\n');
+        setup.dropCopiedDaemonLine(wt, [{ relative: '.env.local', action: 'kept (exists)' }]);
+        expect(fs.readFileSync(file, 'utf8')).toBe('NX_DAEMON=true\n');
+
+        fs.writeFileSync(mainFile, 'NX_DAEMON=false\n');
+        setup.setupMainDaemon({ mainCheckout: main, dryRun: false });
+        expect(fs.readFileSync(mainFile, 'utf8')).toBe('NX_DAEMON=false\n');
+        log.mockRestore();
+    });
+
     it('never writes through a linked .env.local', () => {
         const target = path.join(tmp, 'shared.env');
         fs.writeFileSync(target, 'A=1\n');
