@@ -10,16 +10,7 @@
     }
 
     html {
-        /* Pretendard is named, not downloaded: it applies where the device has it installed, and the
-           system font is what a phone shows. No stylesheet is @import-ed for it — Google Fonts does
-           not serve Pretendard (that request answers 400), and an @import holds the first paint
-           until it returns. */
-        font-family:
-            'Pretendard',
-            -apple-system,
-            BlinkMacSystemFont,
-            system-ui,
-            sans-serif;
+        font-family: var(--font-ui);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
     }

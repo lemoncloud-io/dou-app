@@ -1,7 +1,7 @@
 # Third-party notices
 
-Data from other projects that is committed to this repository, rather than installed as a dependency,
-and the notices its licences require to travel with it.
+Data and fonts from other projects that are committed to this repository, rather than installed as a dependency,
+and the notices their licences require to travel with it.
 
 ## Emoji names — Unicode CLDR, via emojibase-data
 
@@ -85,3 +85,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Pretendard — SIL Open Font License 1.1
+
+Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard. The files in
+`libs/design-system/tokens/src/pretendard/` are those of `pretendard@1.3.9` (`dist/web/variable/`), unmodified,
+and ship with `apps/web` and `apps/desktop-web`. The licence is `assets/public/pretendard-LICENSE.txt`, which
+both apps serve as `/pretendard-LICENSE.txt`.

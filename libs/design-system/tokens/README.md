@@ -1,6 +1,6 @@
 # @chatic/design-system-tokens
 
-The colour, radius, density and motion values the mobile and desktop chat surfaces draw with, as CSS custom
+The font, colour, radius, density and motion values the mobile and desktop chat surfaces draw with, as CSS custom
 properties (colours as HSL channels, read as `hsl(var(--token))`), plus the Tailwind maps that turn them into classes.
 
 Three projects, one per form factor:
@@ -21,14 +21,18 @@ density and layout. Mobile declares its whole set itself, because a mobile theme
 src/light.css            common :root (desktop only since ADR-0421)
 src/dark.css             common .dark
 src/blockKit.css         the Block Kit card group, --bk-*, imported by every app
+src/fontStack.css        --font-ui, the UI font stack, imported by both entries
+src/pretendard/          the Pretendard 1.3.9 files, unmodified: the full variable file and its 92 parts
 src/motion.css           the motion durations and easings, --motion-*, imported by the mobile entry
 src/tailwind.cjs         hsl(), blockKitColors, commonColors, radius, motionDurationMs, motionEasing, motion
 mobile/src/light.css     mobile :root: the eighteen theme knobs, the derived tokens, the host's --bk-* greys
 mobile/src/dark.css      mobile .dark, the same names
 mobile/src/legacy.css    old mobile names as var() aliases of the new tokens, until their uses are renamed
-mobile/src/tokens.css    the entry: blockKit → motion → mobile light → mobile dark → legacy
+mobile/src/fonts.css     DoU Pretendard, one rule per part and Unicode range
+mobile/src/tokens.css    the entry: fontStack → fonts → blockKit → motion → mobile light → mobile dark → legacy
 mobile/src/tailwind.cjs  mobileColors = themeColors + legacyColors + blockKitColors, radius, motion
-desktop/src/…            light, dark, tokens (common + desktop, plus blockKit), tailwind (desktopColors)
+desktop/src/…            fonts (DoU Pretendard, the full file), light, dark, tokens (common + desktop, plus fonts and
+                         blockKit), tailwind (desktopColors)
 ```
 
 An app imports one entry and one colour map:

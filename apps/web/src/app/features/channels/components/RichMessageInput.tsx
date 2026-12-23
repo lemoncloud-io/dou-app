@@ -8,7 +8,7 @@ import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
-import { $findMatchingParent, mergeRegister } from '@lexical/utils';
+import { $findMatchingParent, IS_APPLE_WEBKIT, IS_IOS, IS_SAFARI, mergeRegister } from '@lexical/utils';
 import {
     $createParagraphNode,
     $createTextNode,
@@ -42,6 +42,8 @@ import { cn } from '@chatic/design-system-primitives';
 
 import { isAppleTouchWebKit } from '../utils/attachSources';
 import { applyKeyboardEdit, type HangulCarry, type KeyboardEdit, startHangulCarry } from '../utils/hangulCarry';
+
+const COMPOSER_FONT = IS_SAFARI || IS_IOS || IS_APPLE_WEBKIT ? undefined : '[font-family:system-ui,sans-serif]';
 
 export interface RichMessageInputProps extends Omit<MessageInputProps, 'onKeyDown'> {
     onEnterKey?: (event: KeyboardEvent) => boolean;
@@ -359,7 +361,7 @@ const Field = ({
             {leadingSlot}
             <div
                 ref={scrollRef}
-                className="relative mt-0.5 min-w-0 flex-1 self-center overflow-y-auto"
+                className={cn('relative mt-0.5 min-w-0 flex-1 self-center overflow-y-auto', COMPOSER_FONT)}
                 style={{ maxHeight }}
             >
                 <RichTextPlugin

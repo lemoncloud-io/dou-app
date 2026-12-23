@@ -1,0 +1,6 @@
+@font-face {
+    font-family: 'DoU Pretendard';
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('../../src/pretendard/PretendardVariable.woff2') format('woff2');
+}

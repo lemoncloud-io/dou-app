@@ -10,6 +10,7 @@
             "chat-paging.spec.ts",
             "chat-receive-stack-in.spec.ts",
             "chat-stack-in.spec.ts",
+            "composer-ime-caret.spec.ts",
             "composer-lists.spec.ts",
             "room-description.spec.ts",
             "room-mute.spec.ts",
