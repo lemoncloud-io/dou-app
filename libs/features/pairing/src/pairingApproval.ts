@@ -91,11 +91,13 @@ export const createPairingApproval = ({
         const { state } = current;
         if (state.step !== 'confirm') return;
         const { check } = state;
+        const started = latestLookup;
         update({ error: null, state: { step: 'deciding', check } });
         try {
             if (decision === 'deny') await repository().denyPairing(check.pairingId);
             else await repository().approvePairing(check.pairingId, decision.target);
         } catch (e) {
+            if (started !== latestLookup) return;
             const error = classifyError(decision === 'deny' ? 'deny' : 'approve', e);
             const refusedIds =
                 error === 'targetRefused'
@@ -104,6 +106,7 @@ export const createPairingApproval = ({
             update({ error, refusedIds, state: { step: 'confirm', check } });
             return;
         }
+        if (started !== latestLookup) return;
         onDecided(decision === 'deny' ? 'denied' : 'approved');
     };
 
