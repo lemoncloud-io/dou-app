@@ -1,4 +1,4 @@
-import { host } from './api';
+import { HOST_PORT_NAMES, host } from './api';
 
 import * as api from './index';
 import {
@@ -138,7 +138,9 @@ const GROUPS: Record<string, readonly string[]> = {
     ],
 };
 
-const PORTS = ['appShell', 'checkout', 'diagnostics', 'files', 'links', 'media', 'signIn'] as const;
+const PORTS = HOST_PORT_NAMES.filter(
+    (name): name is Exclude<(typeof HOST_PORT_NAMES)[number], 'push'> => name !== 'push'
+);
 
 const DOMAIN_VALUES = [
     'ACCOUNT_CHANNEL_SID',

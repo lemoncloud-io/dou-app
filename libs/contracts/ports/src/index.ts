@@ -5,6 +5,7 @@ export type {
     DeviceStorePort,
     ForegroundPort,
     ForegroundSignal,
+    ListsExactly,
     OptionalKeys,
     RuntimePorts,
     RuntimePortsAreRequired,
