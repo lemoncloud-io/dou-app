@@ -76,6 +76,7 @@ const DESKTOP_UNSUPPORTED = {
     StopAudioRecording: PHONE,
     FetchShareIntake: PHONE,
     ReleaseShareIntake: PHONE,
+    SaveShareDestinations: PHONE,
     RequestPermission: PHONE,
     OpenURL: BROWSER,
     SendSms: PHONE,

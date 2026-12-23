@@ -104,4 +104,48 @@ final class ShareIntakeCoreTests: XCTestCase {
         XCTAssertNil(Core.sharedText("   "))
         XCTAssertNil(Core.sharedText(nil))
     }
+
+    private static let snapshotJson = """
+    {"version":1,"cid":"c1","siteId":"s1","placeName":"Home","savedAt":1700000000000,\
+    "rooms":[{"id":"self-1","cid":"c1","kind":"self","title":"Me"},\
+    {"id":"dm-1","cid":"c1","kind":"dm","title":"Mina","avatarUrl":"https://cdn.example.com/mina.png"}]}
+    """
+
+    func testReadSnapshot_theShapeTheShellWrites() throws {
+        let snapshot = try XCTUnwrap(Core.readSnapshot(Data(Self.snapshotJson.utf8)))
+        XCTAssertEqual(snapshot.cid, "c1")
+        XCTAssertEqual(snapshot.rooms.map(\.id), ["self-1", "dm-1"])
+        XCTAssertNil(snapshot.rooms[0].avatarUrl)
+        XCTAssertEqual(snapshot.rooms[1].avatarUrl, "https://cdn.example.com/mina.png")
+    }
+
+    func testReadSnapshot_refusesAnotherVersionOrJunk() {
+        let other = Self.snapshotJson.replacingOccurrences(of: "\"version\":1", with: "\"version\":2")
+        XCTAssertNil(Core.readSnapshot(Data(other.utf8)))
+        XCTAssertNil(Core.readSnapshot(Data("{}".utf8)))
+    }
+
+    func testIsFresh_aMonthAtMost_andNotFromTheFuture() throws {
+        let snapshot = try XCTUnwrap(Core.readSnapshot(Data(Self.snapshotJson.utf8)))
+        let saved = Date(timeIntervalSince1970: 1_700_000_000)
+        XCTAssertTrue(Core.isFresh(snapshot, now: saved.addingTimeInterval(60)))
+        XCTAssertTrue(Core.isFresh(snapshot, now: saved.addingTimeInterval(29 * 24 * 3600)))
+        XCTAssertFalse(Core.isFresh(snapshot, now: saved.addingTimeInterval(31 * 24 * 3600)))
+        XCTAssertFalse(Core.isFresh(snapshot, now: saved.addingTimeInterval(-3600)))
+    }
+
+    func testCredentialMatches_onlyTheSnapshotsCloudAndPlace() throws {
+        let snapshot = try XCTUnwrap(Core.readSnapshot(Data(Self.snapshotJson.utf8)))
+        let credential = Core.Credential(
+            cid: "c1", siteId: "s1", uid: "u1", wss: "wss://socket.example.com", token: "jwt",
+            authId: "a1", accountId: "acc1", identityId: "id1", userAgent: "Dou/1.0", deviceId: "dev-1"
+        )
+        XCTAssertTrue(Core.credentialMatches(credential, snapshot))
+        let elsewhere = Core.Credential(
+            cid: "c1", siteId: "s2", uid: "u1", wss: "wss://socket.example.com", token: "jwt",
+            authId: "a1", accountId: "acc1", identityId: "id1", userAgent: "Dou/1.0", deviceId: "dev-1"
+        )
+        XCTAssertFalse(Core.credentialMatches(elsewhere, snapshot))
+        XCTAssertEqual(Core.readCredential(try JSONEncoder().encode(credential)), credential)
+    }
 }

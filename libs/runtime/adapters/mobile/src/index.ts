@@ -77,3 +77,6 @@ export type { RuntimeBridgeHost, RuntimeHostAnswer, RuntimePayloadSample } from 
 export { SUB_WEB_VIEW_ALLOWED, checkSubWebViewRuntimeRequest, subWebViewAllowedFor } from '@chatic/runtime/remote';
 export type { RuntimeEngine } from '@chatic/runtime/engine';
 export type { SubWebViewRuntimeCheck, SubWebViewWhitelistEntry } from '@chatic/runtime/remote';
+
+export { readShareCredential } from '@chatic/runtime/engine';
+export type { ShareCredential } from '@chatic/runtime/engine';

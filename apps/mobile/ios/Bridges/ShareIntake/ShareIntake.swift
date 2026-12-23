@@ -74,6 +74,48 @@ final class ShareIntake: NSObject {
         }
     }
 
+    @objc(saveDestinations:credential:resolve:reject:)
+    func saveDestinations(
+        _ snapshot: NSString?,
+        credential: NSString?,
+        resolve: @escaping RCTPromiseResolveBlock,
+        reject: @escaping RCTPromiseRejectBlock
+    ) {
+        Self.queue.async {
+            guard let host = Bundle.main.bundleIdentifier,
+                  let group = Bundle.main.object(forInfoDictionaryKey: Core.keychainGroupInfoKey) as? String,
+                  let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Core.appGroup)
+            else { return reject("INTERNAL", "the shared container or keychain group is not available", nil) }
+            let folder = Core.destinationsFolder(in: container, host: host)
+            let file = folder.appendingPathComponent(Core.snapshotFileName)
+            let service = Core.credentialService(host: host)
+            do {
+                guard let snapshot = snapshot as String?, let data = snapshot.data(using: .utf8),
+                      Core.readSnapshot(data) != nil
+                else {
+                    try? FileManager.default.removeItem(at: file)
+                    guard ShareCredentialKeychain.delete(service: service, group: group) else {
+                        return reject("INTERNAL", "the shared credential could not be deleted", nil)
+                    }
+                    return resolve(nil)
+                }
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                if let credential = credential as String?, let secret = credential.data(using: .utf8),
+                   Core.readCredential(secret) != nil {
+                    guard ShareCredentialKeychain.save(secret, service: service, group: group) else {
+                        return reject("INTERNAL", "the shared credential could not be saved", nil)
+                    }
+                } else {
+                    ShareCredentialKeychain.delete(service: service, group: group)
+                }
+                resolve(nil)
+            } catch {
+                reject("INTERNAL", TransferText.sanitize(error.localizedDescription), error)
+            }
+        }
+    }
+
     // MARK: - Taking a share out of the inbox
 
     /// This app's own inbox. A dev and a store build share the App Group; the folder per bundle id

@@ -9,6 +9,9 @@
 /* Begin PBXBuildFile section */
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		17023709F2F7461BA3E1CE4C /* Colors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7DBA3ABEBDD04827AF4DC448 /* Colors.xcassets */; };
+		5E1D0C0DE5EED0000000A002 /* ShareSendCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1D0C0DE5EED0000000A001 /* ShareSendCore.swift */; };
+		5E1D0C0DE5EED0000000A003 /* ShareSendCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1D0C0DE5EED0000000A001 /* ShareSendCore.swift */; };
+		5E1D0C0DE5EED0000000A004 /* AttachmentPickerCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E0A7C15D3F4A9E8C6B1D04 /* AttachmentPickerCore.swift */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		79258BFE7A7381EC2F8895B3 /* ShareIntakeCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B0E069303A51F9DA9521CF /* ShareIntakeCore.swift */; };
 		793ECB956823D216D8EFA9C6 /* ShareIntakeCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B0E069303A51F9DA9521CF /* ShareIntakeCore.swift */; };
@@ -70,6 +73,7 @@
 		3B4392A12AC88292D35C810B /* Pods-Chatic.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Chatic.debug.xcconfig"; path = "Target Support Files/Pods-Chatic/Pods-Chatic.debug.xcconfig"; sourceTree = "<group>"; };
 		530A960601CB5459C187AC26 /* ChaticShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ChaticShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5709B34CF0A7D63546082F79 /* Pods-Chatic.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Chatic.release.xcconfig"; path = "Target Support Files/Pods-Chatic/Pods-Chatic.release.xcconfig"; sourceTree = "<group>"; };
+		5E1D0C0DE5EED0000000A001 /* ShareSendCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareSendCore.swift; sourceTree = "<group>"; };
 		6FC543E0C41AB9FC82850DBA /* TransferText.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransferText.swift; sourceTree = "<group>"; };
 		7217888ACC081748F8F0C215 /* Pods_Chatic.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Chatic.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		722274CE872EAD2197C7EE0D /* ChaticTransferCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChaticTransferCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -286,15 +290,6 @@
 			path = Bridges/AttachmentPicker/Core;
 			sourceTree = "<group>";
 		};
-		C4A9D1E27B3F4A6C8D5E0F13 /* AudioRecorderCore */ = {
-			isa = PBXGroup;
-			children = (
-				C4A9D1E27B3F4A6C8D5E0F12 /* AudioRecorderCore.swift */,
-			);
-			name = AudioRecorderCore;
-			path = Bridges/AudioRecorder/Core;
-			sourceTree = "<group>";
-		};
 		BBD78D7AC51CEA395F1C20DB /* Pods */ = {
 			isa = PBXGroup;
 			children = (
@@ -306,10 +301,20 @@
 			path = Pods;
 			sourceTree = "<group>";
 		};
+		C4A9D1E27B3F4A6C8D5E0F13 /* AudioRecorderCore */ = {
+			isa = PBXGroup;
+			children = (
+				C4A9D1E27B3F4A6C8D5E0F12 /* AudioRecorderCore.swift */,
+			);
+			name = AudioRecorderCore;
+			path = Bridges/AudioRecorder/Core;
+			sourceTree = "<group>";
+		};
 		F30E78DD7D5670915D72DF54 /* ShareIntakeCore */ = {
 			isa = PBXGroup;
 			children = (
 				D0B0E069303A51F9DA9521CF /* ShareIntakeCore.swift */,
+				5E1D0C0DE5EED0000000A001 /* ShareSendCore.swift */,
 			);
 			name = ShareIntakeCore;
 			path = Bridges/ShareIntake/Core;
@@ -631,6 +636,7 @@
 				B2E0A7C15D3F4A9E8C6B1D01 /* UploadSources.swift in Sources */,
 				B2E0A7C15D3F4A9E8C6B1D03 /* AttachmentPickerCore.swift in Sources */,
 				79258BFE7A7381EC2F8895B3 /* ShareIntakeCore.swift in Sources */,
+				5E1D0C0DE5EED0000000A002 /* ShareSendCore.swift in Sources */,
 				C4A9D1E27B3F4A6C8D5E0F11 /* AudioRecorderCore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -640,6 +646,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				793ECB956823D216D8EFA9C6 /* ShareIntakeCore.swift in Sources */,
+				5E1D0C0DE5EED0000000A004 /* AttachmentPickerCore.swift in Sources */,
+				5E1D0C0DE5EED0000000A003 /* ShareSendCore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

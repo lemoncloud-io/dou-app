@@ -8,6 +8,7 @@ import type {
     OAuthLoginProvider,
     OAuthLoginResult,
     OnFetchShareIntakePayload,
+    ShareDestinationsSnapshot as WireShareDestinationsSnapshot,
     OnFetchUrlMetadataPayload,
     OnGetContactsPayload,
     OnKeepLibraryVideoPayload,
@@ -60,6 +61,7 @@ import type {
     SavedFile,
     SelfUpdateStatus,
     ShareIntake,
+    ShareDestinationsSnapshot,
     SignInCredential,
     SignInProvider,
     SmsResult,
@@ -105,6 +107,7 @@ describe('host port domain types match the bridge payloads the adapters pass thr
 
     it('links', () => {
         expect(same<Same<ShareIntake, OnFetchShareIntakePayload>>()).toBe(true);
+        expect(same<Same<ShareDestinationsSnapshot, WireShareDestinationsSnapshot>>()).toBe(true);
         expect(same<Same<UrlMetadata, OnFetchUrlMetadataPayload>>()).toBe(true);
         expect(same<Same<ContactsReadout, OnGetContactsPayload>>()).toBe(true);
         expect(same<Same<SmsResult, OnSendSmsPayload>>()).toBe(true);

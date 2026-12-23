@@ -35,6 +35,7 @@ export const WEB_MESSAGE_RESPONSE_TYPE = {
     StopAudioRecording: 'OnAudioRecordingEnded',
     FetchShareIntake: 'OnFetchShareIntake',
     ReleaseShareIntake: 'OnReleaseShareIntake',
+    SaveShareDestinations: 'OnSaveShareDestinations',
     StorageGet: 'OnStorageGet',
     StorageSave: 'OnStorageSave',
     StorageClear: 'OnStorageClear',

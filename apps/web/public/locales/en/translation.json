@@ -3013,7 +3013,6 @@
         "sendFailed": "Couldn't send. Please try again.",
         "sendFailedSome": "Couldn't send to some chats.",
         "loadingDestinations": "Loading chats",
-        "subtitle": "Current cloud · {{cloud}} · up to {{max}}",
         "count": "{{count}}/{{max}}",
         "sendTo": "Send to {{count}}",
         "message": {
@@ -3039,6 +3038,13 @@
             "partial": "The share sheet couldn't reach every room. Pick up where it left off here.",
             "auth": "Sign-in needs refreshing, so DoU sends this one.",
             "video": "DoU converts this video before sending it."
+        },
+        "scope": {
+            "title": "Where to share",
+            "clouds": "Clouds",
+            "places": "Places",
+            "change": "Change where to share: {{scope}}",
+            "switchFailed": "Couldn't switch. Please try again."
         }
     },
     "miniApps": {

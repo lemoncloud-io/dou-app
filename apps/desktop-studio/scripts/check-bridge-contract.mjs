@@ -98,6 +98,7 @@ export const NOT_ANSWERED = {
     OpenStore: PHONE_ONLY,
     FetchShareIntake: PHONE_ONLY,
     ReleaseShareIntake: PHONE_ONLY,
+    SaveShareDestinations: PHONE_ONLY,
     ApplyCustomZip: PHONE_ONLY,
     DisableCustomZip: PHONE_ONLY,
     FetchCustomZipStatus: PHONE_ONLY,

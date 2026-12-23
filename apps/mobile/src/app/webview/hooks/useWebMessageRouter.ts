@@ -129,8 +129,10 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
 
     const {
         isAvailable: isShareIntakeAvailable,
+        canSaveDestinations: canSaveShareDestinations,
         handleFetchShareIntake,
         handleReleaseShareIntake,
+        handleSaveShareDestinations,
     } = useShareIntakeHandler();
 
     const {
@@ -263,6 +265,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleStopAudioRecording,
         handleFetchShareIntake,
         handleReleaseShareIntake,
+        handleSaveShareDestinations,
         handleListPhotoAlbums,
         handleListPhotos,
         handleReadPhoto,
@@ -373,6 +376,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             handleStopAudioRecording,
             handleFetchShareIntake,
             handleReleaseShareIntake,
+            handleSaveShareDestinations,
             handleListPhotoAlbums,
             handleListPhotos,
             handleReadPhoto,
@@ -501,6 +505,9 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
                 FetchShareIntake: message => handlersRef.current.handleFetchShareIntake(message),
                 ReleaseShareIntake: message => handlersRef.current.handleReleaseShareIntake(message),
             }),
+            ...(canSaveShareDestinations && {
+                SaveShareDestinations: message => handlersRef.current.handleSaveShareDestinations(message),
+            }),
             ...(canOpenFile && { OpenFile: message => handlersRef.current.handleOpenFile(message) }),
             ...(canSaveFile && { SaveFile: message => handlersRef.current.handleSaveFile(message) }),
         };
@@ -522,6 +529,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         isPhotoLibraryAvailable,
         isAttachmentPickerAvailable,
         isShareIntakeAvailable,
+        canSaveShareDestinations,
         isAudioRecorderAvailable,
         canKeepVideo,
         canReadVideoFrame,

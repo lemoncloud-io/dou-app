@@ -29,6 +29,7 @@ pub const RESPONSE_TYPES: &[(&str, &str)] = &[
     ("StopAudioRecording", "OnAudioRecordingEnded"),
     ("FetchShareIntake", "OnFetchShareIntake"),
     ("ReleaseShareIntake", "OnReleaseShareIntake"),
+    ("SaveShareDestinations", "OnSaveShareDestinations"),
     ("StorageGet", "OnStorageGet"),
     ("StorageSave", "OnStorageSave"),
     ("StorageClear", "OnStorageClear"),

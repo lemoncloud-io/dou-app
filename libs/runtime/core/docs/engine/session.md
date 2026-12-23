@@ -23,7 +23,8 @@ session/
 ├── foreground.ts             ForegroundSignal and its holder, filled when the runtime is built
 ├── snapshot.ts               SessionSnapshot and SessionView — the session as screens read it
 ├── sessionView.ts            createCoreSessionView — that view over this process's stores
-└── commands.ts               SessionCommands and createCoreSessionCommands — what a screen does to it
+├── commands.ts               SessionCommands and createCoreSessionCommands — what a screen does to it
+└── shareCredential.ts        readShareCredential — the copy of a cloud credential the iOS share sheet sends with
 ```
 
 `testing/sessionView.ts` (`@chatic/runtime/engine/testing/sessionView`) is a fake view for tests of
@@ -249,6 +250,16 @@ command. The one read kept among the commands is the relay account's own profile
 slot whichever cloud is active, and not through a repository, whose cache is read under the live scope
 and would not read a relay row back while a cloud is on screen. Both reject when the relay slot is not
 bound.
+
+### The share sheet's credential
+
+`readShareCredential(cid, siteId, { userAgent, deviceId })` answers the selected cloud's token, its
+`authId`, `accountId` and `identityId`, the user id in that cloud and the socket address — what the iOS
+share extension needs to open its own socket and sign an `auth.switch`
+([ADR-0451](../../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)).
+It answers `null` for the relay, for a cloud or place that is not the selected one, and whenever a
+field is missing. The phone's share intake handler is its only caller; the answer is a live credential
+and goes nowhere but the shared keychain item.
 
 ## What not to do
 

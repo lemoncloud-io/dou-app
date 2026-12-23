@@ -26,6 +26,8 @@ const createBridge = (overrides: Partial<IShareIntakeBridge> = {}): jest.Mocked<
         isAvailable: true,
         fetch: jest.fn().mockResolvedValue(intake),
         release: jest.fn().mockResolvedValue(undefined),
+        canSaveDestinations: true,
+        saveDestinations: jest.fn().mockResolvedValue(undefined),
         ...overrides,
     }) as jest.Mocked<IShareIntakeBridge>;
 

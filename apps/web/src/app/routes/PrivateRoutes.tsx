@@ -5,6 +5,7 @@ import { PlaceDeletedNotice } from '../features/place/components/PlaceDeletedNot
 import { UnifiedLayout } from '../ui/layouts';
 import { InviteEntryGate } from './InviteEntryGate';
 import { useBootSplashHold } from '../runtime/bootSplash';
+import { useShellSupports } from '../bridge/shellCapabilities';
 import { loadChannelRoutes, usePreloadOnIdle } from './routeChunks';
 import { useShareSheetRequest } from '../stores/useShareSheetRequest';
 
@@ -25,6 +26,7 @@ const OnboardingRoutes = lazy(() => import('../features/onboarding').then(m => (
 const PairingCodePage = lazy(() => import('../features/pairing').then(m => ({ default: m.PairingCodePage })));
 const PairingApprovePage = lazy(() => import('../features/pairing').then(m => ({ default: m.PairingApprovePage })));
 const PairingDevicesPage = lazy(() => import('../features/pairing').then(m => ({ default: m.PairingDevicesPage })));
+const ShareSnapshotRunner = lazy(() => import('../features/share').then(m => ({ default: m.ShareSnapshotRunner })));
 const ShareRoutes = lazy(() => import('../features/share').then(m => ({ default: m.ShareRoutes })));
 const ShareSheetHost = lazy(() => import('../features/share').then(m => ({ default: m.ShareSheetHost })));
 const HelpRoutes = lazy(() => import('../features/help').then(m => ({ default: m.HelpRoutes })));
@@ -79,6 +81,7 @@ const withSuspense = (Component: React.ComponentType) => (
 
 const PrivateShell = () => {
     usePreloadOnIdle(loadChannelRoutes);
+    const keepsShareRooms = useShellSupports('SaveShareDestinations');
     const isSharing = useShareSheetRequest(state => state.search !== null);
     return (
         <>
@@ -89,6 +92,7 @@ const PrivateShell = () => {
                 <EmailBindRequestHost />
                 <FindMeSheetHost />
             </Suspense>
+            <Suspense fallback={null}>{keepsShareRooms && <ShareSnapshotRunner />}</Suspense>
             <Suspense fallback={null}>{isSharing && <ShareSheetHost />}</Suspense>
         </>
     );

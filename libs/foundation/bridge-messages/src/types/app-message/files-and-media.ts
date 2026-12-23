@@ -17,6 +17,7 @@ import type {
     OnReadPhotoPayload,
     OnReadVideoFramePayload,
     OnReleaseShareIntakePayload,
+    OnSaveShareDestinationsPayload,
     OnSaveFilePayload,
     OnSaveToPhotoLibraryPayload,
     OnShareFilePayload,
@@ -48,4 +49,5 @@ export type FilesAndMediaAppMessageDataMap = {
     OnAudioRecordingEnded: OnAudioRecordingEndedPayload;
     OnFetchShareIntake: OnFetchShareIntakePayload;
     OnReleaseShareIntake: OnReleaseShareIntakePayload;
+    OnSaveShareDestinations: OnSaveShareDestinationsPayload;
 };

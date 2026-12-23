@@ -6,31 +6,35 @@ first `FetchShareIntake`, out of the inbox the share extension wrote), keeps any
 them, and opens the app on `<scheme>://share?id=<id>`. The web's share page asks for the items by that id, lets
 the person pick where they go, and sends them as it sends a pick from the documents picker.
 
-The destination list and the send are not here, and cannot be. The session tokens, the cached clouds,
-places and rooms, and the sockets a send rides all live in the WebView; a share sheet that picked a
-room by itself would need a second copy of each, in Swift and again in Kotlin.
+On iOS the share sheet sends by itself when it can, from what the shell keeps for it
+([ADR-0451](../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)):
+the web hands it the current place's rooms with `SaveShareDestinations`, and the shell stores them in
+the App Group with a copy of the current cloud's credential in a shared keychain group. Anything the
+share sheet cannot send whole still comes to the app as above. Android only receives.
 
 ## Files
 
-| Layer             | File                                                                                                                  |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Messages          | `libs/foundation/bridge-messages/src/types/model/share-intake.ts`                                                     |
-| WebView handler   | `src/app/webview/hooks/shareIntakeHandlers.ts`, `useShareIntakeHandler.ts`                                            |
-| TS native wrapper | `src/app/bridge/ShareIntakeBridge.ts`                                                                                 |
-| Android intake    | `android/…/share/ShareIntake.kt`, `share/core/ShareIntakeRules.kt`, `MainActivity.kt`                                 |
-| Android module    | `android/…/module/ShareIntakeModule.kt`, `bridge/ShareIntakePackage.kt`                                               |
-| Android filters   | `android/app/src/main/AndroidManifest.xml` (`SEND`, `SEND_MULTIPLE`)                                                  |
-| iOS extension     | `ios/ChaticShareExtension/` — `ShareViewController.swift`, `Info.plist`, entitlements                                 |
-| iOS module        | `ios/Bridges/ShareIntake/ShareIntake.swift`, `ShareIntake.m`                                                          |
-| iOS shared rules  | `ios/Bridges/ShareIntake/Core/ShareIntakeCore.swift` (built into the app, the extension and the core tests)           |
-| Tests             | `android/app/src/test/…/share/core/ShareIntakeRulesTest.kt`, `ios/ChaticTransferCoreTests/ShareIntakeCoreTests.swift` |
+| Layer             | File                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Messages          | `libs/foundation/bridge-messages/src/types/model/share-intake.ts`                                                                                                                                            |
+| WebView handler   | `src/app/webview/hooks/shareIntakeHandlers.ts`, `useShareIntakeHandler.ts`, `shareDestinationsHandler.ts`                                                                                                    |
+| Credential read   | `libs/runtime/core/src/engine/session/shareCredential.ts`                                                                                                                                                    |
+| TS native wrapper | `src/app/bridge/ShareIntakeBridge.ts`                                                                                                                                                                        |
+| Android intake    | `android/…/share/ShareIntake.kt`, `share/core/ShareIntakeRules.kt`, `MainActivity.kt`                                                                                                                        |
+| Android module    | `android/…/module/ShareIntakeModule.kt`, `bridge/ShareIntakePackage.kt`                                                                                                                                      |
+| Android filters   | `android/app/src/main/AndroidManifest.xml` (`SEND`, `SEND_MULTIPLE`)                                                                                                                                         |
+| iOS extension     | `ios/ChaticShareExtension/` — `ShareViewController.swift`, `ShareComposerViewController.swift`, `ShareSender.swift`, `ShareSocket.swift`, `ShareMedia.swift`, `ShareTheme.swift`, `Info.plist`, entitlements |
+| iOS module        | `ios/Bridges/ShareIntake/ShareIntake.swift`, `ShareIntake.m`                                                                                                                                                 |
+| iOS shared rules  | `ios/Bridges/ShareIntake/Core/ShareIntakeCore.swift` (app, extension, core tests); `ShareSendCore.swift` and `AttachmentPicker/Core/AttachmentPickerCore.swift` (extension, core tests)                      |
+| Tests             | `android/app/src/test/…/share/core/ShareIntakeRulesTest.kt`, `ios/ChaticTransferCoreTests/ShareIntakeCoreTests.swift`, `ShareSendCoreTests.swift`                                                            |
 
 ## Messages
 
-| Request              | Reply                  | What it does                                                                      |
-| -------------------- | ---------------------- | --------------------------------------------------------------------------------- |
-| `FetchShareIntake`   | `OnFetchShareIntake`   | The share's items, refusals and text, by id; waits while Android is still copying |
-| `ReleaseShareIntake` | `OnReleaseShareIntake` | Forgets the share; with `discard`, deletes the copies too                         |
+| Request                 | Reply                     | What it does                                                                      |
+| ----------------------- | ------------------------- | --------------------------------------------------------------------------------- |
+| `FetchShareIntake`      | `OnFetchShareIntake`      | The share's items, refusals and text, by id; waits while Android is still copying |
+| `ReleaseShareIntake`    | `OnReleaseShareIntake`    | Forgets the share; with `discard`, deletes the copies too                         |
+| `SaveShareDestinations` | `OnSaveShareDestinations` | iOS: keeps the rooms and the credential the share sheet sends with; `null` clears |
 
 An item has the shape the documents picker answers with: a `file`, or a `video` that may still need
 `PrepareVideo`. A photo is a `file` too, and the web reads its bytes with `ReadAttachment` at the send,
@@ -112,12 +116,56 @@ other writer of `attach-pick` does.
 
 ## iOS
 
-The `ChaticShareExtension` target is Dou in the share sheet. It shows a spinner and nothing else: it
-copies what it was given into the App Group's inbox, `<group>/ShareIntake/<app bundle id>/<id>/`, one
-folder per item, writes the share's `manifest.json` last, and opens the app on
-`<scheme>://share?id=<id>`. The app's bundle id and scheme come from the extension's build settings
-(`HOST_BUNDLE_IDENTIFIER`, `APP_URL_SCHEME`), so the dev and store builds on one phone each read only
-their own inbox.
+The `ChaticShareExtension` target is Dou in the share sheet. It first copies what it was given into the App Group's inbox, `<group>/ShareIntake/<app bundle id>/<id>/`, one folder per item, and writes the share's `manifest.json` last — the same entry the app reads. Then it decides where the share is composed
+([ADR-0451](../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)):
+
+- **In the sheet**, when the app left a fresh room list and a credential for the same cloud and place
+  (see "Destinations for the share sheet"), and every item is something the web would send as it is:
+  one of the server's formats by extension, within its kind's size limit, a name of at most 255 bytes,
+  and no video — a video always goes to the app, which converts it and makes its poster frame. HTML is
+  not taken, as the web's share page does not take it. The extension's own
+  view is clear and presents a system bottom sheet (`UISheetPresentationController`, medium and large
+  detents, a grabber) drawn in the mobile design tokens, which `ShareTheme` copies as light and dark
+  colours. The sheet's title is the snapshot's place with a chevron: tapping it keeps the typed message
+  in the manifest and hands the share to the app's share screen, where another cloud or place is
+  chosen. Below it are a search of the place's rooms, All / Groups / 1:1 filters and the snapshot's
+  rooms as the web's `SelectableUserItem` draws them; up to five rooms, a sixth shakes, plays `warning`
+  and shows a toast. With nothing picked, the bar at the bottom is a Self Chat shortcut that sends at
+  once; with rooms picked, it is the first item's thumbnail, a message field prefilled with any shared
+  text, and Send.
+- **In the app**, otherwise: the extension opens `<scheme>://share?id=<id>`, with `why=video` when the
+  share holds a video (`mp4`, `mov`, `m4v`, …), as before.
+
+The app's bundle id and scheme come from the extension's build settings (`HOST_BUNDLE_IDENTIFIER`,
+`APP_URL_SCHEME`), so the dev and store builds on one phone each read only their own inbox, snapshot and
+credential.
+
+**Sending from the sheet.** The extension opens its own socket to the credential's address with the
+app's user agent and device id: `device.save`, `auth.update` with the cloud token (a `validating`
+answer is asked again every 1.5 seconds for 15 seconds, as the app's socket waits), and a signed `auth.switch` to the snapshot's place, signed
+as `LemonHmacSigner` signs. Then for each room in turn: `upload.start`, a `PUT` of each file, `upload.complete`,
+and `chat.send` with the message and the stored upload ids — each room its own upload, as the web does.
+Photos go as stored, with their pixel size and, except GIFs, a 512-pixel JPEG thumbnail made with
+ImageIO and put to the ticket's `thumbnailTransfer` (a thumbnail that fails to upload does not fail the
+send). The socket sends `system.ping` every 30 seconds while it is open, as the app's does, so a long
+upload does not leave it idle. While it sends, the sheet cannot be swiped away. It shows progress over
+all rooms in the bar and a mark per room; when every room has its message it deletes the inbox entry and closes.
+
+**Any failure hands the rest to the app.** Only `auth.update` answering a failed or expired state, or
+`auth.update` / `auth.switch` refused as unauthorized, counts as a refused credential (`why=auth`).
+Anything else — a refused `device.save`, a server still validating after 15 seconds, a dropped or
+timed-out socket, a room the server refuses an upload or a message for — is `why=partial`. Either stops
+the sends, writes the typed message into the share's `manifest.json` as its text, and opens
+`<scheme>://share?id=<id>&why=<why>&to=<rooms left>&sent=<rooms done>`; the web's share sheet starts
+from those rooms with that message. A room is counted as sent only once `chat.send` answered, so no
+room is skipped. A room can be sent twice: when the socket drops or the answer times out after the
+server took the message, the app offers that room again.
+
+The server renews the token during `auth.switch`; the extension keeps no token it answers with, and
+reads nothing but the snapshot and the credential. Swiping the sheet away cancels and deletes the inbox entry. A refused credential
+is also deleted from the keychain, so the next share goes straight to the app until the app writes a
+new one. When the app cannot be opened after a failed send, the sheet drops the composer and shows why,
+with Done.
 
 What the extension takes:
 
@@ -162,8 +210,45 @@ The rules both sides must agree on — the id, the manifest and the paths it may
 taken as, its name, and what counts as text — are `ShareIntakeCore`, one file compiled into the app and
 the extension and tested without either.
 
+## Destinations for the share sheet (iOS)
+
+`SaveShareDestinations` carries a snapshot — `{version: 1, cid, siteId, placeName, savedAt, rooms}`,
+each room `{id, cid, kind, title, avatarUrl?}` — or `null`. The handler is registered only when the
+native module has `saveDestinations`, so Android, and an iOS build older than this, answer `NOT_FOUND`
+and the web stops asking.
+
+- **The snapshot is checked before it is stored.** Version 1, at most 300 rooms, ids and titles of a
+  bounded length, a known kind, an avatar only as an `https` address; anything else is `INVALID`. Fields
+  the type does not name are dropped, so the web cannot park other data in the App Group.
+- **The credential is read here, not sent by the web.** `readShareCredential` returns the cloud token,
+  `authId`, `accountId`, `identityId`, the user id in that cloud, the socket address, the user agent and
+  the device id — the inputs of the signed `auth.switch` — but only when the selected cloud and place are
+  the snapshot's, and never for the relay. It reads the native session, so it works when native owns the
+  session. A snapshot without a matching credential is stored without one, and the old credential is
+  deleted.
+- **Where it goes.** The snapshot is `<group>/ShareDestinations/<app bundle id>/snapshot.json`, written
+  atomically, readable after first unlock. The credential is one generic-password item, service
+  `<app bundle id>.share-credential`, in the access group named by the `ChaticShareKeychainGroup`
+  Info.plist key (`$(AppIdentifierPrefix)<app bundle id>.share`, one per build), accessible after first unlock on this
+  device only.
+- **The app's vault does not move.** The app's `keychain-access-groups` list its own group first, which
+  keeps it the default group for every keychain call that names none — the vault among them — and the
+  shared group second. The extension lists only the shared group.
+- **`null` clears both**, which the web sends when its signed-in shell goes away. That message rarely
+  outlives a sign-out, because the session end restarts the JS context at once, so the shell clears both
+  itself first: `restartOnSessionEnd` awaits `saveDestinations(null, null)`, for at most two seconds,
+  before the restart. A write whose keychain step fails answers `INTERNAL`; the web logs it and writes
+  again on the next change.
+- **One write at a time.** A save reads the user agent from the WebView before it writes, so a `null`
+  sent right after it could otherwise land first; the handler runs the requests in the order they came.
+- **Every room must belong to the snapshot's cloud.** A row of another cloud could not be sent with this
+  credential, so it makes the snapshot `INVALID`; the web leaves such rows out before it writes.
+
+The extension treats a snapshot older than 30 days, or a credential whose cloud and place are not the
+snapshot's, as missing (`ShareIntakeCore.isFresh`, `credentialMatches`).
+
 ## Logging
 
 The handler, and the Android intake in logcat, log counts only — how many items, how many refused,
-whether there was text. What someone
+whether there was text, how many rooms a snapshot held and whether a credential went with it. What someone
 shares can say more about them than a log should hold.

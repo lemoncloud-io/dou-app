@@ -25,6 +25,8 @@ interface ShareSendOptions {
     onSent?: () => void;
 }
 
+const liveIntakes = new Map<string, number>();
+
 export const useShareSend = (intakeId: string | null, { onSent }: ShareSendOptions = {}) => {
     const { t } = useTranslation();
     const { toast } = useToast();
@@ -36,12 +38,15 @@ export const useShareSend = (intakeId: string | null, { onSent }: ShareSendOptio
 
     useEffect(() => {
         mountedRef.current = true;
+        if (intakeId) liveIntakes.set(intakeId, (liveIntakes.get(intakeId) ?? 0) + 1);
         return () => {
             mountedRef.current = false;
+            if (intakeId) liveIntakes.set(intakeId, (liveIntakes.get(intakeId) ?? 1) - 1);
             setTimeout(() => {
-                if (!mountedRef.current && !sentRef.current && intakeId) {
-                    void releaseShareIntake(intakeId, { discard: true });
-                }
+                if (!intakeId || mountedRef.current || sentRef.current) return;
+                if ((liveIntakes.get(intakeId) ?? 0) > 0) return;
+                liveIntakes.delete(intakeId);
+                void releaseShareIntake(intakeId, { discard: true });
             }, 0);
         };
     }, [intakeId]);

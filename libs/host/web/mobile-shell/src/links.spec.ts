@@ -69,6 +69,17 @@ describe('mobileShellLinks — the phone app takes the links', () => {
         expect(bridge.request.mock.calls[1]).toHaveLength(1);
     });
 
+    it('saves the share sheet room list, or clears it with null', async () => {
+        bridge.request.mockResolvedValue({ data: {} });
+        const { shareIntake } = shell();
+        const snapshot = { version: 1 as const, cid: 'c1', siteId: 's1', placeName: 'Home', savedAt: 1, rooms: [] };
+
+        await expect(shareIntake?.saveDestinations(snapshot)).resolves.toBeUndefined();
+        expect(bridge.request).toHaveBeenLastCalledWith({ type: 'SaveShareDestinations', data: { snapshot } });
+        await expect(shareIntake?.saveDestinations(null)).resolves.toBeUndefined();
+        expect(bridge.request).toHaveBeenLastCalledWith({ type: 'SaveShareDestinations', data: { snapshot: null } });
+    });
+
     it("lets the app's error code through a failed fetch or release", async () => {
         const gone = Object.assign(new Error('GONE'), { code: 'GONE' });
         bridge.request.mockRejectedValue(gone);

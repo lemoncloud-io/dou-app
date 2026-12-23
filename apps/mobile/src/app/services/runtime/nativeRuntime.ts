@@ -8,6 +8,7 @@ import { runNativeRuntime } from '@chatic/runtime-mobile';
 import type { NativeRuntimeRunOptions } from '@chatic/runtime-mobile';
 
 import { startMobileRuntime } from '../../../config/mobile';
+import { ShareIntakeBridge } from '../../bridge/ShareIntakeBridge';
 import { getUserAgent } from '../../utils/device';
 import { appRestart } from '../appRestart';
 import { provider } from '../provider';
@@ -69,4 +70,6 @@ export const nativeRuntimeHost = createNativeRuntimeHost({
 });
 
 nativeRuntimeHost.onSessionEnded(clearPushAvatars);
-restartOnSessionEnd(nativeRuntimeHost, appRestart);
+restartOnSessionEnd(nativeRuntimeHost, appRestart, () =>
+    ShareIntakeBridge.canSaveDestinations ? ShareIntakeBridge.saveDestinations(null, null) : Promise.resolve()
+);
