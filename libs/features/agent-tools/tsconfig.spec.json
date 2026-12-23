@@ -1,7 +1,7 @@
 {
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "outDir": "../../dist/out-tsc/agent-tools-spec",
+        "outDir": "../../../dist/out-tsc/agent-tools-spec",
         "lib": ["es2022"],
         "types": ["jest", "node"]
     },
@@ -11,7 +11,7 @@
             "path": "./tsconfig.lib.json"
         },
         {
-            "path": "../runtime/core/tsconfig.lib.json"
+            "path": "../../runtime/core/tsconfig.lib.json"
         }
     ]
 }

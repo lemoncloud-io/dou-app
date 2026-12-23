@@ -44,7 +44,7 @@
             "path": "../../libs/runtime/core/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/agent-tools/tsconfig.lib.json"
+            "path": "../../libs/features/agent-tools/tsconfig.lib.json"
         }
     ]
 }

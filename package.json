@@ -331,7 +331,6 @@
   },
   "workspaces": [
     "apps/*",
-    "libs/*",
     "libs/*/*",
     "libs/*/*/*"
   ],

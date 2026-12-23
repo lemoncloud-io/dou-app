@@ -115,7 +115,7 @@
             "path": "./libs/runtime/adapters/node"
         },
         {
-            "path": "./libs/agent-tools"
+            "path": "./libs/features/agent-tools"
         },
         {
             "path": "./libs/host/desktop"
