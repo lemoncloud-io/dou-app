@@ -121,7 +121,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'subscribeRefusedChannels',
         'updateSyncSnapshot',
     ],
-    push: ['deviceToken', 'kind', 'localBanner', 'notifications', 'tokenRenewal'],
+    push: ['cloudMarks', 'deviceToken', 'kind', 'localBanner', 'notifications', 'tokenRenewal'],
     report: ['reportIssue', 'uploadLogBatch'],
     settings: [
         'CONFIG_UNLOCK_KEY',
