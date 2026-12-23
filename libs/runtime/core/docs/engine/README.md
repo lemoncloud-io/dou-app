@@ -35,7 +35,7 @@ libs/runtime/core/src/engine/
 ## The default instance
 
 One `RuntimeInstance` holds the engine `initAppRuntime` hands over, the page facts `providePlatform`
-hands in, the device store, the data runtime and the options given before it exists, the outbox timing
+hands in, the device store, the local cache ports and the foreground signal, the data runtime and the options given before it exists, the outbox timing
 observer, whether `createRuntime` already ran, and the unsubscribes of the config log, the state-outbox
 observer and the sign-out callbacks. One module constant in `runtimeInstance.ts` keeps the default
 instance, and every reader goes through `runtimeInstance()`. The instance exists before `createRuntime`
@@ -44,9 +44,14 @@ fill it.
 
 Still in their own modules: the host ports' live bindings in `src/api/host/hostPorts.ts` (each is re-exported
 as `runtime.<port>`, which is the very object the entry point published), the registered sign-out callbacks,
-the followed room feeds, the page repositories' caches, and the `localCachePlatform` and
-`foregroundPlatform` holders. The core packages (`@chatic/session`, `@chatic/auth`, `@chatic/transport`,
+the followed room feeds and the page repositories' caches. The core packages (`@chatic/session`, `@chatic/auth`, `@chatic/transport`,
 `@chatic/sync`, `@chatic/data-repositories`) keep their own state, one per process.
+
+A test that needs a fresh runtime calls `resetRuntime()` (`src/api/init.ts`): it stops the instance's
+subscriptions, puts every field back to its start value in place, and unpublishes the host ports. A test
+inside `src/engine/` calls `resetRuntimeInstance()`, the engine half of it. Neither resets the core
+packages, so a test that needs a fresh session store or socket manager still loads the modules again
+(`createRuntime.test.ts`, `modules/presets.test.ts`).
 
 The runtime across the bridge — the handshake, the contract version, errors, the shell's host and the
 page's mirror engine — is `src/remote/`, one folder up ([docs/remote](../remote/README.md)).

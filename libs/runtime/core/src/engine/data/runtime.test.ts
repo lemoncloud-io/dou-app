@@ -1,3 +1,7 @@
+import { resetRuntimeInstance } from '../runtimeInstance';
+import { DataManager } from './DataManager';
+import { configureDataRuntime, getDataRuntime } from './runtime';
+
 jest.mock('@chatic/logger', () => ({ logger: { warn: jest.fn() } }));
 jest.mock('./DataManager', () => ({
     DataManager: jest.fn().mockImplementation(() => ({ getRepositories: () => ({}) })),
@@ -5,10 +9,10 @@ jest.mock('./DataManager', () => ({
 
 describe('data runtime configuration', () => {
     const loadRuntime = async () => {
-        jest.resetModules();
-        const runtime = await import('./runtime');
-        const { DataManager } = await import('./DataManager');
-        return { ...runtime, DataManagerMock: DataManager as unknown as jest.Mock };
+        resetRuntimeInstance();
+        const DataManagerMock = DataManager as unknown as jest.Mock;
+        DataManagerMock.mockClear();
+        return { configureDataRuntime, getDataRuntime, DataManagerMock };
     };
 
     it('passes cache options through to the DataManager', async () => {

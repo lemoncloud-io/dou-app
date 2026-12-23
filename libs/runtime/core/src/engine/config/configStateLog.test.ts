@@ -1,12 +1,15 @@
 import type { ConfigSnapshot, ValueOrigin } from '@chatic/config';
 
+import { resetRuntimeInstance } from '../runtimeInstance';
+import { attachConfigStateLog } from './configStateLog';
+
 const mockInfo = jest.fn();
 const mockListeners: Array<(changedKeys: readonly string[]) => void> = [];
 let mockOverridden: ConfigSnapshot[] = [];
 let mockSnapshots: Record<string, ConfigSnapshot> = {};
 
 jest.mock('@chatic/logger', () => ({
-    logger: { info: mockInfo, warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+    logger: { info: (...args: unknown[]) => mockInfo(...args), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
 jest.mock('@chatic/config', () => ({
@@ -24,8 +27,8 @@ jest.mock('@chatic/config', () => ({
 }));
 
 const load = async () => {
-    jest.resetModules();
-    return (await import('./configStateLog')).attachConfigStateLog;
+    resetRuntimeInstance();
+    return attachConfigStateLog;
 };
 
 const snapshot = (key: string, value: unknown, origin: ValueOrigin = 'local'): ConfigSnapshot =>

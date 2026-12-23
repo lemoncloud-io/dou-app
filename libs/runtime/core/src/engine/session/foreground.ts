@@ -1,5 +1,7 @@
 import type { ForegroundSignal } from '@chatic/ports';
 
+import { runtimeInstance } from '../runtimeInstance';
+
 export type { ForegroundSignal };
 
 export interface IForegroundPlatform {
@@ -7,22 +9,19 @@ export interface IForegroundPlatform {
     ports(): ForegroundSignal;
 }
 
-class ForegroundPlatform implements IForegroundPlatform {
-    private configured: ForegroundSignal | null = null;
-
+export const foregroundPlatform: IForegroundPlatform = {
     configure(signal: ForegroundSignal): void {
-        this.configured = signal;
-    }
+        runtimeInstance().foreground = signal;
+    },
 
     ports(): ForegroundSignal {
-        if (!this.configured) {
+        const configured = runtimeInstance().foreground;
+        if (!configured) {
             throw new Error(
                 '[runtime-core] the foreground signal was used before it was configured — the entry point ' +
                     'has to pass `foreground` to createRuntime().'
             );
         }
-        return this.configured;
-    }
-}
-
-export const foregroundPlatform: IForegroundPlatform = new ForegroundPlatform();
+        return configured;
+    },
+};

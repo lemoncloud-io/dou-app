@@ -1,6 +1,7 @@
 import { logger } from '@chatic/logger';
 import type { RuntimeEngine } from '../engine';
-import { runtimeInstance } from '../engine/runtimeInstance';
+import { resetRuntimeInstance, runtimeInstance } from '../engine/runtimeInstance';
+import { host } from './host/hostPorts';
 
 import { attachLogoutCallbacks } from './session/logoutCallbacks';
 
@@ -29,4 +30,9 @@ export const resetRuntimeEngine = (): void => {
     instance.stopLogoutCallbacks?.();
     instance.stopLogoutCallbacks = undefined;
     instance.engine = null;
+};
+
+export const resetRuntime = (): void => {
+    resetRuntimeInstance();
+    host.resetForTests();
 };

@@ -1,4 +1,4 @@
-export { initAppRuntime, resetRuntimeEngine, runtimeEngine } from './init';
+export { initAppRuntime, resetRuntime, resetRuntimeEngine, runtimeEngine } from './init';
 
 export {
     getRuntimeSocketState,
