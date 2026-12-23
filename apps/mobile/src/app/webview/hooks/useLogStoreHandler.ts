@@ -1,7 +1,19 @@
 import { useCallback } from 'react';
-import type { WebMessageData } from '@chatic/bridge-messages';
+import { safeStringify, toWireLogEntry } from '@chatic/logger';
+import type { AppLogInfo, WebMessageData } from '@chatic/bridge-messages';
+import type { LogEntry } from '@chatic/logger';
 
 import { useServices } from '../../hooks';
+
+const messageText = (message: unknown): string =>
+    typeof message === 'string' ? message : (safeStringify(message) ?? '');
+
+const toWireAppLogInfo = (entry: LogEntry): AppLogInfo => ({
+    ...toWireLogEntry({ ...entry, message: messageText(entry.message) }),
+    level: entry.level,
+    tag: entry.tag,
+    source: entry.source,
+});
 
 export const useLogStoreHandler = () => {
     const { logUploadQueueService, logService: logger } = useServices();
@@ -9,7 +21,7 @@ export const useLogStoreHandler = () => {
     const handleFetchLogUploadQueue = useCallback(
         async (message: WebMessageData<'FetchLogUploadQueue'>) => {
             try {
-                const logs = logUploadQueueService.fetch(message.data.limit);
+                const logs = logUploadQueueService.fetch(message.data.limit).map(toWireAppLogInfo);
                 return {
                     type: 'OnFetchLogUploadQueue' as const,
                     success: true,

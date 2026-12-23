@@ -43,15 +43,9 @@ export class FirebaseCrashlyticsService implements IFirebaseCrashlyticsService {
 
             switch (level) {
                 case 'error': {
-                    let errorToRecord: Error;
-
-                    if (error instanceof Error) {
-                        errorToRecord = error;
-                        errorToRecord.name = tag;
-                    } else {
-                        errorToRecord = new Error(message);
-                        errorToRecord.name = tag;
-                    }
+                    const errorToRecord = new Error(error instanceof Error ? error.message : message);
+                    errorToRecord.name = tag;
+                    if (error instanceof Error) errorToRecord.stack = error.stack;
 
                     void crashlytics().setAttributes({
                         error_tag: tag,

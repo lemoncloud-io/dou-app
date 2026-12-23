@@ -84,6 +84,10 @@ queue); on plain web it reads `getLogQueueView()` synchronously. Because the vie
 registration-based rather than a singleton, the screen can tell "no uploader running" from "nothing
 logged yet" — an `undefined` view is the former.
 
+In the native-held queue `data` and `error` arrive as text, already masked and cut at 2,000 characters, because
+the app converts entries to the wire form before they cross the bridge; an older app sends them as objects, and
+an `Error` in one shows at most its name.
+
 While uploads are enabled the screen normally empties itself, since the uploader is draining what
 it shows. The **hold** toggle in this same screen is what turns it into a monitoring view — flip it
 on, reproduce something, read it back. A device-level opt-out is a different lever: it discards the
