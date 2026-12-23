@@ -215,7 +215,7 @@ describe('startMobileRuntime', () => {
         const { start, files, leaveToHome, built } = setup();
 
         await start();
-        (built() as RuntimeConfig).auth.leaveToHome(new URLSearchParams('logout=1'));
+        (built() as RuntimeConfig).auth.leaveToHome('logout=1');
 
         expect(files.plain.entries.get(HOME_SEARCH_KEY)).toBe('logout=1');
         expect(leaveToHome).toHaveBeenCalledTimes(1);

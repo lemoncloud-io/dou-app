@@ -183,7 +183,7 @@ this order, and only then leaves the page:
    next document reads the vault before anything else, and a vault still holding the tokens would sign
    the person straight back in. When the shell does not confirm, `chatic-secret-logout-pending` goes
    into the plain store and the next boot empties the vault before reading it.
-5. **Home, with `logout=1`.** `authPlatform.ports().leaveToHome(params)` — in a page,
+5. **Home, with `logout=1`.** `authPlatform.ports().leaveToHome(query)` (the query string, built with `URLSearchParams` here) — in a page,
    `location.replace('/?logout=1')`, plus the sign-in parameters of the address it was opened with
    (`code`, `provider`, `_backend`, `_wss`) when `preserveUrl` is set.
    It lands on `/` directly, with no sign-in page in between and no history rewinding. Sign-out and

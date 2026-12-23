@@ -75,9 +75,10 @@ They are two primitives because they answer different questions:
    is a navigation in a page, and the boot reads the flag it carries back off the address; a native
    process has neither. So `AuthPlatformPorts` (declared in `@chatic/ports`, re-exported from [`platform.ts`](./src/platform.ts)) has two:
    `currentSearch()` — the address's query string, which the boot sweep and `preserveUrl` read — and
-   `leaveToHome(params)` — the navigation at the end of `clearAndRedirect`. In a page
+   `leaveToHome(query)` — the navigation at the end of `clearAndRedirect`, given the home address's
+   query string without its `?` (`logout=1`, and the kept sign-in parameters). In a page
    (`auth.location` in `@chatic/runtime-web`) they are `location.search` and
-   `location.replace('/?<params>')`. In React Native (`auth.mobile` in
+   `location.replace('/?<query>')`. In React Native (`auth.mobile` in
    `@chatic/runtime-mobile`) there is no address: `leaveToHome` saves the parameters in the plain store
    and hands over to the app's own way home, and the next boot's `currentSearch` answers them — the
    second lifetime a page gets from its navigation. Used before it is configured, `authPlatform.ports()` throws and

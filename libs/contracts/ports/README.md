@@ -88,10 +88,10 @@ from here.
   product and purchase are domain types holding only the fields a reader outside the store
   implementation uses. A store's own object satisfies them, so the app-store checkout passes it through
   unchanged and casts it back where the store library takes its own type (`finishTransaction`).
-- **Three web-platform types.** `URLSearchParams` (the auth port), `File` and `AbortSignal` (the upload
-  port) are named as they are, and each host's own definition applies. The build keeps `lib: ["es2022"]`
-  and declares the three names, empty, in `src/web-platform.d.ts`, so naming any other DOM type here
-  does not compile. `URLSearchParams` leaves the auth port in a later step.
+- **Two web-platform types.** `File` and `AbortSignal` (the upload port) are named as they are, and
+  each host's own definition applies. The build keeps `lib: ["es2022"]` and declares the two names,
+  empty, in `src/web-platform.d.ts`, so naming any other DOM type here does not compile. The auth port
+  passes the home address as a query string, not as `URLSearchParams`.
 
 ## What is still shaped like the wire
 

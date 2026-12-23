@@ -2,10 +2,10 @@ import type { AuthPort } from '@chatic/ports';
 
 export interface NodeAuthOptions {
     search?: string;
-    leaveToHome?: AuthPort['leaveToHome'];
+    leaveToHome?: (params: URLSearchParams) => void;
 }
 
 export const nodeAuthPorts = ({ search = '', leaveToHome = () => undefined }: NodeAuthOptions = {}): AuthPort => ({
     currentSearch: () => search,
-    leaveToHome,
+    leaveToHome: query => leaveToHome(new URLSearchParams(query)),
 });

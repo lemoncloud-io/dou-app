@@ -5,7 +5,7 @@ type KeyValueStore = RuntimeConfig['storage']['plain'];
 
 export interface NativeAuthOptions {
     plain: KeyValueStore;
-    leaveToHome: AuthPorts['leaveToHome'];
+    leaveToHome: (params: URLSearchParams) => void;
 }
 
 export const HOME_SEARCH_KEY = 'chatic-runtime-mobile-home-search';
@@ -17,9 +17,9 @@ export const nativeAuthPorts = ({ plain, leaveToHome }: NativeAuthOptions): Auth
 
     return {
         currentSearch: () => search,
-        leaveToHome: params => {
-            plain.set(HOME_SEARCH_KEY, params.toString());
-            leaveToHome(params);
+        leaveToHome: query => {
+            plain.set(HOME_SEARCH_KEY, query);
+            leaveToHome(new URLSearchParams(query));
         },
     };
 };

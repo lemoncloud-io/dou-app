@@ -4,6 +4,7 @@ import { nativeLocalCachePorts } from '@chatic/db-bridge';
 import type { CacheBridgeClient } from '@chatic/db-bridge';
 
 import { nativeAuthPorts } from '../auth';
+import type { NativeAuthOptions } from '../auth';
 import { loadNativeSession } from '../boot';
 import type { NativeSessionLoad } from '../boot';
 import { nativeForegroundPorts } from '../foreground';
@@ -37,7 +38,7 @@ export const foregroundAppState: MobileAdapter<'foreground'> = {
 };
 
 export interface MobileAuthOptions {
-    leaveToHome: RuntimePorts['auth']['leaveToHome'];
+    leaveToHome: NativeAuthOptions['leaveToHome'];
 }
 
 export const authMobile = ({ leaveToHome }: MobileAuthOptions): MobileAdapter<'auth'> => ({
