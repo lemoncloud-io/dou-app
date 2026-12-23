@@ -1,7 +1,7 @@
 # ADR-0454: The runtime keeps one default instance, and its facade reads an injected engine
 
-> Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Partly implemented: decision 1, except the host
-> ports
+> Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Partly implemented: decisions 1 (except the host
+> ports), 2 and 3
 > · Scope: `@chatic/runtime` (`libs/runtime/core`), `@chatic/runtime-react` (`libs/runtime/react`), the runtime
 > adapters, and the core packages the engine configures (`@chatic/session`, `@chatic/auth`,
 > `@chatic/transport`, `@chatic/sync`, `@chatic/data-repositories`)
@@ -214,7 +214,10 @@ accounts or profiles.
    live binding that has to stay the very object the entry point published.
 2. **An injectable facade.** runtime-react gains a `RuntimeProvider` that takes an engine; hooks read the
    provided engine and fall back to the default instance, and the non-hook facade calls read the default
-   instance. No call site changes.
+   instance. No call site changes. As built, only the hooks that build from the engine directly take the
+   provided one (`useHostControllers`, `useDeviceTokenRegistration`, `useSessionStalenessGuard`,
+   `useCloudCredentialGuard`); every other hook goes through the headless commands and so reads the default
+   instance, which makes the provider a test seam, not a way to run a screen on a second engine.
 3. **One reset for tests.** `resetRuntime()` replaces `jest.resetModules` in the runtime-core tests that reset
    its state; `initAppRuntime` and `resetRuntimeEngine` stay as thin wrappers so the tests that use them keep
    working.

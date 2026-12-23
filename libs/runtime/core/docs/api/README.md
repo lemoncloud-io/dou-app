@@ -43,7 +43,7 @@ libs/runtime/core/src/api/
 A group barrel (`<group>/index.ts`, `settings/index.ts`, `facade.ts`, `domain.ts`, `boot.ts`) holds
 `export … from` statements and nothing else — [`facade.test.ts`](../../src/api/facade.test.ts) reads the
 source to keep it so — and `@chatic/runtime-react` re-exports each through the subpath of its folder
-(`@chatic/runtime/api/session`, `/api/connection`, `/api/data`, `/api/sync`, `/api/push`,
+(`@chatic/runtime/api/session`, `/api/boot`, `/api/connection`, `/api/data`, `/api/sync`, `/api/push`,
 `/api/settings`, `/api/facade`) and adds its hooks beside them.
 
 What only a page can answer — its host profile, its address, its user agent, the shell's injected

@@ -14,6 +14,7 @@ import {
 
 const GROUPS: Record<string, readonly string[]> = {
     boot: [
+        'RuntimeProvider',
         'discardWebSessionCopy',
         'hasWebSessionCopy',
         'initAppRuntime',
@@ -212,7 +213,7 @@ const GROUPS: Record<string, readonly string[]> = {
     ],
 };
 
-const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|globalCacheRefKey$)/;
+const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|RuntimeProvider$|globalCacheRefKey$)/;
 
 const PORTS = ['appShell', 'checkout', 'diagnostics', 'files', 'links', 'media', 'signIn'] as const;
 

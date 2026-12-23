@@ -20,13 +20,22 @@ A consumer with no React — a CLI, an MCP server — imports `runtime` from `@c
 ## What is here
 
 The React half of the runtime: the hooks (`hooks/` under each group), the connection host
-(`RuntimeConnectionHost`, `RuntimeAuthHost`). The react-query keys and the rules a hook caches by come
-from the headless package, so a hook here only binds them to React. Each group barrel re-exports the
-headless group through its subpath (`export * from '@chatic/runtime/session'`) and adds its hooks, and the
-facade takes `boot`, `report` and the host ports from `@chatic/runtime/facade` unchanged — so every
-headless name is the very same value here. [`src/public-surface.test.ts`](./src/public-surface.test.ts)
-holds both: today's 165 symbols, and each headless name equal to the headless one. How the pieces work is
+(`RuntimeConnectionHost`, `RuntimeAuthHost`) and `runtime.boot.RuntimeProvider`. The react-query keys and
+the rules a hook caches by come from the headless package, so a hook here only binds them to React. Each
+group barrel re-exports the headless group through its subpath (`export * from '@chatic/runtime/api/session'`)
+and adds its hooks, and the facade takes `report` and the host ports from `@chatic/runtime/api/facade`
+unchanged — so every headless name is the very same value here.
+[`src/public-surface.test.ts`](./src/public-surface.test.ts) holds both: the list of every group's names, and
+each headless name equal to the headless one. How the pieces work is
 documented with the headless package, in [`libs/runtime/core/docs/`](../core/docs/).
+
+`runtime.boot.RuntimeProvider` takes an engine and hands it to the hooks below it that start their work
+from the engine (`useHostControllers`, `useDeviceTokenRegistration`, `useSessionStalenessGuard`,
+`useCloudCredentialGuard`), through `boot/hooks/useRuntimeEngine`; with no provider above them they read the
+default instance's engine, as before. Every other hook, and every call outside a component, goes through
+the headless commands, which read the default instance. The apps mount no provider today; it is there for a
+test that drives these four hooks against an engine of its own. A screen under a provider would still read
+the default instance everywhere else, so it is not a way to run a screen on a second engine.
 
 `@chatic/runtime-react/testing` is the headless fake built over this facade (`fakeRuntimeOf`), so a mocked
 group keeps its real hooks. `data.useSwitchGuard` reads the session group of that same fake, so a test that

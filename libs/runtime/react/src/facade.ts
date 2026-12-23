@@ -1,3 +1,4 @@
+export * as boot from './boot';
 export * as session from './session';
 export * as connection from './connection';
 export * as data from './data';

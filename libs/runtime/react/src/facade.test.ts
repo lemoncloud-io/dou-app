@@ -17,6 +17,7 @@ const BARRELS = [
     'index.ts',
     'facade.ts',
     'settings.ts',
+    'boot/index.ts',
     'session/index.ts',
     'connection/index.ts',
     'data/index.ts',
