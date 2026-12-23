@@ -1,6 +1,3 @@
-// eslint-disable-next-line @nx/enforce-module-boundaries -- store product and purchase stay react-native-iap's own types until the checkout/store family owns them
-import type { ProductSubscription, Purchase } from 'react-native-iap';
-
 export type StoreName = 'apple' | 'google';
 
 export type StoreOfferTokens = {
@@ -8,7 +5,7 @@ export type StoreOfferTokens = {
     base: string | null;
 };
 
-export type StoreProduct = ProductSubscription & {
+export type StoreProduct = {
     id: string;
     basePlanId?: string;
 
@@ -25,7 +22,13 @@ export type StoreProduct = ProductSubscription & {
     androidOfferToken?: StoreOfferTokens;
 };
 
-export type StorePurchase = Purchase;
+export type StorePurchase = {
+    id: string;
+    productId: string;
+    purchaseToken?: string | null;
+    transactionId?: string | null;
+    platform?: string;
+};
 
 export interface StorePurchaseRequest {
     id: string;
@@ -37,6 +40,7 @@ export interface StorePurchaseRequest {
 export interface StorePurchaseError {
     code: string;
     message?: string;
+    productId?: string | null;
 }
 
 export interface StoreCheckout {

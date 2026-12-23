@@ -134,8 +134,7 @@ adapter that forgot it, not a fallback discovered on a device.
    names `tools/jest/jsdom-environment.js` in a docblock), and it imports neither React nor React Native
    nor `@chatic/bridge-*`. One gap: React Native's global
    types (`fetch` among them) still arrive through `@chatic/bridge-messages`, which `@chatic/data-*`
-   imports, and through `@chatic/ports`, whose store checkout types are `react-native-iap`'s — globals
-   both runtimes have.
+   imports — globals both runtimes have.
 4. **Only the core packages, the contracts and the foundation below it.** `@chatic/runtime` may depend on a
    package tagged `layer:core-lib`, `layer:contract` (`@chatic/ports`) or `layer:foundation` (logger, config,
    perf, http, storage, bridge-messages) and on nothing else — an allow-list, so taking a new dependency

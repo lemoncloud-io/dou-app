@@ -18,13 +18,8 @@ const purchase = {
     id: 'txn_1',
     productId: 'dou.plus.monthly',
     transactionId: 'txn_1',
-    transactionDate: 1_700_000_000_000,
     purchaseToken: 'receipt',
-    purchaseState: 'purchased',
     platform: 'ios',
-    store: 'apple',
-    quantity: 1,
-    isAutoRenewing: true,
 };
 
 describe('useSubscriptionIapHandler', () => {

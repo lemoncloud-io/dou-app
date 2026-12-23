@@ -1,5 +1,6 @@
 import type { StoreOfferTokens, StoreProduct } from '@chatic/ports';
 import type {
+    ProductSubscriptionAndroid,
     RequestSubscriptionAndroidProps,
     SubscriptionProductReplacementParamsAndroid,
     SubscriptionReplacementModeAndroid,
@@ -13,12 +14,13 @@ export interface GoogleStoreOptions {
     planOrder: readonly string[];
 }
 
-type StoreOffer = NonNullable<StoreProduct['subscriptionOffers']>[number];
+type StoreOffer = NonNullable<ProductSubscriptionAndroid['subscriptionOffers']>[number];
 
-type BasePlan = StoreProduct & {
-    androidOfferToken: StoreOfferTokens;
-    subscriptionOffers: StoreOffer[];
-};
+type BasePlan = StoreProduct &
+    Omit<ProductSubscriptionAndroid, 'subscriptionOffers'> & {
+        androidOfferToken: StoreOfferTokens;
+        subscriptionOffers: StoreOffer[];
+    };
 
 const PERIOD_UNITS: Record<string, StoreProduct['periodUnit']> = {
     Y: 'year',
@@ -35,7 +37,7 @@ const parseBillingPeriod = (
     return { periodNumber: parseInt(match[1], 10), periodUnit: PERIOD_UNITS[match[2] as string] };
 };
 
-const basePlansOf = (product: StoreProduct): BasePlan[] => {
+const basePlansOf = (product: ProductSubscriptionAndroid): BasePlan[] => {
     const offers = product.subscriptionOffers ?? [];
     const uniqueBasePlans = new Map<StoreOffer['basePlanIdAndroid'], BasePlan>();
 
@@ -97,7 +99,7 @@ export const googleStore = ({ skus, planOrder }: GoogleStoreOptions): StoreStrat
     store: 'google',
     skus,
     managementUrl: 'https://play.google.com/store/account/subscriptions',
-    products: fetched => (fetched as StoreProduct[]).flatMap(basePlansOf),
+    products: fetched => (fetched as ProductSubscriptionAndroid[]).flatMap(basePlansOf),
     check: ({ offerToken }) => {
         if (!offerToken) throw new Error('Require offerToken for purchasing Android');
     },
