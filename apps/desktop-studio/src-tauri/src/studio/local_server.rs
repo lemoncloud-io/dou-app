@@ -15,7 +15,7 @@ pub const PROBE_WAIT: Duration = Duration::from_millis(400);
 const PROBE_MAX_BYTES: u64 = 256 * 1024;
 
 pub const BUNDLE: &str =
-    "# DoU Studio local server: written by DoU Studio, removed when another server is picked
+    "# DoU Studio local server: written by DoU Studio into the local server profile
 VITE_ENV=LOCAL
 VITE_PROJECT=CHATIC
 VITE_REGION=ap-northeast-2

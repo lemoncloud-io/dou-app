@@ -510,8 +510,16 @@ fn open_local(host: &ProfileHost, web: String) {
             }
         };
         drop(host);
+        let first_web = web.clone();
         let opened = crate::shell_host::on_main(&app, move |app| {
-            let other = profiles::host_for(app, &root)?;
+            let hosted = crate::profile_host::all(app)
+                .into_iter()
+                .any(|other| profiles::same(other.paths.root(), &root));
+            let other = if hosted {
+                profiles::host_for(app, &root)?
+            } else {
+                profiles::open_new_with_source(app, &root, &first_web)?
+            };
             profiles::show(&other);
             crate::shell_ui::panes_changed(app);
             Ok(other)
