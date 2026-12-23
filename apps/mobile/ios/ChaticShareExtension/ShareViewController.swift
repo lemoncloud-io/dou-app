@@ -26,11 +26,37 @@ final class ShareViewController: UIViewController {
     private var credential: ShareIntakeCore.Credential?
     private var uploads: [ShareSendCore.Upload] = []
     private weak var composer: ShareComposerViewController?
+    private let card = UIViewController()
+    private var closing = false
+
+    override init(nibName: String?, bundle: Bundle?) {
+        super.init(nibName: nibName, bundle: bundle)
+        modalPresentationStyle = .overFullScreen
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        modalPresentationStyle = .overFullScreen
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .clear
+        card.view.backgroundColor = ShareTheme.background
+        card.view.tintColor = ShareTheme.foreground
+        card.modalPresentationStyle = .pageSheet
+        if let sheet = card.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = ShareTheme.sheetRadius
+            sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+            sheet.prefersEdgeAttachedInCompactHeight = true
+            sheet.delegate = self
+        }
+        spinner.color = ShareTheme.description
         spinner.startAnimating()
+        message.font = ShareTheme.font(16)
+        message.textColor = ShareTheme.foreground
         message.numberOfLines = 0
         message.textAlignment = .center
         message.isHidden = true
@@ -43,11 +69,11 @@ final class ShareViewController: UIViewController {
         stack.spacing = 16
         stack.alignment = .center
         stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+        card.view.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: card.view.topAnchor, constant: 72),
+            stack.leadingAnchor.constraint(equalTo: card.view.layoutMarginsGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: card.view.layoutMarginsGuide.trailingAnchor),
         ])
     }
 
@@ -55,6 +81,7 @@ final class ShareViewController: UIViewController {
         super.viewDidAppear(animated)
         guard !started else { return }
         started = true
+        present(card, animated: true)
         Task { await receive() }
     }
 
@@ -202,11 +229,11 @@ final class ShareViewController: UIViewController {
         uploads = input.uploads
         let composer = ShareComposerViewController(input: input)
         composer.delegate = self
-        addChild(composer)
-        composer.view.frame = view.bounds
+        card.addChild(composer)
+        composer.view.frame = card.view.bounds
         composer.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(composer.view)
-        composer.didMove(toParent: self)
+        card.view.addSubview(composer.view)
+        composer.didMove(toParent: card)
         self.composer = composer
     }
 
@@ -214,8 +241,8 @@ final class ShareViewController: UIViewController {
         guard let share,
               let url = ShareSendCore.handoffURL(scheme: share.scheme, id: share.id, why: why, to: to, sent: sent)
         else { return show(.cannotOpen) }
-        DispatchQueue.main.async {
-            self.openHost(url) { [weak self] opened in
+        DispatchQueue.main.async { [weak self] in
+            self?.openHost(url) { opened in
                 DispatchQueue.main.async {
                     if opened { self?.finish() } else {
                         Self.log.error("the app could not be opened on the share")
@@ -265,7 +292,7 @@ final class ShareViewController: UIViewController {
                 composer.view.removeFromSuperview()
                 composer.removeFromParent()
             }
-            self.isModalInPresentation = false
+            self.card.isModalInPresentation = false
             self.message.text = NSLocalizedString(failure.rawValue, comment: "Why the share sheet did not hand the share to the app")
             self.spinner.stopAnimating()
             self.message.isHidden = false
@@ -274,21 +301,40 @@ final class ShareViewController: UIViewController {
     }
 
     @objc private func finish() {
+        guard !closing else { return }
+        closing = true
+        guard card.presentingViewController != nil else {
+            extensionContext?.completeRequest(returningItems: nil)
+            return
+        }
+        card.dismiss(animated: true) { [weak self] in
+            self?.extensionContext?.completeRequest(returningItems: nil)
+        }
+    }
+}
+
+extension ShareViewController: UISheetPresentationControllerDelegate {
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        guard !closing else { return }
+        closing = true
+        if composer != nil { discard() }
         extensionContext?.completeRequest(returningItems: nil)
     }
 }
 
 extension ShareViewController: ShareComposerDelegate {
-    func composerDidCancel(_ composer: ShareComposerViewController) {
-        discard()
-        finish()
+    func composer(_ composer: ShareComposerViewController, switchPlaceKeeping message: String) {
+        guard let share else { return }
+        keepMessage(ShareSendCore.caption(message), in: share)
+        card.isModalInPresentation = true
+        handOff(why: nil)
     }
 
     func composer(_ composer: ShareComposerViewController, send rooms: [ShareIntakeCore.Snapshot.Room], message: String) {
         guard let credential, let share else { return handOff(why: nil, to: rooms.map(\.id)) }
         let uploads = self.uploads
         let content = ShareSendCore.caption(message)
-        isModalInPresentation = true
+        card.isModalInPresentation = true
         let total = max(uploads.reduce(Int64(0)) { $0 + $1.size } * Int64(rooms.count), 1)
         Task {
             let sender = ShareSender(credential: credential, folder: share.folder)

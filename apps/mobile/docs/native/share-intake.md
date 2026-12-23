@@ -14,19 +14,19 @@ share sheet cannot send whole still comes to the app as above. Android only rece
 
 ## Files
 
-| Layer             | File                                                                                                                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Messages          | `libs/foundation/bridge-messages/src/types/model/share-intake.ts`                                                                                                                        |
-| WebView handler   | `src/app/webview/hooks/shareIntakeHandlers.ts`, `useShareIntakeHandler.ts`, `shareDestinationsHandler.ts`                                                                                |
-| Credential read   | `libs/runtime/core/src/engine/session/shareCredential.ts`                                                                                                                                |
-| TS native wrapper | `src/app/bridge/ShareIntakeBridge.ts`                                                                                                                                                    |
-| Android intake    | `android/…/share/ShareIntake.kt`, `share/core/ShareIntakeRules.kt`, `MainActivity.kt`                                                                                                    |
-| Android module    | `android/…/module/ShareIntakeModule.kt`, `bridge/ShareIntakePackage.kt`                                                                                                                  |
-| Android filters   | `android/app/src/main/AndroidManifest.xml` (`SEND`, `SEND_MULTIPLE`)                                                                                                                     |
-| iOS extension     | `ios/ChaticShareExtension/` — `ShareViewController.swift`, `ShareComposerViewController.swift`, `ShareSender.swift`, `ShareSocket.swift`, `ShareMedia.swift`, `Info.plist`, entitlements |
-| iOS module        | `ios/Bridges/ShareIntake/ShareIntake.swift`, `ShareIntake.m`                                                                                                                             |
-| iOS shared rules  | `ios/Bridges/ShareIntake/Core/ShareIntakeCore.swift` (app, extension, core tests); `ShareSendCore.swift` and `AttachmentPicker/Core/AttachmentPickerCore.swift` (extension, core tests)  |
-| Tests             | `android/app/src/test/…/share/core/ShareIntakeRulesTest.kt`, `ios/ChaticTransferCoreTests/ShareIntakeCoreTests.swift`, `ShareSendCoreTests.swift`                                        |
+| Layer             | File                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Messages          | `libs/foundation/bridge-messages/src/types/model/share-intake.ts`                                                                                                                                            |
+| WebView handler   | `src/app/webview/hooks/shareIntakeHandlers.ts`, `useShareIntakeHandler.ts`, `shareDestinationsHandler.ts`                                                                                                    |
+| Credential read   | `libs/runtime/core/src/engine/session/shareCredential.ts`                                                                                                                                                    |
+| TS native wrapper | `src/app/bridge/ShareIntakeBridge.ts`                                                                                                                                                                        |
+| Android intake    | `android/…/share/ShareIntake.kt`, `share/core/ShareIntakeRules.kt`, `MainActivity.kt`                                                                                                                        |
+| Android module    | `android/…/module/ShareIntakeModule.kt`, `bridge/ShareIntakePackage.kt`                                                                                                                                      |
+| Android filters   | `android/app/src/main/AndroidManifest.xml` (`SEND`, `SEND_MULTIPLE`)                                                                                                                                         |
+| iOS extension     | `ios/ChaticShareExtension/` — `ShareViewController.swift`, `ShareComposerViewController.swift`, `ShareSender.swift`, `ShareSocket.swift`, `ShareMedia.swift`, `ShareTheme.swift`, `Info.plist`, entitlements |
+| iOS module        | `ios/Bridges/ShareIntake/ShareIntake.swift`, `ShareIntake.m`                                                                                                                                                 |
+| iOS shared rules  | `ios/Bridges/ShareIntake/Core/ShareIntakeCore.swift` (app, extension, core tests); `ShareSendCore.swift` and `AttachmentPicker/Core/AttachmentPickerCore.swift` (extension, core tests)                      |
+| Tests             | `android/app/src/test/…/share/core/ShareIntakeRulesTest.kt`, `ios/ChaticTransferCoreTests/ShareIntakeCoreTests.swift`, `ShareSendCoreTests.swift`                                                            |
 
 ## Messages
 
@@ -123,9 +123,16 @@ The `ChaticShareExtension` target is Dou in the share sheet. It first copies wha
   (see "Destinations for the share sheet"), and every item is something the web would send as it is:
   one of the server's formats by extension, within its kind's size limit, a name of at most 255 bytes,
   and no video — a video always goes to the app, which converts it and makes its poster frame. HTML is
-  not taken, as the web's share page does not take it. The sheet shows
-  the place, a message field prefilled with any shared text, the items, and the snapshot's rooms with a
-  search; up to five rooms, a sixth shakes and plays `warning`.
+  not taken, as the web's share page does not take it. The extension's own
+  view is clear and presents a system bottom sheet (`UISheetPresentationController`, medium and large
+  detents, a grabber) drawn in the mobile design tokens, which `ShareTheme` copies as light and dark
+  colours. The sheet's title is the snapshot's place with a chevron: tapping it keeps the typed message
+  in the manifest and hands the share to the app's share screen, where another cloud or place is
+  chosen. Below it are a search of the place's rooms, All / Groups / 1:1 filters and the snapshot's
+  rooms as the web's `SelectableUserItem` draws them; up to five rooms, a sixth shakes, plays `warning`
+  and shows a toast. With nothing picked, the bar at the bottom is a Self Chat shortcut that sends at
+  once; with rooms picked, it is the first item's thumbnail, a message field prefilled with any shared
+  text, and Send.
 - **In the app**, otherwise: the extension opens `<scheme>://share?id=<id>`, with `why=video` when the
   share holds a video (`mp4`, `mov`, `m4v`, …), as before.
 
@@ -142,7 +149,7 @@ Photos go as stored, with their pixel size and, except GIFs, a 512-pixel JPEG th
 ImageIO and put to the ticket's `thumbnailTransfer` (a thumbnail that fails to upload does not fail the
 send). The socket sends `system.ping` every 30 seconds while it is open, as the app's does, so a long
 upload does not leave it idle. While it sends, the sheet cannot be swiped away. It shows progress over
-all rooms and a mark per room; when every room has its message it deletes the inbox entry and closes.
+all rooms in the bar and a mark per room; when every room has its message it deletes the inbox entry and closes.
 
 **Any failure hands the rest to the app.** Only `auth.update` answering a failed or expired state, or
 `auth.update` / `auth.switch` refused as unauthorized, counts as a refused credential (`why=auth`).
@@ -155,7 +162,7 @@ room is skipped. A room can be sent twice: when the socket drops or the answer t
 server took the message, the app offers that room again.
 
 The server renews the token during `auth.switch`; the extension keeps no token it answers with, and
-reads nothing but the snapshot and the credential. Cancel deletes the inbox entry. A refused credential
+reads nothing but the snapshot and the credential. Swiping the sheet away cancels and deletes the inbox entry. A refused credential
 is also deleted from the keychain, so the next share goes straight to the app until the app writes a
 new one. When the app cannot be opened after a failed send, the sheet drops the composer and shows why,
 with Done.
