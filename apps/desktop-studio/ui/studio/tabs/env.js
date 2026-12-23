@@ -628,7 +628,7 @@ export const render = async (container, context) => {
     const advanced = el(
         'details',
         {
-            class: 'more',
+            class: 'more env-advanced',
             open: advancedOpen,
             ontoggle: event => {
                 advancedOpen = event.currentTarget.open;
