@@ -5,6 +5,7 @@ pub mod env_file;
 pub mod events;
 pub mod input;
 pub mod kind;
+pub mod local_server;
 pub mod manage;
 pub mod mini_app;
 pub mod page;
@@ -286,6 +287,7 @@ pub fn view(host: &ProfileHost) -> Value {
         "app": config::app_view(read_config(host)),
         "source": source,
         "envFile": env_file::view(&host.paths),
+        "server": server_view(host, &source),
         "engine": engine_view(host),
         "devices": state::DEVICES,
         "sandboxAllowed": sandbox_allowed(),
@@ -439,6 +441,147 @@ pub fn env_file_sock(host: &ProfileHost, params: &Value) -> Result<Value, Studio
     }
 }
 
+pub fn server_view(host: &ProfileHost, source: &Value) -> Value {
+    let local = (local_server::engine_server(&host.paths) == "local").then(local_server::probe);
+    local_server::view(&host.paths, source, local)
+}
+
+fn current_source(host: &ProfileHost) -> Value {
+    crate::shell_sock::Host::app_source(&crate::shell_host::ShellHost::of(host))
+}
+
+fn show_web(host: &ProfileHost, text: &str) -> Value {
+    match crate::shell_sock::Host::set_app_source(&crate::shell_host::ShellHost::of(host), text) {
+        Ok(outcome) => outcome,
+        Err(message) => json!({ "switched": false, "error": message }),
+    }
+}
+
+fn local_profile(host: &ProfileHost) -> Result<PathBuf, String> {
+    let app = host.app();
+    let home = tauri::Manager::path(app)
+        .home_dir()
+        .map_err(|_| "no home folder".to_string())?;
+    let stage_root = crate::profile::default_root(&home, host.paths.stage());
+    let hosted: Vec<PathBuf> = crate::profile_host::all(app)
+        .into_iter()
+        .map(|other| other.paths.root().to_path_buf())
+        .collect();
+    let entries: Vec<PathBuf> = profiles::list_with(&stage_root, &hosted)
+        .into_iter()
+        .map(|entry| entry.root)
+        .collect();
+    if let Some(root) = local_server::pick_local(&entries, &hosted) {
+        return Ok(root);
+    }
+    let name = local_server::profile_name(crate::locale::current(app));
+    let root = profiles::create_named(&stage_root, Some(name))?;
+    local_server::apply(&crate::profile::Paths::new(&root)).inspect_err(|_| {
+        if profiles::is_new_folder(&root) {
+            let _ = std::fs::remove_dir_all(&root);
+        }
+    })?;
+    Ok(root)
+}
+
+fn open_local(host: &ProfileHost, web: String) {
+    let Some(host) = crate::profile_host::find(host.app(), &host.id) else {
+        return;
+    };
+    let weak = host.weak();
+    std::thread::spawn(move || {
+        let Some(host) = weak.upgrade() else {
+            return;
+        };
+        let app = host.app().clone();
+        let root = match local_profile(&host) {
+            Ok(root) => root,
+            Err(message) => {
+                host.log(&format!(
+                    "the local server profile was not opened: {message}"
+                ));
+                record(
+                    &host,
+                    "error",
+                    json!({ "key": local_server::KEY, "origin": "person", "error": { "code": "failed", "message": message } }),
+                );
+                emit_changed(&host);
+                return;
+            }
+        };
+        drop(host);
+        let first_web = web.clone();
+        let opened = crate::shell_host::on_main(&app, move |app| {
+            let hosted = crate::profile_host::all(app)
+                .into_iter()
+                .any(|other| profiles::same(other.paths.root(), &root));
+            let other = if hosted {
+                profiles::host_for(app, &root)?
+            } else {
+                profiles::open_new_with_source(app, &root, &first_web)?
+            };
+            profiles::show(&other);
+            crate::shell_ui::panes_changed(app);
+            Ok(other)
+        });
+        match opened {
+            Ok(other) => {
+                if local_server::screen_server(&current_source(&other)) != Some("local") {
+                    show_web(&other, &web);
+                }
+                other.log(&format!(
+                    "the window shows the local server profile {}",
+                    other.paths.root().display()
+                ));
+                emit_changed(&other);
+            }
+            Err(message) => crate::logs::shell_warn(&format!(
+                "the local server profile was not shown: {message}"
+            )),
+        }
+    });
+}
+
+fn set_server(host: &ProfileHost, value: &Value, origin: Origin) -> Result<Value, StudioError> {
+    if origin == Origin::Agent {
+        return Err(StudioError::unavailable(
+            "the server is picked in the Studio panel; studio_get reads it",
+        ));
+    }
+    let wanted = local_server::wanted(value)
+        .map_err(|wanted| StudioError::bad_value(local_server::KEY, &wanted))?;
+    let here = local_server::engine_server(&host.paths);
+    let result = match wanted {
+        local_server::Wanted::Local { web } => {
+            let web = web.unwrap_or_else(|| local_server::LOCAL_WEB.to_string());
+            if here == "local" {
+                let screen = (local_server::screen_server(&current_source(host)) != Some("local"))
+                    .then(|| show_web(host, &web));
+                json!({ "key": local_server::KEY, "server": "local", "screen": screen })
+            } else {
+                open_local(host, web);
+                json!({ "key": local_server::KEY, "server": "local", "opening": true })
+            }
+        }
+        local_server::Wanted::Stage(stage) if stage == here => {
+            let screen = (local_server::screen_server(&current_source(host)) != Some(stage))
+                .then(|| show_web(host, "default"));
+            json!({ "key": local_server::KEY, "server": stage, "screen": screen })
+        }
+        local_server::Wanted::Stage(stage) => {
+            let switched = stage_switch::open_stage(host, stage)?;
+            json!({ "key": local_server::KEY, "server": stage, "switched": switched })
+        }
+    };
+    record(
+        host,
+        "changed",
+        json!({ "key": local_server::KEY, "value": result["server"], "origin": origin.name() }),
+    );
+    emit_changed(host);
+    Ok(result)
+}
+
 fn emit_changed(host: &ProfileHost) {
     if host.is_focused() {
         let _ = host
@@ -565,6 +708,9 @@ pub fn set(
     }
     if key == stage_switch::KEY {
         return stage_switch::set(host, value, origin);
+    }
+    if key == local_server::KEY {
+        return set_server(host, value, origin);
     }
     let studio = ready(host)?;
     if key == PANEL_KEY || batches_panel(key, value) {

@@ -1749,3 +1749,120 @@ button.link.danger-text,
 .activity-bar .filters {
     margin: 0;
 }
+
+.h2-lead {
+    margin-left: 4px;
+    color: var(--muted);
+    font-weight: 400;
+}
+.pick-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.pick-card {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 58px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+.pick-card[aria-checked='true'] {
+    border: 2px solid var(--accent);
+    padding: 9px 11px;
+    background: var(--accent-bg);
+}
+.pick-card-name {
+    font-size: 14px;
+    font-weight: 700;
+}
+.pick-card-sub {
+    color: var(--muted);
+    font-size: 12px;
+}
+.card.pad {
+    margin-top: 8px;
+    padding: 12px;
+}
+.card.pad .row {
+    margin: 0;
+    flex-wrap: nowrap;
+}
+.card.pad .row .filter-input {
+    flex: 1;
+    min-width: 0;
+}
+.banner {
+    margin: 16px 0 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.banner strong {
+    display: block;
+    font-size: 13px;
+}
+.banner.ok {
+    border: 1px solid var(--ok-line);
+    background: var(--ok-bg);
+    color: var(--ok-strong);
+}
+.banner.warn {
+    border: 1px solid var(--warn-line);
+    background: var(--warn-bg);
+    color: var(--warn);
+}
+.banner .row {
+    margin-top: 8px;
+}
+.banner > .action {
+    margin-top: 8px;
+}
+.card.setup .item.step {
+    align-items: flex-start;
+}
+.step-num {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--neutral);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+.step-num.done {
+    background: var(--ok-bg);
+    color: var(--ok-text);
+}
+.step-num.now {
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    outline: 2px solid var(--accent);
+}
+.card.setup .name .badge {
+    margin-left: 8px;
+}
+pre.command {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--side);
+    font:
+        12px/1.5 ui-monospace,
+        Menlo,
+        monospace;
+    white-space: pre;
+}

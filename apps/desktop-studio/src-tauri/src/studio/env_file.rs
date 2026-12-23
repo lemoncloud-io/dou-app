@@ -84,7 +84,7 @@ pub fn read(source: &Path) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| Refusal::NotText.message())
 }
 
-fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+pub(super) fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     let dir = path.parent().ok_or(std::io::ErrorKind::NotFound)?;
     let temp = dir.join(format!(
         ".dou.env.{}.{}.tmp",
@@ -135,7 +135,13 @@ pub fn present(paths: &Paths) -> bool {
 }
 
 pub fn origin(paths: &Paths) -> &'static str {
-    if present(paths) { "file" } else { "build" }
+    if super::local_server::applied(paths) {
+        "local"
+    } else if present(paths) {
+        "file"
+    } else {
+        "build"
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
