@@ -21,6 +21,15 @@ describe('stringifyValue', () => {
         expect(stringifyValue(new Error('boom'))).toBe('Error: boom');
     });
 
+    it('pretty-prints text that holds a JSON object or array', () => {
+        expect(stringifyValue('{"a":1}')).toBe('{\n  "a": 1\n}');
+        expect(stringifyValue('[1,2]')).toBe('[\n  1,\n  2\n]');
+    });
+
+    it.each(['123', 'true', 'null', '"quoted"', '[SOCKET] closed', '{"a":1…(+3000)', ''])('keeps %j as it is', text => {
+        expect(stringifyValue(text)).toBe(text);
+    });
+
     it('null/undefined는 빈 문자열, 순환 참조는 문자열로 폴백한다', () => {
         expect(stringifyValue(undefined)).toBe('');
         expect(stringifyValue(null)).toBe('');

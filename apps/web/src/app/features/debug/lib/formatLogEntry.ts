@@ -10,9 +10,18 @@ export const formatTimestamp = (timestamp?: number): string => {
     return date.toLocaleString();
 };
 
+const prettyPrintJsonText = (text: string): string => {
+    if (!/^\s*[[{]/.test(text)) return text;
+    try {
+        return JSON.stringify(JSON.parse(text), null, 2);
+    } catch {
+        return text;
+    }
+};
+
 export const stringifyValue = (value: unknown): string => {
     if (value === undefined || value === null) return '';
-    if (typeof value === 'string') return value;
+    if (typeof value === 'string') return prettyPrintJsonText(value);
     if (value instanceof Error) return `${value.name}: ${value.message}`;
 
     try {

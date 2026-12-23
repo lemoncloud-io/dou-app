@@ -40,6 +40,10 @@ dedup are shared. This class owns the platform contact only.
 
 - **Nothing leaves before `ack`.** `fetch` hands back the oldest entries without removing them; only
   `ack` releases ids, so a repeated fetch returns the same entries.
+- **The bridge gets the wire form, the queue in memory keeps the original.** The persisted copy is in wire
+  form too, so an entry restored after a restart already is. `useLogStoreHandler` maps each fetched
+  entry with `toWireLogEntry`, so `data` and `error` cross as masked, capped text. The bridge serializes
+  to JSON, which turns an `Error` object into `{}` and would lose its message and stack.
 - **Statistics get a smaller share** (`APP_STAT_QUEUE_CAPACITY`, `APP_STAT_QUEUE_MAX_BYTES`), because
   MMKV holds the whole queue in memory as one value.
 - **Collection is debounced, acks are not.** Each entry re-serializes the whole queue, so a write per
@@ -62,6 +66,9 @@ directly reads unmasked input. Data is masked `strict` (bare placeholders only; 
 token fingerprint for its own readers, and Firebase does not get that). Crashlytics attributes are a
 flat string map, so nested values are stringified rather than spread.
 
+- **An error is recorded as a copy.** The recorded error carries the tag as its name, with the
+  original's message and stack. The logged `Error` is shared with every other listener, so renaming it in
+  place would change what the upload queue sends.
 - **`run_id` is set in `init()`**, not with the user. A native crash kills the process before anything
   can report, so the stack exists only in the Crashlytics console and the surrounding logs only in the
   collector; the shared run id is what lets the two halves be put back together, and setting it in

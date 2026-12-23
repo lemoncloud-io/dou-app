@@ -301,7 +301,7 @@ The web posts `SendLog`, one entry at a time, and `useLogHandler` puts it into t
 the store's subscription picks it up like any native entry. `useLogStoreHandler` is read-only:
 `FetchLogUploadQueue` is non-destructive by contract, and `ack` is what releases entries. Entries leave
 in the wire form (`toWireLogEntry`: masked, each field cut at 2,000 characters), because the bridge is JSON
-and an `Error` left as an object would lose its message and stack. The queue keeps the original entries.
+and an `Error` left as an object would lose its message and stack. The queue in memory keeps the original entries.
 The Crashlytics subscriber shares those entry objects, so it records a copy of the error named after the
 tag instead of renaming the logged one. See
 [`@chatic/logger`](../../libs/foundation/logger/README.md).

@@ -71,6 +71,79 @@ describe('toWireLogEntry', () => {
         expect(wire.message).toContain('…(+500)');
     });
 
+    it.each(['message', 'data', 'error', 'errorCode'] as const)(
+        'mapping a shortened %s again changes nothing',
+        field => {
+            const long = 'x'.repeat(WIRE_FIELD_CHAR_LIMIT + 3_000);
+            const once = toWireLogEntry({ ...base, [field]: long });
+            const twice = toWireLogEntry(once as LogEntry);
+
+            expect(once[field]).toBe(`${'x'.repeat(WIRE_FIELD_CHAR_LIMIT)}…(+3000)`);
+            expect(twice).toEqual(once);
+        }
+    );
+
+    it('mapping shortened structured data and a shortened Error again changes nothing', () => {
+        const once = toWireLogEntry({
+            ...base,
+            data: { rows: Array.from({ length: 500 }, (_, id) => ({ id, password: 'hunter2' })) },
+            error: new Error('boom '.repeat(1_000)),
+        });
+
+        expect(once.data).toMatch(/…\(\+\d+\)$/);
+        expect(once.error).toMatch(/…\(\+\d+\)$/);
+        expect(toWireLogEntry(once as LogEntry)).toEqual(once);
+    });
+
+    it('keeps the count when the cut lands anywhere inside a URL query', () => {
+        const url = 'https://api.host/v1/a?token=abcdef&cid=1000072&dev=true';
+        for (let start = WIRE_FIELD_CHAR_LIMIT - 100; start <= WIRE_FIELD_CHAR_LIMIT; start += 1) {
+            const text = `${' x'.repeat(start).slice(-start)} ${url}${' y'.repeat(1_500)}`;
+            const once = toWireLogEntry({ ...base, message: text, data: text, error: text });
+            const twice = toWireLogEntry(once as LogEntry);
+            const marker = once.message?.match(/…\(\+\d{4}\)$/)?.[0] ?? 'no marker';
+
+            for (const value of [twice.message, twice.data, twice.error]) expect(value?.endsWith(marker)).toBe(true);
+        }
+    });
+
+    it('keeps the count of a long stack full of URLs with queries', () => {
+        const error = new Error('boom');
+        error.stack = Array.from(
+            { length: 60 },
+            (_, i) => `at f${i} (http://localhost:8081/index.bundle?platform=ios&dev=true:${i}:1)`
+        ).join('\n');
+        const once = toWireLogEntry({ ...base, error });
+        const marker = once.error?.match(/…\(\+\d+\)$/)?.[0];
+
+        expect(marker).toBeDefined();
+        expect(toWireLogEntry(once as LogEntry).error?.endsWith(marker as string)).toBe(true);
+    });
+
+    it('still masks a value that already ends in a marker', () => {
+        const wire = toWireLogEntry({
+            ...base,
+            message: 'mail someone@user.test…(+8)',
+            data: 'someone@user.test…(+8)',
+        });
+
+        expect(wire.message).toBe('mail [EMAIL]…(+8)');
+        expect(wire.data).toBe('[EMAIL]…(+8)');
+        expect(toWireLogEntry({ ...base, message: 'call…(+821012345678)' }).message).not.toContain('821012345678');
+    });
+
+    it('still shortens an over-long field that happens to end like a shortened one', () => {
+        const message = `${'x'.repeat(WIRE_FIELD_CHAR_LIMIT + 1)}…(+8)`;
+
+        expect(toWireLogEntry({ ...base, message }).message).toBe(`${'x'.repeat(WIRE_FIELD_CHAR_LIMIT)}…(+6)`);
+    });
+
+    it('does not let an endless digit run pass as a marker', () => {
+        const message = `x…(+${'9'.repeat(WIRE_FIELD_CHAR_LIMIT * 2)})`;
+
+        expect(toWireLogEntry({ ...base, message }).message?.length).toBeLessThan(WIRE_FIELD_CHAR_LIMIT + 100);
+    });
+
     it('설정되지 않은 필드는 아예 싣지 않는다', () => {
         const wire = toWireLogEntry(base);
 

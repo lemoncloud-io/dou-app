@@ -27,7 +27,7 @@
             "load/typing-room.spec.ts",
             "visual/screens.spec.ts"
         ],
-        "debug": ["debug-invite-link-conversion.spec.ts"],
+        "debug": ["debug-invite-link-conversion.spec.ts", "debug-log-queue.spec.ts"],
         "feedback": [],
         "home": [
             "cloud-list-kinds.spec.ts",
