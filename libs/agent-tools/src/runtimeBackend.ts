@@ -9,7 +9,7 @@ import type {
     AgentSearchResult,
     AgentSendOptions,
 } from './backend';
-import { RELAY_CLOUD_ID } from '@chatic/runtime';
+import { RELAY_CLOUD_ID, walkFeed, type FeedWalkPage } from '@chatic/runtime';
 
 export interface RuntimeChat {
     id: string;
@@ -48,6 +48,10 @@ export interface RuntimeLastChat {
     chat: RuntimeChat | null;
 }
 
+export interface RuntimeFeedPage extends FeedWalkPage {
+    limit?: number;
+}
+
 export interface RuntimeRepositories {
     chat: {
         cacheRead(id: string): Promise<RuntimeChat | null>;
@@ -56,7 +60,10 @@ export interface RuntimeRepositories {
             limit?: number;
             cursorNo?: number;
         }): Promise<{ list: RuntimeChat[] } | null>;
-        refreshList(query: { channelId: string; limit?: number; cursorNo?: number }): Promise<unknown>;
+        refreshList(
+            query: { channelId: string; limit?: number; cursorNo?: number },
+            options?: { cursorIsRow?: boolean }
+        ): Promise<RuntimeFeedPage>;
         setReaction(payload: { chatId: string; emoji: string; action: 'on' | 'off' }): Promise<unknown>;
         observeLastList(channelIds: string[], callback: (result: RuntimeLastChat[]) => void): () => void;
     };
@@ -131,6 +138,20 @@ const toRoom = (channel: RuntimeChannel): AgentRoom => ({
     unread: channel.unreadCount ?? 0,
 });
 
+type RuntimeChats = RuntimeRepositories['chat'];
+
+const fetchFrom =
+    (chat: RuntimeChats, channelId: string) =>
+    (cursorNo: number | undefined, limit: number, isFollowUp: boolean): Promise<RuntimeFeedPage> => {
+        const query = { channelId, limit, cursorNo };
+        return isFollowUp ? chat.refreshList(query, { cursorIsRow: true }) : chat.refreshList(query);
+    };
+
+const newestFloor = (first: RuntimeFeedPage, limit: number): number => {
+    const isWhole = first.limit === undefined || first.limit >= limit;
+    return isWhole ? (first.cursorNo ?? 0) : first.latestNo - limit + 1;
+};
+
 export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
     const cloud = (): AgentCloud => {
         const server = runtime.session.getActiveServerContext();
@@ -181,9 +202,15 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
         rooms,
         async messages(channelId, page) {
             const chat = repositories().chat;
-            const query = { channelId, limit: page.limit, cursorNo: page.before };
-            await chat.refreshList(query);
-            const cached = await chat.cacheReadList(query);
+            const { limit, before } = page;
+            const { done } = await walkFeed({
+                cursorNo: before,
+                floorNo: first => Math.min(newestFloor(first, limit), (before ?? Infinity) - limit),
+                limit,
+                fetch: fetchFrom(chat, channelId),
+            });
+            if (!done) throw new Error('The room history could not be read to the end of the page. Try again.');
+            const cached = await chat.cacheReadList({ channelId, limit, cursorNo: before });
             return (cached?.list ?? [])
                 .filter(item => page.before === undefined || item.chatNo < page.before)
                 .map(toMessage)
@@ -268,7 +295,12 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 };
                 let found = await read();
                 if (found.length < want) {
-                    await chat.refreshList({ channelId, limit: want, cursorNo: lastNo + 1 }).catch(() => undefined);
+                    await walkFeed({
+                        cursorNo: lastNo + 1,
+                        floorNo: lastNo + 1 - want,
+                        limit: want,
+                        fetch: fetchFrom(chat, channelId),
+                    }).catch(() => undefined);
                     found = await read();
                 }
                 return found.sort((a, b) => a.chatNo - b.chatNo);

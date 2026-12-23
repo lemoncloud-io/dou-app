@@ -6,6 +6,7 @@ import type { ChatPrimeOutcome, PrimeChatRoomOptions, RuntimeSync } from '../../
 import type { BackgroundDelta, SyncRegisterOptions, SyncTargetListing } from '@chatic/sync';
 
 import { runtimeEngine } from '../init';
+import { followNewestPage, readNewestNo } from './roomFeedFollow';
 
 export const runtimeSync = (): RuntimeSync => runtimeEngine().sync;
 
@@ -37,11 +38,19 @@ export const subscribeRefusedChannels = (listener: () => void): (() => void) =>
 export const fetchRoomFeed = (
     cid: string,
     channelId: string,
-    options?: { cache?: 'hit' | 'miss'; fresh?: boolean }
-): Promise<ChatRefreshResult> => runtimeSync().fetchRoomFeed(cid, channelId, options);
+    { knownNo, ...options }: { cache?: 'hit' | 'miss'; fresh?: boolean; knownNo?: number } = {}
+): Promise<ChatRefreshResult> => {
+    const page = runtimeSync().fetchRoomFeed(cid, channelId, options);
+    if (knownNo) followNewestPage(cid, channelId, page, knownNo);
+    return page;
+};
 
-export const prefetchRoomFeed = (cid: string, channelId: string): Promise<ChatRefreshResult | null> =>
-    runtimeSync().prefetchRoomFeed(cid, channelId);
+export const prefetchRoomFeed = (cid: string, channelId: string): Promise<ChatRefreshResult | null> => {
+    const knownNo = readNewestNo(cid, channelId);
+    const page = runtimeSync().prefetchRoomFeed(cid, channelId);
+    followNewestPage(cid, channelId, page, knownNo);
+    return page;
+};
 
 export const primeChatRoom = (
     cid: string,

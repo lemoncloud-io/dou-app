@@ -18,6 +18,7 @@
     "check:env": "node scripts/check-env.js",
     "check:web-payment-sdk": "node scripts/check-web-payment-sdk.js",
     "arch:metrics": "node scripts/architecture-metrics/index.js",
+    "arch:harness-eval": "python3 tools/harness-eval/eval.py",
     "ratchet": "node scripts/ratchet.js",
     "ratchet:check": "node scripts/ratchet.js check",
     "ratchet:update": "node scripts/ratchet.js update",

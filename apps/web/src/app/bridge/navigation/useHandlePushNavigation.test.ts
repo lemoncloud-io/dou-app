@@ -10,6 +10,7 @@ import { resolvePushNavigation } from './resolvePushNavigation';
 import { useHandlePushNavigation } from './useHandlePushNavigation';
 import { configurePerfTraces, getActivePerfTrace, resetPerfTraces } from '@chatic/perf';
 import { roomOpenTrace } from '../../runtime/perf';
+import { useShareSheetRequest } from '../../stores/useShareSheetRequest';
 
 const mockIsNativeApp = jest.fn(() => false);
 const cacheRead = jest.fn();
@@ -868,6 +869,30 @@ describe('useHandlePushNavigation', () => {
             await expect(invoke(path)).resolves.toBeUndefined();
 
             expect(navigate).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('a share link', () => {
+        beforeEach(() => useShareSheetRequest.setState({ search: null }));
+
+        it('opens the share sheet over the current screen instead of navigating', async () => {
+            setResolved({ target: '/share?id=a&why=partial#x', cid: null, sid: null });
+
+            await invoke('/share?id=a&why=partial#x');
+
+            expect(useShareSheetRequest.getState().search).toBe('?id=a&why=partial');
+            expect(navigate).not.toHaveBeenCalled();
+            expect(waitUntilVerified).not.toHaveBeenCalled();
+        });
+
+        it('closes an open share sheet when a push lands in a room', async () => {
+            useShareSheetRequest.setState({ search: '?id=a' });
+            setResolved({ target: '/channels/c1/room', cid: null, sid: null });
+
+            await invoke('/channels/c1/room');
+
+            expect(useShareSheetRequest.getState().search).toBeNull();
+            expect(navigate).toHaveBeenCalledWith('/channels/c1/room');
         });
     });
 });

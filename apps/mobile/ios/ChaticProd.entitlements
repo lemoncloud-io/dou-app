@@ -13,6 +13,8 @@
 		<string>applinks:app.chatic.io</string>
 		<string>applinks:app-dev.chatic.io</string>
 	</array>
+	<key>com.apple.developer.usernotifications.communication</key>
+	<true/>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>

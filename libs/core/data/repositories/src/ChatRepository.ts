@@ -27,6 +27,7 @@ import {
     feedCoverageKey,
     feedCoverageScope,
     forgetChannelCoverage,
+    unfinishedFeed,
     type FeedRange,
 } from './feedCoverage';
 import type { DataContext, DataContextProvider } from './types';
@@ -38,6 +39,7 @@ export interface ChatRefreshResult {
     fetchedCount: number;
     latestNo: number;
     cursorNo?: number;
+    limit?: number;
     readNo?: number;
     total: number;
 }
@@ -123,7 +125,7 @@ const provenRange = ({
     }
     const asked = requestCursor && requestCursor > 0 ? requestCursor - 1 : Infinity;
     if (responseCursor && responseCursor > 0) {
-        const high = Math.min(asked, responseCursor + limit - 1);
+        const high = cursorIsRow && Number.isFinite(asked) ? asked : Math.min(asked, responseCursor + limit - 1);
         return high < responseCursor ? null : { low: responseCursor, high, tombstoneLow: responseCursor };
     }
     const high = cursorIsRow && Number.isFinite(asked) ? asked : newest;
@@ -184,6 +186,7 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
         const { cid, uid } = this.getNormalizedContext();
         const scope = feedCoverageScope(cid, uid);
         feedCoverage.forget(key => key.startsWith(scope));
+        unfinishedFeed.forget(key => key.startsWith(scope));
         this.settledNotices.clear();
         return this.chatLocalDataSource.cacheClear(this.getRepositoryContext());
     }
@@ -230,6 +233,7 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
             fetchedCount: domainList.length,
             latestNo: domainList.reduce((max, chat) => Math.max(max, chat.chatNo ?? 0), 0),
             cursorNo: remote.cursorNo,
+            limit: remote.limit,
             readNo: remote.readNo,
             total: remote.total ?? domainList.length,
         };
@@ -344,10 +348,10 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
             throw error;
         }
 
+        let remote: DomainChat;
         try {
             await turn.ahead;
-            const remote = await this.chatSocketDataSource.sendChat(payload, normalizedContext).finally(turn.release);
-            return await this.replaceOptimisticChat(optimisticChat.id, remote, requestContext);
+            remote = await this.chatSocketDataSource.sendChat(payload, normalizedContext).finally(turn.release);
         } catch (error) {
             await this.chatLocalDataSource.cacheWrite(
                 {
@@ -360,6 +364,7 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
             );
             throw error;
         }
+        return this.replaceOptimisticChat(optimisticChat.id, remote, requestContext);
     }
 
     public startUploads(payload: UploadStartInput): Promise<PresignedUploadStartResult> {
@@ -581,11 +586,27 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
         requestContext: DataContext
     ): Promise<DomainChat> {
         const domainChat: DomainChat = { ...remote, tempId: optimisticId, isPending: false, isFailed: false };
-        await this.chatLocalDataSource.cacheWrite(domainChat, requestContext);
+        await this.tryCacheChange('write', () => this.chatLocalDataSource.cacheWrite(domainChat, requestContext));
         if (domainChat.id && optimisticId !== domainChat.id) {
-            await this.chatLocalDataSource.cacheDelete(optimisticId, requestContext);
+            await this.tryCacheChange('delete', () =>
+                this.chatLocalDataSource.cacheDelete(optimisticId, requestContext)
+            );
         }
         return domainChat;
+    }
+
+    private async tryCacheChange(operation: 'write' | 'delete', apply: () => Promise<void>): Promise<void> {
+        for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+                await apply();
+                return;
+            } catch {
+                logger.warn('chat.confirmation_cache_failed', '[ChatRepository] could not cache a confirmed send', {
+                    operation,
+                    attempt,
+                });
+            }
+        }
     }
 
     private roomSendKeyOf(payload: ChatSendPayload, normalizedContext: DataContext): string {

@@ -100,6 +100,31 @@ describe('FeedCoverage', () => {
         expect(uncoveredIn(covered, 9, 8)).toEqual([]);
     });
 
+    it('takes a range out, splitting what holds it, and tells nobody when there is nothing to take', () => {
+        const coverage = new FeedCoverage();
+        coverage.add('k', 10, 20);
+        coverage.add('k', 30, 40);
+        const heard: unknown[] = [];
+        coverage.subscribe('k', ranges => heard.push(ranges));
+
+        coverage.remove('k', 21, 29);
+        coverage.remove('k', 15, 12);
+        expect(heard).toEqual([]);
+
+        coverage.remove('k', 13, 32);
+        expect(coverage.covered('k')).toEqual([
+            [10, 12],
+            [33, 40],
+        ]);
+        coverage.remove('k', 35, 36);
+        expect(coverage.covered('k')).toEqual([
+            [10, 12],
+            [33, 34],
+            [37, 40],
+        ]);
+        expect(heard).toHaveLength(2);
+    });
+
     it('ignores an empty or inverted range', () => {
         const coverage = new FeedCoverage();
         coverage.add('k', 20, 10);

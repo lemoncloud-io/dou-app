@@ -9,7 +9,14 @@ import {
     type ChatGapSide,
     type DomainChat,
 } from '@chatic/data-model';
-import { uncoveredIn, type FeedRange } from '@chatic/data-repositories';
+import {
+    feedCoverageKey,
+    uncoveredIn,
+    unfinishedFeed,
+    walkFeed,
+    type FeedRange,
+    type FeedWalkResult,
+} from '@chatic/data-repositories';
 
 import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
 import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';
@@ -35,6 +42,8 @@ const RUN_STARTED_AT = Date.now();
 
 const GAP_DIVIDER_MIN_MISSING = 11;
 
+const HOLE_REQUEST_BUDGET = 50;
+
 const NOTHING_COVERED: readonly FeedRange[] = [];
 
 const NO_CHATS: DomainChat[] = [];
@@ -53,6 +62,7 @@ export interface ChatFeedParams {
     windowMemory?: ChatFeedWindowMemory;
     pagePastEmpty?: boolean;
     headChatNo?: number;
+    fillHoles?: boolean;
 }
 
 export type ChatFeedWindowMemory = 'none' | 'read' | 'readWrite';
@@ -61,6 +71,49 @@ interface RememberedWindow {
     pageLimit: number;
     hasMore: boolean;
 }
+
+interface HoleVisit {
+    askedUnder: Map<number, number>;
+    failedAt: Map<number, number>;
+    requests: number;
+    isWalking: boolean;
+    screens: Set<() => void>;
+    retryTimer?: ReturnType<typeof setTimeout>;
+}
+
+const holeVisits = new Map<string, HoleVisit>();
+
+const joinHoleVisit = (key: string, onTurn: () => void): (() => void) => {
+    const visit: HoleVisit = holeVisits.get(key) ?? {
+        askedUnder: new Map(),
+        failedAt: new Map(),
+        requests: 0,
+        isWalking: false,
+        screens: new Set(),
+    };
+    holeVisits.set(key, visit);
+    visit.screens.add(onTurn);
+    return () => {
+        visit.screens.delete(onTurn);
+        if (visit.screens.size > 0) return;
+        clearTimeout(visit.retryTimer);
+        if (holeVisits.get(key) === visit) holeVisits.delete(key);
+    };
+};
+
+interface GapFill {
+    range: FeedRange;
+    status: 'loading' | 'failed';
+}
+
+const chatNumbersOf = (chats: readonly DomainChat[]): number[] =>
+    chats
+        .map(chat => chat.chatNo)
+        .filter((chatNo): chatNo is number => !!chatNo && chatNo > 0)
+        .sort((a, b) => a - b);
+
+const overlaps = (ranges: readonly FeedRange[], others: readonly FeedRange[]): boolean =>
+    ranges.some(([low, high]) => others.some(([otherLow, otherHigh]) => low <= otherHigh && high >= otherLow));
 
 const rememberedWindows = new Map<string, RememberedWindow>();
 
@@ -93,6 +146,7 @@ const useChatFeedOver = (
         windowMemory = 'none',
         pagePastEmpty = false,
         headChatNo,
+        fillHoles = false,
     }: ChatFeedParams
 ) => {
     const { chat: chatRepository } = runtime.data.useRuntimeRepositories();
@@ -103,7 +157,7 @@ const useChatFeedOver = (
     const { prime, retryPrime } = runtime.sync.useChatSync(channelId);
 
     const uid = runtime.session.useUidInCloud(cid);
-    const coverageKey = channelId ? `${cid}|${uid ?? ''}|${channelId}` : null;
+    const coverageKey = channelId ? feedCoverageKey(cid, uid ?? undefined, channelId) : null;
     const readsMemory = windowMemory !== 'none';
     const rememberedOf = (key: string | null): RememberedWindow | undefined =>
         readsMemory && key ? rememberedWindows.get(key) : undefined;
@@ -123,7 +177,9 @@ const useChatFeedOver = (
     rememberedOfRef.current = rememberedOf;
     const [coverage, setCoverage] = useState<{ key: string; covered: readonly FeedRange[] } | null>(null);
     const coveredRef = useRef<readonly FeedRange[]>(NOTHING_COVERED);
-    const covered = coverage && coverage.key === coverageKey ? coverage.covered : NOTHING_COVERED;
+    const isCoverageRead = !!coverage && coverage.key === coverageKey;
+    const covered = isCoverageRead ? coverage.covered : NOTHING_COVERED;
+    const [unfinished, setUnfinished] = useState<readonly FeedRange[]>(NOTHING_COVERED);
 
     useEffect(() => {
         coveredRef.current = NOTHING_COVERED;
@@ -133,7 +189,19 @@ const useChatFeedOver = (
             setCoverage({ key: coverageKey, covered: next });
         });
     }, [chatRepository, channelId, coverageKey]);
-    const [gapStatus, setGapStatus] = useState<ReadonlyMap<string, 'loading' | 'failed'>>(new Map());
+
+    // ratchet-allow useEffect -- subscribes to the ranges a walk left open, a store outside React
+    useEffect(() => {
+        if (!coverageKey) return setUnfinished(NOTHING_COVERED);
+        setUnfinished(unfinishedFeed.covered(coverageKey));
+        return unfinishedFeed.subscribe(coverageKey, setUnfinished);
+    }, [coverageKey]);
+    const [gapFills, setGapFills] = useState<readonly GapFill[]>([]);
+    const gapFillsRef = useRef<readonly GapFill[]>([]);
+    const changeGapFills = useCallback((change: (fills: readonly GapFill[]) => readonly GapFill[]) => {
+        gapFillsRef.current = change(gapFillsRef.current);
+        setGapFills(gapFillsRef.current);
+    }, []);
     const rangeInFlightRef = useRef(new Set<number>());
 
     const loadingMoreRef = useRef(false);
@@ -213,8 +281,8 @@ const useChatFeedOver = (
         lastCursorRef.current = null;
         newestNoRef.current = 0;
         rangeInFlightRef.current = new Set();
-        setGapStatus(new Map());
-    }, [coverageKey, limit, readsMemory, releasePaging, endBackoff]);
+        changeGapFills(() => []);
+    }, [coverageKey, limit, readsMemory, releasePaging, endBackoff, changeGapFills]);
 
     // ratchet-allow useEffect -- keeps how far back a room was paged, for the next visit, when the app asks
     useEffect(() => {
@@ -434,72 +502,95 @@ const useChatFeedOver = (
     }, []);
 
     const gaps = useMemo<ChatGap[]>(() => {
-        const numbers = chats
-            .map(chat => chat.chatNo)
-            .filter((chatNo): chatNo is number => !!chatNo && chatNo > 0)
-            .sort((a, b) => a - b);
+        const numbers = chatNumbersOf(chats);
         const found: ChatGap[] = [];
         for (let index = 1; index < numbers.length; index += 1) {
             const olderNo = numbers[index - 1];
             const newerNo = numbers[index];
-            if (newerNo - olderNo - 1 < GAP_DIVIDER_MIN_MISSING) continue;
-            const missing = uncoveredIn(covered, olderNo + 1, newerNo - 1).reduce(
-                (sum, [low, high]) => sum + high - low + 1,
-                0
-            );
-            if (missing >= GAP_DIVIDER_MIN_MISSING) found.push({ olderNo, newerNo, missing });
+            if (newerNo - olderNo - 1 < (unfinished.length > 0 ? 1 : GAP_DIVIDER_MIN_MISSING)) continue;
+            const open = uncoveredIn(covered, olderNo + 1, newerNo - 1);
+            const missing = open.reduce((sum, [low, high]) => sum + high - low + 1, 0);
+            if (missing >= GAP_DIVIDER_MIN_MISSING || overlaps(open, unfinished)) {
+                found.push({ olderNo, newerNo, missing });
+            }
         }
         return found;
-    }, [chats, covered]);
+    }, [chats, covered, unfinished]);
+
+    const gapStatus = useMemo<ReadonlyMap<string, 'loading' | 'failed'>>(() => {
+        const found = new Map<string, 'loading' | 'failed'>();
+        for (const gap of gaps) {
+            const inside = gapFills.filter(({ range }) => overlaps([range], [[gap.olderNo + 1, gap.newerNo - 1]]));
+            const fill = inside.find(({ status }) => status === 'loading') ?? inside[0];
+            if (fill) found.set(chatGapKey(gap), fill.status);
+        }
+        return found;
+    }, [gaps, gapFills]);
 
     const fetchRange = useCallback(
-        async (cursorNo: number, { cursorIsRow = false }: { cursorIsRow?: boolean } = {}): Promise<boolean> => {
-            if (!channelId || !isVerified || rangeInFlightRef.current.has(cursorNo)) return false;
+        async (
+            cursorNo: number,
+            { cursorIsRow = false }: { cursorIsRow?: boolean } = {}
+        ): Promise<FeedWalkResult | null> => {
+            if (!channelId || !isVerified || rangeInFlightRef.current.has(cursorNo)) return null;
             rangeInFlightRef.current.add(cursorNo);
+            const inFlight = rangeInFlightRef.current;
             const generation = generationRef.current;
-            let held = 0;
-            for (const chat of chatsRef.current) {
-                if (chat.chatNo && chat.chatNo < cursorNo && chat.chatNo >= cursorNo - LOAD_MORE_SIZE) held += 1;
-            }
+            const isCurrent = () => generation === generationRef.current;
+            const floorNo = Math.max(1, cursorNo - LOAD_MORE_SIZE);
+            const heldNumbers = chatNumbersOf(chatsRef.current).filter(no => no < cursorNo && no >= floorNo);
+            let fetched = 0;
+            let reachedNo = cursorNo;
             try {
-                const result = await chatRepository.refreshList(
-                    { channelId, cursorNo, limit: LOAD_MORE_SIZE },
-                    { markMissingHidden: true, cursorIsRow }
-                );
-                if (generation !== generationRef.current) return false;
-                const added = result.fetchedCount - held;
-                if (added > 0) growWindow(added);
-                return true;
+                const result = await walkFeed({
+                    cursorNo,
+                    floorNo,
+                    limit: LOAD_MORE_SIZE,
+                    fetch: async (from, limit, isFollowUp) => {
+                        const page = await chatRepository.refreshList(
+                            { channelId, cursorNo: from, limit },
+                            { markMissingHidden: true, cursorIsRow: isFollowUp || cursorIsRow }
+                        );
+                        fetched += page.fetchedCount;
+                        reachedNo = page.cursorNo ?? 0;
+                        return page;
+                    },
+                    shouldContinue: isCurrent,
+                    room: { cid, uid: uid ?? undefined, channelId },
+                });
+                return isCurrent() ? result : null;
             } finally {
-                rangeInFlightRef.current.delete(cursorNo);
+                inFlight.delete(cursorNo);
+                const held = heldNumbers.filter(no => no >= reachedNo).length;
+                if (isCurrent() && fetched > held) growWindow(fetched - held);
             }
         },
-        [chatRepository, channelId, isVerified, growWindow]
+        [chatRepository, channelId, cid, uid, isVerified, growWindow]
     );
 
     const fillGap = useCallback(
         async (gap: ChatGap, side: ChatGapSide) => {
-            const key = chatGapKey(gap);
             const open = uncoveredIn(coveredRef.current, gap.olderNo + 1, gap.newerNo - 1);
             if (open.length === 0) return;
             const cursorNo =
                 side === 'newer' ? open[open.length - 1][1] + 1 : Math.min(open[0][0] + LOAD_MORE_SIZE, gap.newerNo);
-            setGapStatus(previous => new Map(previous).set(key, 'loading'));
-            const settle = (status?: 'failed') =>
-                setGapStatus(previous => {
-                    const next = new Map(previous);
-                    if (status) next.set(key, status);
-                    else next.delete(key);
-                    return next;
-                });
+            const range: FeedRange = [Math.max(1, cursorNo - LOAD_MORE_SIZE), cursorNo - 1];
+            const isApart = (other: GapFill) => !overlaps([other.range], [range]);
+            if (gapFillsRef.current.some(other => other.status === 'loading' && !isApart(other))) return;
+            const fill: GapFill = { range, status: 'loading' };
+            changeGapFills(fills => [...fills.filter(isApart), fill]);
+            const settle = (isFailed: boolean) =>
+                changeGapFills(fills =>
+                    fills.flatMap(other => (other !== fill ? [other] : isFailed ? [{ range, status: 'failed' }] : []))
+                );
             try {
-                await fetchRange(cursorNo, { cursorIsRow: cursorNo === gap.newerNo });
-                settle();
+                const result = await fetchRange(cursorNo, { cursorIsRow: cursorNo === gap.newerNo });
+                settle(!!result && !result.done);
             } catch {
-                settle('failed');
+                settle(true);
             }
         },
-        [channelId, fetchRange]
+        [fetchRange, changeGapFills]
     );
 
     const recheckedRef = useRef(new Set<number>());
@@ -521,8 +612,9 @@ const useChatFeedOver = (
             const failedAt = recheckFailedAtRef.current.get(low);
             if (failedAt && Date.now() - failedAt < LOAD_MORE_RETRY_MAX_MS) return;
             fetchRange(high + 1).then(
-                sent => {
-                    if (sent) recheckedRef.current.add(low);
+                result => {
+                    if (result?.done) recheckedRef.current.add(low);
+                    else if (result) recheckFailedAtRef.current.set(low, Date.now());
                 },
                 () => recheckFailedAtRef.current.set(low, Date.now())
             );
@@ -531,9 +623,85 @@ const useChatFeedOver = (
     );
 
     const fetchThrough = useCallback(
-        (chatNo: number): Promise<boolean> => fetchRange(chatNo + LOAD_MORE_SIZE),
+        async (chatNo: number): Promise<boolean> => (await fetchRange(chatNo + LOAD_MORE_SIZE)) !== null,
         [fetchRange]
     );
+
+    const [holeTurn, setHoleTurn] = useState(0);
+    // ratchet-allow useEffect -- joins the room's one record of holes asked for, shared by every screen showing it
+    useEffect(() => {
+        if (!fillHoles || !coverageKey) return;
+        return joinHoleVisit(coverageKey, () => setHoleTurn(turn => turn + 1));
+    }, [fillHoles, coverageKey]);
+
+    // ratchet-allow useEffect -- asks the server for numbers missing between two shown rows, when the app wants them
+    useEffect(() => {
+        const visit = fillHoles && coverageKey ? holeVisits.get(coverageKey) : undefined;
+        if (!visit || !coverageKey || !channelId || !isVerified || !isCoverageRead || visit.isWalking) return;
+        if (visit.requests >= HOLE_REQUEST_BUDGET) return;
+        const numbers = chatNumbersOf(chats);
+        const openBelow = (index: number): FeedRange[] => {
+            const olderNo = numbers[index - 1];
+            if ((visit.askedUnder.get(olderNo) ?? 0) >= observeLimit) return [];
+            if (Date.now() - (visit.failedAt.get(olderNo) ?? 0) < LOAD_MORE_RETRY_MAX_MS) return [];
+            return uncoveredIn(covered, olderNo + 1, numbers[index] - 1);
+        };
+        let index = numbers.length - 1;
+        while (index > 0 && openBelow(index).length === 0) index -= 1;
+        if (index <= 0) return;
+
+        const open = openBelow(index);
+        const olderNo = numbers[index - 1];
+        const newerCount = numbers.length - index;
+        let landed = 0;
+        const isLive = () => holeVisits.get(coverageKey) === visit;
+        const isWindowFull = () => newerCount + landed >= observeLimitRef.current;
+        const takeTurn = () => visit.screens.forEach(onTurn => onTurn());
+        visit.isWalking = true;
+        walkFeed({
+            cursorNo: open[open.length - 1][1] + 1,
+            floorNo: open[0][0],
+            limit: LOAD_MORE_SIZE,
+            fetch: async (cursorNo, limit) => {
+                visit.requests += 1;
+                const page = await chatRepository.refreshList(
+                    { channelId, cursorNo, limit },
+                    { markMissingHidden: true, cursorIsRow: true }
+                );
+                landed += page.fetchedCount;
+                return page;
+            },
+            shouldContinue: () => isLive() && visit.requests < HOLE_REQUEST_BUDGET && !isWindowFull(),
+            room: { cid, uid: uid ?? undefined, channelId },
+        })
+            .then(
+                ({ done }) => {
+                    visit.askedUnder.set(olderNo, !done && isWindowFull() ? observeLimitRef.current : Infinity);
+                },
+                () => {
+                    visit.failedAt.set(olderNo, Date.now());
+                    clearTimeout(visit.retryTimer);
+                    if (isLive()) visit.retryTimer = setTimeout(takeTurn, LOAD_MORE_RETRY_MAX_MS);
+                }
+            )
+            .finally(() => {
+                visit.isWalking = false;
+                takeTurn();
+            });
+    }, [
+        fillHoles,
+        chatRepository,
+        channelId,
+        cid,
+        uid,
+        coverageKey,
+        isVerified,
+        isCoverageRead,
+        covered,
+        chats,
+        observeLimit,
+        holeTurn,
+    ]);
 
     const isFetched = useCallback(
         (chatNo: number): boolean => uncoveredIn(covered, chatNo, chatNo).length === 0,

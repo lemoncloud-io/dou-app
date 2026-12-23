@@ -192,6 +192,7 @@ dou-app/
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls
+├── tools/harness-eval/      # Whether coding agents place new code along the intended structure (B1–B5)
 ├── plugins/dou/             # Claude plugin: skills that walk a person through connecting DoU
 ├── scripts/                 # Build, deploy, check and codegen scripts
 ├── docs/                    # ADRs (docs/adr/) and infra config (docs/infra/)
@@ -503,6 +504,7 @@ yarn check:env              # Fail when apps' local env files disagree on a back
 yarn ratchet:check         # Fail on more comments, escape hatches, useEffect, unused code, copy-paste or module-boundary disables than a file's baseline
 yarn ratchet:update        # Lower the ratchet baselines to today's counts (never raises); see tools/eslint-rules/README.md
 yarn arch:metrics           # Print the architecture metrics (A1–A9) a structural PR quotes before and after; see scripts/architecture-metrics/README.md
+yarn arch:harness-eval      # Run agents on past changes and score placement (B1–B5); see tools/harness-eval/README.md
 yarn gate                   # What CI's verify job runs, for the projects changed since origin/develop: checks, ratchets, lint, tsc -b, test; lowers and stages source/test-typecheck/boundary-disable baselines that went down
 yarn worktree:setup         # In a fresh git worktree: link/copy env and Firebase files like the main checkout, clone and sync node_modules, turn the nx daemon off, add .watchmanconfig, nx sync (--all: daemon and watchman settings for every worktree)
 yarn worktree:gc            # Preview the worktrees whose pull request merged or closed and that hold no unsaved work; --apply removes them

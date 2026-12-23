@@ -22,6 +22,7 @@ export const useChats = (channelId: string | null, latestChatNo?: number, option
         readingHistoryRef: FIXED_WINDOW,
         pagePastEmpty: true,
         headChatNo: latestChatNo,
+        fillHoles: true,
     });
     const { chats, cachedNewestNo, isCacheRead, loadMore } = feed;
 

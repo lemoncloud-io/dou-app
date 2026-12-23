@@ -1,4 +1,5 @@
-import { useCallback, useEffect } from 'react';
+import { Suspense, use, useCallback, useEffect } from 'react';
+import type { ComponentProps, JSX } from 'react';
 import { matchPath } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -25,9 +26,38 @@ const IN_APP_PUSH_DURATION_MS = 5_000;
 
 const headline = (title: string | undefined, channelName: string | undefined): string => title || channelName || '';
 
+type ProfileRepository = ReturnType<typeof runtime.data.useRuntimeRepositories>['profile'];
+
+const cachedSenderAvatar = (
+    profileRepository: ProfileRepository,
+    sid: string | undefined,
+    ownerId: string | undefined
+): Promise<string | undefined> => {
+    if (!sid || !ownerId) return Promise.resolve(undefined);
+    return profileRepository
+        .cacheRead(`${sid}@${ownerId}`)
+        .then(profile => profile?.thumbnail?.trim() || undefined)
+        .catch(() => undefined);
+};
+
+type InAppPushCardProps = ComponentProps<typeof InAppNotificationCard> & {
+    cachedAvatar: Promise<string | undefined>;
+};
+
+const CachedAvatarCard = ({ cachedAvatar, avatarUrl, ...props }: InAppPushCardProps): JSX.Element => (
+    <InAppNotificationCard {...props} avatarUrl={use(cachedAvatar) ?? avatarUrl} />
+);
+
+const InAppPushCard = ({ cachedAvatar, ...props }: InAppPushCardProps): JSX.Element => (
+    <Suspense fallback={<InAppNotificationCard {...props} />}>
+        <CachedAvatarCard {...props} cachedAvatar={cachedAvatar} />
+    </Suspense>
+);
+
 export const useInAppPushMessage = (): void => {
     const navigateToPush = usePushNavigate();
     const { userId } = runtime.session.useSessionIdentity();
+    const { profile: profileRepository } = runtime.data.useRuntimeRepositories();
 
     const handleReceiveNotification = useCallback(
         (message: AppMessageData<'OnReceiveNotification'>) => {
@@ -51,7 +81,7 @@ export const useInAppPushMessage = (): void => {
                 return;
             }
 
-            const { ownerId, channelId, channelName, thumbnail } = extractPushBannerFields(data);
+            const { sid, ownerId, channelId, channelName, thumbnail } = extractPushBannerFields(data);
             if (userId && ownerId && ownerId === String(userId)) {
                 record(false, 'own-message');
                 return;
@@ -68,13 +98,15 @@ export const useInAppPushMessage = (): void => {
             }
 
             const route = resolveInAppPushRoute(data);
+            const cachedAvatar = cachedSenderAvatar(profileRepository, sid, ownerId);
             record(true);
             toast.custom(
                 toastId => (
-                    <InAppNotificationCard
+                    <InAppPushCard
                         title={headline(title, channelName)}
                         body={body}
                         avatarUrl={thumbnail}
+                        cachedAvatar={cachedAvatar}
                         onClick={
                             route
                                 ? () => {
@@ -96,7 +128,7 @@ export const useInAppPushMessage = (): void => {
                 { id: IN_APP_PUSH_TOAST_ID, duration: IN_APP_PUSH_DURATION_MS, position: 'top-center' }
             );
         },
-        [navigateToPush, userId]
+        [navigateToPush, profileRepository, userId]
     );
 
     useOnReceiveNotification(handleReceiveNotification);

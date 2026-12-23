@@ -41,6 +41,7 @@ const delivered = async (kinds: Kind[], steps: Step[], uncached: number[]): Prom
                     .filter(item => item.chatNo < cursorNo)
                     .slice(-limit)
                     .forEach(item => cached.set(item.id, item));
+                return { fetchedCount: limit, latestNo: cursorNo - 1, cursorNo: Math.max(0, cursorNo - limit) };
             },
             observeLastList: (_ids: string[], callback: (result: RuntimeLastChat[]) => void) => {
                 observer = callback;

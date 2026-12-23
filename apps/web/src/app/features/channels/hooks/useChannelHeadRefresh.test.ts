@@ -51,7 +51,7 @@ describe('useChannelHeadRefresh', () => {
         await render(base);
 
         expect(fetchRoomFeed).toHaveBeenCalledTimes(1);
-        expect(fetchRoomFeed).toHaveBeenCalledWith('cloud-a', 'ch-1', { cache: 'hit' });
+        expect(fetchRoomFeed).toHaveBeenCalledWith('cloud-a', 'ch-1', { cache: 'hit', knownNo: 4 });
     });
 
     it('does nothing while the cache is level with the channel record', async () => {
@@ -102,7 +102,7 @@ describe('useChannelHeadRefresh', () => {
         await render(base);
 
         expect(fetchRoomFeed).toHaveBeenCalledTimes(2);
-        expect(fetchRoomFeed).toHaveBeenLastCalledWith('cloud-a', 'ch-1', { cache: 'hit', fresh: true });
+        expect(fetchRoomFeed).toHaveBeenLastCalledWith('cloud-a', 'ch-1', { cache: 'hit', fresh: true, knownNo: 4 });
     });
 
     it('skips the fresh request when the cache caught up while the joined page was out', async () => {
@@ -165,6 +165,6 @@ describe('useChannelHeadRefresh', () => {
         await hook.rerender({ ...base, channelId: 'ch-2' });
 
         expect(fetchRoomFeed).toHaveBeenCalledTimes(2);
-        expect(fetchRoomFeed).toHaveBeenLastCalledWith('cloud-a', 'ch-2', { cache: 'hit' });
+        expect(fetchRoomFeed).toHaveBeenLastCalledWith('cloud-a', 'ch-2', { cache: 'hit', knownNo: 4 });
     });
 });
