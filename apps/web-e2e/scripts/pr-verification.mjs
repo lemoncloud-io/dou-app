@@ -1,22 +1,25 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const MARKER = '<!-- web-e2e-verification -->';
 export const MAX_IMAGES = 24;
 export const FILE_PREFIX = 'web-e2e-';
-const MAX_BYTES = 3 * 1024 * 1024;
+export const BRANCH = 'pr-evidence';
+export const MAX_ATTEMPTS = 12;
+export const MAX_BYTES = 3 * 1024 * 1024;
 
 const usage = `usage:
   pr-verification.mjs publish --pr <n> --evidence <dir> [--evidence <dir>...] [--run <id>] [--repo owner/name]
                               [--remote-url <git url>] [--dry-run]
-  pr-verification.mjs cleanup --pr <n> [--remote-url <git url>]
-publish pushes the run's key screenshots to the orphan branch pr-assets/pr-<n>, replacing its own
-web-e2e-* files and keeping any other file there, and creates or updates one "Verification results"
-comment on the pull request. cleanup deletes the branch. Screenshots must come from fake-data runs: the repository is public and git keeps them.`;
+  pr-verification.mjs cleanup [--repo owner/name] [--remote-url <git url>] [--dry-run]
+publish pushes the run's key screenshots to the folder pr-<n>/ of the orphan branch ${BRANCH}, replacing
+its own web-e2e-* files and keeping every other file, and creates or updates one "Verification results"
+comment on the pull request. cleanup removes the folders of pull requests closed without merging.
+Screenshots must come from fake-data runs: the repository is public and git keeps them.`;
 
 export const parseArgs = argv => {
     const options = { command: argv[0], evidence: [], dryRun: false };
@@ -32,14 +35,16 @@ export const parseArgs = argv => {
         else throw new Error(`unknown argument ${arg}\n${usage}`);
     }
     if (!['publish', 'cleanup'].includes(options.command)) throw new Error(usage);
-    if (!/^\d+$/.test(String(options.pr ?? ''))) throw new Error(`--pr <number> is required\n${usage}`);
+    if (options.command === 'publish' && !/^\d+$/.test(String(options.pr ?? ''))) {
+        throw new Error(`--pr <number> is required\n${usage}`);
+    }
     if (options.command === 'publish' && options.evidence.length === 0) {
         throw new Error(`--evidence is required\n${usage}`);
     }
     return options;
 };
 
-export const branchFor = pr => `pr-assets/pr-${pr}`;
+export const folderFor = pr => `pr-${pr}`;
 
 export const readEvidence = dirs =>
     dirs
@@ -243,45 +248,76 @@ const git = (args, cwd) =>
 
 const remoteUrlOf = options => options.remoteUrl ?? git(['remote', 'get-url', 'origin']);
 
-export const pushImages = ({ pr, images, remoteUrl, runId }) => {
-    const work = mkdtempSync(join(tmpdir(), 'pr-assets-'));
+const LOST_RACE = /\[rejected\]|cannot lock ref|reference already exists|failed to update ref|incorrect old value/i;
+
+const pause = attempt => new Promise(done => setTimeout(done, Math.random() * Math.min(5000, 500 * attempt)));
+
+const scratchGit = cwd => {
+    const outer = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'];
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !outer.includes(name)));
+    return (args, input = '') =>
+        execFileSync('git', ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false', ...args], {
+            cwd,
+            input,
+            encoding: 'utf8',
+            maxBuffer: 64 * 1024 * 1024,
+            stdio: ['pipe', 'pipe', 'pipe'],
+            env: { ...env, LC_ALL: 'C' },
+        }).trim();
+};
+
+export const updateEvidence = async ({ remoteUrl, message, plan, attempts = MAX_ATTEMPTS, wait = pause }) => {
+    const work = mkdtempSync(join(tmpdir(), 'pr-evidence-'));
+    const run = scratchGit(work);
+    const ref = `refs/heads/${BRANCH}`;
     try {
-        git(['init', '-q', '-b', 'assets'], work);
-        if (git(['ls-remote', remoteUrl, `refs/heads/${branchFor(pr)}`], work)) {
-            git(['fetch', '-q', '--depth=1', remoteUrl, `refs/heads/${branchFor(pr)}`], work);
-            git(['checkout', '-q', 'FETCH_HEAD', '--', '.'], work);
+        run(['init', '-q']);
+        run(['remote', 'add', 'origin', remoteUrl]);
+        for (let attempt = 1; attempt <= attempts; attempt += 1) {
+            const exists = run(['ls-remote', 'origin', ref]) !== '';
+            if (exists) run(['fetch', '-q', '--depth=1', '--filter=blob:none', 'origin', ref]);
+            const parent = exists ? run(['rev-parse', 'FETCH_HEAD']) : null;
+            run(['read-tree', ...(parent ? [parent] : ['--empty'])]);
+            const paths = parent ? run(['ls-tree', '-r', '-z', '--name-only', parent]).split('\0').filter(Boolean) : [];
+
+            const { remove = [], add = [] } = await plan(paths);
+            run(['update-index', '-z', '--force-remove', '--stdin'], remove.map(path => `${path}\0`).join(''));
+            for (const { path, source } of add) {
+                const blob = run(['hash-object', '-w', '--no-filters', resolve(source)]);
+                run(['update-index', '--add', '--cacheinfo', `100644,${blob},${path}`]);
+            }
+            const tree = run(['write-tree', '--missing-ok']);
+            if (parent ? tree === run(['rev-parse', `${parent}^{tree}`]) : add.length === 0) return parent;
+
+            const identity = ['-c', 'user.name=web-e2e', '-c', 'user.email=web-e2e@users.noreply.github.com'];
+            const commit = run([...identity, 'commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message]);
+            try {
+                run(['push', '-q', 'origin', `${commit}:${ref}`]);
+                return commit;
+            } catch (error) {
+                if (!LOST_RACE.test(String(error.stderr))) throw error;
+            }
+            if (attempt < attempts) await wait(attempt);
         }
-        for (const file of readdirSync(work)) {
-            if (file.startsWith(FILE_PREFIX)) rmSync(join(work, file));
-        }
-        for (const image of images) {
-            if (readFileSync(image.source).length > MAX_BYTES) continue;
-            copyFileSync(image.source, join(work, image.name));
-        }
-        git(['add', '-A'], work);
-        const identity = ['-c', 'user.name=web-e2e', '-c', 'user.email=web-e2e@users.noreply.github.com'];
-        git(
-            [
-                ...identity,
-                'commit',
-                '-q',
-                '--allow-empty',
-                '-m',
-                `web-e2e screenshots for #${pr}${runId ? ` (run ${runId})` : ''}`,
-            ],
-            work
-        );
-        git(['push', '-q', '--force', remoteUrl, `HEAD:refs/heads/${branchFor(pr)}`], work);
+        throw new Error(`${BRANCH}: other pushes won ${attempts} times in a row; nothing was published`);
     } finally {
         rmSync(work, { recursive: true, force: true });
     }
 };
 
-export const deleteImages = ({ pr, remoteUrl }) => {
-    const refs = git(['ls-remote', remoteUrl, `refs/heads/${branchFor(pr)}`]);
-    if (!refs) return false;
-    git(['push', '-q', remoteUrl, '--delete', `refs/heads/${branchFor(pr)}`]);
-    return true;
+export const pushImages = ({ pr, images, remoteUrl, runId, ...rest }) => {
+    const own = `${folderFor(pr)}/${FILE_PREFIX}`;
+    return updateEvidence({
+        remoteUrl,
+        message: `web-e2e screenshots for #${pr}${runId ? ` (run ${runId})` : ''}`,
+        plan: paths => ({
+            remove: paths.filter(path => path.startsWith(own)),
+            add: images
+                .filter(image => statSync(image.source).size <= MAX_BYTES)
+                .map(image => ({ path: `${folderFor(pr)}/${image.name}`, source: image.source })),
+        }),
+        ...rest,
+    });
 };
 
 const github = async (path, { method = 'GET', body } = {}) => {
@@ -310,6 +346,52 @@ export const upsertComment = async ({ repo, pr, body, api = github }) => {
     return api(`repos/${repo}/issues/${pr}/comments`, { method: 'POST', body: { body } });
 };
 
+const STATES_PER_QUERY = 100;
+
+export const readPullStates = async ({ repo, numbers, api = github }) => {
+    const [owner, name] = repo.split('/');
+    const states = new Map();
+    for (let i = 0; i < numbers.length; i += STATES_PER_QUERY) {
+        const fields = numbers
+            .slice(i, i + STATES_PER_QUERY)
+            .map(number => `p${number}: pullRequest(number: ${number}) { number state }`);
+        const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields.join(' ')} } }`;
+        try {
+            const { data, errors = [] } = await api('graphql', {
+                method: 'POST',
+                body: { query, variables: { owner, name } },
+            });
+            if (errors.length) console.warn([...new Set(errors.map(error => error.message))].join('\n'));
+            for (const pull of Object.values(data?.repository ?? {})) if (pull) states.set(pull.number, pull.state);
+        } catch (error) {
+            console.warn(`could not read ${fields.length} pull request states: ${error.message}`);
+        }
+    }
+    return states;
+};
+
+export const cleanupEvidence = async ({ repo, remoteUrl, api = github, dryRun = false, ...rest }) => {
+    let report;
+    const plan = async paths => {
+        const numbers = [...new Set(paths.map(path => /^pr-(\d+)\//.exec(path)?.[1]).filter(Boolean))].map(Number);
+        const states = await readPullStates({ repo, numbers, api });
+        if (numbers.length && states.size === 0) {
+            throw new Error('no pull request state could be read; nothing removed');
+        }
+        const removed = numbers.filter(number => states.get(number) === 'CLOSED');
+        report = { removed, unread: numbers.filter(number => !states.has(number)) };
+        const folders = removed.map(number => `${folderFor(number)}/`);
+        return { remove: dryRun ? [] : paths.filter(path => folders.some(folder => path.startsWith(folder))) };
+    };
+    await updateEvidence({
+        remoteUrl,
+        message: 'remove the screenshots of pull requests closed without merging',
+        plan,
+        ...rest,
+    });
+    return report;
+};
+
 const repoOf = options => {
     if (options.repo) return options.repo;
     if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
@@ -321,8 +403,14 @@ const repoOf = options => {
 export const main = async argv => {
     const options = parseArgs(argv);
     if (options.command === 'cleanup') {
-        const removed = deleteImages({ pr: options.pr, remoteUrl: remoteUrlOf(options) });
-        console.log(removed ? `deleted ${branchFor(options.pr)}` : `${branchFor(options.pr)} does not exist`);
+        const { removed, unread } = await cleanupEvidence({
+            repo: repoOf(options),
+            remoteUrl: remoteUrlOf(options),
+            dryRun: options.dryRun,
+        });
+        const list = numbers => numbers.map(folderFor).join(', ') || 'none';
+        console.log(`${options.dryRun ? 'would remove' : 'removed'}: ${list(removed)}`);
+        console.log(`kept, state not read: ${list(unread)}`);
         return;
     }
     const runs = readEvidence(options.evidence);
@@ -330,7 +418,7 @@ export const main = async argv => {
     const images = selectImages(runs);
     const repo = repoOf(options);
     const imageUrl = name =>
-        `https://raw.githubusercontent.com/${repo}/${branchFor(options.pr)}/${name}${options.run ? `?run=${options.run}` : ''}`;
+        `https://raw.githubusercontent.com/${repo}/${BRANCH}/${folderFor(options.pr)}/${name}${options.run ? `?run=${options.run}` : ''}`;
     const runUrl = options.run ? `https://github.com/${repo}/actions/runs/${options.run}` : undefined;
     const body = buildBody({ runs, images, imageUrl, runUrl });
     if (options.dryRun) {
@@ -338,9 +426,13 @@ export const main = async argv => {
         console.log(body);
         return;
     }
-    if (images.length) pushImages({ pr: options.pr, images, remoteUrl: remoteUrlOf(options), runId: options.run });
+    if (images.length) {
+        await pushImages({ pr: options.pr, images, remoteUrl: remoteUrlOf(options), runId: options.run });
+    }
     const comment = await upsertComment({ repo, pr: options.pr, body });
-    console.log(`comment ${comment.html_url ?? comment.id}; ${images.length} images on ${branchFor(options.pr)}`);
+    console.log(
+        `comment ${comment.html_url ?? comment.id}; ${images.length} images in ${BRANCH}/${folderFor(options.pr)}`
+    );
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

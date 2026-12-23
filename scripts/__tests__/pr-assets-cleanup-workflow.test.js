@@ -4,48 +4,43 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 
-const WORKFLOW = path.join(__dirname, '../../.github/workflows/pr-assets-cleanup.yml');
+const load = name => yaml.load(fs.readFileSync(path.join(__dirname, '../../.github/workflows', name), 'utf8'));
 
-const workflow = () => yaml.load(fs.readFileSync(WORKFLOW, 'utf8'));
+const cleanup = load('pr-assets-cleanup.yml');
+const ratchet = load('revert-ratchet.yml');
+const checkouts = job => job.steps.filter(step => step.uses?.startsWith('actions/checkout'));
 
-const lookup = (context, reference) =>
-    reference
-        .split('.')
-        .reduce((value, key) => (value === undefined || value === null ? undefined : value[key]), context);
-
-const evaluate = (expression, context) => {
-    const body = String(expression)
-        .replace(/^\s*\$\{\{/, '')
-        .replace(/\}\}\s*$/, '');
-    if (!/^[\s\w.!&|()=']+$/.test(body)) throw new Error(`unsupported expression: ${body}`);
-    const references = [];
-    const source = body.replace(/\bgithub(?:\.\w+)+/g, reference => {
-        references.push(lookup(context, reference));
-        return `refs[${references.length - 1}]`;
-    });
-    return Boolean(new Function('refs', `return (${source.replace(/==/g, '===')});`)(references));
-};
-
-const closed = merged => ({
-    github: { event_name: 'pull_request_target', event: { action: 'closed', pull_request: { number: 7, merged } } },
-});
-
-describe('pr-assets-cleanup workflow', () => {
-    it('runs on a closed pull request only', () => {
-        expect(workflow().on).toEqual({ pull_request_target: { types: ['closed'] } });
+describe('workflows that write after a pull request is over', () => {
+    it('never use pull_request_target, which GitHub blocks on a public repository', () => {
+        for (const workflow of [cleanup, ratchet]) expect(workflow.on).not.toHaveProperty('pull_request_target');
     });
 
-    it('deletes the branch of a pull request closed without merging', () => {
-        expect(evaluate(workflow().jobs.cleanup.if, closed(false))).toBe(true);
+    it('clean up once a day or by hand', () => {
+        expect(Object.keys(cleanup.on)).toEqual(['schedule', 'workflow_dispatch']);
+        expect(cleanup.on.schedule).toHaveLength(1);
+        expect(cleanup.on.schedule[0].cron).toMatch(/^\d+ \d+ \* \* \*$/);
     });
 
-    it('keeps the branch of a merged pull request, whose body and comments still link its images', () => {
-        expect(evaluate(workflow().jobs.cleanup.if, closed(true))).toBe(false);
+    it('open a ratchet issue on a push to develop, and run only the tests on a pull request', () => {
+        expect(ratchet.on.push).toEqual({ branches: ['develop'] });
+        expect(ratchet.jobs.ratchet.if).toBe("github.event_name == 'push'");
+        expect(ratchet.jobs.test.if).toBe("github.event_name == 'pull_request'");
+        expect(ratchet.jobs.test.permissions).toEqual({ contents: 'read' });
     });
 
-    it('every job is gated, so no step can delete a merged pull request branch', () => {
-        for (const job of Object.values(workflow().jobs)) {
-            expect(evaluate(job.if ?? 'true', closed(true))).toBe(false);
+    it('give each writing job only the permissions it needs', () => {
+        for (const workflow of [cleanup, ratchet]) expect(workflow.permissions).toEqual({});
+        expect(cleanup.jobs.cleanup.permissions).toEqual({ contents: 'write', 'pull-requests': 'read' });
+        expect(ratchet.jobs.ratchet.permissions).toEqual({
+            contents: 'read',
+            'pull-requests': 'read',
+            issues: 'write',
+        });
+    });
+
+    it('run only code from develop with a token that can write', () => {
+        for (const job of [cleanup.jobs.cleanup, ratchet.jobs.ratchet]) {
+            expect(checkouts(job).map(step => step.with.ref)).toEqual(['develop']);
         }
     });
 });

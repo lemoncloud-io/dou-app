@@ -1,6 +1,3 @@
-#!/usr/bin/env node
-const fs = require('node:fs');
-
 const TEST_FILE = [/(^|\/)__tests__\//, /(^|\/)__mocks__\//, /\.(test|spec)\.[cm]?[jt]sx?$/, /^apps\/[^/]+-e2e\//];
 
 const isTestFile = path => TEST_FILE.some(re => re.test(path));
@@ -60,14 +57,6 @@ function renderIssue({ revert, original }) {
     return lines.join('\n');
 }
 
-function main(argv) {
-    const [command, file] = argv;
-    const input = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (command === 'targets') process.stdout.write(JSON.stringify(revertTargets(input)));
-    else if (command === 'issue') process.stdout.write(renderIssue(input));
-    else throw new Error('usage: revert.js targets|issue <input.json>');
-}
+const isMergedRevert = pull => Boolean(pull.merged_at) && pull.base.ref === 'develop' && /^revert/i.test(pull.title);
 
-if (require.main === module) main(process.argv.slice(2));
-
-module.exports = { revertTargets, renderIssue, candidateRule };
+module.exports = { revertTargets, renderIssue, candidateRule, isMergedRevert };

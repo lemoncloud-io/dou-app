@@ -614,11 +614,11 @@ jobs:
                   path: dist/.playwright/apps/web-e2e
                   retention-days: 14
 
-    # Puts the e2e runs into the pull request: the key screenshots onto the orphan branch
-    # `pr-assets/pr-<n>` and one "Verification results" comment (apps/web-e2e/README.md
+    # Puts the e2e runs into the pull request: the key screenshots into the folder `pr-<n>/` of the
+    # orphan branch `pr-evidence` and one "Verification results" comment (apps/web-e2e/README.md
     # § Verification results in the pull request). Nothing to publish when no e2e entry ran. A fork's
-    # token cannot write, so a fork is skipped; `.github/workflows/pr-assets-cleanup.yml` deletes the
-    # branch when the pull request closes.
+    # token cannot write, so a fork is skipped; `.github/workflows/pr-assets-cleanup.yml` removes the
+    # folder of a pull request that closed without merging.
     e2e-results:
         needs: e2e
         if: >-

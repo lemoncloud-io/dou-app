@@ -34,14 +34,15 @@ Every PR body opens with the visuals that make it quick to read — a diagram, s
 
 - **A screen changed**: a screenshot of it, before and after side by side where the difference is the point.
   `node docs/config/skills/dou-ship/references/pr-assets.mjs --pr <number> <image>...` pushes the images to the
-  PR's own orphan branch `pr-assets/pr-<number>` and prints the Markdown lines
-  (`https://raw.githubusercontent.com/lemoncloud-io/dou-app/pr-assets/pr-<number>/<file>`); open the PR first,
+  PR's own folder `pr-<number>/` on the orphan branch `pr-evidence` and prints the Markdown lines
+  (`https://raw.githubusercontent.com/lemoncloud-io/dou-app/pr-evidence/pr-<number>/<file>`); open the PR first,
   then `gh pr edit <number> --body-file …`. Take the screenshot from the single spec you ran (`evidence.shot`),
   the fake shell, a component harness, the dev server or a dev-stage DoU Studio (`dou-shellctl screenshot <out> page`, so
-  the Studio panel stays out). Never name a file `web-e2e-*`: CI's e2e results replace those on
-  every run. The branch also holds those CI screenshots. `pr-assets-cleanup.yml` deletes it only when the PR
-  closes without merging, so a merged PR's images keep loading; never run `--remove` on an open or merged PR.
-  Other `pr-assets/*` branches are never touched.
+  the Studio panel stays out). The script refuses a file named `web-e2e-*`: CI's e2e
+  results replace those on every run. The folder also holds those CI screenshots. `pr-assets-cleanup.yml` removes it
+  only when the PR closed without merging, so a merged PR's images keep loading; never run `--remove` on an open or
+  merged PR. Never push to `pr-evidence` by hand or with force: every PR shares it. The push runs from a scratch repository, so
+  it uses your global git credentials, not ones set in this checkout only.
 - **A device check ran** (`yarn mobile:verify`, [`dou-verify/references/device.md`](../../dou-verify/references/device.md)):
   the shots that show the change — `final.png` and the relevant `checkpoint-*.png` from
   `tmp/mobile-verify/<timestamp>-<platform>/<scenario>/` — pushed the same way, iOS and Android side by side in a
