@@ -43,7 +43,7 @@ libs/runtime/core/src/api/
 A group barrel (`<group>/index.ts`, `settings/index.ts`, `facade.ts`, `domain.ts`, `boot.ts`) holds
 `export … from` statements and nothing else — [`facade.test.ts`](../../src/api/facade.test.ts) reads the
 source to keep it so — and `@chatic/runtime-react` re-exports each through the subpath of its folder
-(`@chatic/runtime/api/session`, `/api/connection`, `/api/data`, `/api/sync`, `/api/push`,
+(`@chatic/runtime/api/session`, `/api/boot`, `/api/connection`, `/api/data`, `/api/sync`, `/api/push`,
 `/api/settings`, `/api/facade`) and adds its hooks beside them.
 
 What only a page can answer — its host profile, its address, its user agent, the shell's injected
@@ -77,9 +77,12 @@ The two halves that are not a page's:
   each port). `host/ports.ts` and the per-port files here (`host/checkout.ts`, `host/media.ts`,
   `host/files.ts`, `host/links.ts`, `host/appShell.ts`, `host/signIn.ts`, `host/diagnostics.ts`,
   `host/push.ts`) re-export them under the names they always had, so no caller changed; `host/ports.ts`
-  also keeps `HOST_PORT_NAMES`, the one value, because `@chatic/ports` holds types only.
-  `host/contractShapes.spec.ts` checks at typecheck that each domain type the contracts use is exactly the same
-  shape as the bridge payload an adapter hands through. `HostPorts` has one field per port, and each
+  also keeps `HOST_PORT_NAMES`, the one value, because `@chatic/ports` holds types only;
+  `HostPortNamesAreComplete` (`ListsExactly` from `@chatic/ports`) stops compiling when it misses a port or
+  names one that is not there, as `PortNamesAreComplete` does for `PORT_NAMES`, and the public-surface tests of `@chatic/runtime` and `@chatic/runtime-react` read their port lists from
+  `HOST_PORT_NAMES`.
+  The bridge payloads an adapter hands through are aliases of these domain types in `@chatic/bridge-messages`;
+  `host/contractShapes.spec.ts` checks at typecheck the two that are composed with the bridge envelope. `HostPorts` has one field per port, and each
   port has its type.
   `checkout` is a union — `store` (an app store, with `products()`, `purchase()`, `finish()`,
   `currentPurchases()`, `openManagement()`), `web` (`open(url)`, the website sells) or `none`. Every

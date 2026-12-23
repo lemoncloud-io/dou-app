@@ -69,6 +69,7 @@
             "@chatic/runtime": ["libs/runtime/core/src/index.ts"],
             "@chatic/runtime/api": ["libs/runtime/core/src/api/index.ts"],
             "@chatic/runtime/api/*": ["libs/runtime/core/src/api/*"],
+            "@chatic/runtime/api/boot": ["libs/runtime/core/src/api/boot.ts"],
             "@chatic/runtime/api/connection": ["libs/runtime/core/src/api/connection/index.ts"],
             "@chatic/runtime/api/data": ["libs/runtime/core/src/api/data/index.ts"],
             "@chatic/runtime/api/facade": ["libs/runtime/core/src/api/facade.ts"],

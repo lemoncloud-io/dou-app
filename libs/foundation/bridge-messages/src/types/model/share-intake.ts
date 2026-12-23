@@ -1,4 +1,4 @@
-import type { PickedShellAttachment, RefusedAttachment } from './attachment-picker';
+import type { ShareDestinationKind, ShareDestinationRow, ShareDestinationsSnapshot, ShareIntake } from '@chatic/ports';
 
 export type FetchShareIntakePayload = {
     id: string;
@@ -6,11 +6,7 @@ export type FetchShareIntakePayload = {
 
 export type FetchShareIntakeErrorCode = 'INVALID' | 'GONE' | 'INTERNAL';
 
-export type OnFetchShareIntakePayload = {
-    items: PickedShellAttachment[];
-    refused: RefusedAttachment[];
-    text?: string;
-};
+export type OnFetchShareIntakePayload = ShareIntake;
 
 export type ReleaseShareIntakePayload = {
     id: string;
@@ -19,24 +15,11 @@ export type ReleaseShareIntakePayload = {
 
 export type OnReleaseShareIntakePayload = Record<string, never>;
 
-export type ShareDestinationKind = 'self' | 'dm' | 'group';
+export type { ShareDestinationKind };
 
-export type ShareDestinationRow = {
-    id: string;
-    cid: string;
-    kind: ShareDestinationKind;
-    title: string;
-    avatarUrl?: string;
-};
+export type { ShareDestinationRow };
 
-export type ShareDestinationsSnapshot = {
-    version: 1;
-    cid: string;
-    siteId: string;
-    placeName: string;
-    savedAt: number;
-    rooms: ShareDestinationRow[];
-};
+export type { ShareDestinationsSnapshot };
 
 export type SaveShareDestinationsPayload = {
     snapshot: ShareDestinationsSnapshot | null;

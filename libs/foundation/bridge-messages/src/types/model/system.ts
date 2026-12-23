@@ -1,3 +1,18 @@
+import type {
+    AppIconOption,
+    Contact,
+    ContactBirthday,
+    ContactEmailAddress,
+    ContactMessagingAddress,
+    ContactPhoneNumber,
+    ContactPostalAddress,
+    ContactsPermission,
+    ContactsReadout,
+    ContactUrlAddress,
+    PermissionStatus,
+    SmsResult,
+} from '@chatic/ports';
+
 import type { ShareAction } from 'react-native';
 
 import type { CacheDomainVersions } from './cache';
@@ -22,79 +37,27 @@ export type DocumentInfo = {
     base64?: string;
 };
 
-export type ContactInfo = {
-    recordID: string;
-    backTitle: string;
-    company: string | null;
-    emailAddresses: EmailAddress[];
-    displayName: string;
-    familyName: string;
-    givenName: string;
-    middleName: string;
-    jobTitle: string;
-    phoneNumbers: PhoneNumber[];
-    hasThumbnail: boolean;
-    thumbnailPath: string;
-    isStarred: boolean;
-    postalAddresses: PostalAddress[];
-    prefix: string;
-    suffix: string;
-    department: string;
-    birthday?: Birthday;
-    imAddresses: InstantMessageAddress[];
-    urlAddresses: UrlAddress[];
-    note: string;
-};
+export type ContactInfo = Contact;
 
-export type EmailAddress = {
-    label: string;
-    email: string;
-};
+export type EmailAddress = ContactEmailAddress;
 
-export type PhoneNumber = {
-    label: string;
-    number: string;
-};
+export type PhoneNumber = ContactPhoneNumber;
 
-export type PostalAddress = {
-    label: string;
-    formattedAddress: string;
-    street: string;
-    pobox: string;
-    neighborhood: string;
-    city: string;
-    region: string;
-    state: string;
-    postCode: string;
-    country: string;
-};
+export type PostalAddress = ContactPostalAddress;
 
-export type Birthday = {
-    day: number;
-    month: number;
-    year?: number;
-};
+export type Birthday = ContactBirthday;
 
-export type InstantMessageAddress = {
-    username: string;
-    service: string;
-};
+export type InstantMessageAddress = ContactMessagingAddress;
 
-export type UrlAddress = {
-    label: string;
-    url: string;
-};
+export type UrlAddress = ContactUrlAddress;
 
 export type AppPermissionType = 'CONTACTS' | 'NOTIFICATIONS' | 'CAMERA' | 'PHOTO_LIBRARY' | 'MICROPHONE';
 
-export type PermissionStatus = 'GRANTED' | 'DENIED' | 'BLOCKED' | 'UNAVAILABLE';
+export type { PermissionStatus };
 
 export type AppBackgroundStatus = 'active' | 'background' | 'inactive';
 
-export type AppIconOption = {
-    id: string | null;
-    label: string;
-};
+export type { AppIconOption };
 
 export type OpenShareSheetPayload = {
     title?: string;
@@ -166,12 +129,9 @@ export type OnOpenDocumentPayload = {
     documents: DocumentInfo[];
 };
 
-export type ContactsPermission = 'granted' | 'denied';
+export type { ContactsPermission };
 
-export type OnGetContactsPayload = {
-    contacts: ContactInfo[];
-    permission?: ContactsPermission;
-};
+export type OnGetContactsPayload = ContactsReadout;
 
 export type OnOpenCameraPayload = {
     assets: MediaAsset[];
@@ -222,9 +182,7 @@ export type SendSmsPayload = {
     message: string;
 };
 
-export type OnSendSmsPayload = {
-    success: boolean;
-};
+export type OnSendSmsPayload = SmsResult;
 
 export type OnSetCanGoBackPayload = {};
 

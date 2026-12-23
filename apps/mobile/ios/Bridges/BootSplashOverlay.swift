@@ -74,7 +74,21 @@ final class BootSplashOverlay {
   static func setStartupTheme(_ theme: String) -> Bool {
     guard startupThemes.contains(theme) else { return false }
     UserDefaults.standard.set(theme, forKey: startupThemeKey)
+    keepForShareSheet(theme)
     return true
+  }
+
+  private static func keepForShareSheet(_ theme: String) {
+    guard let theme = ShareIntakeCore.Theme(rawValue: theme),
+      let host = Bundle.main.bundleIdentifier,
+      let container = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: ShareIntakeCore.appGroup)
+    else { return }
+    do {
+      try ShareIntakeCore.saveTheme(theme, in: container, host: host)
+    } catch {
+      NSLog("[BootSplash] keeping the theme for the share sheet failed: %@", error.localizedDescription)
+    }
   }
 
   private static func interfaceStyle(for theme: String?) -> UIUserInterfaceStyle {

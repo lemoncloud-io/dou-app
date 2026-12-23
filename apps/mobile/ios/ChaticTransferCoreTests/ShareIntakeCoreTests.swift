@@ -125,6 +125,26 @@ final class ShareIntakeCoreTests: XCTestCase {
         XCTAssertNil(Core.readSnapshot(Data("{}".utf8)))
     }
 
+    func testTheme_keptPerApp_andUnknownUntilSaved() throws {
+        let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: container) }
+        XCTAssertNil(Core.readTheme(in: container, host: "app.dev"))
+        try Core.saveTheme(.light, in: container, host: "app.dev")
+        try Core.saveTheme(.dark, in: container, host: "app.dev")
+        try Core.saveTheme(.system, in: container, host: "app.store")
+        XCTAssertEqual(Core.readTheme(in: container, host: "app.dev"), .dark)
+        XCTAssertEqual(Core.readTheme(in: container, host: "app.store"), .system)
+    }
+
+    func testReadTheme_refusesAnythingElse() throws {
+        let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: container) }
+        try Core.saveTheme(.light, in: container, host: "app.dev")
+        let file = Core.destinationsFolder(in: container, host: "app.dev").appendingPathComponent(Core.themeFileName)
+        try Data("purple".utf8).write(to: file)
+        XCTAssertNil(Core.readTheme(in: container, host: "app.dev"))
+    }
+
     func testIsFresh_aMonthAtMost_andNotFromTheFuture() throws {
         let snapshot = try XCTUnwrap(Core.readSnapshot(Data(Self.snapshotJson.utf8)))
         let saved = Date(timeIntervalSince1970: 1_700_000_000)

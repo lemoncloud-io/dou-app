@@ -1,75 +1,47 @@
-import type { PickedShellAttachment } from './attachment-picker';
+import type {
+    KeptLibraryVideo,
+    PhotoAlbums,
+    PhotoAlbumsRequest,
+    PhotoContent,
+    PhotoLibraryAccess,
+    PhotoLibraryAlbum,
+    PhotoLibraryItem,
+    PhotoLibraryMediaType,
+    PhotoPage,
+    PhotoSelection,
+    PhotosRequest,
+} from '@chatic/ports';
 
-export type PhotoLibraryAccess = 'granted' | 'limited' | 'denied';
+export type { PhotoLibraryAccess };
 
-export type PhotoLibraryAlbum = {
-    id: string;
-    title: string;
-    count: number;
-    coverBase64?: string;
-};
+export type { PhotoLibraryAlbum };
 
-export type PhotoLibraryMediaType = 'image' | 'video';
+export type { PhotoLibraryMediaType };
 
-export type PhotoLibraryItem = {
-    id: string;
-    thumbBase64: string;
-    width?: number;
-    height?: number;
-    mimeType?: string;
-    mediaType?: PhotoLibraryMediaType;
-    durationMs?: number;
-};
+export type { PhotoLibraryItem };
 
-export type ListPhotoAlbumsPayload = {
-    mediaTypes?: PhotoLibraryMediaType[];
-    thumbSize?: number;
-};
+export type ListPhotoAlbumsPayload = PhotoAlbumsRequest;
 
-export type OnListPhotoAlbumsPayload = {
-    access: PhotoLibraryAccess;
-    albums: PhotoLibraryAlbum[];
-};
+export type OnListPhotoAlbumsPayload = PhotoAlbums;
 
-export type ListPhotosPayload = {
-    albumId?: string;
-    after?: string;
-    limit: number;
-    mediaTypes?: PhotoLibraryMediaType[];
-    thumbSize?: number;
-    offset?: number;
-};
+export type ListPhotosPayload = PhotosRequest;
 
-export type OnListPhotosPayload = {
-    access: PhotoLibraryAccess;
-    items: PhotoLibraryItem[];
-    next?: string;
-    offset?: number;
-    total?: number;
-};
+export type OnListPhotosPayload = PhotoPage;
 
 export type ReadPhotoPayload = {
     id: string;
 };
 
-export type OnReadPhotoPayload = {
-    base64: string;
-    mimeType: string;
-    fileName: string;
-    width?: number;
-    height?: number;
-};
+export type OnReadPhotoPayload = PhotoContent;
 
 export type ManagePhotoSelectionPayload = {};
 
-export type OnManagePhotoSelectionPayload = {
-    access: PhotoLibraryAccess;
-};
+export type OnManagePhotoSelectionPayload = PhotoSelection;
 
 export type KeepLibraryVideoPayload = {
     id: string;
 };
 
-export type OnKeepLibraryVideoPayload = PickedShellAttachment;
+export type OnKeepLibraryVideoPayload = KeptLibraryVideo;
 
 export type KeepLibraryVideoErrorCode = 'UNSUPPORTED' | 'TOO_LARGE' | 'PHOTO_MISSING' | 'READ_FAILED' | 'INVALID';

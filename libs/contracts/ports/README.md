@@ -71,7 +71,8 @@ from here.
 
 - **Types only.** No value, no function, nothing that runs. A bundler or a test runner never has to
   resolve this package: every import of it is erased. The one value the host ports need,
-  `HOST_PORT_NAMES`, stays in `@chatic/runtime` (`src/api/host/ports.ts`), which publishes the ports.
+  `HOST_PORT_NAMES`, stays in `@chatic/runtime` (`src/api/host/ports.ts`), which publishes the ports; the
+  type `ListsExactly` here is what checks that such a list names every port and nothing else.
 - **The lowest layer.** Tagged `layer:contract · platform:any · formfactor:any`, below the foundation and the
   core packages, which take their port types from here
   ([ADR-0447](../../../docs/adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)). It imports
@@ -81,9 +82,11 @@ from here.
   that used to take a bridge payload takes a domain type of the same shape declared here
   (`PickedAttachments`, not `OnPickAttachmentsPayload`), so an implementation outside a WebView does not
   need the wire vocabulary. Converting a payload to a domain type belongs in the implementation that
-  speaks the wire. While the shapes are equal, an adapter that passes a payload through compiles
-  unchanged; `@chatic/runtime`'s `src/api/host/contractShapes.spec.ts` checks at typecheck that every one
-  of them is still exactly equal (no extra optional field, `readonly` or `any` slips through).
+  speaks the wire. The other way round is allowed: a bridge payload a
+  port also carries is declared in `@chatic/bridge-messages` as an alias of the domain type
+  (`OnPickAttachmentsPayload = PickedAttachments`), so the two cannot drift and an adapter passes it through
+  unchanged. The two messages composed with the bridge envelope (the current purchases, the provider sign-in
+  outcome) are checked at typecheck by `@chatic/runtime`'s `src/api/host/contractShapes.spec.ts`.
 - **No UI framework.** React and React Native are refused, and so is `react-native-iap`: the store
   product and purchase are domain types holding only the fields a reader outside the store
   implementation uses. A store's own object satisfies them, so the app-store checkout passes it through

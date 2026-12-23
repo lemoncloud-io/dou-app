@@ -1,5 +1,5 @@
 import * as headless from '@chatic/runtime';
-import { host } from '@chatic/runtime/api';
+import { HOST_PORT_NAMES, host } from '@chatic/runtime/api';
 
 import * as api from './index';
 import {
@@ -14,6 +14,7 @@ import {
 
 const GROUPS: Record<string, readonly string[]> = {
     boot: [
+        'RuntimeProvider',
         'discardWebSessionCopy',
         'hasWebSessionCopy',
         'initAppRuntime',
@@ -212,9 +213,11 @@ const GROUPS: Record<string, readonly string[]> = {
     ],
 };
 
-const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|globalCacheRefKey$)/;
+const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|RuntimeProvider$|globalCacheRefKey$)/;
 
-const PORTS = ['appShell', 'checkout', 'diagnostics', 'files', 'links', 'media', 'signIn'] as const;
+const PORTS = HOST_PORT_NAMES.filter(
+    (name): name is Exclude<(typeof HOST_PORT_NAMES)[number], 'push'> => name !== 'push'
+);
 
 const DOMAIN_VALUES = [
     'ACCOUNT_CHANNEL_SID',

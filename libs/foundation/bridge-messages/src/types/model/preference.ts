@@ -1,10 +1,6 @@
-export type PreferenceKey =
-    | 'isFirstRun'
-    | 'theme'
-    | 'language'
-    | 'debugSettings'
-    | 'blurLastMessage'
-    | 'pushRegistration';
+import type { PreferenceKey } from '@chatic/ports';
+
+export type { PreferenceKey };
 
 export type FetchPreferencePayload = {
     key: PreferenceKey;

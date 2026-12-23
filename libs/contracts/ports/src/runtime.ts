@@ -32,6 +32,14 @@ export type OptionalKeys<T> = { [K in keyof T]-?: {} extends Pick<T, K> ? K : ne
 
 export type AllRequired<T> = [OptionalKeys<T>] extends [never] ? true : false;
 
+export type ListsExactly<List extends readonly PropertyKey[], Names extends PropertyKey> = [
+    Exclude<Names, List[number]>,
+] extends [never]
+    ? [Exclude<List[number], Names>] extends [never]
+        ? true
+        : false
+    : false;
+
 type Assert<T extends true> = T;
 
 export type RuntimePortsAreRequired = Assert<AllRequired<RuntimePorts>>;
