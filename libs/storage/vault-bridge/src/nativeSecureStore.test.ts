@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from '@chatic/storage-compose/testing';
 import { MemoryStore } from '@chatic/storage-memory';
 
 import { isNativeStore } from './isNativeStore.util';
@@ -276,4 +277,26 @@ describe('isNativeStore', () => {
         );
         expect(isNativeStore(new MemoryStore())).toBe(false);
     });
+});
+
+describe('NativeSecureStore — key-value store contract', () => {
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)('$name', async contractCase => {
+        const store = new NativeSecureStore({ channel: fakeShell().channel, fallback: new MemoryStore() });
+        await store.hydrate();
+        const { expected, actual } = runKeyValueStoreContractCase(store, contractCase);
+        expect(actual).toEqual(expected);
+    });
+
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)(
+        '$name, on the memory fallback when the vault is unavailable',
+        async contractCase => {
+            const store = new NativeSecureStore({
+                channel: fakeShell({ status: 'unavailable', reason: 'error', values: {} }).channel,
+                fallback: new MemoryStore(),
+            });
+            await store.hydrate();
+            const { expected, actual } = runKeyValueStoreContractCase(store, contractCase);
+            expect(actual).toEqual(expected);
+        }
+    );
 });

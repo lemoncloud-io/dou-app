@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from './testing';
 import { SwitchableStore } from './switchableStore';
 
 import type { KeyValueStore } from './types';
@@ -43,5 +44,12 @@ describe('SwitchableStore', () => {
         store.reset();
         store.set('k2', 'v');
         expect(initial.get('k2')).toBe('v');
+    });
+});
+
+describe('SwitchableStore — key-value store contract', () => {
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)('$name', contractCase => {
+        const { expected, actual } = runKeyValueStoreContractCase(new SwitchableStore(mapStore()), contractCase);
+        expect(actual).toEqual(expected);
     });
 });

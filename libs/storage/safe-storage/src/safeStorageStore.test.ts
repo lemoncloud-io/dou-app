@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from '@chatic/storage-compose/testing';
 import { safeStorageStore } from './safeStorageStore';
 import type { ISecureStorage, SecureStorageSnapshot } from './types';
 
@@ -42,5 +43,15 @@ describe('safeStorageStore', () => {
         const store = await safeStorageStore(vaultWith({ status: 'unavailable', reason: 'error', values: {} }));
 
         expect(store.keys()).toEqual([]);
+    });
+});
+
+describe('safeStorageStore — key-value store contract', () => {
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)('$name', async contractCase => {
+        const { expected, actual } = runKeyValueStoreContractCase(
+            await safeStorageStore(vaultWith({ status: 'available', values: {} })),
+            contractCase
+        );
+        expect(actual).toEqual(expected);
     });
 });

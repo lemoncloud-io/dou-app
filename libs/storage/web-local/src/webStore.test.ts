@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from '@chatic/storage-compose/testing';
 import { WebStore, webLocalStore } from './webStore';
 
 describe('WebStore', () => {
@@ -45,5 +46,14 @@ describe('webLocalStore', () => {
         webLocalStore().set('k', 'v');
         expect(localStorage.getItem('k')).toBe('v');
         expect(sessionStorage.getItem('k')).toBeNull();
+    });
+});
+
+describe('WebStore.local — key-value store contract', () => {
+    beforeEach(() => localStorage.clear());
+
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)('$name', contractCase => {
+        const { expected, actual } = runKeyValueStoreContractCase(WebStore.local(), contractCase);
+        expect(actual).toEqual(expected);
     });
 });

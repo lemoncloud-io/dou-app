@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from './testing';
 import { TolerantStore } from './tolerantStore';
 
 import type { KeyValueStore } from './types';
@@ -60,5 +61,12 @@ describe('TolerantStore', () => {
         expect(() => store.set('k', 'v')).not.toThrow();
         expect(() => store.remove('k')).not.toThrow();
         expect(() => store.clear()).not.toThrow();
+    });
+});
+
+describe('TolerantStore — key-value store contract', () => {
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)('$name', contractCase => {
+        const { expected, actual } = runKeyValueStoreContractCase(new TolerantStore(mapStore()), contractCase);
+        expect(actual).toEqual(expected);
     });
 });

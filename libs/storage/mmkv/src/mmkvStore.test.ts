@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from '@chatic/storage-compose/testing';
 import { mmkvStore } from './mmkvStore';
 import type { MmkvFile } from './mmkvStore';
 
@@ -34,5 +35,12 @@ describe('mmkvStore', () => {
         store.clear();
 
         expect(store.keys()).toEqual([]);
+    });
+});
+
+describe('mmkvStore — key-value store contract', () => {
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)('$name', contractCase => {
+        const { expected, actual } = runKeyValueStoreContractCase(mmkvStore(fileWith({})), contractCase);
+        expect(actual).toEqual(expected);
     });
 });

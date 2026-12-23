@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from '@chatic/storage-compose/testing';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -70,4 +71,28 @@ describe('fileStore', () => {
         fileStoragePorts(directory).tab.set('k', 'tab');
         expect(fileStoragePorts(directory).tab.get('k')).toBeNull();
     });
+});
+
+describe('fileStore — key-value store contract', () => {
+    let directory: string;
+
+    beforeAll(() => {
+        directory = mkdtempSync(join(tmpdir(), 'chatic-file-contract-'));
+    });
+
+    afterAll(() => {
+        rmSync(directory, { recursive: true, force: true });
+    });
+
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES.map((contractCase, index) => ({ ...contractCase, index })))(
+        '$name',
+        contractCase => {
+            const path = join(directory, `case-${contractCase.index}.json`);
+            const { expected, actual } = runKeyValueStoreContractCase(fileStore(path), contractCase);
+            expect(actual).toEqual(expected);
+
+            const reopened = runKeyValueStoreContractCase(fileStore(path), { ...contractCase, given: [] });
+            expect(reopened.actual).toEqual(reopened.expected);
+        }
+    );
 });

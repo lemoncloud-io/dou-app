@@ -72,6 +72,11 @@ interface KeyValueStore {
 }
 ```
 
+A store's own test runs the contract cases from [`@chatic/storage-compose/testing`](./compose/README.md),
+which list the stores that do. One store answers `clear` differently on purpose: the node host's
+`vaultKeepingDevice` keeps the keys in `KEPT_AT_SIGN_OUT` (the device id among them), so a case that sets those keys and expects
+`clear` to empty them would fail there, and the case is right for every other store.
+
 **Synchronous on purpose.** The session is read on every request and every render, so a read must
 never wait.
 
