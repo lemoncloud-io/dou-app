@@ -1,9 +1,7 @@
 import { logger } from '@chatic/logger';
-import type { RuntimeEngine } from '../../engine';
+import { runtimeInstance } from '../../engine/runtimeInstance';
 
 const callbacks = new Set<() => void>();
-let engine: RuntimeEngine | null = null;
-let detach: (() => void) | null = null;
 
 const runCallbacks = (): void => {
     for (const callback of [...callbacks]) {
@@ -16,8 +14,9 @@ const runCallbacks = (): void => {
 };
 
 const attach = (): void => {
-    if (detach || !engine || callbacks.size === 0) return;
-    detach = engine.session.onLogout(runCallbacks);
+    const instance = runtimeInstance();
+    if (instance.stopLogoutCallbacks || !instance.engine || callbacks.size === 0) return;
+    instance.stopLogoutCallbacks = instance.engine.session.onLogout(runCallbacks);
 };
 
 export const registerSessionLogoutCallback = (callback: () => void): (() => void) => {
@@ -28,9 +27,9 @@ export const registerSessionLogoutCallback = (callback: () => void): (() => void
     };
 };
 
-export const attachLogoutCallbacks = (next: RuntimeEngine): void => {
-    detach?.();
-    detach = null;
-    engine = next;
+export const attachLogoutCallbacks = (): void => {
+    const instance = runtimeInstance();
+    instance.stopLogoutCallbacks?.();
+    instance.stopLogoutCallbacks = undefined;
     attach();
 };

@@ -2,6 +2,7 @@ import type { RuntimeEngine } from '../engine';
 
 import { logger } from '@chatic/logger';
 
+import { runtimeInstance } from '../engine/runtimeInstance';
 import { initAppRuntime, resetRuntimeEngine, runtimeEngine } from './init';
 
 jest.mock('@chatic/logger', () => ({
@@ -24,6 +25,7 @@ describe('initAppRuntime', () => {
     it('hands the surface the engine it was given, and a later call replaces it', () => {
         initAppRuntime(engine);
         expect(runtimeEngine()).toBe(engine);
+        expect(runtimeInstance().engine).toBe(engine);
 
         const next = { ...engine } as RuntimeEngine;
         initAppRuntime(next);

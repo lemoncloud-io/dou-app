@@ -8,6 +8,7 @@ import type {
 import { logger } from '@chatic/logger';
 import type { ClearLocalCachesResult, PageRepositories, RuntimeData, StateOutboxSample } from '../../engine';
 
+import { runtimeInstance } from '../../engine/runtimeInstance';
 import { runtimeEngine } from '../init';
 import { readSession } from '../session/sessionReads';
 
@@ -49,11 +50,10 @@ export const requestSyncCursorReset = (): Promise<void> =>
         .requestSyncCursorReset()
         .catch(error => logger.warn('SESSION', '[dataCommands] requestSyncCursorReset failed', { error }));
 
-let stopStateObserver: (() => void) | undefined;
-
 export const setStateOutboxObserver = (observer: ((sample: StateOutboxSample) => void) | undefined): void => {
-    stopStateObserver?.();
-    stopStateObserver = observer ? runtimeData().observeStateOutbox(observer) : undefined;
+    const instance = runtimeInstance();
+    instance.stopStateObserver?.();
+    instance.stopStateObserver = observer ? runtimeData().observeStateOutbox(observer) : undefined;
 };
 
 export const getCacheMetricsSource = (): {

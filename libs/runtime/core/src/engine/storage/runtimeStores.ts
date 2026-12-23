@@ -1,12 +1,13 @@
 import type { RuntimeStorePorts } from '@chatic/ports';
 import type { KeyValueStore } from '@chatic/storage-compose';
 
-export type { RuntimeStorePorts };
+import { runtimeInstance } from '../runtimeInstance';
 
-let ports: RuntimeStorePorts | null = null;
+export type { RuntimeStorePorts };
 
 export const runtimeStores = {
     device(): KeyValueStore {
+        const ports = runtimeInstance().stores;
         if (!ports) {
             throw new Error(
                 "[runtime-core] the runtime's device store was used before it was configured — the entry point " +
@@ -16,9 +17,9 @@ export const runtimeStores = {
         return ports.device;
     },
     configure(next: RuntimeStorePorts): void {
-        ports = next;
+        runtimeInstance().stores = next;
     },
     reset(): void {
-        ports = null;
+        runtimeInstance().stores = null;
     },
 };

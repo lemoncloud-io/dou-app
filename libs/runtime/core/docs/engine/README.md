@@ -20,6 +20,8 @@ libs/runtime/core/src/engine/
 ├── ports.ts            re-exports RuntimePorts and its every-field-required check from @chatic/ports
 ├── createRuntime.ts    the assembly: every wiring call, in order; returns the engine
 ├── engine.ts           RuntimeEngine — what the app API starts its lifecycle work from
+├── runtimeInstance.ts  the default instance: the state the runtime keeps between calls (see below)
+├── platform.ts         the page facts type an adapter hands in (`RuntimePlatform`)
 ├── config/             records the effective settings in the logs at boot
 ├── storage/            the runtime's own `device` store (the sync cursor watermark)
 ├── data/               the repository graph — see data.md
@@ -29,6 +31,22 @@ libs/runtime/core/src/engine/
 ├── push/               push device-token registration — see push.md
 └── sync/               the sync engine as screens drive it (connection.md), `primeChatRoom` among it — a chat room's baseline and first page (../sync/README.md)
 ```
+
+## The default instance
+
+One `RuntimeInstance` holds the engine `initAppRuntime` hands over, the page facts `providePlatform`
+hands in, the device store, the data runtime and the options given before it exists, the outbox timing
+observer, whether `createRuntime` already ran, and the unsubscribes of the config log, the state-outbox
+observer and the sign-out callbacks. One module constant in `runtimeInstance.ts` keeps the default
+instance, and every reader goes through `runtimeInstance()`. The instance exists before `createRuntime`
+runs, because the platform facts are handed in before the engine; `createRuntime` and `initAppRuntime`
+fill it.
+
+Still in their own modules: the host ports' live bindings in `src/api/host/hostPorts.ts` (each is re-exported
+as `runtime.<port>`, which is the very object the entry point published), the registered sign-out callbacks,
+the followed room feeds, the page repositories' caches, and the `localCachePlatform` and
+`foregroundPlatform` holders. The core packages (`@chatic/session`, `@chatic/auth`, `@chatic/transport`,
+`@chatic/sync`, `@chatic/data-repositories`) keep their own state, one per process.
 
 The runtime across the bridge — the handshake, the contract version, errors, the shell's host and the
 page's mirror engine — is `src/remote/`, one folder up ([docs/remote](../remote/README.md)).

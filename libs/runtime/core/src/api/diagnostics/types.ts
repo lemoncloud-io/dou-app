@@ -1,9 +1,6 @@
 export type AppType = 'web' | 'admin' | 'mobile';
 
-export interface IssueReportOrigin {
-    hasShellBridge: () => boolean;
-    pageUrl: () => string;
-}
+export type { IssueReportOrigin } from '../../engine/platform';
 
 export interface IssueReportExtras {
     device?: Record<string, unknown>;
