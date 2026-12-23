@@ -33,6 +33,7 @@ import { AppToaster } from './AppToaster';
 import { BackgroundCloudsRunner } from './BackgroundCloudsRunner';
 import { JoinedCloudListRunner } from './JoinedCloudListRunner';
 import { BackgroundSyncRunner } from './BackgroundSyncRunner';
+import { MessageBackfillRunner } from './MessageBackfillRunner';
 import { useRealtimeProfileSync } from './useRealtimeProfileSync';
 import { useCloudLeftEvents } from './useCloudLeftEvents';
 import { usePairedCloudSignOut } from './usePairedCloudSignOut';
@@ -106,6 +107,7 @@ export const DesktopRuntime = () => {
         <runtime.connection.RuntimeAuthHost>
             <TooltipProvider delayDuration={300}>
                 <BackgroundSyncRunner />
+                <MessageBackfillRunner />
                 <BackgroundCloudsRunner />
                 <JoinedCloudListRunner />
                 <AuthedNotifications />

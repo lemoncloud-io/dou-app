@@ -5,5 +5,6 @@ export * from './DebugCloudsPage';
 export * from './DebugChatPage';
 export * from './DebugBadgeCountPage';
 export * from './DebugSyncPage';
+export * from './DebugBackfillPage';
 export * from './DebugCustomUiPage';
 export * from './DebugImagesPage';

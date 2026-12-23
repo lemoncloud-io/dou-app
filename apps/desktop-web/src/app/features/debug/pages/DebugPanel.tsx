@@ -4,6 +4,7 @@ import { cn } from '@chatic/design-system-primitives';
 
 import { useDebugModeStore, ResizablePanel } from '../../../shared';
 import { DebugAuthPage } from './DebugAuthPage';
+import { DebugBackfillPage } from './DebugBackfillPage';
 import { DebugBadgeCountPage } from './DebugBadgeCountPage';
 import { DebugChatPage } from './DebugChatPage';
 import { DebugCloudsPage } from './DebugCloudsPage';
@@ -12,12 +13,13 @@ import { DebugImagesPage } from './DebugImagesPage';
 import { DebugStatePage } from './DebugStatePage';
 import { DebugSyncPage } from './DebugSyncPage';
 
-type TabId = 'state' | 'clouds' | 'sync' | 'chat' | 'images' | 'badge' | 'customUi' | 'auth';
+type TabId = 'state' | 'clouds' | 'sync' | 'backfill' | 'chat' | 'images' | 'badge' | 'customUi' | 'auth';
 
 const TABS: { id: TabId; label: string }[] = [
     { id: 'state', label: 'State' },
     { id: 'clouds', label: 'Clouds' },
     { id: 'sync', label: 'Socket / Cache' },
+    { id: 'backfill', label: 'Backfill' },
     { id: 'chat', label: 'Cache stream' },
     { id: 'images', label: 'Images' },
     { id: 'badge', label: 'OS badge' },
@@ -29,6 +31,7 @@ const PAGES: Record<TabId, () => JSX.Element> = {
     state: DebugStatePage,
     clouds: DebugCloudsPage,
     sync: DebugSyncPage,
+    backfill: DebugBackfillPage,
     chat: DebugChatPage,
     images: DebugImagesPage,
     badge: DebugBadgeCountPage,

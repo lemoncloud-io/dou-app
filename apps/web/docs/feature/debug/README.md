@@ -401,6 +401,8 @@ What the individual screens do:
 - **Cache Metrics** sorts by cumulative time (count × average), not by average: a call that is slow
   once and one that is fast but called constantly need different fixes, and only the cumulative view
   shows which is eating the time.
+- **Backfill** lists, for the selected cloud, the range of messages confirmed in each room against the range the
+  background backfill aims for, and the server pages it used today. It reads the marks again every two seconds.
 - **Email Login** signs in without navigating, so the overlay stays open and the metrics collected
   so far survive; the sign-up and password-reset links do leave the page.
 - **Sub WebView** opens a sub web view by hand and shows the whole round trip, including the
