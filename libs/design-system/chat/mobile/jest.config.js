@@ -9,7 +9,6 @@ module.exports = {
         '^@chatic/design-system-(components|patterns|chat)-mobile$':
             '<rootDir>/../../../../libs/design-system/$1/mobile/src/index.ts',
         '^@chatic/design-system-(.*)$': '<rootDir>/../../../../libs/design-system/$1/src/index.ts',
-        '^@chatic/subscription-ui$': '<rootDir>/../../../../libs/subscription/ui/src/index.ts',
         '^@chatic/(.*)$': [
             '<rootDir>/../../../../libs/$1/src/index.ts',
             '<rootDir>/../../../../libs/foundation/$1/src/index.ts',

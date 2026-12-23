@@ -5,7 +5,7 @@ import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { Button, IconButton } from '@chatic/design-system-components-mobile';
 import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
-import { KeyValueRows } from '@chatic/subscription-ui';
+import { KeyValueRows } from '../components/cards';
 import { IconBack, IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { useMembershipInfo } from '../../../hooks/useMembership';

@@ -2,8 +2,8 @@
 
 The screen blocks of the mobile chat surface — headers, sheets and dialogs, viewers, list rows,
 sections, layouts, media pickers and editors, empty states. They compose the components package. It was
-`libs/web-ui-kit/src/composites`, except `chat` and `subscription`; the subscription cards are now
-[`@chatic/subscription-ui`](../../../subscription/ui/README.md), which the apps' subscription screens import directly.
+`libs/web-ui-kit/src/composites`, except `chat` and `subscription`; the subscription cards now live in
+[`apps/web`'s subscription feature](../../../../apps/web/docs/feature/subscription/cards.md), the only screens that draw them.
 
 `apps/web` imports this package directly, and the error screens from its
 `@chatic/design-system-patterns-mobile/error` entry. Until it was removed, `@chatic/web-ui-kit` re-exported it unchanged.

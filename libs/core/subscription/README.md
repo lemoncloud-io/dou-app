@@ -21,7 +21,7 @@ Tags: `layer:core-lib` · `platform:any` · `formfactor:any`. No dependency (one
 | `membershipOverride.ts` | whether an admin override on a membership is in force, and the product it grants        |
 
 These were the rule files of the former `@chatic/web-checkout`; its importers now import this package directly.
-The cards that draw a subscription are the nested [`ui`](../../subscription/ui/README.md) package.
+The cards that draw a subscription are `apps/web`'s, in its subscription feature ([cards](../../../apps/web/docs/feature/subscription/cards.md)).
 
 `isAdminOverrideActive` and `resolveEffectiveProductId` (`membershipOverride.ts`, read by the web app and the
 admin console) **read the raw override fields, not the derived `status`.** The relay derives `status` once at

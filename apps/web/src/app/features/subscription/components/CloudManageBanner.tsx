@@ -4,7 +4,7 @@ import { Lock, ShieldAlert } from 'lucide-react';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { CollapsePresence } from '@chatic/design-system-patterns-mobile';
-import { StatusBanner } from '@chatic/subscription-ui';
+import { StatusBanner } from './cards';
 import { IconClockSolid } from '@chatic/design-system-assets/icons';
 
 import { useClouds } from '../../../hooks/useCloudCatalog';

@@ -186,8 +186,7 @@ dou-app/
 │   ├── sign-in/             # Social sign-in for the React Native app
 │   ├── checkout/            # Checkout store and web checkout
 │   ├── features/            # layer:feature packages: pairing, channel webhooks, agent tools
-│   ├── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
-│   └── subscription/ui/     # Subscription screen cards for the mobile form factor
+│   └── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls

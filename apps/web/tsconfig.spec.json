@@ -14,9 +14,6 @@
     "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts"],
     "references": [
         {
-            "path": "../../libs/subscription/ui/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/host/web/browser/tsconfig.lib.json"
         },
         {

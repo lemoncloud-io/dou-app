@@ -24,7 +24,6 @@ module.exports = {
         '^@chatic/db-(indexeddb|bridge|memory)$': '<rootDir>/../../libs/db/$1/src/index.ts',
         '^@chatic/storage-(compose|memory|web-local|vault-bridge)$': '<rootDir>/../../libs/storage/$1/src/index.ts',
         '^@chatic/host-web-(browser|mobile-shell)$': '<rootDir>/../../libs/host/web/$1/src/index.ts',
-        '^@chatic/subscription-ui$': '<rootDir>/../../libs/subscription/ui/src/index.ts',
         '^@chatic/checkout-web$': '<rootDir>/../../libs/checkout/web/src/index.ts',
         '^@chatic/mini-app-(protocol|host)$': '<rootDir>/../../libs/mini-app/$1/src/index.ts',
         '^@chatic/bridge-(client|host)$': '<rootDir>/../../libs/bridge/$1/src/index.ts',
