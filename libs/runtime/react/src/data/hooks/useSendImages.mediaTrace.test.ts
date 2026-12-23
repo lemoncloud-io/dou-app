@@ -22,7 +22,7 @@ jest.mock('@chatic/data-repositories', () => ({
 }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareChatAttachment: jest.fn(), makeVideoPoster: jest.fn() }));
 jest.mock('@chatic/logger', () => ({
-    logger: { info: jest.fn() },
+    logger: { info: jest.fn(), warn: jest.fn() },
 }));
 
 const chat = {

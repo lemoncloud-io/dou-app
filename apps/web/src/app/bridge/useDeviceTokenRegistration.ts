@@ -8,6 +8,10 @@ import { appBridge } from './appBridge';
 
 const APPLICATION = 'chatic';
 const RECORD_PREFERENCE_KEY = 'pushRegistration' as const;
+const PERMISSION_DENIED_MESSAGE = 'Notification permission denied.';
+
+const isPermissionDenied = (error: unknown): boolean =>
+    (error as { message?: unknown } | null)?.message === PERMISSION_DENIED_MESSAGE;
 
 const nativeRecordMirror: runtime.push.DeviceTokenDelegate['nativeRecordMirror'] = {
     read: () =>
@@ -33,6 +37,7 @@ export const useDeviceTokenRegistration = (): void => {
                 failing = false;
                 return token;
             } catch (error) {
+                if (isPermissionDenied(error)) return null;
                 if (!failing) {
                     logger.warn('notification.token_fetch_failed', 'The push device token could not be read', {
                         error,

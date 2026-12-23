@@ -32,7 +32,7 @@ jest.mock('@chatic/data-repositories', () => ({
 
 jest.mock('@chatic/host-web-browser', () => ({ prepareChatAttachment: jest.fn(), makeVideoPoster: jest.fn() }));
 jest.mock('@chatic/logger', () => ({
-    logger: { info: jest.fn(), error: jest.fn() },
+    logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
 const put = jest.fn();
@@ -326,7 +326,7 @@ describe('useSendImages', () => {
         unmount();
     });
 
-    it('logs a send that stored nothing, and leaves a socket failure to the transport', async () => {
+    it('logs a send that stored nothing as an error, and one the socket refused as a warning', async () => {
         mockSendImageMessage
             .mockResolvedValueOnce({ status: 'failed', reason: 'no-stored-upload', failedSlots: 2 })
             .mockResolvedValueOnce(failed);
@@ -337,6 +337,9 @@ describe('useSendImages', () => {
 
         expect((logger.error as jest.Mock).mock.calls).toEqual([
             ['chat.media_send_failed', expect.any(String), { data: { reason: 'no-stored-upload', failedSlots: 2 } }],
+        ]);
+        expect((logger.warn as jest.Mock).mock.calls).toEqual([
+            ['chat.media_send_failed', expect.any(String), { error: new Error('x'), data: { reason: 'socket' } }],
         ]);
         unmount();
     });

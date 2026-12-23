@@ -464,6 +464,11 @@ export const useSendImages = ({
                 logger.error('chat.media_send_failed', 'No attachment of a message could be stored', {
                     data: { reason: result.reason, failedSlots: result.failedSlots },
                 });
+            } else {
+                logger.warn('chat.media_send_failed', 'A message with attachments could not be sent', {
+                    error: result.error,
+                    data: { reason: result.reason },
+                });
             }
             await chatOf(entry.cid)
                 .failPendingImageChat(pendingId)
