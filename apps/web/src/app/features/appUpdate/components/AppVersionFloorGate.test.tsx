@@ -19,7 +19,10 @@ jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
     return fakeRuntimeModule({
         get appShell() {
-            return { ...browserAppShell(), storeUpdate: { check: jest.fn(), openStore: () => mockOpenStore() } };
+            return {
+                ...browserAppShell(),
+                storeUpdate: { check: jest.fn(), openStore: () => mockOpenStore() },
+            };
         },
     });
 });

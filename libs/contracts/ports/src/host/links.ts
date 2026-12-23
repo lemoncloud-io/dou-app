@@ -102,10 +102,20 @@ export type SubWebViewClosed = {
     result?: unknown;
 };
 
+export type ClipboardImage = {
+    readonly type: string;
+    readonly size: number;
+};
+
+export interface ImageClipboard {
+    write(png: ClipboardImage): Promise<void>;
+}
+
 export interface LinksPort {
     readonly kind: ShellOrBrowser;
     openUrl(url: string): void;
     copyText(text: string): Promise<boolean>;
+    readonly imageClipboard: ImageClipboard | null;
     readonly shareSheet: ShareSheet | null;
     readonly shareIntake: ShareIntakeSource | null;
     readonly contacts: ContactsBook | null;

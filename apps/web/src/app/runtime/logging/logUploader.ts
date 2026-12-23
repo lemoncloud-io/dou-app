@@ -7,7 +7,8 @@ import {
 } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
-import { isBelowAppVersionFloor, readShellVersion } from '../../features/appUpdate/lib/appVersionFloor';
+import { isBelowAppVersionFloor } from '../../features/appUpdate/lib/appVersionFloor';
+import { readShellVersion } from '../shellVersion';
 import { diagnosticsKind } from '../../../config/diagnosticsKind';
 import { clearNativeLogQueue, createNativeUploadSource } from './nativeUploadSource';
 import { noteStatisticsDropped, selectTelemetryForUpload } from '../telemetry/telemetryRuntime';

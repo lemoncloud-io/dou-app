@@ -97,6 +97,11 @@ nothing else mounts, no runtime, no socket. Every app below the floor predates i
 who runs the frame, so the port reads it as the shell and `storeUpdate` is there; only a toggle that
 moves `appShell` to the page takes it away, and then the button does nothing.
 
+The version is read from the injected globals by
+[`runtime/shellVersion.ts`](../../../src/app/runtime/shellVersion.ts), not through a port: the floor is
+a safety net that no port toggle may switch off, and the log uploader, which reads the same version to
+decide its upload path, starts before the ports are published.
+
 **Why a floor exists.** The web is deployed on its own schedule, and every installed app keeps
 loading the newest web. Without a floor the web had to carry a fallback for every shell ever shipped —
 a probe for a handler, a latch for an old reply, a second path for a missing capability — with no

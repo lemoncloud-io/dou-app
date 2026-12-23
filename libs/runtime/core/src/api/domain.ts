@@ -148,6 +148,7 @@ export type {
     HostOs,
     LinkPreviewReader,
     LinksPort,
+    ImageClipboard,
     LocalBanner,
     PushCloudMark,
     PushCloudMarks,

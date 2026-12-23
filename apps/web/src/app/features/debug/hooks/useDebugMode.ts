@@ -1,12 +1,11 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { liveShellValue } from '@chatic/bridge-client';
 import { runtime } from '@chatic/runtime-react';
 
 import { DEBUG_STORAGE_KEY, DEBUG_OVERLAY_KEY as OVERLAY_KEY } from '../consts';
 import { tabStore } from '../../../storage';
 
-const readInjectedFlag = () => liveShellValue('CHATIC_APP_DEBUG_MODE') === true;
+const readInjectedFlag = () => runtime.diagnostics.debugMode?.enabled() === true;
 
 const readStagePolicy = () => runtime.settings.get<boolean>('debug.overlayEnabled') === true;
 

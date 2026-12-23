@@ -313,9 +313,10 @@ one moment the source for every reader. Globals a shell writes again while the p
 upload hold, the theme, the config bag — are not host facts and are not in it. The phone also runs
 its boot script once more after load, which can rewrite the device ids and the version check; the
 profile keeps the first values. Two readers here serve the code that has to see the later ones:
-`liveShellGlobals()` reads the same names off `window` now (the device store, the version floor and
-the language preference in `apps/web`, and the session's device id), and `liveShellValue(name)` reads a value the shell writes while the page runs —
-the config bag, the debug switch, the log upload hold, the run id — untyped, for its reader to check.
+`liveShellGlobals()` reads the same names off `window` now (the device store, the version floor
+(`runtime/shellVersion.ts`) and the language preference in `apps/web`, and the session's device id), and `liveShellValue(name)` reads a value the shell writes while the page runs —
+the config bag, the debug switch (read through `diagnostics.debugMode.enabled()` in the phone shell's
+port), the log upload hold, the run id — untyped, for its reader to check.
 With them, this package is the only code outside the debug overlay and the two entry points that reads
 a `CHATIC_APP_*` global. `buildHostProfile`
 is the pure half, from any object, for tests; `resetHostProfileForTests` forgets the built one.

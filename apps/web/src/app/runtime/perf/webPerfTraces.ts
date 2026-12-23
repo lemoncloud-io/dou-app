@@ -8,7 +8,8 @@ import {
 } from '@chatic/perf';
 
 import { appBridge } from '../../bridge/appBridge';
-import { isBelowAppVersionFloor, readShellVersion } from '../../features/appUpdate/lib/appVersionFloor';
+import { isBelowAppVersionFloor } from '../../features/appUpdate/lib/appVersionFloor';
+import { readShellVersion } from '../shellVersion';
 import { readLaunchSessionOwner } from '../launchSessionOwner';
 
 import type { OnWebAppReadyPayload } from '@chatic/bridge-messages';

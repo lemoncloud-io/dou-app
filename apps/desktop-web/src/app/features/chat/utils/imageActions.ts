@@ -1,4 +1,4 @@
-import { chatAttachmentExtension } from '@chatic/runtime-react';
+import { chatAttachmentExtension, runtime } from '@chatic/runtime-react';
 
 import { isSafeImageUrl, type ChatImage } from './chatImages';
 
@@ -81,5 +81,7 @@ const toPngBlob = async (source: Blob): Promise<Blob> => {
 
 export const copyImageToClipboard = async (url: string): Promise<void> => {
     const png = await toPngBlob(await fetchImage(url));
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    const clipboard = runtime.links.imageClipboard;
+    if (!clipboard) throw new Error('the host has no image clipboard');
+    await clipboard.write(png);
 };

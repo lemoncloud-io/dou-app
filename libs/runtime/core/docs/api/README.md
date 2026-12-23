@@ -87,7 +87,7 @@ The two halves that are not a page's:
   and `signIn`, the phone platform behind a `'shell'` answer), and carries the work as members:
   `MediaPort` (the app's picker, photo library, video conversion, camera permission and camera), `FilesPort`
   (`put`, and the app's transfer module: a kept file's put, the upload catch-up, opening and saving a
-  downloaded file, sharing it or saving it to the photo library, reading a video's frame), `LinksPort` (`openUrl`, `copyText`, and the share sheet,
+  downloaded file, sharing it or saving it to the photo library, reading a video's frame), `LinksPort` (`openUrl`, `copyText`, and the image clipboard, the share sheet,
   share intake, contacts, SMS, link preview and sub web view), `AppShellPort` (`ownsWindow`,
   `reportsKeyboardHeight`, and haptics, the frame's preference store, the back gesture, the icon and
   dock badges, alternate icons, the store update, the app's own updater and its page in the OS
