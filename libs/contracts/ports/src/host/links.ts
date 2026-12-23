@@ -1,5 +1,5 @@
 import type { PickedShellAttachment, RefusedAttachment } from './media';
-import type { ShellOrBrowser } from './ports';
+import type { HostKind } from './ports';
 
 export type ShareIntake = {
     items: PickedShellAttachment[];
@@ -131,7 +131,7 @@ export interface ImageClipboard {
 }
 
 export interface LinksPort {
-    readonly kind: ShellOrBrowser;
+    readonly kind: HostKind;
     openUrl(url: string): void;
     copyText(text: string): Promise<boolean>;
     readonly imageClipboard: ImageClipboard | null;

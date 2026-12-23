@@ -1,4 +1,5 @@
 import type * as DiagnosticsKindModule from './diagnosticsKind';
+import type { HostKind } from '@chatic/runtime-hybrid-web';
 
 let mockPublished: 'shell' | 'browser' | null = null;
 const mockResolve = jest.fn<'shell' | 'browser', []>();
@@ -59,7 +60,7 @@ describe('diagnosticsKind', () => {
 
     it('answers browser to a log entry stamped while the resolver warns, instead of resolving again', () => {
         const { diagnosticsKind } = load();
-        const nested: Array<'shell' | 'browser'> = [];
+        const nested: HostKind[] = [];
         mockResolve.mockImplementation(() => {
             nested.push(diagnosticsKind());
             return 'browser';

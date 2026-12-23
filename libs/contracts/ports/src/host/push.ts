@@ -1,4 +1,4 @@
-import type { ShellOrBrowser } from './ports';
+import type { HostKind } from './ports';
 
 export type NotificationContent = {
     title?: string;
@@ -18,7 +18,7 @@ export type LocalBannerRequest = {
 };
 
 export interface PushPort {
-    readonly kind: ShellOrBrowser;
+    readonly kind: HostKind;
     readonly notifications: NotificationFeed | null;
     readonly deviceToken: DeviceTokenSource | null;
     readonly tokenRenewal: DeviceTokenRenewal | null;

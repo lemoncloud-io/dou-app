@@ -1,6 +1,6 @@
 import type { PutPort, ShellFilePutPort } from '../upload';
 
-import type { ShellOrBrowser } from './ports';
+import type { HostKind, ShellOrBrowser } from './ports';
 
 export type SavedFile =
     | {
@@ -32,7 +32,7 @@ export type PhotoLibrarySave = {
 };
 
 export interface FilesPort {
-    readonly kind: FilesMethod;
+    readonly kind: HostKind;
     readonly put: PutPort;
     readonly transfers: AppFileTransfers | null;
 }

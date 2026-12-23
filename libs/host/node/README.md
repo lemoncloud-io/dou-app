@@ -35,6 +35,7 @@ The runtime must be started first (`startRuntime` publishes the engine `pairNode
 **A stdio protocol needs `writeLine`.** The default writes to stdout; a process whose stdout carries a
 protocol (a local MCP server over stdio) passes `writeLine` that writes elsewhere, such as stderr.
 
-**`kind` is `'browser'`.** The contract's `ShellOrBrowser` has no third value; `'browser'` is the one
-that means "no shell", which is what features branch on. Widening the contract is a change to
-`@chatic/ports`, not made here.
+**`kind` is `'headless'`.** A port's `kind` is a `HostKind`: `'shell'` or `'browser'` for a page, and
+`'headless'` for a process with no page at all. Nothing branches on it here (features may not read a
+port's `kind`); the members, every one `null` where the process has no such thing, say what works.
+Choosing between the shell and the page (`ShellOrBrowser`) stays a web host's question.

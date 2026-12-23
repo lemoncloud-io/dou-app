@@ -1,4 +1,4 @@
-import type { HostOs, ShellOrBrowser } from './ports';
+import type { HostKind, HostOs } from './ports';
 
 export type SignInProvider = 'google' | 'apple';
 
@@ -63,7 +63,7 @@ export type ProviderSignInOutcome = {
 };
 
 export interface SignInPort {
-    readonly kind: ShellOrBrowser;
+    readonly kind: HostKind;
     readonly os: HostOs;
     readonly sessionScope: 'device' | 'tab';
     readonly approvesPairing: boolean;

@@ -1,4 +1,4 @@
-import type { HostOs, ShellOrBrowser } from './ports';
+import type { HostKind, HostOs, ShellOrBrowser } from './ports';
 
 export type HapticKind = 'selection' | 'impact' | 'success' | 'warning' | 'error';
 
@@ -23,7 +23,7 @@ export type SelfUpdateStatus = {
 };
 
 export interface AppShellPort {
-    readonly kind: ShellOrBrowser;
+    readonly kind: HostKind;
     readonly os: HostOs;
     readonly ownsWindow: boolean;
     readonly reportsKeyboardHeight: boolean;

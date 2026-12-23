@@ -18,7 +18,7 @@ libs/contracts/ports/src/
 ├── db/               DbPort and DbTable, the cache rows (CacheType, the Cache*View models, queries),
 │                     its search and metrics sources, and DataContext
 └── host/             HostPorts: what a feature asks of the host
-    ├── ports.ts      HostPorts, HostPortName, ShellOrBrowser, HostOs
+    ├── ports.ts      HostPorts, HostPortName, HostKind, ShellOrBrowser, HostOs
     ├── checkout.ts   CheckoutPort — store · web · none
     ├── media.ts      MediaPort — picker, photo library, video conversion, camera permission, camera, images
     ├── files.ts      FilesPort — put, and the app's file transfers

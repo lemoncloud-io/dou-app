@@ -145,6 +145,7 @@ export type {
     FilesPort,
     HandoffLinks,
     HostDebugMode,
+    HostKind,
     HostOs,
     LinkPreviewReader,
     LinksPort,

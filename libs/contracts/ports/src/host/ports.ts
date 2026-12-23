@@ -10,6 +10,8 @@ import type { SignInPort } from './signIn';
 
 export type ShellOrBrowser = 'shell' | 'browser';
 
+export type HostKind = ShellOrBrowser | 'headless';
+
 export type HostOs = 'ios' | 'android' | null;
 
 export interface HostPorts {

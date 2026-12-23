@@ -4,7 +4,7 @@ import type { DiagnosticsPort } from './diagnostics';
 import type { LinksPort } from './links';
 import type { FilesPort } from './files';
 import type { MediaPort } from './media';
-import type { HostPorts, ShellOrBrowser } from './ports';
+import type { HostKind, HostPorts } from './ports';
 import type { PushPort } from './push';
 import type { SignInPort } from './signIn';
 
@@ -29,7 +29,7 @@ export let linksPort: LinksPort = unpublished('links');
 export let appShellPort: AppShellPort = unpublished('appShell');
 export let signInPort: SignInPort = unpublished('signIn');
 export let diagnosticsPort: DiagnosticsPort = unpublished('diagnostics');
-export let pushKind: ShellOrBrowser | undefined = undefined;
+export let pushKind: HostKind | undefined = undefined;
 export let pushNotifications: PushPort['notifications'] =
     unpublished<NonNullable<PushPort['notifications']>>('push.notifications');
 export let pushDeviceToken: PushPort['deviceToken'] =
