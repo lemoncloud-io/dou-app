@@ -210,8 +210,8 @@ The account-split banner sits in the screen, not in the shared fields, and owns 
 stacks sections with `gap-8`, so a caller-side wrapper around a self-hiding child would leave a stray gap.
 `PhoneVerifyFields` focuses the phone field on mount only in the full-screen shell; in a bottom sheet the
 keyboard would open over the pinned footer CTA the moment the sheet appears. Components import concrete
-modules rather than the hooks or ui barrels (`CountrySelect` is deliberately outside the barrel so
-libphonenumber's metadata stays off the eager path, and the barrels pull web-core, which jsdom cannot load).
+modules rather than the hooks or ui barrels: `CountrySelect` is deliberately outside the ui barrel so
+libphonenumber's metadata stays off the eager path.
 
 ### What not to do
 
