@@ -1769,15 +1769,16 @@ button.link.danger-text,
 }
 .pick-cards {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
     gap: 8px;
 }
 .pick-card {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
+    min-width: 80px;
     min-height: 58px;
-    padding: 10px 12px;
+    padding: 10px 8px;
     border: 1px solid var(--line-strong);
     border-radius: 10px;
     background: var(--surface);
@@ -1787,14 +1788,19 @@ button.link.danger-text,
 }
 .pick-card[aria-checked='true'] {
     border: 2px solid var(--accent);
-    padding: 9px 11px;
+    padding: 9px 7px;
     background: var(--accent-bg);
 }
+.pick-card:lang(en) {
+    word-break: normal;
+}
 .pick-card-name {
+    overflow-wrap: break-word;
     font-size: 14px;
     font-weight: 700;
 }
 .pick-card-sub {
+    overflow-wrap: normal;
     color: var(--muted);
     font-size: 12px;
 }
@@ -1808,7 +1814,16 @@ button.link.danger-text,
 }
 .card.pad .row .filter-input {
     flex: 1;
+    align-self: stretch;
     min-width: 0;
+    margin-top: 0;
+}
+.card.pad > .segmented + .row {
+    margin-top: 8px;
+}
+.env-advanced > .note + .segmented {
+    margin-top: 8px;
+    row-gap: 4px;
 }
 .banner {
     margin: 16px 0 12px;
@@ -1868,7 +1883,7 @@ button.link.danger-text,
 pre.command {
     margin: 8px 0 0;
     padding: 10px 12px;
-    overflow-x: auto;
+    overflow-x: scroll;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--side);
