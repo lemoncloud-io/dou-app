@@ -47,8 +47,8 @@ first.
 ## Consequences
 
 - A fix to the approval flow, the code rules or the list keys lands once, in the package. apps/web's
-  sign-out confirm still builds the approved-pairings query from the app's own copy of the same keys; it
-  sits outside the pairing folder and moves to the package in a later change.
+  sign-out confirm, outside the pairing folder, reads the approved pairings through the package's
+  `approvedPairingsQuery` too, so the keys live only in the package.
 - `libs/agent-tools` keeps its place: it is a tool list, not a feature two apps draw.
 - Each app holds a short `usePairingApproval` wrapper; the two are alike, and that is the cost of a
   React-free package.

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { approvedPairingsQuery } from '@chatic/feature-pairing';
 import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 import { AlertDialog } from '@chatic/design-system-patterns-mobile';
@@ -9,7 +10,6 @@ import { IconAlert, IconCheck } from '@chatic/design-system-assets/icons';
 
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { useIsAccountGuest } from '../../../hooks';
-import { pairingsKeys } from '../../../hooks/queryKeys';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ROUTES } from '../../../routes/paths';
@@ -81,10 +81,8 @@ const useApprovedPairingsOnLogout = (open: boolean) => {
     const { pairing } = runtime.data.useRuntimeRepositories();
     const eligible = pairingEnabled && runtime.signIn.approvesPairing && !isGuest && !pairedSession;
     const query = useQuery({
-        queryKey: pairingsKeys.lists(),
-        queryFn: () => pairing.listPairings(),
+        ...approvedPairingsQuery(() => pairing.listPairings()),
         enabled: open && eligible,
-        staleTime: 0,
         select: result => approvedPairingSummary(result.list as PairingRow[]),
     });
     const summary = eligible && query.isSuccess ? query.data : NONE;
