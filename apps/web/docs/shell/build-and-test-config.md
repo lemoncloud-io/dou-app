@@ -90,6 +90,10 @@ stack is `--font-ui` in `libs/design-system/tokens/src/fontStack.css`, shared wi
   the parts have, so the iOS app and Safari keep the DoU font in the composer. `composer-ime-caret.spec.ts`
   in `apps/web-e2e` types Korean and checks the caret.
 
+Settings can switch to the device's own font: `ui.font` (`dou` or `system`) is written on the root as
+`data-font`, and `system` swaps `--font-ui` for the system stack, so no part is downloaded.
+`applyStoredFontChoice()` in `main.tsx` marks the root before the first render.
+
 To update the font, replace the files in `libs/design-system/tokens/src/pretendard/` with the same files of
 the new upstream release, unmodified (the licence reserves the font's name), and copy the ranges from its
 `pretendardvariable-dynamic-subset.css`. The licence ships with both apps as `/pretendard-LICENSE.txt`, from

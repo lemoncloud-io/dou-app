@@ -1,3 +1,7 @@
 :root {
     --font-ui: 'DoU Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
+
+:root[data-font='system'] {
+    --font-ui: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}

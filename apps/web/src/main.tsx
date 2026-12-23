@@ -20,6 +20,7 @@ import type { SessionOwnerChoice } from '@chatic/runtime-hybrid-web';
 
 import { checkoutOptionsOf } from './config/checkoutOptions';
 import { declareWebRuntime } from './config/webRuntime';
+import { applyStoredFontChoice } from './app/config/fontChoice';
 import { syncThemeFromSharedKey } from './app/config/themeSharedKeySync';
 
 import App from './app/app';
@@ -186,6 +187,7 @@ void started.then(
         recordPortChoices({ storage: choices.storage.id, cache: choices.db.id, engine: engineChoice.id });
         migrateLegacyPhoneCountry(stores.webLocal);
         setLaunchSessionOwner(owner.sessionOwner ?? undefined);
+        applyStoredFontChoice();
         if (owner.sessionOwner === null) {
             showSessionOwnerUnsettled(owner);
             void sendSessionOwnerDefaultUnasked(appBridge, sessionOwnerDefaultEnv);

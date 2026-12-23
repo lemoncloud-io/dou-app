@@ -253,6 +253,7 @@
         "darkMode": "Dark Mode",
         "messagePreview": "Message Preview",
         "languageSettings": "Language",
+        "fontSettings": "Font",
         "appIconSettings": "App Icon Settings",
         "appIcon": {
             "title": "App Icon Settings",
@@ -273,6 +274,11 @@
             "ko": "한국어",
             "en": "English",
             "select": "Select Language"
+        },
+        "font": {
+            "dou": "DoU default",
+            "system": "Device font",
+            "select": "Select Font"
         },
         "accountInfo": {
             "title": "My Info",

@@ -79,10 +79,12 @@ jest.mock('../hooks', () => ({
     useAppIcon: () => ({ isSupported: mockIconSupported, currentIcon: null, availableIcons: [], currentIconLabel: '' }),
     useClearLocalCaches: () => ({ clearLocalCaches: jest.fn(), isClearing: false }),
     useLanguagePreference: () => ({ preference: 'system' }),
+    useFontChoice: () => ({ font: 'dou' }),
 }));
 jest.mock('../components', () => ({
     AppIconSelectSheet: () => null,
     LanguageSelectSheet: () => null,
+    FontSelectSheet: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div role="listbox">fonts</div> : null),
     PairingLogoutDialog: () => <div data-testid="pairing-logout" />,
     AccountLogoutDialog: ({ open }: { open: boolean }) => (open ? <div role="alertdialog">account</div> : null),
     LogoutDialog: ({ isOpen, description }: { isOpen: boolean; description?: string }) =>
@@ -158,6 +160,18 @@ describe('SettingsPage — account screens logout', () => {
         render(<SettingsPage />);
 
         expect(screen.queryByText('mypage.logout')).toBeNull();
+    });
+});
+
+describe('SettingsPage — font', () => {
+    it('shows the font in use and opens the font sheet', () => {
+        render(<SettingsPage />);
+        expect(screen.getByText('mypage.font.dou')).toBeTruthy();
+        expect(screen.queryByRole('listbox')).toBeNull();
+
+        fireEvent.click(screen.getByText('mypage.fontSettings'));
+
+        expect(screen.getByRole('listbox')).toBeTruthy();
     });
 });
 

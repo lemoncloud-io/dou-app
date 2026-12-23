@@ -79,6 +79,7 @@ sidebar handling may move apart, so neither imports the other's.
 | `ui.dismissedUpdateVersion` | `dismissedUpdateVersion`              | `useAppUpdatePrompt` (`features/appUpdate/hooks`)            |
 | `ui.cloudPromoDismissedAt`  | `cloudPromoDismissedAt`               | `useCloudPromo` (`features/home/hooks`)                      |
 | `ui.language`               | — (the legacy field was never used)   | `useLanguagePreference` (`features/mypage/hooks`)            |
+| `ui.font`                   | — (new registry key, no legacy field) | `useFontChoice` (`features/mypage/hooks`)                    |
 
 Every hook reads with `runtime.settings.useConfigValue('ui.x')` and writes with
 `runtime.settings.set('ui.x', value, { lane })` — **the lane is fixed per key, not a caller's choice.** The

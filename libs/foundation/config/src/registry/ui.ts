@@ -21,6 +21,16 @@ export const uiModule: ConfigRegistryModule = {
         writableBy: ['shell', 'local'],
         persist: 'shell',
     },
+    'ui.font': {
+        title: 'Font',
+        description: "The font the app draws text with. 'system' uses the device's own font.",
+        type: 'enum',
+        values: ['dou', 'system'],
+        defaultValue: 'dou',
+        surface: 'user',
+        writableBy: ['local'],
+        persist: 'local',
+    },
     'ui.blurLastMessage': {
         title: 'Blur last message preview',
         description: 'Blurs the last message content shown in the channel list.',

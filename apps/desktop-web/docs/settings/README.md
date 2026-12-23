@@ -108,12 +108,15 @@ and shows a "Theme applied" toast (picking the one already on does nothing).
 - `shellPalette.spec.ts` measures the rule on the presets and on a sweep of seeded random colours, in
   both modes.
 
-## Appearance: text size and message density
+## Appearance: font, text size and message density
 
-Two reading preferences sit between Theme and Language, each a radio group (arrow keys move the choice),
-with a preview of two sample messages that changes as the choice does. Both are kept in
+Three reading preferences sit between Theme and Language, each a radio group (arrow keys move the choice),
+with a preview of two sample messages that changes as the choice does. All are kept in
 `useAppearancePrefsStore` (localStorage, key `chatic-appearance-prefs`).
 
+- **Font** (DoU default, Device font) is written on the root as `data-font`; `system` swaps `--font-ui` for the
+  system stack, and the DoU font file is then not downloaded
+  ([font notes](../tooling/README.md#fonts)). A stored value this build does not know reads as the DoU font.
 - **Text size** (small, default, large) sets the root `font-size` to 14, the browser's own base, or 17px.
   Everything is sized in rem, so the whole app scales, spacing included, not only text. The default
   clears the override instead of writing 16px, so a reader who changed the browser's base size keeps it.

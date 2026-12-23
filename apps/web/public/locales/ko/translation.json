@@ -253,6 +253,7 @@
         "darkMode": "다크 모드",
         "messagePreview": "메시지 미리보기",
         "languageSettings": "언어 설정",
+        "fontSettings": "글꼴",
         "appIconSettings": "앱 아이콘 설정",
         "appIcon": {
             "title": "앱 아이콘 설정",
@@ -273,6 +274,11 @@
             "ko": "한국어",
             "en": "English",
             "select": "언어 선택"
+        },
+        "font": {
+            "dou": "두유 기본",
+            "system": "기기 기본 글꼴",
+            "select": "글꼴 선택"
         },
         "accountInfo": {
             "title": "내 정보",

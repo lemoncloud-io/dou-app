@@ -4,6 +4,7 @@ export * from './useDevicePushMute';
 export * from './useSocialLinks';
 export * from './useDeleteCloud';
 export * from './useLanguagePreference';
+export * from './useFontChoice';
 export * from './useClearLocalCaches';
 export * from './useEnsureCloudSession';
 export * from './useOwnedCloud';

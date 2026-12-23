@@ -7,6 +7,7 @@ import { type Theme, useTheme } from '@chatic/design-system-theme';
 
 import {
     radioGroupOptions,
+    APP_FONTS,
     FONT_SIZES,
     MESSAGE_DENSITIES,
     PALETTES,
@@ -44,10 +45,13 @@ export const AppearanceControls = ({ className }: { className?: string }) => {
     const { theme, setTheme } = useTheme();
     const themeProps = radioGroupOptions(THEME_OPTIONS, theme, setTheme);
     const languageProps = radioGroupOptions(LANGUAGE_OPTIONS, i18n.language, setLanguage);
+    const font = useAppearancePrefsStore(s => s.font);
+    const setFont = useAppearancePrefsStore(s => s.setFont);
     const fontSize = useAppearancePrefsStore(s => s.fontSize);
     const setFontSize = useAppearancePrefsStore(s => s.setFontSize);
     const density = useAppearancePrefsStore(s => s.density);
     const setDensity = useAppearancePrefsStore(s => s.setDensity);
+    const fontProps = radioGroupOptions(APP_FONTS, font, setFont);
     const fontSizeProps = radioGroupOptions(FONT_SIZES, fontSize, setFontSize);
     const densityProps = radioGroupOptions(MESSAGE_DENSITIES, density, setDensity);
     const palette = useAppearancePrefsStore(s => s.palette);
@@ -158,6 +162,24 @@ export const AppearanceControls = ({ className }: { className?: string }) => {
                 {palette === 'custom' && (
                     <CustomPaletteFields colors={customColors} onPick={pickCustomColors} onSet={announcePalette} />
                 )}
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+                <span id={`${uid}-font-label`} className="text-callout font-medium text-foreground">
+                    {t('settings.font')}
+                </span>
+                <div role="radiogroup" aria-labelledby={`${uid}-font-label`} className="flex gap-2">
+                    {APP_FONTS.map(option => (
+                        <button
+                            key={option}
+                            type="button"
+                            {...fontProps(option)}
+                            className={cn(SEGMENT_BUTTON, segmentTone(font === option))}
+                        >
+                            {t(`settings.font.${option}`)}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             <div className="flex flex-col gap-2.5">
