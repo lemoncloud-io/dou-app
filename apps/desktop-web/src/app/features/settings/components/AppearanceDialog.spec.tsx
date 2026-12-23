@@ -71,6 +71,16 @@ describe('AppearanceDialog', () => {
         expect(useAppearancePrefsStore.getState().density).toBe('compact');
     });
 
+    it('switches to the device font at once', () => {
+        render(<AppearanceDialog />);
+        act(() => useAppearanceDialogStore.getState().setOpen(true));
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Device font' }));
+
+        expect(document.documentElement.dataset.font).toBe('system');
+        act(() => useAppearancePrefsStore.getState().setFont('dou'));
+    });
+
     it('closes from the close button', () => {
         render(<AppearanceDialog />);
         act(() => useAppearanceDialogStore.getState().setOpen(true));

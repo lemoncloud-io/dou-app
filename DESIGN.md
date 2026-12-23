@@ -167,9 +167,11 @@ they are the message's actual words.
 
 ## Typography
 
-**Pretendard**, weights 400 / 500 / 600 / 700 / 800, with the system stack as fallback.
-Desktop loads it from jsDelivr (the upstream release, full files — not the Unicode-range
-subset, which lacks the U+200B glyph the composer needs). `apps/web` still imports it from Google Fonts, which does not serve Pretendard, so web renders the fallback. Antialiased. Every app sets it on `html`.
+**Pretendard**, weights 400 / 500 / 600 / 700 / 800, with the system stack as fallback. `apps/web` and
+`apps/desktop-web` load it from their own origin as `DoU Pretendard` and never use a copy installed on the
+device; both set it on `html` through `--font-ui`. Web downloads the parts its text needs, desktop one full
+file ([why](./apps/web/docs/shell/build-and-test-config.md#fonts)). `apps/block-kit-builder` uses the system
+stack. Antialiased.
 
 ### Desktop scale (`apps/desktop-web/tailwind.config.js`)
 

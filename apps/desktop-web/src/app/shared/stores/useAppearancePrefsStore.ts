@@ -4,9 +4,11 @@ import { persist } from 'zustand/middleware';
 import { isShellColors, PRESET_COLORS, shellPaletteCss, type ShellColors } from '../theme/shellPalette';
 import { deviceStore, persistStorageOver } from '../../storage';
 
+export type AppFont = 'dou' | 'system';
 export type FontSize = 'small' | 'default' | 'large';
 export type MessageDensity = 'compact' | 'comfy' | 'spacious';
 
+export const APP_FONTS: readonly AppFont[] = ['dou', 'system'];
 export const FONT_SIZES: readonly FontSize[] = ['small', 'default', 'large'];
 export const MESSAGE_DENSITIES: readonly MessageDensity[] = ['compact', 'comfy', 'spacious'];
 
@@ -26,17 +28,19 @@ const DENSITY_VARS: Record<MessageDensity, { rowPy: string; gap: string }> = {
 };
 
 interface AppearancePrefsState {
+    font: AppFont;
     fontSize: FontSize;
     density: MessageDensity;
     palette: PaletteChoice;
     customPalette: ShellColors | null;
+    setFont: (font: AppFont) => void;
     setFontSize: (fontSize: FontSize) => void;
     setDensity: (density: MessageDensity) => void;
     setPalette: (palette: PaletteChoice) => void;
     setCustomPalette: (colors: ShellColors) => void;
 }
 
-type AppearancePrefs = Pick<AppearancePrefsState, 'fontSize' | 'density' | 'palette' | 'customPalette'>;
+type AppearancePrefs = Pick<AppearancePrefsState, 'font' | 'fontSize' | 'density' | 'palette' | 'customPalette'>;
 
 export const colorsOf = ({
     palette,
@@ -56,8 +60,9 @@ const applyShellPalette = (prefs: Pick<AppearancePrefs, 'palette' | 'customPalet
     style.textContent = shellPaletteCss(colorsOf(prefs), '', { dark: prefs.palette !== 'mist' });
 };
 
-export const applyAppearance = ({ fontSize, density, palette, customPalette }: AppearancePrefs): void => {
+export const applyAppearance = ({ font, fontSize, density, palette, customPalette }: AppearancePrefs): void => {
     const root = document.documentElement;
+    root.dataset.font = font;
     if (fontSize === 'default') root.style.removeProperty('font-size');
     else root.style.fontSize = `${ROOT_FONT_PX[fontSize]}px`;
     const vars = DENSITY_VARS[density] ?? DENSITY_VARS.comfy;
@@ -70,10 +75,12 @@ export const applyAppearance = ({ fontSize, density, palette, customPalette }: A
 export const useAppearancePrefsStore = create<AppearancePrefsState>()(
     persist(
         set => ({
+            font: 'dou',
             fontSize: 'default',
             density: 'comfy',
             palette: 'mist',
             customPalette: null,
+            setFont: font => set({ font }),
             setFontSize: fontSize => set({ fontSize }),
             setDensity: density => set({ density }),
             setPalette: palette => set({ palette }),
@@ -84,7 +91,8 @@ export const useAppearancePrefsStore = create<AppearancePrefsState>()(
             storage: persistStorageOver(deviceStore),
             version: 1,
             migrate: persisted => persisted as AppearancePrefs,
-            partialize: ({ fontSize, density, palette, customPalette }) => ({
+            partialize: ({ font, fontSize, density, palette, customPalette }) => ({
+                font,
                 fontSize,
                 density,
                 palette,
@@ -97,7 +105,8 @@ export const useAppearancePrefsStore = create<AppearancePrefsState>()(
                     isPalette(stored.palette) || (stored.palette === 'custom' && customPalette)
                         ? stored.palette
                         : 'mist';
-                return { ...current, ...stored, palette, customPalette };
+                const font = stored.font === 'system' ? 'system' : 'dou';
+                return { ...current, ...stored, font, palette, customPalette };
             },
         }
     )

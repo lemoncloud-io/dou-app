@@ -258,6 +258,13 @@ reads `mypage.language.<choice>`.
 How `system` becomes a language, and how the choice reaches the native shell the way the theme does,
 is in [state/stores.md](../../state/stores.md#the-language-choice--uilanguage).
 
+### The font is the DoU font or the device's own
+
+The font row opens a sheet with **DoU default** and **Device font** (`ui.font`, default `dou`, kept on this
+device). `useFontChoice` stores the pick and marks the root with it, so the screen changes at once. What the
+mark does is in [shell/build-and-test-config.md](../../shell/build-and-test-config.md#fonts). The language and
+font sheets are both a `ChoiceSheet`.
+
 ### Clear cache keeps what the server cannot give back
 
 The **Clear cache** row has no subtitle and no confirm dialog: the tap itself calls
@@ -391,7 +398,7 @@ failure the screen also reports with a toast:
 | Moment                                                                                    | Kind        |
 | ----------------------------------------------------------------------------------------- | ----------- |
 | A switch flips — dark mode, push, message preview, each Lab experiment                    | `selection` |
-| A different language is picked (picking the one in use plays nothing)                     | `selection` |
+| A different language or font is picked (picking the one in use plays nothing)             | `selection` |
 | A destructive confirm opens — logout, releasing a cloud                                   | `warning`   |
 | The account profile or the cloud name is saved; a cloud is released                       | `success`   |
 | Saving the cloud name, releasing a cloud or changing push fails (each says so in a toast) | `error`     |
@@ -421,7 +428,7 @@ for the account profile, `useOwnedClouds` for owned clouds (the catalog with cac
 `useOwnedCloud` narrows that to the cloud a URL names), `useEnsureCloudSession` to make that cloud the live session (the places screen),
 `useActiveCloudPlaces` for its places, `runtime.session.useSessionSelection` and `useRuntimeProfile`
 for the session, `useDevicePushMute` for the mute toggle, `useLanguagePreference` for the language
-sheet and `useClearLocalCaches` for the clear-cache row.
+sheet, `useFontChoice` for the font sheet and `useClearLocalCaches` for the clear-cache row.
 
 ### What not to do
 

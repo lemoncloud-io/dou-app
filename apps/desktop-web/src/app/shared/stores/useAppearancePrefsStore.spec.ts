@@ -8,6 +8,7 @@ describe('useAppearancePrefsStore', () => {
     beforeEach(() => {
         localStorage.clear();
         useAppearancePrefsStore.setState({
+            font: 'dou',
             fontSize: 'default',
             density: 'comfy',
             palette: 'mist',
@@ -23,7 +24,13 @@ describe('useAppearancePrefsStore', () => {
         expect(root().style.fontSize).toBe('17px');
         expect(root().style.getPropertyValue('--message-row-py')).toBe('0.125rem');
         const stored = JSON.parse(localStorage.getItem('chatic-appearance-prefs') ?? '{}');
-        expect(stored.state).toEqual({ fontSize: 'large', density: 'compact', palette: 'mist', customPalette: null });
+        expect(stored.state).toEqual({
+            font: 'dou',
+            fontSize: 'large',
+            density: 'compact',
+            palette: 'mist',
+            customPalette: null,
+        });
     });
 
     it('sets 14px for small', () => {
@@ -51,6 +58,28 @@ describe('useAppearancePrefsStore', () => {
 
         expect(root().style.fontSize).toBe('14px');
         expect(root().style.getPropertyValue('--message-row-py')).toBe('0.625rem');
+    });
+
+    it('marks the root with the chosen font and keeps it', () => {
+        useAppearancePrefsStore.getState().setFont('system');
+
+        expect(root().dataset.font).toBe('system');
+        expect(JSON.parse(localStorage.getItem('chatic-appearance-prefs') ?? '{}').state.font).toBe('system');
+    });
+
+    it.each([
+        ['stored before the font could be chosen', {}],
+        ['with a font this build does not know', { font: 'serif' }],
+    ])('uses the DoU font for a preference %s', async (_case, extra) => {
+        useAppearancePrefsStore.getState().setFont('system');
+        localStorage.setItem(
+            'chatic-appearance-prefs',
+            JSON.stringify({ state: { fontSize: 'default', density: 'comfy', ...extra }, version: 1 })
+        );
+
+        await useAppearancePrefsStore.persist.rehydrate();
+
+        expect(root().dataset.font).toBe('dou');
     });
 
     it('marks the root with the chosen palette', () => {

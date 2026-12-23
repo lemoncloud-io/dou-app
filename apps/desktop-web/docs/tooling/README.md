@@ -42,14 +42,21 @@ undefined`) and leaves a white screen in the production build only. Rollup chunk
 
 ## Fonts
 
-Pretendard is declared in `styles.css`, not pulled in by an `@import` of the upstream stylesheet (the
-local token `@import` is inlined at build time and costs nothing): an
-`@import` holds the first paint until that request returns, and on a slow network that left the first
-window blank. Each face paints with the fallback while its file is on the way (`font-display: swap`)
-and downloads only when text needs it. Only the weights the UI uses are declared, and they point at the
-full files, not the Unicode-range subset: the subset has no U+200B glyph, which the composer's editor
-inserts while an IME composes, and without it the caret lands inside the composing syllable.
-`fontLoading.spec.ts` pins all of it.
+The UI draws with the Pretendard file this repository ships, under the family name `DoU Pretendard`; the
+rule is `libs/design-system/tokens/desktop/src/fonts.css`. Why no installed copy is ever used, how to update
+the files and where the licence ships are in
+[`apps/web`'s font notes](../../../web/docs/shell/build-and-test-config.md#fonts), which hold here too.
+
+Two things differ from `apps/web`:
+
+- **One full file, not parts by Unicode range.** The composer's editor inserts U+200B while an IME composes
+  (outside Apple WebKit), and the parts have no glyph for it; with a subset, the caret was seen landing inside
+  the composing syllable. The full file has the glyph.
+- **It is one variable file for every weight** (2.0 MB), downloaded once from the app's own origin. Text
+  paints with the system font until it arrives (`font-display: swap`).
+
+`fontLoading.spec.ts` pins both, and that no remote stylesheet is `@import`ed, which would hold the first
+paint until that host answered.
 
 ## Development-only surfaces
 

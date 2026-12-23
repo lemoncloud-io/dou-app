@@ -13,11 +13,12 @@ import { IconChevronRight, IconSpinner } from '@chatic/design-system-assets/icon
 import {
     AccountLogoutDialog,
     AppIconSelectSheet,
+    FontSelectSheet,
     LanguageSelectSheet,
     LogoutDialog,
     PairingLogoutDialog,
 } from '../components';
-import { useAppIcon, useClearLocalCaches, useLanguagePreference } from '../hooks';
+import { useAppIcon, useClearLocalCaches, useFontChoice, useLanguagePreference } from '../hooks';
 import { useIsAccountGuest, useOnboarding, useTheme } from '../../../hooks';
 import { useAppUpdateStatus } from '../../appUpdate';
 import { PageHeader } from '../../../ui/components';
@@ -56,10 +57,12 @@ export const SettingsPage = () => {
 
     const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
     const [isLanguageSheetOpen, setIsLanguageSheetOpen] = useState(false);
+    const [isFontSheetOpen, setIsFontSheetOpen] = useState(false);
     const [isAppIconSheetOpen, setIsAppIconSheetOpen] = useState(false);
 
     const { preference: languagePreference } = useLanguagePreference();
     const currentLanguageLabel = t(`mypage.language.${languagePreference}`);
+    const { font } = useFontChoice();
     const { clearLocalCaches, isClearing } = useClearLocalCaches();
 
     const isMobilePlatform = deviceInfo?.platform === 'ios' || deviceInfo?.platform === 'android';
@@ -116,6 +119,16 @@ export const SettingsPage = () => {
                             </span>
                         }
                         onClick={() => setIsLanguageSheetOpen(true)}
+                    />
+                    <ListRow
+                        title={t('mypage.fontSettings')}
+                        trailing={
+                            <span className="flex items-center gap-1">
+                                <span className="text-[14px] text-description">{t(`mypage.font.${font}`)}</span>
+                                <Chevron />
+                            </span>
+                        }
+                        onClick={() => setIsFontSheetOpen(true)}
                     />
                     {isIconChangeSupported && (
                         <ListRow
@@ -241,6 +254,8 @@ export const SettingsPage = () => {
             )}
 
             <LanguageSelectSheet isOpen={isLanguageSheetOpen} onClose={() => setIsLanguageSheetOpen(false)} />
+
+            <FontSelectSheet isOpen={isFontSheetOpen} onClose={() => setIsFontSheetOpen(false)} />
 
             <AppIconSelectSheet
                 isOpen={isAppIconSheetOpen}

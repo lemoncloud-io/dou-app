@@ -1,4 +1,5 @@
 export * from './LanguageSelectSheet';
+export * from './FontSelectSheet';
 export * from './LogoutDialog';
 export * from './AppIconSelectSheet';
 export * from './SocialProviderIcons';

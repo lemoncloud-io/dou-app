@@ -69,10 +69,36 @@ and the translation cache. Each item is something that fails quietly if undone.
 
 ## Fonts
 
-Pretendard is named first in the font stack for a device that has it installed, and no remote stylesheet
-is `@import`ed for it. Google Fonts does not serve that family, so the request answered 400 on every boot,
-the failure was logged as a resource error, and the `@import` held the first paint until the refusal
-came back. `fontLoading.test.ts` reads `styles.css` and `index.html` to keep both out.
+The web draws with the Pretendard files this repository ships, under the family name `DoU Pretendard`. The
+stack is `--font-ui` in `libs/design-system/tokens/src/fontStack.css`, shared with `apps/desktop-web`; the
+`@font-face` rules are in `libs/design-system/tokens/mobile/src/fonts.css`.
+
+- **Never name the installed font.** The bare name `Pretendard` and `local('Pretendard Bold')` both pick up
+  the copy installed on the device. When macOS lists that copy but the page cannot read its file, every
+  letter comes back as the same glyph, and bold text turns into a row of `Á`. A family name no installed font
+  has, with no `local()`, leaves the page nothing to pick up.
+- **Same origin, no stylesheet `@import`ed from another host.** An `@import` holds the first paint until that
+  host answers. The rules sit in the bundled CSS and Vite hashes the files into `/assets/`.
+- **Ninety-two parts, one per Unicode range.** A phone downloads only the parts its text needs, 8 to 44 KB
+  each, and shows the system font until a part arrives (`font-display: swap`). They are upstream's variable
+  "dynamic subset": one part covers every weight, so a screen that mixes four weights does not download four
+  files per range. The rules add about 14 KB of compressed CSS.
+- **The chat composer uses the device's font, except on Apple WebKit.** The composer's editor puts U+200B
+  after a syllable an IME is still composing, and the parts have no glyph for it. Chromium then draws the
+  caret in the middle of that syllable, and adding the glyph through one more face does not help: the
+  syllable and the character must come from the same font. Apple WebKit gets a no-break space there, which
+  the parts have, so the iOS app and Safari keep the DoU font in the composer. `composer-ime-caret.spec.ts`
+  in `apps/web-e2e` types Korean and checks the caret.
+
+Settings can switch to the device's own font: `ui.font` (`dou` or `system`) is written on the root as
+`data-font`, and only `dou` puts the DoU font in `--font-ui`. `applyStoredFontChoice()` in `main.tsx` marks the
+root before the first render. Until then the root has the system stack: WebKit asks for a part as soon as any
+element is laid out, so starting from the DoU font downloads one even when the device's font is chosen.
+
+To update the font, replace the files in `libs/design-system/tokens/src/pretendard/` with the same files of
+the new upstream release, unmodified (the licence reserves the font's name), and copy the ranges from its
+`pretendardvariable-dynamic-subset.css`. The licence ships with both apps as `/pretendard-LICENSE.txt`, from
+`assets/public/`. `fontLoading.test.ts` holds these rules.
 
 ## Translations
 

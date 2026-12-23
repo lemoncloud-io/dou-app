@@ -29,6 +29,7 @@ const owner = started.owner ?? { sessionOwner: 'web' };
 const rootElement = document.getElementById('root') as HTMLElement;
 
 migrateLegacyPhoneCountry(desktopStores.webLocal);
+applyAppearance(useAppearancePrefsStore.getState());
 
 if (owner.sessionOwner === null) {
     showSessionOwnerUnsettled(rootElement);
@@ -39,8 +40,6 @@ if (owner.sessionOwner === null) {
     }
 
     runtime.session.registerSessionLogoutCallback(clearComposerDrafts);
-
-    applyAppearance(useAppearancePrefsStore.getState());
 
     ReactDOM.createRoot(rootElement).render(
         <StrictMode>
