@@ -371,15 +371,13 @@ describe('session/auth/relaySession', () => {
             await relaySession.clearAndRedirect();
 
             expect(leaveToHome).toHaveBeenCalledTimes(1);
-            expect(leaveToHome.mock.calls[0][0].toString()).toBe('logout=1');
+            expect(leaveToHome).toHaveBeenCalledWith('logout=1');
         });
 
         it('with preserveUrl, keeps the sign-in parameters of the address the app was opened with', async () => {
             await relaySession.clearAndRedirect({ preserveUrl: true });
 
-            expect(leaveToHome.mock.calls[0][0].toString()).toBe(
-                'code=c-1&provider=google&_wss=wss%3A%2F%2Fw&logout=1'
-            );
+            expect(leaveToHome).toHaveBeenCalledWith('code=c-1&provider=google&_wss=wss%3A%2F%2Fw&logout=1');
         });
     });
 
