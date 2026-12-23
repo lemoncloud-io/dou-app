@@ -10,6 +10,8 @@ import { getUidInCloud } from '@chatic/session';
 import { backgroundClouds, getSocketManager, getSocketErrorCode, kindOf, slotKeyOf } from '@chatic/transport';
 import type { SocketKind } from '@chatic/transport';
 
+import { runtimeInstance } from '../../runtimeInstance';
+
 export const OUTBOX_RETRY_DELAYS_MS: readonly number[] = [2_000, 5_000, 15_000];
 
 export const isOutboxRefusal = (error: unknown): boolean => {
@@ -48,20 +50,18 @@ export interface StateOutboxSample {
     attempts: number;
 }
 
-let sampleObserver: ((sample: StateOutboxSample) => void) | undefined;
-
 export const setStateOutboxObserver = (observer: ((sample: StateOutboxSample) => void) | undefined): void => {
-    sampleObserver = observer;
+    runtimeInstance().outboxSampleObserver = observer;
 };
 
 export const runtimeOutboxObserver: OutboxObserver = {
     now: perfNow,
     begin: () => {
-        const observer = sampleObserver;
+        const observer = runtimeInstance().outboxSampleObserver;
         if (!observer || isPageHidden()) return undefined;
         const hidesAtStart = pageHideCount();
         return ({ op, cid, outcome, deliveryMs, waitSocketMs, attempts }) => {
-            if (sampleObserver !== observer || pageHideCount() !== hidesAtStart) return;
+            if (runtimeInstance().outboxSampleObserver !== observer || pageHideCount() !== hidesAtStart) return;
             try {
                 observer({
                     op,

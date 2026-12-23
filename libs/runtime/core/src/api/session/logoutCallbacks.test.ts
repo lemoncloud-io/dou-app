@@ -36,6 +36,19 @@ describe('registerSessionLogoutCallback', () => {
         stop();
     });
 
+    it('leaves the engine a reset dropped', () => {
+        const callback = jest.fn();
+        const stop = registerSessionLogoutCallback(callback);
+        const session = fakeSessionView();
+
+        initAppRuntime({ ...coreEngine, session });
+        resetRuntimeEngine();
+        session.logout();
+
+        expect(callback).not.toHaveBeenCalled();
+        stop();
+    });
+
     it('runs every callback though one throws', () => {
         const after = jest.fn();
         const stopThrowing = registerSessionLogoutCallback(() => {

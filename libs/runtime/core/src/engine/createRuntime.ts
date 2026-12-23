@@ -7,6 +7,7 @@ import { runtimeStores } from './storage/runtimeStores';
 import { localCachePlatform } from './data/localCachePlatform';
 import { foregroundPlatform } from './session/foreground';
 import { coreEngine } from './engine';
+import { runtimeInstance } from './runtimeInstance';
 import type { RuntimeEngine } from './engine';
 import { absentPort, engineFor } from './moduleWiring';
 import { allModules, moduleSetOf } from './modules';
@@ -50,8 +51,6 @@ const portFor = <P extends RuntimePortName>(config: RuntimeConfig, port: P, need
     return absentPort(port);
 };
 
-let booted = false;
-
 const absentDataGraph = (): never => {
     throw new Error(
         "[runtime] the repository graph is not wired — it needs the 'sockets' and 'http' modules and the 'db' port, " +
@@ -60,10 +59,11 @@ const absentDataGraph = (): never => {
 };
 
 export const createRuntime = (config: RuntimeConfig): RuntimeEngine => {
-    if (booted) {
+    const instance = runtimeInstance();
+    if (instance.booted) {
         logger.warn('WEB_CORE', '[createRuntime] called more than once; the runtime is already booted');
     }
-    booted = true;
+    instance.booted = true;
 
     const modules = moduleSetOf(config.modules ?? allModules());
 

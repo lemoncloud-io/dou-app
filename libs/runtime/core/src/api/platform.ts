@@ -1,19 +1,14 @@
-import type { IssueReportOrigin } from './diagnostics/types';
-import type { DeviceEnvironment } from '@chatic/transport';
+import { runtimeInstance } from '../engine/runtimeInstance';
+import type { RuntimePlatform } from '../engine/platform';
 
-export interface RuntimePlatform {
-    issueOrigin: IssueReportOrigin;
-    device: () => DeviceEnvironment;
-}
-
-let handedIn: RuntimePlatform | null = null;
+export type { RuntimePlatform };
 
 export const providePlatform = (platform: RuntimePlatform): void => {
-    handedIn = platform;
+    runtimeInstance().platform = platform;
 };
 
 export const resetPlatformForTests = (): void => {
-    handedIn = null;
+    runtimeInstance().platform = null;
 };
 
-export const handedInPlatform = (): RuntimePlatform | null => handedIn;
+export const handedInPlatform = (): RuntimePlatform | null => runtimeInstance().platform;

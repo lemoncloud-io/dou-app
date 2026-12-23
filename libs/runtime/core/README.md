@@ -303,7 +303,7 @@ libs/runtime/core/src/
 │   ├── facade.ts     the groups, assembled from group barrels
 │   ├── boot.ts       the `boot` group's barrel; it has no module of its own
 │   ├── platform.ts   what the platform adapter hands in (`providePlatform`)
-│   ├── init.ts       the engine holder (`initAppRuntime`)
+│   ├── init.ts       hands the engine to the default instance (`initAppRuntime`)
 │   ├── host/         the host ports' holder and live bindings
 │   ├── connection/   the `connection` group and the sockets through the engine
 │   ├── session/      the `session` group, the reads and commands through the engine, and this device's
@@ -354,7 +354,7 @@ import { startRuntime } from '@chatic/runtime-web';
 await startRuntime(declaration); // builds the ports and hands the engine to the hooks
 ```
 
-The start ends in the engine holder `runtime.boot.initAppRuntime` fills, so nothing below the entry point
+The start ends in `runtime.boot.initAppRuntime`, which puts the engine in the default instance, so nothing below the entry point
 knows how the engine was built. Which
 adapter fills each port is the app's choice, not this package's or an adapter package's (ADR-0343):
 the declaration is the one file that names them, and the rest of the app reaches the runtime only
@@ -564,7 +564,7 @@ un-revoke it, so it is detected by its error message and ends the session immedi
 | [docs/layers/](./docs/layers/README.md)                                       | The tags between packages, and the four folders' direction inside this one                                                                                        |
 | [docs/engine/](./docs/engine/README.md)                                       | The assembly, the engine, and the graph, connection, session and push policy beneath the hooks                                                                    |
 | [docs/remote/](./docs/remote/README.md)                                       | The runtime across the bridge: who owns the session each launch, the contract version, the messages, errors                                                       |
-| [docs/api/](./docs/api/README.md)                                             | The engine holder, the host ports, settings, and the commands and reads an app calls                                                                              |
+| [docs/api/](./docs/api/README.md)                                             | The engine handover, the host ports, settings, and the commands and reads an app calls                                                                            |
 | [docs/declare/](./docs/declare/README.md)                                     | The runtime declaration, how a port's adapter is resolved, and the start                                                                                          |
 | [docs/declare/modules](./docs/declare/modules.md)                             | The modules a runtime is built from, the three presets, and where a missing port or module is caught                                                              |
 

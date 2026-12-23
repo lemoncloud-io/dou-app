@@ -3,6 +3,8 @@ import { config } from '@chatic/config';
 
 import type { ConfigSnapshot } from '@chatic/config';
 
+import { runtimeInstance } from '../runtimeInstance';
+
 const EXCLUDED_KEYS: ReadonlySet<string> = new Set(['debug.entryCode']);
 
 const reported = (snapshot: ConfigSnapshot) => ({
@@ -11,10 +13,9 @@ const reported = (snapshot: ConfigSnapshot) => ({
     origin: snapshot.origin,
 });
 
-let detach: (() => void) | undefined;
-
 export const attachConfigStateLog = (): (() => void) => {
-    detach?.();
+    const instance = runtimeInstance();
+    instance.stopConfigStateLog?.();
 
     const overrides = config
         .overriddenSnapshots()
@@ -28,7 +29,7 @@ export const attachConfigStateLog = (): (() => void) => {
         { overrides }
     );
 
-    detach = config.subscribe(undefined, changedKeys => {
+    instance.stopConfigStateLog = config.subscribe(undefined, changedKeys => {
         for (const key of changedKeys) {
             if (EXCLUDED_KEYS.has(key)) continue;
             const snapshot = config.snapshot(key);
@@ -37,7 +38,7 @@ export const attachConfigStateLog = (): (() => void) => {
     });
 
     return () => {
-        detach?.();
-        detach = undefined;
+        instance.stopConfigStateLog?.();
+        instance.stopConfigStateLog = undefined;
     };
 };

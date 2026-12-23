@@ -97,19 +97,19 @@ their `src/config/` and `main.tsx`). Each goes when the code it describes moves.
 
 ```mermaid
 flowchart LR
-    declare["declare/<br/><i>defineRuntime · resolvePorts · startRuntime</i>"] --> api["api/<br/><i>engine holder · commands and reads · host ports · facade groups</i>"]
+    declare["declare/<br/><i>defineRuntime · resolvePorts · startRuntime</i>"] --> api["api/<br/><i>engine handover · commands and reads · host ports · facade groups</i>"]
     api --> remote["remote/<br/><i>bridge protocol · mirror engine · shell-side host</i>"]
     remote --> engine["engine/<br/><i>createRuntime · RuntimeEngine · controllers · graph</i>"]
     api --> engine
     declare --> engine
 ```
 
-| Folder     | Holds                                                                                                                                                             | Imports             |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `engine/`  | the assembly and the engine ([docs/engine](../engine/README.md)) — what `@chatic/runtime-core` was, but `bridge/`                                                 | no other folder     |
-| `remote/`  | the runtime across a bridge: the contract, the handshake, errors, the shell's host and the page's mirror engine ([docs/remote](../remote/README.md))              | engine              |
-| `api/`     | what an app calls: the engine holder, the commands and reads, the host ports, settings, and the facade groups `runtime` is made of ([docs/api](../api/README.md)) | engine, remote      |
-| `declare/` | the runtime declaration an app starts from, and the secret-storage boot step ([docs/declare](../declare/README.md))                                               | engine, remote, api |
+| Folder     | Holds                                                                                                                                                               | Imports             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `engine/`  | the assembly and the engine ([docs/engine](../engine/README.md)) — what `@chatic/runtime-core` was, but `bridge/`                                                   | no other folder     |
+| `remote/`  | the runtime across a bridge: the contract, the handshake, errors, the shell's host and the page's mirror engine ([docs/remote](../remote/README.md))                | engine              |
+| `api/`     | what an app calls: the engine handover, the commands and reads, the host ports, settings, and the facade groups `runtime` is made of ([docs/api](../api/README.md)) | engine, remote      |
+| `declare/` | the runtime declaration an app starts from, and the secret-storage boot step ([docs/declare](../declare/README.md))                                                 | engine, remote, api |
 
 The package entry (`src/index.ts`) and the test fakes (`src/testing/`, and each folder's `testing/`) sit
 above all four and may import any of them; no folder imports them back.
