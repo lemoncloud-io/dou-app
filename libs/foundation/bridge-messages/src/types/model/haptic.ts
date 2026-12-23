@@ -1,4 +1,6 @@
-export type HapticKind = 'selection' | 'impact' | 'success' | 'warning' | 'error';
+import type { HapticKind } from '@chatic/ports';
+
+export type { HapticKind };
 
 export type TriggerHapticPayload = {
     kind: HapticKind;

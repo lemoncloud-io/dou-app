@@ -1,64 +1,44 @@
-export type AttachmentPickSource = 'media' | 'document';
+import type {
+    AttachmentContent,
+    AttachmentMaxBytes,
+    AttachmentPickRequest,
+    AttachmentPickSource,
+    AttachmentRefusalReason,
+    PickedAttachment,
+    PickedAttachments,
+    PickedImageAttachment,
+    PickedShellAttachment,
+    PreparedVideo,
+    RefusedAttachment,
+    VideoFrame,
+    VideoFrameRequest,
+} from '@chatic/ports';
 
-export type AttachmentMaxBytes = {
-    image: number;
-    video: number;
-    file: number;
-};
+export type { AttachmentPickSource };
 
-export type PickAttachmentsPayload = {
-    source: AttachmentPickSource;
-    selectionLimit: number;
-    maxBytes: AttachmentMaxBytes;
-};
+export type { AttachmentMaxBytes };
+
+export type PickAttachmentsPayload = AttachmentPickRequest;
 
 export type PickAttachmentsErrorCode = 'BUSY' | 'INVALID' | 'INTERNAL';
 
-export type PickedImageAttachment = {
-    kind: 'image';
-    uri: string;
-    name: string;
-    contentType: string;
-    size: number;
-    width: number;
-    height: number;
-};
+export type { PickedImageAttachment };
 
-export type PickedShellAttachment = {
-    kind: 'video' | 'file';
-    uri: string;
-    name: string;
-    contentType: string;
-    size: number;
-    needsExport?: boolean;
-};
+export type { PickedShellAttachment };
 
-export type PickedAttachment = PickedImageAttachment | PickedShellAttachment;
+export type { PickedAttachment };
 
-export type AttachmentRefusalReason = 'too-large' | 'unsupported' | 'unreadable';
+export type { AttachmentRefusalReason };
 
-export type RefusedAttachment = {
-    name: string;
-    kind: 'image' | 'video' | 'file';
-    reason: AttachmentRefusalReason;
-};
+export type { RefusedAttachment };
 
-export type OnPickAttachmentsPayload = {
-    items: PickedAttachment[];
-    refused: RefusedAttachment[];
-};
+export type OnPickAttachmentsPayload = PickedAttachments;
 
 export type ReadAttachmentPayload = {
     uri: string;
 };
 
-export type OnReadAttachmentPayload = {
-    base64: string;
-    mimeType: string;
-    fileName: string;
-    width: number;
-    height: number;
-};
+export type OnReadAttachmentPayload = AttachmentContent;
 
 export type ReadAttachmentErrorCode = 'INVALID' | 'SOURCE' | 'INTERNAL';
 
@@ -68,36 +48,10 @@ export type PrepareVideoPayload = {
     uri: string;
 };
 
-export type OnPrepareVideoPayload = {
-    file: {
-        uri: string;
-        name: string;
-        contentType: 'video/mp4';
-        size: number;
-        width: number;
-        height: number;
-    };
-    poster: {
-        uri: string;
-        base64: string;
-        contentType: 'image/jpeg';
-        size: number;
-        width: number;
-        height: number;
-    } | null;
-};
+export type OnPrepareVideoPayload = PreparedVideo;
 
-export type ReadVideoFramePayload = {
-    url: string;
-    atMs: number;
-    maxEdge: number;
-};
+export type ReadVideoFramePayload = VideoFrameRequest;
 
-export type OnReadVideoFramePayload = {
-    base64: string;
-    contentType: 'image/jpeg';
-    width: number;
-    height: number;
-};
+export type OnReadVideoFramePayload = VideoFrame;
 
 export type ReadVideoFrameErrorCode = 'INVALID' | 'UNREADABLE';

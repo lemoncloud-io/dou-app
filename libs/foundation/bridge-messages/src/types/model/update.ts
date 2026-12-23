@@ -1,9 +1,6 @@
-export type OnUpdateStatusPayload = {
-    status: 'available' | 'downloading' | 'downloaded' | 'error';
-    version?: string;
-    percent?: number;
-    message?: string;
-};
+import type { SelfUpdateStatus } from '@chatic/ports';
+
+export type OnUpdateStatusPayload = SelfUpdateStatus;
 
 export type StartUpdateDownloadPayload = {};
 

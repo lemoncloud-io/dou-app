@@ -1,22 +1,10 @@
-export type BootWebMarks = {
-    mainStartMs?: number;
-    appRenderMs?: number;
-    sessionInitializedMs?: number;
-};
+import type { BootMetricsSnapshot, BootWebAsset, BootWebMarks, BootWebNavigation } from '@chatic/ports';
 
-export type BootWebNavigation = {
-    ttfbMs: number;
-    responseEndMs: number;
-    domContentLoadedMs: number;
-    loadEndMs: number;
-};
+export type { BootWebMarks };
 
-export type BootWebAsset = {
-    name: string;
-    transferSize: number;
-    durationMs: number;
-    fromCache: boolean;
-};
+export type { BootWebNavigation };
+
+export type { BootWebAsset };
 
 export type NativeBootMarkKey =
     | 'provider-ready'
@@ -37,12 +25,7 @@ export type BootRecord = {
     totalMs: number | null;
 };
 
-export type SendBootMetricsPayload = {
-    marks: BootWebMarks;
-    navigation?: BootWebNavigation | null;
-    assets?: BootWebAsset[];
-    webVersion?: string;
-};
+export type SendBootMetricsPayload = BootMetricsSnapshot;
 
 export type OnSendBootMetricsPayload = {};
 

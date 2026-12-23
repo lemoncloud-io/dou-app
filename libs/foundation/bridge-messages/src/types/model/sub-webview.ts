@@ -1,6 +1,8 @@
+import type { SubWebViewClosed, SubWebViewCloseReason, SubWebViewOpenScope, SubWebViewParams } from '@chatic/ports';
+
 import type { RuntimeWireValue } from './runtime';
 
-export type SubWebViewOpenScope = 'reviewed' | 'anyHttps';
+export type { SubWebViewOpenScope };
 
 export type SubWebViewPermission = 'clipboard' | 'share' | 'openUrl' | 'userKey';
 
@@ -81,9 +83,9 @@ export type OnSubWebViewRuntimeHelloPayload = {
     allowed: { calls: string[]; streams: string[] };
 };
 
-export type SubWebViewCloseReason = 'user' | 'host' | 'system' | 'page';
+export type { SubWebViewCloseReason };
 
-export type SubWebViewParams = { [key: string]: unknown };
+export type { SubWebViewParams };
 
 export type SubWebViewTheme = 'light' | 'dark';
 
@@ -126,11 +128,7 @@ export type CloseSubWebViewPayload = {
 
 export type OnCloseSubWebViewPayload = {};
 
-export type OnSubWebViewClosedPayload = {
-    viewId: string;
-    reason: SubWebViewCloseReason;
-    result?: unknown;
-};
+export type OnSubWebViewClosedPayload = SubWebViewClosed;
 
 export type FinishSubWebViewPayload = {
     result?: unknown;
