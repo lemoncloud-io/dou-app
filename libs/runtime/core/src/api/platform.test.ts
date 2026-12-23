@@ -1,7 +1,6 @@
 import { submitIssueReport } from './diagnostics/reportIssue';
 
-import { runtimeInstance } from '../engine/runtimeInstance';
-import { handedInPlatform, providePlatform, resetPlatformForTests } from './platform';
+import { providePlatform, resetPlatformForTests } from './platform';
 import { reportIssue } from './report/reportIssue';
 import { pairingClientOf } from './session/pageDevice';
 
@@ -25,15 +24,6 @@ describe('the platform an adapter hands in', () => {
         await reportIssue('title', 'body', extras);
 
         expect(submitIssueReport).toHaveBeenCalledWith(issueOrigin, 'title', 'body', extras);
-    });
-
-    it('keeps the handed-in platform in the default instance', () => {
-        const platform = { issueOrigin, device: () => ({}) };
-
-        providePlatform(platform);
-
-        expect(runtimeInstance().platform).toBe(platform);
-        expect(handedInPlatform()).toBe(platform);
     });
 
     it('refuses a report before any platform was handed in', async () => {

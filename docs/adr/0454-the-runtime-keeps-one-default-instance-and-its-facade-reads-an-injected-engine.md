@@ -1,6 +1,7 @@
 # ADR-0454: The runtime keeps one default instance, and its facade reads an injected engine
 
-> Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Not yet implemented
+> Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Partly implemented: decision 1, except the host
+> ports
 > · Scope: `@chatic/runtime` (`libs/runtime/core`), `@chatic/runtime-react` (`libs/runtime/react`), the runtime
 > adapters, and the core packages the engine configures (`@chatic/session`, `@chatic/auth`,
 > `@chatic/transport`, `@chatic/sync`, `@chatic/data-repositories`)
@@ -205,9 +206,12 @@ hub and the CLI all run one engine per profile per process, by decision (ADR-040
 decision 1). The owner confirmed on 2026-12-23 that no near-term plan has one page or one engine serve several
 accounts or profiles.
 
-1. **One default instance.** `createRuntime` builds one `RuntimeInstance` that holds what the 25 slots in
-   `libs/runtime/core` hold today; one module slot keeps it, and `startRuntime` fills it. `logoutCallbacks.ts`
-   reads the instance instead of its own copy of the engine.
+1. **One default instance.** One `RuntimeInstance` holds what the 25 slots in `libs/runtime/core` hold today;
+   one module slot keeps it, and `createRuntime` and `startRuntime` fill it. `logoutCallbacks.ts` reads the
+   instance instead of its own copy of the engine. As built, the instance is created when its module loads
+   and kept in a constant, not built by `createRuntime`: the platform facts and the host ports are handed in
+   before `createRuntime` runs. The host ports' 13 slots move with decision 5, because `runtime.<port>` is a
+   live binding that has to stay the very object the entry point published.
 2. **An injectable facade.** runtime-react gains a `RuntimeProvider` that takes an engine; hooks read the
    provided engine and fall back to the default instance, and the non-hook facade calls read the default
    instance. No call site changes.
