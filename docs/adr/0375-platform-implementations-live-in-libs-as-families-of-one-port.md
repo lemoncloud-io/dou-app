@@ -5,6 +5,7 @@
 > and mobile families (#1223, #1203, #1258, #1261, #1225); the bridge family (#1259); subscription and checkout
 > (#1250); the mini-app family (#1247); the desktop shell's implementations (#1200, #1252, #1206, #1257, #1234,
 > #1260, #1262, #1266, #1272, #1273, #1281); and the move of every package into its family folder (#1304)
+> · Decision 3's `sign-in/mobile` family amended by [ADR-0458](./0458-social-sign-in-is-a-subpath-of-host-mobile.md)
 > · Supersedes the placement sentence of decision 1 of [ADR-0359](./0359-every-host-port-carries-its-work.md),
 > decision 3 of [ADR-0352](./0352-a-host-port-carries-its-work-and-features-never-ask-which-side-does-it.md),
 > the last sentence of decision 2 of [ADR-0343](./0343-each-app-declares-its-runtime-and-libraries-never-choose.md)

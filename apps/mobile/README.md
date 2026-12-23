@@ -42,10 +42,10 @@ cache engine (`@chatic/runtime-mobile`, `@chatic/db-sqlite`, `@chatic/db-sqlite-
 runtime and storage wiring moves into `src/config/`. `subWebViewRuntimeGate.ts` still reads `RELAY_CLOUD_ID` from
 `@chatic/data-model`, on the rule's allow-list: no package open to the call part exports it, and re-exporting it
 from `@chatic/runtime-mobile` would put React Native in the gate's module graph.
-The store purchases, push and social sign-in services are their own packages, each pulling its native
-SDK: [`@chatic/checkout-store`](../../libs/checkout/store/README.md),
-[`@chatic/push-mobile`](../../libs/push/mobile/README.md) and
-[`@chatic/sign-in-mobile`](../../libs/sign-in/mobile/README.md). The app chooses and configures them
+The store purchases and push services are their own packages, each pulling its native
+SDK: [`@chatic/checkout-store`](../../libs/checkout/store/README.md) and
+[`@chatic/push-mobile`](../../libs/push/mobile/README.md); social sign-in is the
+[`@chatic/host-mobile/signIn`](../../libs/host/mobile/README.md) subpath, which only its importers load. The app chooses and configures them
 in `src/config/families.ts` and builds them in `services/provider.ts`. The device capabilities the
 web asks the shell for (clipboard, contacts, photo and document picking, permissions, SMS, link
 previews, deep links, the app icon, the store version, error reports and the restart note) are

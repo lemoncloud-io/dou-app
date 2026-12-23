@@ -15,6 +15,11 @@
             "import": "./src/links.ts",
             "default": "./src/links.ts"
         },
+        "./signIn": {
+            "types": "./src/signIn/index.ts",
+            "import": "./src/signIn/index.ts",
+            "default": "./src/signIn/index.ts"
+        },
         "./package.json": "./package.json"
     }
 }
