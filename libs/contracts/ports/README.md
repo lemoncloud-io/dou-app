@@ -31,13 +31,13 @@ libs/contracts/ports/src/
 
 ## Two kinds of port
 
-|                          | Runtime ports                                                                                              | Host ports                                                                                |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Type                     | `RuntimePorts`                                                                                             | `HostPorts`                                                                               |
-| Members                  | `storage` · `transport` · `auth` · `db` · `foreground`                                                     | `checkout` · `media` · `files` · `links` · `appShell` · `signIn` · `diagnostics` · `push` |
-| Read by                  | the engine (`@chatic/runtime`'s `createRuntime`)                                                           | features, as `runtime.<port>`                                                             |
-| When a platform lacks it | not possible: every field is required, and `RuntimePortsAreRequired` stops compiling if one turns optional | the member is `null`, or `checkout.kind` is `'none'`                                      |
-| Published by             | the app's entry, through `startRuntime` (which calls `createRuntime`)                                      | the app's entry, through `startRuntime` (which calls `host.publish`)                      |
+|                          | Runtime ports                                                                                              | Host ports                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Type                     | `RuntimePorts`                                                                                             | `HostPorts`                                                                                                              |
+| Members                  | `storage` · `transport` · `auth` · `db` · `foreground`                                                     | `checkout` · `media` · `files` · `links` · `appShell` · `signIn` · `diagnostics` · `push`                                |
+| Read by                  | the engine (`@chatic/runtime`'s `createRuntime`)                                                           | features, as `runtime.<port>`                                                                                            |
+| When a platform lacks it | not possible: every field is required, and `RuntimePortsAreRequired` stops compiling if one turns optional | the member is `null`, or `checkout.kind` is `'none'`; `HostPortMembersAreRequired` stops compiling if one turns optional |
+| Published by             | the app's entry, through `startRuntime` (which calls `createRuntime`)                                      | the app's entry, through `startRuntime` (which calls `host.publish`)                                                     |
 
 Every runtime port's type is declared here, and the core package that reads it re-exports it under the name
 it always had: `StoragePort` (`SessionStoragePorts` in `@chatic/session`, the runtime's `device` store and `tab`),

@@ -76,7 +76,7 @@ export type {
     PendingUploadSlot,
 } from './db/views';
 
-export type { HostOs, HostPortName, HostPorts, ShellOrBrowser } from './host/ports';
+export type { HostOs, HostPortMembersAreRequired, HostPortName, HostPorts, ShellOrBrowser } from './host/ports';
 export type {
     AlternateAppIcon,
     AppIconOption,
