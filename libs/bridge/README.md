@@ -489,7 +489,7 @@ is what these samples measure, before anything is built to prevent it (ADR-0167)
 web runtime                             apps/web · apps/desktop-web
   └─ webClient                          libs/bridge/client/src/provider.ts — module singleton
        ├─ new NativeBridgeAdapter()     binds window+document 'message' on first subscribe
-       ├─ version  BRIDGE_VERSION ('2.36.0')
+       ├─ version  BRIDGE_VERSION ('2.37.0')
        ├─ timeoutMs 15000               overrides the class default of 10000
        └─ pendingBuffer new MessageQueue()
   └─ setupBridgeLogger()                apps/web/src/main.tsx — no-op unless isNative()
@@ -693,7 +693,7 @@ npx nx run-many -t typecheck --exclude=block-kit-builder,@chatic/mobile,chatic-d
 
 ## Versioning
 
-`BRIDGE_VERSION` in `version.ts` is `2.36.0` and `package.json` says `2.1.0`. They are different
+`BRIDGE_VERSION` in `version.ts` is `2.37.0` and `package.json` says `2.1.0`. They are different
 numbers on purpose: the package version is npm's, and `BRIDGE_VERSION` is the runtime protocol the
 WebView contract speaks. There is one protocol constant; `BRIDGE_VERSION_INFO` carries it twice, as
 `bridgeVersion` and `protocolVersion`, because the web's debug screen prints both rows.
@@ -720,7 +720,9 @@ more (`FetchSafeArea`, `FetchBackgroundStatus` and the four `*AppLogBuffer` requ
 the deployed web rather than a copy it was installed with, so once the web sources stop sending a
 message no production shell receives it, and the handshake stops listing them. A custom bundle loaded
 on purpose (the phone's non-PROD web zip, the desktop custom UI) can be older and still send one; it
-gets `NOT_FOUND`, which is accepted (ADR-0226).
+gets `NOT_FOUND`, which is accepted (ADR-0226). `2.37.0` added `GetPermissionStatus`, which never shows a
+prompt, `target` on `OpenSettings` and `prompt` on `FetchFcmToken`; a web build asks the handshake's list
+before it draws a permission's state.
 
 ## Constraints worth knowing
 
