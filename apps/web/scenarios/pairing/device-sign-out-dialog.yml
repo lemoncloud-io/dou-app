@@ -1,0 +1,426 @@
+screen:
+    id: web.pairing.device-sign-out-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/pairing/pages/PairingDevicesPage.tsx
+        - apps/web/src/app/features/channels/components/ConfirmDialog.tsx
+    docs: apps/web/docs/feature/pairing/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog holds a question and two buttons, no list data.
+        - type: permission
+          reason: Everyone who can open the devices screen can use the dialog.
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network here apart from the failure toast.
+        - type: restore
+          reason: The list-after-sign-out scenario of the devices screen covers the state after the dialog.
+scenarios:
+    - id: web.pairing.device-sign-out-dialog.sign-out-device
+      title: Confirming on a device row signs that other device out
+      type: happy
+      priority: P0
+      status: ready
+      note: 'The row test ids carry the device id, so the row is told apart by its text: the device row is the one without the signed-in-with-another-device line. That the local backend lists the second device as a device row was not confirmed.'
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the device row of the second device, the row that does not say it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.devices.confirmTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.devices.signOutFailed' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.device-sign-out-dialog.revoke-qr-sign-in
+      title: Confirming on a QR sign-in row revokes that approval
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner has no other signed-in device and no standing QR sign-in
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.devices.confirmTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.devices.viaQr' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.devices.signOutFailed' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.device-sign-out-dialog.cancel
+      title: Cancel closes the dialog and signs nothing out
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: cancel
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.devices.confirmTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.devices.viaQr' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.device-sign-out-dialog.sign-out-failed-toast
+      title: A sign-out that fails says so in a toast and the row stays
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs the unlink or the revoke to fail on the server; the tools cannot inject a server failure. The dialog closes in both cases, so the toast and the remaining row are what tell a failure.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - the revoke call fails on the server
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.devices.signOutFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.devices.viaQr' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.device-sign-out-dialog.revoked-device-signed-out
+      title: A device whose approval was revoked is signed out right away
+      type: multi
+      priority: P0
+      status: ready
+      note: For a phone signed in through another phone the relay closes the connection on a revoke. What a browser does on a revoke is the undecided scenario of the code screen.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is a phone in the app shell that is not signed in
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: second-device
+            do: press the start button
+            target: { role: button, name: 't:pairing.done.start' }
+          - actor: second-device
+            do: open My page
+            path: /mypage
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      expect:
+          - actor: second-device
+            target: { testid: mypage-secondary-device }
+            assert: { count: 0 }
+            within_ms: 30000
+
+    - id: web.pairing.device-sign-out-dialog.body-by-scope
+      title: The warning differs for a one-cloud, an all-clouds and an account sign-in
+      type: boundary
+      priority: P1
+      status: ready
+      note: This run opens the all-clouds wording. A one-cloud approval shows pairing.devices.signOutCloudBody and an account-only approval or a device row shows pairing.devices.signOutBody.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.devices.confirmTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.devices.signOutAllCloudsBody' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:pairing.devices.signOutCloudBody' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.device-sign-out-dialog.cloud-device-note
+      title: Inside a cloud the device warning adds that its QR sign-in has to be signed out too
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs another device in the device list of the active cloud; the seed has the owner alone there. The two sentences are joined into one description, so the text target matches a part of it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - the seeded cloud is the active cloud of the owner
+          - another device is in the device list of that cloud
+      steps:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row of the other device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.devices.confirmTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.devices.cloudDeviceNote' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.pairing.device-sign-out-dialog.open-cloud-screen-may-stay
+      title: A cloud screen already open on the revoked device may stay until it is opened anew
+      type: multi
+      priority: P2
+      status: undefined
+      note: 'Not decided how long an open cloud screen outlives a revoke: the confirm says until that device reloads for an all-clouds sign-in and up to thirty days for a one-cloud sign-in, and nothing enforces either.'
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: second-device
+            do: press the start button
+            target: { role: button, name: 't:pairing.done.start' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.device-sign-out-dialog.pending-keeps-open
+      title: While the sign-out is in flight the dialog stays open and busy
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The busy state lasts only until the server answers; the Studio latency setting does not reach the engine connection, so it passes too quickly to judge. The spinner replaces the confirm label and has no accessible name (ConfirmDialog.tsx, the pending spinner).
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.devices.confirmTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { enabled: false }

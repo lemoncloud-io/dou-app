@@ -1,0 +1,318 @@
+screen:
+    id: web.pairing.qr-scanner-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/pairing/components/QrScannerSheet.tsx
+        - apps/web/src/app/features/pairing/lib/liveQrScanner.ts
+        - apps/web/src/app/features/pairing/lib/pairingQr.ts
+        - apps/web/src/app/features/pairing/lib/scanPairingQr.ts
+        - apps/web/src/app/features/pairing/pages/PairingApprovePage.tsx
+    docs: apps/web/docs/feature/pairing/README.md
+    not_applicable:
+        - type: empty
+          reason: The scanner shows a camera picture and one line, no list data.
+        - type: boundary
+          reason: The scanner takes no typed input and has no count or size limit.
+        - type: offline
+          reason: Reading a QR happens in the page and calls no server.
+        - type: multi
+          reason: Nothing another device does reaches the scanner while it is open.
+        - type: restore
+          reason: Closing the scanner leaves no state behind.
+scenarios:
+    - id: web.pairing.qr-scanner-sheet.scan-fills-code
+      title: A pairing QR in front of the camera fills the code and closes the scanner
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a live camera stream in the app shell and the OS camera prompt; Studio has no camera, and the tools cannot answer the prompt or aim a camera.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: hold the camera on the second device's QR
+      expect:
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.qr-scanner-sheet.close
+      title: Close shuts the scanner with nothing scanned
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a live camera stream in the app shell and the OS camera prompt; Studio has no camera, and the tools cannot answer the prompt or aim a camera.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: close the scanner
+            target: { testid: pairing-qr-scanner-close }
+      expect:
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            assert: { value: '' }
+
+    - id: web.pairing.qr-scanner-sheet.camera-denied
+      title: Refusing the camera closes the scanner and opens the dialog that leads to Settings
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a live camera stream in the app shell and the OS camera prompt; Studio has no camera, and the tools cannot answer the prompt or aim a camera.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: refuse the camera permission prompt
+      expect:
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.qr-scanner-sheet.desktop-typing-only
+      title: With no camera bridge, as in a browser or Studio, only the no-QR line shows
+      type: permission
+      priority: P1
+      status: ready
+      note: If the host does offer a camera stream the scanner opens first and gives way when it cannot start; a camera permission prompt there would lead to the camera dialog instead.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - the host has no camera bridge
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.scanNoQr' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            assert: { visible: true }
+
+    - id: web.pairing.qr-scanner-sheet.dark-screen-qr
+      title: An inverted QR on a dark screen is read as well
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a live camera stream in the app shell and the OS camera prompt; Studio has no camera, and the tools cannot answer the prompt or aim a camera.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+          - a pairing QR is shown inverted, light modules on a dark screen
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: hold the camera on the inverted QR
+      expect:
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.qr-scanner-sheet.not-ours-note
+      title: Another QR shows the not-a-DoU-QR line for two seconds while scanning goes on
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a live camera stream in the app shell and the OS camera prompt; Studio has no camera, and the tools cannot answer the prompt or aim a camera.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: hold the camera on a QR that holds something other than eight digits
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.scanNotOurs' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:pairing.approve.scanHint' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the scanner
+            target: { testid: pairing-qr-scanner-close }
+
+    - id: web.pairing.qr-scanner-sheet.camera-unavailable-falls-back
+      title: With no camera or a camera in use the scanner gives way to taking a photo
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a live camera stream in the app shell and the OS camera prompt; Studio has no camera, and the tools cannot answer the prompt or aim a camera. The photo camera that follows is the app shell and not part of the page.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+          - the camera is held by another app or cannot start
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            assert: { count: 0 }
+
+    - id: web.pairing.qr-scanner-sheet.no-get-user-media
+      title: Where the page has no camera stream at all, scanning goes straight to taking a photo
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs an app shell whose WebView offers no getUserMedia together with its photo camera; the tools cannot take a photo.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in an app shell whose page has no getUserMedia
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { count: 0 }
+
+    - id: web.pairing.qr-scanner-sheet.hidden-page-closes
+      title: Sending the app to the background closes the scanner and lets go of the camera
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a live camera stream in the app shell and the OS camera prompt; Studio has no camera, and the tools cannot answer the prompt or aim a camera. The tools cannot send the app to the background either.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: send the app to the background and bring it back
+      expect:
+          - actor: owner
+            target: { testid: pairing-qr-scanner }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            assert: { visible: true }
