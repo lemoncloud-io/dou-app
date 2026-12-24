@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { miniApp, renderAt } from '../testing/setup';
 import { makeV2Mocks, ME } from '../testing/v2Mocks';
@@ -32,7 +32,15 @@ jest.mock('@chatic/runtime-react', () =>
             useRuntimeProfile: () => ({ userName: 'Kim' }),
         },
         data: { useRuntimeRepositories: () => ({ cloud: mockV2.repo }) },
-        links: { subWebView: { onClosed: () => () => undefined } },
+        links: {
+            subWebView: {
+                onClosed: (listener: (closed: unknown) => void) => {
+                    mockV2.closed = listener;
+                    return () => undefined;
+                },
+            },
+        },
+        errors: { miniAppSaveProblemOf: () => null },
     })
 );
 jest.mock('../../../hooks', () => ({
@@ -168,5 +176,69 @@ describe('MiniAppGridPage — pressing', () => {
         fireEvent.click(screen.getByRole('button', { name: 'miniApps.mine.entry' }));
 
         expect(mockV2.navigate.mock.calls.map(([to]) => to)).toEqual(['/miniapps/register', '/miniapps/manage']);
+    });
+});
+
+describe('MiniAppGridPage — the running mini app', () => {
+    const openTile = async (id: string) => {
+        fireEvent.click(tile(id));
+        await waitFor(() => expect(mockV2.openSubWebView).toHaveBeenCalledTimes(1));
+        return mockV2.openSubWebView.mock.calls[0][0];
+    };
+    const closeWith = (action?: string, viewId = 'view-1') =>
+        act(async () => mockV2.closed?.({ viewId, reason: 'user', ...(action ? { action } : {}) }));
+
+    it('tells the shell the name, and that it is mine only when I registered it', async () => {
+        await show([OLD, NEW]);
+
+        expect((await openTile('lunch')).miniApp).toEqual({ name: NEW.name, mine: true });
+
+        mockV2.openSubWebView.mockClear();
+        expect((await openTile('shop')).miniApp).toEqual({ name: OLD.name });
+    });
+
+    it('opens the edit sheet when the menu chose edit', async () => {
+        await show([NEW]);
+        await openTile('lunch');
+
+        await closeWith('edit');
+
+        expect(await screen.findByLabelText('miniApps.register.nameLabel')).toHaveValue(NEW.name);
+    });
+
+    it('deletes without asking again when the menu chose delete', async () => {
+        mockV2.repo.removeMiniApp.mockResolvedValue(undefined);
+        await show([NEW]);
+        await openTile('lunch');
+
+        await closeWith('delete');
+
+        await waitFor(() => expect(mockV2.repo.removeMiniApp).toHaveBeenCalledWith('lunch'));
+        await waitFor(() => expect(tiles()).toEqual(DOU));
+        expect(mockV2.toast).toHaveBeenCalledWith({ title: 'miniApps.sheet.removed' });
+    });
+
+    it('says so when the delete is refused, and keeps the tile', async () => {
+        mockV2.repo.removeMiniApp.mockRejectedValue(new Error('offline'));
+        await show([NEW]);
+        await openTile('lunch');
+
+        await closeWith('delete');
+
+        await waitFor(() =>
+            expect(mockV2.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }))
+        );
+        expect(tiles()).toContain('lunch');
+    });
+
+    it('does nothing on a plain close, on another view, or for a mini app that is not mine', async () => {
+        await show([OLD, NEW]);
+        await openTile('shop');
+
+        await closeWith('delete', 'view-9');
+        await closeWith('delete');
+        await closeWith('delete');
+
+        expect(mockV2.repo.removeMiniApp).not.toHaveBeenCalled();
     });
 });
