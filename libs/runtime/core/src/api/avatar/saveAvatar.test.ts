@@ -161,3 +161,29 @@ describe('selectedCloudAvatar', () => {
         await expect(selectedCloudAvatar(pick())).rejects.toThrow('changed during the upload');
     });
 });
+
+describe('a save that cannot go on', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('gives up on a transfer that never answers, and aborts it', async () => {
+        jest.useFakeTimers();
+        put.mockReturnValue(new Promise(() => undefined));
+
+        const saving = avatarFieldsOf(pick(), { cid: 'cloud-a', field: 'thumbnail' });
+        const failed = expect(saving).rejects.toBeInstanceOf(AvatarSaveError);
+        await jest.advanceTimersByTimeAsync(30_000);
+
+        await failed;
+        expect(put).toHaveBeenCalledTimes(1);
+        expect(put.mock.calls[0][4].aborted).toBe(true);
+    });
+
+    it('fails when the place changed while the image was still being prepared', async () => {
+        let ready: (image: ReturnType<typeof pick>) => void = () => undefined;
+        const saving = selectedCloudAvatar(new Promise(resolve => (ready = resolve)));
+        mockSelection = { cloudId: 'cloud-a', siteId: 'site-2' };
+        ready(pick());
+
+        await expect(saving).rejects.toBeInstanceOf(AvatarSaveError);
+    });
+});

@@ -7,7 +7,7 @@ import type { ProfileBody } from '@lemoncloud/chatic-socials-api';
 import { liveRuntimeGroups, type RuntimeGroups } from './runtimeGroups';
 
 export interface SaveMyProfile {
-    save(body: ProfileBody, avatar?: AvatarChange): Promise<DomainProfile>;
+    save(body: ProfileBody, avatar?: AvatarChange | Promise<AvatarChange>): Promise<DomainProfile>;
     isSaving: boolean;
 }
 
@@ -19,7 +19,7 @@ export const createSaveMyProfileHook = (groupsOf: () => RuntimeGroups) => {
         const [isSaving, setIsSaving] = useState(false);
 
         const save = useCallback(
-            async (body: ProfileBody, avatar?: AvatarChange): Promise<DomainProfile> => {
+            async (body: ProfileBody, avatar?: AvatarChange | Promise<AvatarChange>): Promise<DomainProfile> => {
                 setIsSaving(true);
                 try {
                     const fields = await selectedCloudAvatar(avatar);

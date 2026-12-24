@@ -1,4 +1,4 @@
-import { RELAY_CLOUD_ID } from '@chatic/data-model';
+import { RELAY_CLOUD_ID, type PutResult } from '@chatic/data-model';
 import { uploadAvatar } from '@chatic/data-repositories';
 
 import { getCloudRepositories, holdCloud } from '../data/dataCommands';
@@ -20,6 +20,8 @@ export class AvatarSaveError extends Error {
         this.name = 'AvatarSaveError';
     }
 }
+
+const UPLOAD_LIMIT_MS = 30_000;
 
 const serversWithoutPublicUploads = new Set<string>();
 let stored = new WeakMap<object, Map<string, string>>();
@@ -46,6 +48,17 @@ const selection = () => {
 
 const accountId = () => getRelaySessionUser()?.['id'];
 
+const transferLimit = () => {
+    const controller = new AbortController();
+    const expired = new Promise<PutResult>(resolve =>
+        controller.signal.addEventListener('abort', () => resolve({ kind: 'no-response', reason: 'system' }), {
+            once: true,
+        })
+    );
+    const timer = setTimeout(() => controller.abort(), UPLOAD_LIMIT_MS);
+    return { signal: controller.signal, expired, clear: () => clearTimeout(timer) };
+};
+
 const uploadTo = async (cid: string, file: AvatarFile): Promise<string | null> => {
     const known = stored.get(file)?.get(cid);
     if (known) return known;
@@ -53,12 +66,14 @@ const uploadTo = async (cid: string, file: AvatarFile): Promise<string | null> =
     if (!host || serversWithoutPublicUploads.has(cid) || !(await canShellRead(cid))) return null;
 
     const release = holdCloud(cid);
+    const limit = transferLimit();
     try {
         const { chat } = getCloudRepositories(cid);
         const result = await uploadAvatar(file, {
             start: input => chat.startUploads(input),
             complete: input => chat.completeUploads(input),
-            put: (target, body, label) => host.put(target, body, label),
+            put: (target, body, label) =>
+                Promise.race([host.put(target, body, label, undefined, limit.signal), limit.expired]),
         });
         if (result.status === 'unsupported') {
             serversWithoutPublicUploads.add(cid);
@@ -71,6 +86,7 @@ const uploadTo = async (cid: string, file: AvatarFile): Promise<string | null> =
             .catch(() => undefined);
         return result.uploadId;
     } finally {
+        limit.clear();
         release();
     }
 };
@@ -88,9 +104,12 @@ export const avatarFieldsOf = async <K extends 'thumbnail' | 'photo'>(
     return uploadId ? ({ uploadId } as AvatarFields<K>) : inline(change.dataUrl);
 };
 
-export const selectedCloudAvatar = async (change: AvatarChange): Promise<AvatarFields<'thumbnail'>> => {
-    if (!change) return avatarFieldsOf(change, { cid: RELAY_CLOUD_ID, field: 'thumbnail' });
+export const selectedCloudAvatar = async (
+    pending: AvatarChange | Promise<AvatarChange>
+): Promise<AvatarFields<'thumbnail'>> => {
+    if (!pending) return avatarFieldsOf(pending, { cid: RELAY_CLOUD_ID, field: 'thumbnail' });
     const { cid, siteId } = selection();
+    const change = await pending;
     const fields = await avatarFieldsOf(change, { cid, field: 'thumbnail' });
     const now = selection();
     if (now.cid !== cid || now.siteId !== siteId) {

@@ -14,7 +14,6 @@ export const useMessageViewer = (channel: DomainChannel | undefined): MessageVie
     const legacy = avatar.kind === 'upload' ? avatar.legacy : undefined;
     return useMemo(
         () => ({ uid: myUid, name: myName, cloudUid, avatar }),
-         
         [myUid, myName, cloudUid, avatarKey(avatar), legacy]
     );
 };

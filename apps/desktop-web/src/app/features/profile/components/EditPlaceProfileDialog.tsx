@@ -34,12 +34,11 @@ import {
     RecordAvatar,
     prepareAvatar,
     type AvatarChange,
-    type PickedAvatar,
 } from '../../../shared';
 import { PlaceChip } from './PlaceChip';
 import { useEditPlaceProfileDialogStore } from '../stores';
 
-const pickedFrom = async (avatar: AvatarRef): Promise<PickedAvatar | undefined> => {
+const pickedFrom = async (avatar: AvatarRef): Promise<AvatarChange> => {
     try {
         const file = await runtime.avatar.avatarFile<File>(avatar);
         return file ? await prepareAvatar(file) : undefined;
@@ -47,6 +46,11 @@ const pickedFrom = async (avatar: AvatarRef): Promise<PickedAvatar | undefined> 
         return undefined;
     }
 };
+
+const isEmptied = (field: string | null | undefined): boolean => field === '' || field === null;
+
+const isImageRemoved = (profile: { uploadId?: string | null; thumbnail?: string | null }): boolean =>
+    isEmptied(profile.uploadId) || isEmptied(profile.thumbnail);
 
 export const EditPlaceProfileDialog = () => {
     const { t } = useTranslation();
@@ -68,9 +72,11 @@ export const EditPlaceProfileDialog = () => {
     const [nick, setNick] = useState('');
     const [saved, setSaved] = useState<AvatarRef>(NO_AVATAR);
     const [avatar, setAvatar] = useState<AvatarChange>(undefined);
-    const [filled, setFilled] = useState<PickedAvatar | undefined>(undefined);
-    const filling = useRef<Promise<PickedAvatar | undefined>>(Promise.resolve(undefined));
+    const [filled, setFilled] = useState<AvatarChange>(undefined);
+    const filling = useRef<Promise<AvatarChange>>(Promise.resolve(undefined));
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isEncoding, setIsEncoding] = useState(false);
+    const session = useRef(0);
     const shown = draftAvatar(avatar === undefined ? filled : avatar, saved);
     const isPending = isSaving || isSubmitting;
     const busy = isLoading || isPending;
@@ -82,6 +88,8 @@ export const EditPlaceProfileDialog = () => {
     useEffect(() => {
         if (!isOpen) return;
         let isLive = true;
+        session.current += 1;
+        setIsEncoding(false);
         setIsError(false);
         setAvatar(undefined);
         setFilled(undefined);
@@ -94,7 +102,7 @@ export const EditPlaceProfileDialog = () => {
             setNick(profile?.nick || cached?.nick || globalName);
             const own = firstAvatar(recordAvatar(profile), cached?.avatar);
             setSaved(own);
-            if (hasAvatar(own) || !hasAvatar(accountImage)) return;
+            if (!profile || isImageRemoved(profile) || hasAvatar(own) || !hasAvatar(accountImage)) return;
             filling.current = pickedFrom(accountImage);
             void filling.current.then(picked => {
                 if (isLive) setFilled(picked);
@@ -103,7 +111,6 @@ export const EditPlaceProfileDialog = () => {
         return () => {
             isLive = false;
         };
-         
     }, [isOpen, load, myUid, globalName, accountImageKey]);
 
     const wasBusy = useRef(busy);
@@ -120,22 +127,26 @@ export const EditPlaceProfileDialog = () => {
     const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        const startedIn = session.current;
+        setIsEncoding(true);
         try {
-            setAvatar(await prepareAvatar(file));
+            const picked = await prepareAvatar(file);
+            if (session.current === startedIn) setAvatar(picked);
         } catch (error) {
-            toastFailure(t('profile.place.imageFailed'), error);
+            if (session.current === startedIn) toastFailure(t('profile.place.imageFailed'), error);
+        } finally {
+            if (session.current === startedIn) setIsEncoding(false);
         }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const trimmed = nick.trim();
-        if (!trimmed || isPending) return;
+        if (!trimmed || isPending || isEncoding) return;
         setIsError(false);
         setIsSubmitting(true);
         try {
-            const image = avatar === undefined ? await filling.current : avatar;
-            await save({ nick: trimmed, active: true }, image);
+            await save({ nick: trimmed, active: true }, avatar === undefined ? filling.current : avatar);
             close();
             toast({ description: t('profile.place.saved') });
         } catch {
@@ -225,7 +236,7 @@ export const EditPlaceProfileDialog = () => {
                                 size="sm"
                                 className="shrink-0"
                                 onClick={() => void handleUseAccount()}
-                                disabled={busy}
+                                disabled={busy || isEncoding}
                             >
                                 {t('profile.place.useAccount')}
                             </Button>
@@ -241,7 +252,7 @@ export const EditPlaceProfileDialog = () => {
                         >
                             {t('profile.place.cancel')}
                         </Button>
-                        <Button type="submit" disabled={busy || !nick.trim()}>
+                        <Button type="submit" disabled={busy || isEncoding || !nick.trim()}>
                             {isPending ? t('profile.place.saving') : t('profile.place.save')}
                         </Button>
                     </DialogFooter>

@@ -49,7 +49,7 @@ const useFakeSaveMyProfile = () => {
     const save = async (body: unknown, avatar?: unknown) => {
         setIsSaving(true);
         try {
-            return await setMyProfile(body, avatar);
+            return await setMyProfile(body, await avatar);
         } finally {
             setIsSaving(false);
         }
@@ -175,6 +175,35 @@ describe('EditPlaceProfileDialog image', () => {
 
         expect((await saveAs('Kay'))[1]).toEqual({ file, dataUrl: 'data:me' });
         expect(avatarFile).toHaveBeenCalledWith(account.avatar);
+    });
+
+    it.each([
+        ['the image was removed before', { nick: 'Kimmy', cid: 'cloud-a', uploadId: '', thumbnail: '' }],
+        ['the server returns the removed image as null', { nick: 'Kimmy', cid: 'cloud-a', uploadId: null }],
+        ['the profile could not be loaded', null],
+    ])('does not fill in the account photo when %s', async (_, profile) => {
+        account.avatar = { kind: 'upload', cid: 'default', uploadId: '3' };
+        avatarFile.mockResolvedValue(new File(['x'], 'me.jpg', { type: 'image/jpeg' }));
+        prepareImage.mockResolvedValue({ avatar: 'data:me', file: { file: new File(['x'], 'me.jpg') } });
+        await open(profile);
+
+        expect((await saveAs('Kay'))[1]).toBeUndefined();
+        expect(avatarFile).not.toHaveBeenCalled();
+    });
+
+    it('keeps Save off until a picked photo is ready', async () => {
+        const file = new File(['x'], 'new.jpg', { type: 'image/jpeg' });
+        let ready: (value: unknown) => void = () => undefined;
+        prepareImage.mockReturnValue(new Promise(resolve => (ready = resolve)));
+        await open(OWN);
+        const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+
+        fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [file] } });
+        await waitFor(() => expect(save.disabled).toBe(true));
+        await act(async () => ready({ avatar: 'data:new', file: { file, width: 150, height: 150 } }));
+
+        await waitFor(() => expect(save.disabled).toBe(false));
+        expect((await saveAs('Kay'))[1]).toEqual({ file, dataUrl: 'data:new' });
     });
 
     it('leaves the image empty when the account photo cannot be read', async () => {

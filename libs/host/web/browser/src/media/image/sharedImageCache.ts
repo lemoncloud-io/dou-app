@@ -31,12 +31,20 @@ export const setImageCacheForTest = (cache: ImageCache | null): void => {
     shared = cache;
 };
 
+const AVATAR_FETCH_LIMIT_MS = 20_000;
+
+const fetchAvatar = (url: string): Promise<Response> => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), AVATAR_FETCH_LIMIT_MS);
+    return fetchImage(url, controller.signal);
+};
+
 export const pageAvatarHost = () => ({
     cache: getImageCache(),
-    fetch: (url: string): Promise<Response> => fetchImage(url),
+    fetch: fetchAvatar,
     isOnline: (): boolean => navigator.onLine,
     fileOf: async (src: string): Promise<File> => {
-        const response = await fetchImage(src);
+        const response = await fetchAvatar(src);
         const blob = await response.blob();
         if (!response.ok || !blob.type.startsWith('image/')) throw new Error('not an image');
         return new File([blob], 'avatar', { type: blob.type });

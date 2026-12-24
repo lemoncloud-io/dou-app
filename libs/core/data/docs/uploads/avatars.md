@@ -57,12 +57,18 @@ The upload starts on Save, so a cancelled pick leaves nothing on the server.
 later. Without it only the uploader could see the image. Chat attachments never set it.
 
 - **The target server is fixed when the upload starts**, and a cloud, place or account switch meanwhile fails the save.
+- **An upload gets 30 seconds.** Past that it is aborted and the save fails, so a dialog is never held by a
+  transfer that does not answer.
 - **Any failure leaves the record as it was** and is shown. If only the save failed, the next try reuses the
   id already stored.
 - **An older server** answers `upload.start` without `isPublic: true`. Nothing is PUT, the image is saved as
   base64, and that server is remembered until the app restarts. An error is a failure, not an older server.
 - **An older phone shell** has no upload read (`RUNTIME_NOT_AVAILABLE`). That is checked before uploading,
   and the image is saved as base64, so nobody saves an image their own app cannot show.
+
+On the desktop, a place profile that never had an image is offered the account's, and Save stores a copy.
+If the account's image cannot be read, the profile stays without one. A removed image, or a profile that could not
+be loaded, is left alone.
 
 ## Not covered
 

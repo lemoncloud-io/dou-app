@@ -11,7 +11,13 @@ export interface AvatarHost<F extends AvatarFile = AvatarFile> {
     cache: AvatarImageCache;
     fetch(url: string): Promise<AvatarImageAnswer>;
     isOnline(): boolean;
-    put(target: UploadPutTarget, file: F, label: string): Promise<PutResult>;
+    put(
+        target: UploadPutTarget,
+        file: F,
+        label: string,
+        onProgress?: (sentBytes: number) => void,
+        signal?: AbortSignal
+    ): Promise<PutResult>;
     fileOf(src: string): Promise<F>;
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { accountAvatar, avatarOf, firstAvatar, recordAvatar, type AvatarRef } from '@chatic/data-model';
+import { accountAvatar, avatarOf, firstAvatar, type AvatarRef } from '@chatic/data-model';
 import type { DomainUser } from '@chatic/runtime/api';
 import { getActiveSessionUser } from '@chatic/runtime/api';
 import { useGlobalSession } from './useGlobalSession';
@@ -22,7 +22,7 @@ const seedAvatar = (cloudId: string | null, user: SessionUserView | null): Avata
     cloudId ? avatarOf({ cid: cloudId, uploadId: user?.uploadId, legacy: user?.photo }) : accountAvatar(user);
 
 const cachedAvatar = (cloudId: string | null, user: SessionUserView | null): AvatarRef =>
-    user?.cid ? recordAvatar(user) : seedAvatar(cloudId, user);
+    user?.cid ? avatarOf({ cid: user.cid, uploadId: user.uploadId, legacy: user.photo }) : seedAvatar(cloudId, user);
 
 export const useRuntimeProfile = (): SessionProfile => {
     const { user } = useRuntimeRepositories();
