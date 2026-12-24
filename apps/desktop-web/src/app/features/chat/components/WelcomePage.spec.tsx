@@ -72,6 +72,14 @@ describe('WelcomePage', () => {
         expect(step(/Send a DM/).hasAttribute('disabled')).toBe(true);
     });
 
+    it('leaves the channel step out, and out of the count, for a reader who cannot make channels', () => {
+        renderPage({ hasProfile: true }, { onCreateChannel: undefined });
+
+        expect(screen.queryByRole('button', { name: /Create a channel/ })).toBeNull();
+        expect(screen.getByText('1/3 done')).toBeTruthy();
+        expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    });
+
     it('puts the page away on Later', () => {
         const props = renderPage();
 
@@ -83,9 +91,9 @@ describe('WelcomePage', () => {
 
 describe('welcomeProgress', () => {
     it('counts each signal once', () => {
-        expect(welcomeProgress(NONE).done).toBe(0);
-        expect(welcomeProgress({ ownsChannel: true, invited: true, hasDm: true, hasProfile: true }).done).toBe(4);
-        expect(welcomeProgress({ ...NONE, hasDm: true }).steps.find(s => s.key === 'dm')?.done).toBe(true);
+        expect(welcomeProgress(NONE, true).done).toBe(0);
+        expect(welcomeProgress({ ownsChannel: true, invited: true, hasDm: true, hasProfile: true }, true).done).toBe(4);
+        expect(welcomeProgress({ ...NONE, hasDm: true }, true).steps.find(s => s.key === 'dm')?.done).toBe(true);
     });
 });
 

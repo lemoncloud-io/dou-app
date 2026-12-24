@@ -99,7 +99,8 @@ box when the person meant to indent.
   has already closed and the room it returned focus to is gone. `useChannelActions` leaves a
   one-shot request in `useComposerFocusStore`, keyed by the removed channel, and `ChatPane` spends it
   on the first room it shows that is not that one — its composer takes focus. With no room left, the
-  empty state's create/join button takes it. Either way the request is used once, so a later plain
+  empty state's create/join button takes it, or its title where there is no button. Either way the
+  request is used once, so a later plain
   channel switch does not move focus. The request is made when the server answers, about a second
   after the confirm, and the row leaves the list before that, so the reader may already be in the
   next room with its More menu open. The composer does not take focus from an open menu or dialog

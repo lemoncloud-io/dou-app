@@ -167,6 +167,14 @@ describe('ChatPane focus after a channel was removed', () => {
         rerender(<ChatPane channel={room('C3')} members={[]} />);
         expect(composerAutoFocus).not.toContain(true);
     });
+
+    it("focuses the empty state's title when it has no action to take focus", () => {
+        useComposerFocusStore.getState().request('C1');
+        render(<ChatPane channel={undefined} members={[]} emptyState={{ mode: 'invited' }} />, { wrapper });
+
+        expect(document.activeElement).toBe(screen.getByText(i18next.t('chat.empty.invited.title')));
+        expect(useComposerFocusStore.getState().removedId).toBeNull();
+    });
 });
 
 describe('ChatPane empty state', () => {
@@ -186,6 +194,13 @@ describe('ChatPane empty state', () => {
             wrapper,
         });
         expect(pointer()).toBeNull();
+    });
+
+    it('waits for an invite, with nothing to press, for a reader who cannot make a channel', () => {
+        render(<ChatPane channel={undefined} members={[]} emptyState={{ mode: 'invited' }} />, { wrapper });
+
+        expect(screen.getByText('Channels you are invited to will appear here.')).toBeTruthy();
+        expect(screen.queryByRole('button')).toBeNull();
     });
 });
 describe('ChatPane thread read floor', () => {
