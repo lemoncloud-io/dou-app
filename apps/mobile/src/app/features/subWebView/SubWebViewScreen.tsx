@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { NativeStackNavigationOptions, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { SubWebViewOrientation } from '@chatic/bridge-messages';
+import type { SubWebViewMenuAction, SubWebViewOrientation } from '@chatic/bridge-messages';
 import { subWebViewOriginOf } from '@chatic/mini-app-protocol';
 
 import { useResolvedTheme } from '../../hooks';
@@ -12,10 +12,13 @@ import {
     subWebViewService,
     type ResolvedSubWebViewManifest,
 } from '../../services';
-import { SubWebView, type SubWebViewHandle } from '../../subWebView';
+import { SubWebView, type SubWebViewHandle, type SubWebViewLoadState } from '../../subWebView';
 import { t } from '../../utils';
 import { originOf } from '../../utils/url';
 import type { RootStackParamList } from '../core/navigation/type';
+import { SubWebViewLoadCover } from './SubWebViewLoadCover';
+import { SubWebViewMoreSheet } from './SubWebViewMoreSheet';
+import { SubWebViewRunBar } from './SubWebViewRunBar';
 
 type SubWebViewScreenProps = NativeStackScreenProps<RootStackParamList, 'SubWebView'>;
 
@@ -33,7 +36,7 @@ const EXTERNAL_MANIFEST: ResolvedSubWebViewManifest = Object.freeze({
 });
 
 export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) => {
-    const { viewId, url, title, params, appId, trust } = route.params;
+    const { viewId, url, title, params, appId, miniApp, trust } = route.params;
     const external = trust === 'external';
     const [pageOrigin, setPageOrigin] = useState(() => subWebViewOriginOf(url));
     const externalTitle = external ? (pageOrigin?.slice('https://'.length) ?? '') : null;
@@ -44,6 +47,8 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
     const { isDark, backgroundColor } = useResolvedTheme();
     const viewRef = useRef<SubWebViewHandle>(null);
     const foreground = isDark ? '#FFFFFF' : '#222325';
+    const [loadState, setLoadState] = useState<SubWebViewLoadState>('loading');
+    const [menuOpen, setMenuOpen] = useState(false);
 
     useEffect(() => {
         if (external) return;
@@ -83,6 +88,28 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
 
     useEffect(() => () => void subWebViewService.close(viewId, 'user'), [viewId]);
 
+    const closeWith = useCallback(
+        (action: SubWebViewMenuAction) => {
+            setMenuOpen(false);
+            const result = subWebViewService.close(viewId, 'user', undefined, action);
+            if (!result.ok && navigation.canGoBack()) navigation.goBack();
+        },
+        [viewId, navigation]
+    );
+
+    const confirmDelete = useCallback(() => {
+        setMenuOpen(false);
+        Alert.alert(t('webview.subDeleteTitle').replace('{0}', miniApp?.name ?? ''), t('webview.subDeleteMessage'), [
+            { text: t('webview.subCancel'), style: 'cancel' },
+            { text: t('webview.subDelete'), style: 'destructive', onPress: () => closeWith('delete') },
+        ]);
+    }, [miniApp, closeWith]);
+
+    const onBackPress = useCallback(() => {
+        if (viewRef.current) viewRef.current.goBack();
+        else close();
+    }, [close]);
+
     const closeControl = (floating: boolean) => (
         <TouchableOpacity
             accessibilityRole="button"
@@ -95,8 +122,8 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
         </TouchableOpacity>
     );
 
-    const immersive = manifest?.display === 'immersive';
-    const barless = manifest?.display === 'clean' || immersive;
+    const immersive = !miniApp && manifest?.display === 'immersive';
+    const barless = !miniApp && (manifest?.display === 'clean' || immersive);
 
     return (
         <View
@@ -113,7 +140,16 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
                       },
             ]}
         >
-            {manifest && !barless && (
+            {miniApp && (
+                <SubWebViewRunBar
+                    miniApp={miniApp}
+                    isDark={isDark}
+                    onBack={onBackPress}
+                    onMore={() => setMenuOpen(true)}
+                    onClose={onClosePress}
+                />
+            )}
+            {!miniApp && manifest && !barless && (
                 <View style={styles.bar}>
                     <Text
                         style={[styles.title, { color: foreground }]}
@@ -125,28 +161,50 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
                     {closeControl(false)}
                 </View>
             )}
-            {manifest && (
-                <SubWebView
-                    ref={viewRef}
-                    viewId={viewId}
-                    url={url}
-                    params={params}
-                    appId={appId}
-                    permissions={manifest.permissions}
-                    runtimePermissions={manifest.runtimePermissions}
-                    trust={trust}
-                    onRequestClose={close}
-                    onTitleChange={setPageTitle}
-                    onTitleRequest={setRequestedTitle}
-                    onPageUrlChange={onPageUrlChange}
-                    display={manifest.display}
-                    {...(immersive ? { insets } : {})}
-                />
-            )}
-            {(!manifest || barless) && (
+            <View style={styles.body}>
+                {manifest && (
+                    <SubWebView
+                        ref={viewRef}
+                        viewId={viewId}
+                        url={url}
+                        params={params}
+                        appId={appId}
+                        permissions={manifest.permissions}
+                        runtimePermissions={manifest.runtimePermissions}
+                        trust={trust}
+                        onRequestClose={close}
+                        onTitleChange={setPageTitle}
+                        onTitleRequest={setRequestedTitle}
+                        onPageUrlChange={onPageUrlChange}
+                        onLoadStateChange={setLoadState}
+                        display={miniApp ? 'titled' : manifest.display}
+                        {...(immersive ? { insets } : {})}
+                    />
+                )}
+                {loadState !== 'ready' && (
+                    <SubWebViewLoadCover
+                        state={loadState}
+                        miniApp={!!miniApp}
+                        isDark={isDark}
+                        backgroundColor={backgroundColor}
+                        onRetry={() => viewRef.current?.retry()}
+                    />
+                )}
+            </View>
+            {!miniApp && (!manifest || barless) && (
                 <View style={[styles.floatingSlot, { top: insets.top + 8, right: insets.right + 8 }]}>
                     {closeControl(true)}
                 </View>
+            )}
+            {miniApp && menuOpen && (
+                <SubWebViewMoreSheet
+                    miniApp={miniApp}
+                    isDark={isDark}
+                    bottomInset={insets.bottom}
+                    onDismiss={() => setMenuOpen(false)}
+                    onEdit={() => closeWith('edit')}
+                    onDelete={confirmDelete}
+                />
             )}
         </View>
     );
@@ -154,6 +212,7 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
+    body: { flex: 1 },
     bar: {
         height: 48,
         flexDirection: 'row',

@@ -54,7 +54,7 @@ export const mobileShellLinks =
         imageClipboard: null,
         subWebView: {
             openScope: async () => subWebViewOpenScope(),
-            open: async (url, { title, params, appId } = {}) =>
+            open: async (url, { title, params, appId, miniApp } = {}) =>
                 (
                     await bridge.request({
                         type: 'OpenSubWebView',
@@ -63,6 +63,7 @@ export const mobileShellLinks =
                             ...(title ? { title } : {}),
                             ...(params ? { params } : {}),
                             ...(appId ? { appId } : {}),
+                            ...(miniApp ? { miniApp } : {}),
                         },
                     })
                 ).data.viewId,

@@ -11,6 +11,12 @@ const mockViewStyles: unknown[] = [];
 let mockExposeHandle = false;
 const mockRequestCloseHandle = jest.fn();
 const mockManifestGet = jest.fn();
+const mockGoBackHandle = jest.fn();
+const mockRetryHandle = jest.fn();
+const mockAlert = jest.fn();
+let mockPresses: Record<string, () => void> = {};
+let mockImage: { source: { uri: string }; onError: () => void } | undefined;
+let mockHardwareBack: Array<() => boolean> = [];
 
 const MANIFEST = {
     permissions: new Set(['share']),
@@ -26,11 +32,36 @@ jest.mock('react-native', () => {
             return props.children ?? null;
         },
         Text: passthrough,
-        TouchableOpacity: (props: { onPress: () => void; children?: unknown }) => {
-            mockClosePresses.push(props.onPress);
+        TouchableOpacity: (props: { onPress: () => void; accessibilityLabel?: string; children?: any }) => {
+            const label = props.accessibilityLabel ?? props.children?.props?.children;
+            if (label === 'webview.subClose') mockClosePresses.push(props.onPress);
+            mockPresses[label] = props.onPress;
             return props.children ?? null;
         },
-        StyleSheet: { create: (styles: unknown) => styles },
+        Pressable: () => null,
+        ActivityIndicator: () => null,
+        Image: (props: { source: { uri: string }; onError: () => void }) => {
+            mockImage = props;
+            return null;
+        },
+        Platform: { OS: 'android' },
+        Alert: { alert: (...args: unknown[]) => mockAlert(...args) },
+        BackHandler: {
+            addEventListener: (_event: string, listener: () => boolean) => {
+                mockHardwareBack.push(listener);
+                return { remove: () => (mockHardwareBack = mockHardwareBack.filter(kept => kept !== listener)) };
+            },
+        },
+        Animated: {
+            View: passthrough,
+            Value: class {
+                interpolate() {
+                    return 0;
+                }
+            },
+            timing: () => ({ start: () => undefined }),
+        },
+        StyleSheet: { create: (styles: unknown) => styles, absoluteFill: {} },
     };
 });
 jest.mock('react-native-safe-area-context', () => ({
@@ -49,7 +80,11 @@ jest.mock('../../subWebView', () => {
         SubWebView: forwardRef((props: { onRequestClose: () => void }, ref: unknown) => {
             mockRequestClose = props.onRequestClose;
             mockWebViewProps = props;
-            useImperativeHandle(ref, () => (mockExposeHandle ? { requestClose: mockRequestCloseHandle } : null));
+            useImperativeHandle(ref, () =>
+                mockExposeHandle
+                    ? { requestClose: mockRequestCloseHandle, goBack: mockGoBackHandle, retry: mockRetryHandle }
+                    : null
+            );
             return null;
         }),
     };
@@ -92,6 +127,12 @@ describe('SubWebViewScreen', () => {
         mockExposeHandle = false;
         mockRequestCloseHandle.mockReset();
         mockManifestGet.mockReset();
+        mockGoBackHandle.mockReset();
+        mockRetryHandle.mockReset();
+        mockAlert.mockReset();
+        mockPresses = {};
+        mockImage = undefined;
+        mockHardwareBack = [];
     });
 
     it("reads the page's manifest by its origin before it loads the page", async () => {
@@ -297,5 +338,125 @@ describe('SubWebViewScreen', () => {
         view.unmount();
 
         expect(mockClose).toHaveBeenCalledWith('view-1', 'user');
+    });
+
+    describe('while the page loads', () => {
+        it('covers the page until it is ready, then uncovers it', async () => {
+            const { view } = await renderScreen();
+            expect(view.container.textContent).toContain('webview.subLoadingPage');
+
+            act(() => mockWebViewProps?.onLoadStateChange('ready'));
+
+            expect(view.container.textContent).not.toContain('webview.subLoading');
+        });
+
+        it('says it failed and retries on the press', async () => {
+            mockExposeHandle = true;
+            const { view } = await renderScreen();
+            act(() => mockWebViewProps?.onLoadStateChange('failed'));
+
+            expect(view.container.textContent).toContain('webview.subFailedPage');
+            mockPresses['webview.retry']();
+            expect(mockRetryHandle).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('a registered mini app', () => {
+        const openMiniApp = async (miniApp: Record<string, unknown>, more: Record<string, unknown> = {}) => {
+            mockExposeHandle = true;
+            mockClose.mockReturnValue({ ok: true });
+            mockManifestGet.mockResolvedValue({ ...MANIFEST, display: 'immersive' });
+            const navigation = { goBack: jest.fn(), canGoBack: jest.fn(() => true), setOptions: jest.fn() };
+            const route = {
+                params: { viewId: 'view-1', url: 'https://lunch.example/a', params: {}, miniApp, ...more },
+            };
+            const view = render(<SubWebViewScreen route={route as never} navigation={navigation as never} />);
+            await act(async () => undefined);
+            return view;
+        };
+
+        it('has a bar with its name whatever display the page asks for, and tells the page so', async () => {
+            const view = await openMiniApp({ name: 'Lunch' });
+
+            expect(view.container.textContent).toContain('Lunch');
+            expect(mockWebViewProps).toEqual(expect.objectContaining({ display: 'titled' }));
+            expect(mockWebViewProps).not.toHaveProperty('insets');
+        });
+
+        it('keeps the registered name on an external site, over the host and the page title', async () => {
+            const view = await openMiniApp({ name: 'Lunch' }, { trust: 'external' });
+            act(() => mockWebViewProps?.onTitleChange('Document title'));
+
+            expect(view.container.textContent).toContain('Lunch');
+            expect(view.container.textContent).not.toContain('lunch.example');
+            expect(view.container.textContent).not.toContain('Document title');
+        });
+
+        it('draws the icon, and the first letter once the icon cannot be drawn', async () => {
+            const view = await openMiniApp({ name: 'Quiz', icon: 'https://lunch.example/i.png' });
+            expect(mockImage?.source.uri).toBe('https://lunch.example/i.png');
+            expect(view.container.textContent).not.toContain('QQuiz');
+
+            act(() => mockImage?.onError());
+
+            expect(view.container.textContent).toContain('QQuiz');
+        });
+
+        it('goes back through the view and closes through its guard', async () => {
+            await openMiniApp({ name: 'Lunch' });
+
+            mockPresses['webview.subBack']();
+            pressClose();
+
+            expect(mockGoBackHandle).toHaveBeenCalledTimes(1);
+            expect(mockRequestCloseHandle).toHaveBeenCalledWith('control');
+        });
+
+        it('offers no menu on a mini app someone else registered', async () => {
+            await openMiniApp({ name: 'Lunch' });
+
+            expect(mockPresses['webview.subMore']).toBeUndefined();
+        });
+
+        it('closes with the edit choice', async () => {
+            await openMiniApp({ name: 'Lunch', mine: true });
+            act(() => mockPresses['webview.subMore']());
+
+            act(() => mockPresses['webview.subEdit']());
+
+            expect(mockClose).toHaveBeenCalledWith('view-1', 'user', undefined, 'edit');
+        });
+
+        it('asks before it closes with the delete choice, and stays on cancel', async () => {
+            await openMiniApp({ name: 'Lunch', mine: true });
+            act(() => mockPresses['webview.subMore']());
+            act(() => mockPresses['webview.subDelete']());
+
+            const [, , buttons] = mockAlert.mock.calls[0];
+            expect(buttons[0].onPress).toBeUndefined();
+            expect(mockClose).not.toHaveBeenCalled();
+
+            act(() => buttons[1].onPress());
+            expect(mockClose).toHaveBeenCalledWith('view-1', 'user', undefined, 'delete');
+        });
+
+        it('lets the hardware back button dismiss the open menu', async () => {
+            const view = await openMiniApp({ name: 'Lunch', mine: true });
+            act(() => mockPresses['webview.subMore']());
+            expect(view.container.textContent).toContain('webview.subEdit');
+
+            act(() => void mockHardwareBack[mockHardwareBack.length - 1]());
+
+            expect(view.container.textContent).not.toContain('webview.subEdit');
+        });
+
+        it('names the mini app in the loading and failure copy', async () => {
+            const view = await openMiniApp({ name: 'Lunch' });
+            expect(view.container.textContent).toContain('webview.subLoadingMiniApp');
+
+            act(() => mockWebViewProps?.onLoadStateChange('failed'));
+
+            expect(view.container.textContent).toContain('webview.subFailedMiniApp');
+        });
     });
 });
