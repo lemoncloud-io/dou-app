@@ -1,0 +1,210 @@
+screen:
+    id: web.auth.new-account-check-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/auth/components/login/NewAccountCheckSheet.tsx
+        - apps/web/src/app/features/auth/utils/newAccountCheck.ts
+        - apps/web/src/app/features/auth/components/login/OneScreenLogin.tsx
+        - apps/web/src/app/features/auth/stores/usePhoneSignInMemory.ts
+    docs: apps/web/docs/feature/auth/login-entry.md
+    not_applicable:
+        - type: error
+          reason: The sheet makes no server call of its own.
+        - type: permission
+          reason: What the sheet shows does not depend on a role.
+        - type: boundary
+          reason: There is no limit of length or count on this sheet.
+        - type: offline
+          reason: The sheet makes no server call of its own.
+        - type: multi
+          reason: "Another user's action does not reach this sheet."
+scenarios:
+    - id: web.auth.new-account-check-sheet.first-time-continues-phone
+      title: Answering that it is the first time continues to the phone sheet
+      type: happy
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - this device has never signed in with a phone number
+          - Google sign-in or sign-in with another device is offered here, so the question is asked
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+      expect:
+          - actor: guest
+            target: { testid: new-account-check }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.auth.new-account-check-sheet.pick-google-or-apple
+      title: Picking Google or Apple in the sheet starts that sign-in
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Google and Apple sign-in need a shell with native sign-in and a real provider account.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - this device has never signed in with a phone number
+          - the app runs in a shell that offers native Google sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: pick Google in the sheet and finish in the provider sheet
+            target: { role: button, name: 't:newAccountCheck.google' }
+      expect:
+          - actor: guest
+            target: { testid: new-account-check }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.new-account-check-sheet.pick-qr
+      title: In a browser the sheet offers sign-in with another device, which opens the code screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - this device has never signed in with a phone number
+          - the app runs in a plain browser with no native sign-in
+          - feature.auth.devicePairing is on
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: pick sign-in with another device inside the sheet, not the button on the page behind it
+            target: { role: button, name: 't:oneScreenLogin.qr' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:pairing.code.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: new-account-check }
+            assert: { count: 0 }
+
+    - id: web.auth.new-account-check-sheet.nothing-to-offer-no-question
+      title: With no other method to offer the phone sheet opens without the question
+      type: empty
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - this device has never signed in with a phone number
+          - the app runs in a plain browser with no native sign-in
+          - feature.auth.devicePairing is off
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+      expect:
+          - actor: guest
+            target: { testid: new-account-check }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+
+    - id: web.auth.new-account-check-sheet.close-returns-to-login
+      title: Closing the sheet leaves the login screen as it was
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - this device has never signed in with a phone number
+          - Google sign-in or sign-in with another device is offered here, so the question is asked
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: guest
+            target: { testid: new-account-check }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { visible: true }
+
+    - id: web.auth.new-account-check-sheet.asked-once-per-device
+      title: A device that signed in with a phone number before is not asked again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The device remembers a phone sign-in only after one completes, and the local backend does not deliver verification codes.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - a phone sign-in from the login screen completed on this device earlier and the user logged out since
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+      expect:
+          - actor: guest
+            target: { testid: new-account-check }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }

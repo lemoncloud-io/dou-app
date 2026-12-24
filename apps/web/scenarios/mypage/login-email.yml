@@ -1,0 +1,366 @@
+screen:
+    id: web.mypage.login-email
+    kind: route
+    route: /mypage/login/email
+    sources:
+        - apps/web/src/app/features/mypage/pages/EmailLoginPage.tsx
+    docs: apps/web/docs/feature/mypage/login-and-settings-notes.md
+    not_applicable:
+        - type: boundary
+          reason: The code sets no length limit on either field.
+        - type: offline
+          reason: Neither the code nor the docs handle a dropped network on this screen separately.
+        - type: multi
+          reason: "Nothing on this screen reacts to another device's action."
+scenarios:
+    - id: web.mypage.login-email.sign-in
+      title: A user signs in with an email and a password and leaves the screen
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: It needs an account with an email and a password the runner knows; no seed carries one.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+          - an account with an email and a password exists
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: continue with email
+            target: { role: button, name: 't:mypageLogin.continueWithEmail' }
+          - actor: guest
+            do: "type the account's email address"
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+          - actor: guest
+            do: "type the account's password"
+            target: { label: 't:mypageLogin.passwordPlaceholder' }
+          - actor: guest
+            do: sign in
+            target: { role: button, name: 't:mypageLogin.submit' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-email-submit }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/account-sign-in-method.spec.ts
+
+    - id: web.mypage.login-email.wrong-credentials-toast
+      title: A refused sign-in shows an error toast and the user stays on the screen
+      type: error
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the email login screen
+            path: /mypage/login/email
+          - actor: guest
+            do: type an email address
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            input: 'nobody-${run}@example.test'
+          - actor: guest
+            do: type a password
+            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            input: 'wrong-${run}'
+          - actor: guest
+            do: sign in
+            target: { role: button, name: 't:mypageLogin.submit' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypageLogin.errorDescription' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            assert: { visible: true }
+
+    - id: web.mypage.login-email.empty-disables-submit
+      title: With an empty password the sign-in button is disabled
+      type: empty
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the email login screen
+            path: /mypage/login/email
+          - actor: guest
+            do: type an email address
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            input: 'nobody-${run}@example.test'
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.submit' }
+            assert: { enabled: false }
+
+    - id: web.mypage.login-email.invalid-email-disables-submit
+      title: With text that is not an email address the sign-in button is disabled
+      type: error
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the email login screen
+            path: /mypage/login/email
+          - actor: guest
+            do: type text with no at sign into the email field
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            input: 'not-an-email'
+          - actor: guest
+            do: type a password
+            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            input: 'wrong-${run}'
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.submit' }
+            assert: { enabled: false }
+
+    - id: web.mypage.login-email.leave-back-two
+      title: After a sign-in that started inside the app the user is two steps back, on the screen they came from
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs an account with an email and a password the runner knows; no seed carries one.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+          - an account with an email and a password exists
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: continue with email
+            target: { role: button, name: 't:mypageLogin.continueWithEmail' }
+          - actor: guest
+            do: "type the account's email address"
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+          - actor: guest
+            do: "type the account's password"
+            target: { label: 't:mypageLogin.passwordPlaceholder' }
+          - actor: guest
+            do: sign in
+            target: { role: button, name: 't:mypageLogin.submit' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-email }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-email-submit }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.login-email.back-to-login
+      title: The back button returns to the login screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: continue with email
+            target: { role: button, name: 't:mypageLogin.continueWithEmail' }
+          - actor: guest
+            do: press the back button
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: guest
+            target: { testid: login-email }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-email-submit }
+            assert: { count: 0 }
+
+    - id: web.mypage.login-email.toggle-password
+      title: The eye button shows the password and hides it again
+      type: happy
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the email login screen
+            path: /mypage/login/email
+          - actor: guest
+            do: type a password
+            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            input: 'wrong-${run}'
+          - actor: guest
+            do: press the eye button in the password field
+            target: { role: button, name: 'Show password' }
+      expect:
+          - actor: guest
+            target: { role: button, name: 'Hide password' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
+            assert: { value: 'wrong-${run}' }
+
+    - id: web.mypage.login-email.submit-by-enter
+      title: "The keyboard's done key sends the form"
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: It needs the done key of the on-screen keyboard (an Enter key press inside the field); it also needs credentials that sign in, which no seed carries, so the body uses a refused pair.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the email login screen
+            path: /mypage/login/email
+          - actor: guest
+            do: type an email address
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            input: 'nobody-${run}@example.test'
+          - actor: guest
+            do: type a password
+            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            input: 'wrong-${run}'
+          - actor: guest
+            do: "press the keyboard's done key in the password field"
+            target: { label: 't:mypageLogin.passwordPlaceholder' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.login-email.flag-off-direct-url
+      title: The address is opened on a stage where emailLogin is off
+      type: permission
+      priority: P2
+      status: undefined
+      note: 'Not decided: the route has no guard, so the form shows wherever the address is opened; whether it should be refused where the flag is off is not written anywhere.'
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is off
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the email login screen
+            path: /mypage/login/email
+
+    - id: web.mypage.login-email.leave-fallback-home
+      title: After a sign-in on a screen opened by address the user lands on home
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: It needs an account with an email and a password the runner knows; no seed carries one.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+          - an account with an email and a password exists
+      steps:
+          - actor: guest
+            do: open the email login screen
+            path: /mypage/login/email
+          - actor: guest
+            do: "type the account's email address"
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+          - actor: guest
+            do: "type the account's password"
+            target: { label: 't:mypageLogin.passwordPlaceholder' }
+          - actor: guest
+            do: sign in
+            target: { role: button, name: 't:mypageLogin.submit' }
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:bottomNav.chat' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-email-submit }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.login-email.reload-clears-form
+      title: A reload empties what was typed
+      type: restore
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.emailLogin is on, which only developer stages set
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the email login screen
+            path: /mypage/login/email
+          - actor: guest
+            do: type an email address
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            input: 'nobody-${run}@example.test'
+          - actor: guest
+            do: reload the page
+            path: /mypage/login/email
+      expect:
+          - actor: guest
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            assert: { value: '' }
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.submit' }
+            assert: { enabled: false }

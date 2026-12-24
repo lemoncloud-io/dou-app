@@ -1,0 +1,1233 @@
+screen:
+    id: web.auth.phone-verify
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/auth/components/PhoneVerifySheet.tsx
+        - apps/web/src/app/features/auth/components/PhoneVerifyScreen.tsx
+        - apps/web/src/app/features/auth/components/PhoneVerifyFields.tsx
+        - apps/web/src/app/features/auth/components/PhoneVerifyBanner.tsx
+        - apps/web/src/app/features/auth/hooks/usePhoneVerify.ts
+        - apps/web/src/app/ui/components/CountrySelect.tsx
+        - apps/web/src/app/ui/components/CountrySelectSheet.tsx
+    docs: apps/web/docs/feature/auth/phone-verification.md
+    not_applicable:
+        - type: multi
+          reason: "Another user's action does not reach this screen."
+scenarios:
+    - id: web.auth.phone-verify.login-mode-auto-confirm
+      title: "A guest who types six digits is confirmed at once and the session becomes that number's account"
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: type the six digits of the delivered code and press nothing else
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.verified' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.phone-verify.link-mode-verify-then-confirm
+      title: An account without a number verifies the code and then links the number with the button
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in with a social account that has no phone number linked
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen
+            path: /mypage/account/sign-ins
+          - actor: owner
+            do: start linking a phone number and continue through the sheet to the phone check
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: owner
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: type the six digits of the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: confirm with the button once the code is accepted
+            target: { role: button, name: 't:phoneVerify.complete' }
+      expect:
+          - actor: owner
+            target: { text: 't:phoneVerify.verified' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.phone-verify.wrong-code
+      title: A wrong code shows the wrong-code text
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: type six digits that are not the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            input: '000000'
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.wrongCode' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+
+    - id: web.auth.phone-verify.link-occupied-409
+      title: Linking a number that belongs to someone else shows the already-linked text
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: It also needs a second account that already holds the number. The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in with a social account that has no phone number linked
+          - the number typed is already linked to another account
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen
+            path: /mypage/account/sign-ins
+          - actor: owner
+            do: start linking a phone number and continue through the sheet to the phone check
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: owner
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: type the six digits of the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:phoneVerify.linkOccupied' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+
+    - id: web.auth.phone-verify.mode-by-role
+      title: A guest gets the check in login mode and an account without a number gets it in link mode
+      type: permission
+      priority: P0
+      status: draft
+      note: The mode has no visible mark before a code is typed (login confirms on the sixth digit, link waits for the button), and no code is delivered locally. The body only confirms that the guest is asked to verify.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: 'open the 1:1 invite form'
+            path: /invite/contact
+          - actor: guest
+            do: start the phone check from the prompt
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.complete' }
+            assert: { enabled: false }
+
+    - id: web.auth.phone-verify.resend-code
+      title: Resend delivers a new code and a new time left
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: ask for the code again
+            target: { role: button, name: 't:phoneVerify.resend' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.resent' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:phoneVerify.resendKeepsCounter' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            assert: { value: '' }
+
+    - id: web.auth.phone-verify.pick-country
+      title: A country found by its ISO code in the country sheet becomes the selected country
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: open the country sheet
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: guest
+            do: search by ISO code
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: 'JP'
+          - actor: guest
+            do: pick the row that shows the dial code of Japan
+            target: { text: '+81' }
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:phoneInput.countrySheetTitle' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { text: '+81' }
+            assert: { visible: true }
+      cleanup:
+          - actor: guest
+            do: open the country sheet again and pick the row with dial code +82 so the default is back
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+
+    - id: web.auth.phone-verify.invalid-number
+      title: A number that is not a valid mobile number cannot request a code
+      type: error
+      priority: P1
+      status: draft
+      note: 'The format error text could not be confirmed: the request button is enabled only for a valid number, so the branch that sets the error is not reachable from the screen. The body asserts what the code does.'
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a number that is too short to be a mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '0101'
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+            assert: { enabled: false }
+
+    - id: web.auth.phone-verify.last4-mismatch-before-send
+      title: A number whose last four digits differ from the invite is refused in the field before anything is sent
+      type: error
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: invite-waiting
+      given:
+          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the link of the seeded invite and accept it up to the phone check
+          - actor: guest
+            do: type a valid mobile number whose last four digits are not the invited ones
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012340000'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.inviteMismatch' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            assert: { enabled: false }
+
+    - id: web.auth.phone-verify.code-expired
+      title: An expired code shows the expired text and only resend still works
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the time left of the requested code has run out
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: wait until the time left reaches zero
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.codeExpired' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.complete' }
+            assert: { enabled: false }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.resend' }
+            assert: { enabled: true }
+
+    - id: web.auth.phone-verify.switch-failed-retry
+      title: A failed session switch turns the button into a retry that does not spend the code again
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: It also needs the session switch to fail, which no tool can cause. The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the session switch after the confirm fails
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: type the six digits of the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.sessionSwitchFailed' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.retry' }
+            assert: { enabled: true }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.complete' }
+            assert: { count: 0 }
+
+    - id: web.auth.phone-verify.split-banner-unless-social-linked
+      title: Someone with no social account linked sees the account-split warning on the full-screen check
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: invite-waiting
+      given:
+          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the link of the seeded invite and accept it up to the phone check
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:phoneVerify.socialFirstTitle' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: 't:phoneVerify.socialFirstDescription' }
+            assert: { visible: true }
+
+    - id: web.auth.phone-verify.attempts-exceeded-429
+      title: Five wrong codes show the attempts-exceeded text
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: type a wrong six-digit code five times, clearing the field in between
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: type a sixth wrong code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            input: '000006'
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.attemptsExceeded' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.auth.phone-verify.countdown-zero-disables
+      title: At zero time left the code field turns to an error and submitting is blocked
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: type five digits and wait until the time left reaches zero
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            input: '12345'
+          - actor: guest
+            do: type the sixth digit
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            input: '123456'
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.codeExpired' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.complete' }
+            assert: { enabled: false }
+
+    - id: web.auth.phone-verify.close-keeps-caller-input
+      title: When the sheet closes after the check, what was typed on the calling screen is still there
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in with a social account that has no phone number linked
+      steps:
+          - actor: owner
+            do: 'open the 1:1 invite form'
+            path: /invite/contact
+          - actor: owner
+            do: start the phone check from the prompt
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: owner
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: type the six digits of the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: confirm with the button
+            target: { role: button, name: 't:phoneVerify.complete' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:contactInvite.submit' }
+            assert: { visible: true }
+
+    - id: web.auth.phone-verify.retype-invalidates-code
+      title: Changing the number or the country voids the requested code and its time left
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: change one digit of the number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345679'
+      expect:
+          - actor: guest
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            assert: { enabled: false }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.extend' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+            assert: { enabled: true }
+
+    - id: web.auth.phone-verify.dev-bypass-code
+      title: The development bypass writes its code into the field and submits through the same two steps
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The bypass needs an outstanding code request, and the request itself fails on the local backend. The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the build is a development build, so the delivery switches are drawn
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: press the bypass button
+            target: { role: button, name: 't:phoneVerify.devBypass' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.verified' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.phone-verify.no-country-send-disabled
+      title: With no country the code request is disabled and no error shows
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The sheet always opens with a resolved or remembered country and the country sheet cannot unselect one, so no tool reaches the empty country state.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - no country is resolved for this device
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+            assert: { enabled: false }
+          - actor: guest
+            target: { text: 't:phoneVerify.phoneInvalidFormat' }
+            assert: { count: 0 }
+
+    - id: web.auth.phone-verify.send-400-invite-mismatch
+      title: A number the server refuses as not the invited one shows the mismatch text
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: It also needs the server to answer the send with a refusal. The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: invite-waiting
+      given:
+          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the link of the seeded invite and accept it up to the phone check
+          - actor: guest
+            do: type a valid mobile number that ends with the invited four digits but is not the invited number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.inviteMismatch' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.auth.phone-verify.link-type-already-linked
+      title: An account that already linked another number shows that text
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in and the account already has a different phone number linked
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen
+            path: /mypage/account/sign-ins
+          - actor: owner
+            do: start linking a phone number and continue through the sheet to the phone check
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: owner
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: type the six digits of the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:phoneVerify.linkTypeAlreadyLinked' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.auth.phone-verify.login-no-token
+      title: A confirm answer without a session token shows as a failure
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: It also needs the server to answer the confirm without a token. The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the confirm answers without a session token
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: type the six digits of the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.verifyFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+
+    - id: web.auth.phone-verify.daily-cap-429
+      title: A first request answered with 429 shows the daily cap text
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: "It also needs the day's request cap to be used up for the number. The local backend does not deliver verification codes, so no code arrives to type."
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the number has used up its requests for the day
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.tooManyRequests' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            assert: { enabled: false }
+
+    - id: web.auth.phone-verify.resend-cooldown-429
+      title: A resend answered with 429 shows the wait text
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: ask for the code again within the cooldown
+            target: { role: button, name: 't:phoneVerify.resend' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.cooldown' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.auth.phone-verify.client-resend-cap-five
+      title: Past five resends or extensions a dialog shows without asking the server
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: ask for the code again five times, waiting out the cooldown each time
+            target: { role: button, name: 't:phoneVerify.resend' }
+          - actor: guest
+            do: ask a sixth time
+            target: { role: button, name: 't:phoneVerify.resend' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.limit.resend.title' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:common.confirm' }
+            assert: { visible: true }
+
+    - id: web.auth.phone-verify.narrow-phone-layout
+      title: At a width of 320 px the full-screen check does not overflow sideways
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: page_expect has no assertion for horizontal overflow, and the name of a 320 px wide Studio device was not confirmed; the body checks that the edge controls stay visible.
+      actors: [guest]
+      seed: invite-waiting
+      studio: { device: 'iPhone SE (1st generation)' }
+      given:
+          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - guest is a device guest, not signed in to an account
+          - the viewport is 320 px wide
+      steps:
+          - actor: guest
+            do: open the link of the seeded invite and accept it up to the phone check
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:common.close' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.complete' }
+            assert: { visible: true }
+
+    - id: web.auth.phone-verify.pasted-international-number
+      title: A pasted number in international form switches the country and is rewritten in national form
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: It needs a clipboard paste into the number field; typing key by key is not the same input.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: paste a Japanese mobile number written with its +81 prefix into the number field
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '+819012345678'
+      expect:
+          - actor: guest
+            target: { text: '+81' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            assert: { value: '9012345678' }
+
+    - id: web.auth.phone-verify.paste-corrected-code
+      title: A corrected code pasted over a full field is submitted again
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: It also needs a clipboard paste into the code field, which the tools do not have. The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: type six wrong digits
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            input: '000000'
+          - actor: guest
+            do: paste the delivered code over the full field
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.wrongCode' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:phoneVerify.verified' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.auth.phone-verify.switch-deadline-ten-seconds
+      title: A socket that is not ready within ten seconds ends as a failed switch
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: It also needs the chat connection cut, which the Studio offline switch does not do. The local backend does not deliver verification codes, so no code arrives to type.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: cut the network right before the last digit
+            studio: { net: offline }
+          - actor: guest
+            do: type the six digits of the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.sessionSwitchFailed' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: guest
+            target: { role: button, name: 't:phoneVerify.retry' }
+            assert: { visible: true }
+      cleanup:
+          - actor: guest
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.auth.phone-verify.banner-to-social-login
+      title: The warning banner closes the check and opens the login screen
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: invite-waiting
+      given:
+          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - guest is a device guest, not signed in to an account
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: guest
+            do: open the link of the seeded invite and accept it up to the phone check
+          - actor: guest
+            do: press the account-split warning banner
+            target: { text: 't:phoneVerify.socialFirstTitle' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.title' }
+            assert: { count: 0 }
+
+    - id: web.auth.phone-verify.sheet-no-autofocus
+      title: The number field is not focused by itself when the sheet opens
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: page_expect has no assertion for which element holds the focus.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+      expect:
+          - actor: guest
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            assert: { value: '' }
+
+    - id: web.auth.phone-verify.country-remembered
+      title: The picked country is the default the next time the check opens
+      type: restore
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: open the country sheet
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: guest
+            do: search by dial code
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: '+81'
+          - actor: guest
+            do: pick the row that shows the dial code of Japan
+            target: { text: '+81' }
+          - actor: guest
+            do: close the phone sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: guest
+            do: open the phone sheet again
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+      expect:
+          - actor: guest
+            target: { text: '+81' }
+            assert: { visible: true }
+      cleanup:
+          - actor: guest
+            do: open the country sheet and pick the row with dial code +82 so the default is back
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+
+    - id: web.auth.phone-verify.country-sheet-filter-resets
+      title: The country sheet opens with an empty search every time
+      type: restore
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: open the country sheet
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: guest
+            do: search for something no country matches
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: 'zzzz'
+          - actor: guest
+            do: close the country sheet
+            target: { role: button, name: 'Close' }
+          - actor: guest
+            do: open the country sheet again
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+      expect:
+          - actor: guest
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            assert: { value: '' }
+          - actor: guest
+            target: { text: 't:phoneInput.noResults' }
+            assert: { count: 0 }

@@ -1,0 +1,106 @@
+screen:
+    id: web.auth.login-shim
+    kind: route
+    route: /auth/login
+    sources:
+        - apps/web/src/app/features/auth/pages/LoginPage.tsx
+        - apps/web/src/app/features/auth/routes/index.tsx
+        - apps/web/src/app/routes/InviteEntryGate.tsx
+    docs: apps/web/docs/feature/auth/README.md
+    not_applicable:
+        - type: error
+          reason: The shim makes no server call.
+        - type: permission
+          reason: It forwards the same way whatever the role.
+        - type: boundary
+          reason: There is no limit of length or count.
+        - type: offline
+          reason: The shim makes no server call.
+        - type: multi
+          reason: "Another user's action does not reach it."
+        - type: restore
+          reason: It keeps no state.
+scenarios:
+    - id: web.auth.login-shim.forwards-to-root-with-query
+      title: An old invite deep link is forwarded to the root with its query and ends on the invite screen
+      type: happy
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: invite-waiting
+      given:
+          - guest finished onboarding on this device and is the invited person
+          - 'the old deep link of the seeded invite is known: the login address with provider=invite, the invite code and its backend'
+      steps:
+          - actor: guest
+            do: open the old login address with the query of the seeded invite
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:inviteAccept.decline' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:bottomNav.chat' }
+            assert: { count: 0 }
+
+    - id: web.auth.login-shim.no-query-goes-home
+      title: Opened without a query the address shows home
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and finished onboarding
+      steps:
+          - actor: owner
+            do: open the old login address
+            path: /auth/login
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:bottomNav.chat' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.auth.login-shim.first-run-onboarding-before-invite
+      title: On a first run onboarding opens before the invite
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs a device that has not finished onboarding (ui.onboardingCompleted unset); every seed starts after onboarding.
+      actors: [guest]
+      seed: invite-waiting
+      given:
+          - guest has not finished onboarding on this device
+          - 'the old deep link of the seeded invite is known: the login address with provider=invite, the invite code and its backend'
+      steps:
+          - actor: guest
+            do: open the old login address with the query of the seeded invite
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:setupWizard.next' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:inviteAccept.decline' }
+            assert: { count: 0 }
+
+    - id: web.auth.login-shim.unknown-auth-path-redirects
+      title: An address under the auth path that does not exist goes through the login address to home
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and finished onboarding
+      steps:
+          - actor: owner
+            do: open an address under the auth path that no route matches
+            path: /auth/nowhere-${run}
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:bottomNav.chat' }
+            assert: { visible: true }
+            within_ms: 5000
