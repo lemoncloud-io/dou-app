@@ -78,11 +78,12 @@ describe('PlaceSocketDataSource', () => {
             expect(domain).toMatchObject({ id: 'place-9', cid: 'cloud-a' });
         });
 
-        it('uses site$.id as the place id when the createPlace response wraps an owner profile', async () => {
+        it('takes only the place when the createPlace response wraps it in the owner account', async () => {
             (mockGateways.place.create as jest.Mock).mockResolvedValue({
                 id: '1000002',
                 name: 'whatever',
                 thumbnail: 'data:image/jpeg;base64,...',
+                uploadId: '500285',
                 siteId: '10026',
                 site$: { id: '10026', name: 'ㅇㅇ', ownerId: '1000002' },
             });
@@ -90,6 +91,8 @@ describe('PlaceSocketDataSource', () => {
             const domain = await dataSource.createPlace({} as never, context);
 
             expect(domain).toMatchObject({ id: '10026', cid: 'cloud-a', ownerId: '1000002' });
+            expect(domain).not.toHaveProperty('uploadId');
+            expect(domain).not.toHaveProperty('thumbnail');
         });
     });
 });
