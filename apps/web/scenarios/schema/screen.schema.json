@@ -1,0 +1,196 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://chatic.io/schemas/scenario-book/screen.schema.json",
+    "title": "Scenario book screen file",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["screen", "scenarios"],
+    "properties": {
+        "screen": { "$ref": "#/definitions/screen" },
+        "scenarios": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/scenario" }
+        }
+    },
+    "definitions": {
+        "caseType": {
+            "enum": ["happy", "empty", "error", "permission", "boundary", "offline", "multi", "navigation", "restore"]
+        },
+        "repoPath": {
+            "type": "string",
+            "pattern": "^(apps|libs)/[^\\s]+$"
+        },
+        "screen": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "sources"],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "pattern": "^web\\.[a-z][A-Za-z0-9]*\\.[a-z][a-z0-9-]*$"
+                },
+                "kind": { "enum": ["route", "overlay"] },
+                "route": { "type": "string", "pattern": "^/" },
+                "sources": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/definitions/repoPath" }
+                },
+                "overlays": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+                },
+                "docs": { "$ref": "#/definitions/repoPath" },
+                "not_applicable": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["type", "reason"],
+                        "properties": {
+                            "type": { "$ref": "#/definitions/caseType" },
+                            "reason": { "type": "string", "minLength": 10 }
+                        }
+                    }
+                }
+            },
+            "if": { "properties": { "kind": { "const": "route" } } },
+            "then": { "required": ["route"] },
+            "else": { "not": { "required": ["route"] } }
+        },
+        "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+                "role": { "type": "string", "pattern": "^[a-z]+$" },
+                "name": { "type": "string", "minLength": 1 },
+                "label": { "type": "string", "minLength": 1 },
+                "testid": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+                "text": { "type": "string", "minLength": 1 }
+            },
+            "dependencies": { "name": ["role"] },
+            "oneOf": [
+                { "required": ["role"] },
+                { "required": ["label"] },
+                { "required": ["testid"] },
+                { "required": ["text"] }
+            ]
+        },
+        "studio": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+                "device": { "type": "string", "minLength": 1 },
+                "net": { "enum": ["online", "offline"] },
+                "latency_ms": { "type": "integer", "minimum": 0, "maximum": 30000 }
+            }
+        },
+        "step": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["actor", "do"],
+            "properties": {
+                "actor": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+                "do": { "type": "string", "minLength": 3 },
+                "target": { "$ref": "#/definitions/target" },
+                "input": { "type": "string" },
+                "path": { "type": "string", "pattern": "^/" },
+                "studio": { "$ref": "#/definitions/studio" }
+            }
+        },
+        "expectation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["actor", "target", "assert"],
+            "properties": {
+                "actor": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+                "target": { "$ref": "#/definitions/target" },
+                "assert": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                        "visible": { "type": "boolean" },
+                        "enabled": { "type": "boolean" },
+                        "checked": { "enum": [true, false, "mixed"] },
+                        "expanded": { "type": "boolean" },
+                        "selected": { "type": "boolean" },
+                        "value": { "type": "string" },
+                        "text": { "type": "string" },
+                        "count": { "type": "integer", "minimum": 0 }
+                    }
+                },
+                "within_ms": { "type": "integer", "minimum": 0, "maximum": 30000 }
+            }
+        },
+        "scenario": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "type", "status"],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "pattern": "^web\\.[a-z][A-Za-z0-9]*\\.[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$"
+                },
+                "title": { "type": "string", "minLength": 5 },
+                "type": { "$ref": "#/definitions/caseType" },
+                "priority": { "enum": ["P0", "P1", "P2"] },
+                "status": { "enum": ["draft", "ready", "blocked", "undefined"] },
+                "blocked_by": { "enum": ["unnamed", "tool", "seed", "env"] },
+                "note": { "type": "string", "minLength": 5 },
+                "actors": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+                },
+                "seed": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+                "studio": { "$ref": "#/definitions/studio" },
+                "given": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 3 }
+                },
+                "steps": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/definitions/step" }
+                },
+                "expect": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/definitions/expectation" }
+                },
+                "cleanup": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/definitions/step" }
+                },
+                "e2e": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/definitions/repoPath" }
+                }
+            },
+            "dependencies": { "blocked_by": { "properties": { "status": { "const": "blocked" } } } },
+            "allOf": [
+                {
+                    "if": { "properties": { "status": { "const": "ready" } }, "required": ["status"] },
+                    "then": { "required": ["priority", "actors", "seed", "steps", "expect"] }
+                },
+                {
+                    "if": { "properties": { "status": { "const": "blocked" } }, "required": ["status"] },
+                    "then": { "required": ["blocked_by", "note"] }
+                },
+                {
+                    "if": { "properties": { "status": { "const": "undefined" } }, "required": ["status"] },
+                    "then": { "required": ["note"] }
+                }
+            ]
+        }
+    }
+}
