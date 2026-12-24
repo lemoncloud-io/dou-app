@@ -18,6 +18,13 @@ export interface AttachPanelLabels {
     file: string;
     voice: string;
     title: string;
+    off: string;
+}
+
+export interface AttachPanelOff {
+    photo?: boolean;
+    camera?: boolean;
+    voice?: boolean;
 }
 
 export interface AttachPanelProps {
@@ -34,6 +41,7 @@ export interface AttachPanelProps {
     exit?: 'slide' | 'instant';
     onTransitionEnd?: (state: 'open' | 'closed') => void;
     motion?: 'self' | 'external';
+    off?: AttachPanelOff;
     labels?: Partial<AttachPanelLabels>;
     className?: string;
 }
@@ -49,7 +57,10 @@ const DEFAULT_LABELS: AttachPanelLabels = {
     file: 'Files',
     voice: 'Voice',
     title: 'Attach',
+    off: 'Off',
 };
+
+const NOTHING_OFF: AttachPanelOff = {};
 
 const OPEN_OVERLAY =
     '[data-state="open"][role="dialog"], [data-state="open"][role="alertdialog"], [data-state="open"][role="menu"], [data-state="open"][role="listbox"]';
@@ -75,6 +86,7 @@ export const AttachPanel = React.forwardRef<AttachPanelHandle, AttachPanelProps>
             exit = 'slide',
             onTransitionEnd: onSettled,
             motion = 'self',
+            off = NOTHING_OFF,
             labels,
             className,
         },
@@ -144,11 +156,13 @@ export const AttachPanel = React.forwardRef<AttachPanelHandle, AttachPanelProps>
                         <AttachActionTile
                             icon={<IconGalleryWideSolid className="text-glyph-green" />}
                             label={text.photo}
+                            offLabel={off.photo ? text.off : undefined}
                             onClick={onPhoto}
                         />
                         <AttachActionTile
                             icon={<IconCameraSolid className="text-glyph-indigo" />}
                             label={text.camera}
+                            offLabel={off.camera ? text.off : undefined}
                             onClick={onCamera}
                         />
                         {onFile && (
@@ -162,6 +176,7 @@ export const AttachPanel = React.forwardRef<AttachPanelHandle, AttachPanelProps>
                             <AttachActionTile
                                 icon={<IconMicrophoneSolid className="text-destructive" />}
                                 label={text.voice}
+                                offLabel={off.voice ? text.off : undefined}
                                 onClick={onVoice}
                             />
                         )}
