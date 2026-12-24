@@ -291,3 +291,20 @@ describe('a voice card', () => {
         expect(screen.getByText("Couldn't play this file · 17 MB")).toBeTruthy();
     });
 });
+
+describe('a document card on its way', () => {
+    it('says how far the upload has gone beside the size', () => {
+        sendProgress.value = [0.42];
+        const slot = {
+            localStatus: 'sending',
+            localThumbUrl: '',
+            localName: 'a.pdf',
+            localContentType: 'application/pdf',
+            localSize: 2048,
+        };
+        render(<MessageFiles author={author} message={sent([slot])} />, { wrapper });
+
+        expect(screen.getByText('2 KB · 42%')).toBeTruthy();
+        expect(document.querySelector('[data-upload-ring]')).not.toBeNull();
+    });
+});

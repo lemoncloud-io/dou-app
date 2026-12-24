@@ -254,12 +254,14 @@ export const ChannelMessageRow = ({
         <span className="block size-[32px] shrink-0" />
     );
 
-    const metaTime = showTimeAndStatus && !message.isPending && !message.isFailed ? time : undefined;
+    const sendingInReceipt = !!message.isPending && read.show && read.mode === 'readers';
+    const metaTime =
+        showTimeAndStatus && (!message.isPending || sendingInReceipt) && !message.isFailed ? time : undefined;
 
     let status: React.ReactNode = undefined;
     if (showTimeAndStatus) {
         if (message.isPending) {
-            status = (
+            status = sendingInReceipt ? undefined : (
                 <span className="flex items-center gap-1 text-muted-foreground/70">
                     <Clock size={11} />
                     <span>{t('chat.room.sending')}</span>
@@ -306,33 +308,37 @@ export const ChannelMessageRow = ({
         }
     }
 
-    const receiptLine =
-        read.show &&
-        read.mode === 'readers' &&
-        message.chatNo !== undefined &&
-        !message.isPending &&
-        !message.isFailed ? (
-            read.isReady ? (
-                <ReadReceipt
-                    mode="readers"
-                    readCount={read.readCount}
-                    unreadCount={read.unreadCount}
-                    readers={(read.readers ?? []).map(id => {
-                        const src = avatarOf?.(id);
-                        return src ? (
-                            <ImageAvatar key={id} src={src} alt="" size={20} className="ring-1 ring-background" />
-                        ) : (
-                            <DefaultAvatar key={id} size={20} className="ring-1 ring-background" />
-                        );
-                    })}
-                    readLabel={t('chat.room.receipt.read')}
-                    unreadLabel={t('chat.room.receipt.unconfirmed')}
-                    allReadLabel={t('chat.room.receipt.allRead')}
-                />
-            ) : (
-                <Loader2 size={11} className="m-1 animate-spin text-muted-foreground" />
-            )
-        ) : null;
+    const receiptLine = sendingInReceipt ? (
+        <span className="flex items-center gap-1.5 whitespace-nowrap p-1 text-[10px] font-medium text-description">
+            <Clock size={11} />
+            {t('chat.room.sending')}
+        </span>
+    ) : read.show &&
+      read.mode === 'readers' &&
+      message.chatNo !== undefined &&
+      !message.isPending &&
+      !message.isFailed ? (
+        read.isReady ? (
+            <ReadReceipt
+                mode="readers"
+                readCount={read.readCount}
+                unreadCount={read.unreadCount}
+                readers={(read.readers ?? []).map(id => {
+                    const src = avatarOf?.(id);
+                    return src ? (
+                        <ImageAvatar key={id} src={src} alt="" size={20} className="ring-1 ring-background" />
+                    ) : (
+                        <DefaultAvatar key={id} size={20} className="ring-1 ring-background" />
+                    );
+                })}
+                readLabel={t('chat.room.receipt.read')}
+                unreadLabel={t('chat.room.receipt.unconfirmed')}
+                allReadLabel={t('chat.room.receipt.allRead')}
+            />
+        ) : (
+            <Loader2 size={11} className="m-1 animate-spin text-muted-foreground" />
+        )
+    ) : null;
 
     const renderImages = () => (
         <span
@@ -347,6 +353,7 @@ export const ChannelMessageRow = ({
             <MessageImages
                 uploads={message.upload$$}
                 chatId={message.id}
+                pendingId={message.tempId}
                 cid={message.cid}
                 align={mine ? 'end' : 'start'}
                 hiddenSlots={hidden?.slots}

@@ -100,6 +100,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'getCacheMetricsSource',
         'getCloudRepositories',
         'isAcceptedBy',
+        'messageGroupTime',
         'policyEditionQuery',
         'recoverInvitedCloudIfMissing',
         'requestSyncCursorReset',

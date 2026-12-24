@@ -277,3 +277,24 @@ describe('MessageMediaTiles', () => {
         });
     });
 });
+
+describe('MessageMediaTiles — a placeholder under the preview', () => {
+    it('stays until the preview has loaded, and comes back for a new one', () => {
+        const item = (preview: string): MessageMediaTileItem => ({
+            key: 'k',
+            kind: 'image',
+            state: 'ready',
+            preview,
+            placeholder: 'blob:sent',
+        });
+        const { container, rerender } = render(<MessageMediaTiles items={[item('https://s/a')]} />);
+        const placeholder = () => container.querySelector('[data-media-placeholder]');
+        expect(placeholder()).not.toBeNull();
+
+        fireEvent.load(container.querySelector('img[src="https://s/a"]') as HTMLImageElement);
+        expect(placeholder()).toBeNull();
+
+        rerender(<MessageMediaTiles items={[item('https://s/b')]} />);
+        expect(placeholder()).not.toBeNull();
+    });
+});

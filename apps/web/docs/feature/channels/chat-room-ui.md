@@ -77,8 +77,8 @@ removal looks harmless and breaks on a real device. The behaviour of each surfac
   row's content in a box; for the 220ms the row is `display: grid` and its single track animates
   `0fr` → `1fr`, with the box at `min-height: 0`. A fraction of `1fr` is a fraction of the content's
   height _now_, so the row follows it while it changes. It does change mid-flight on rapid sends: the
-  "Sending…" line gives way to the time and read line as each row settles, and grouping moves that line
-  to the newest row. A `height` keyframe measured at mount cut the last line of a row that grew and left
+  "Sending…" line gives way to the time and read line as each row settles, and the next row takes that
+  line over. A `height` keyframe measured at mount cut the last line of a row that grew and left
   a gap that snapped shut under one that shrank. Rows that did not enter keep no wrapper, decided once
   at mount.
 - **The opening row's column is `minmax(0, 1fr)`.** An implicit grid column is `auto`, and a grid item's
