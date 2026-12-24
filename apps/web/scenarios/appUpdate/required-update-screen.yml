@@ -1,0 +1,177 @@
+screen:
+    id: web.appUpdate.required-update-screen
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/appUpdate/components/RequiredUpdateScreen.tsx
+        - apps/web/src/app/features/appUpdate/components/AppVersionFloorGate.tsx
+    docs: apps/web/docs/feature/appUpdate/README.md
+    not_applicable:
+        - type: empty
+          reason: The screen shows no data, so it has no empty state.
+        - type: error
+          reason: The screen makes no server call that could fail.
+        - type: offline
+          reason: The screen makes no server call, so the network does not change it.
+        - type: multi
+          reason: No other user's or device's action reaches this screen.
+        - type: navigation
+          reason: No other screen is mounted while it shows, so there is nowhere to enter from or leave to.
+scenarios:
+    - id: web.appUpdate.required-update-screen.below-floor-only-update
+      title: A phone app below the version floor shows only the update screen
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on a phone app shell (iOS or Android) that reports an app version below the floor; a local run reports a current version.
+      actors: [owner]
+      seed: base
+      given:
+          - the page runs inside an iOS or Android app shell whose app version is below the floor
+      steps:
+          - actor: owner
+            do: open the app at the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:appUpdate.required.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:appUpdate.update' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: navigation }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/app-version-floor.spec.ts
+
+    - id: web.appUpdate.required-update-screen.update-opens-store
+      title: Pressing Update on the update screen opens the store
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on a phone app shell that reports an app version below the floor and opens the store listing; the store opening happens outside the page, so only the screen staying in place can be asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - the page runs inside an iOS or Android app shell whose app version is below the floor
+      steps:
+          - actor: owner
+            do: open the app at the home screen and wait for the update screen
+            path: /
+          - actor: owner
+            do: press Update; the shell opens the store listing
+            target: { role: button, name: 't:appUpdate.update' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:appUpdate.required.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:appUpdate.update' }
+            assert: { enabled: true }
+      e2e:
+          - apps/web-e2e/src/specs/app-version-floor.spec.ts
+
+    - id: web.appUpdate.required-update-screen.browser-and-desktop-pass
+      title: A browser and the desktop shell open the app whatever the version
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the page does not run inside an iOS or Android app shell
+      steps:
+          - actor: owner
+            do: open the app at the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: navigation }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:appUpdate.required.title' }
+            assert: { count: 0 }
+
+    - id: web.appUpdate.required-update-screen.at-floor-opens
+      title: A phone app at or above the version floor (0.30.0) opens as usual
+      type: boundary
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on a phone app shell (iOS or Android) that reports an app version exactly at the floor, and one above it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the page runs inside an iOS or Android app shell whose app version equals the floor
+      steps:
+          - actor: owner
+            do: open the app at the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: navigation }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:appUpdate.required.title' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/app-version-floor.spec.ts
+
+    - id: web.appUpdate.required-update-screen.unreadable-version-pass
+      title: A missing or unreadable app version is let through
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a phone app shell (iOS or Android) that reports no app version, or one that is not plain numbers separated by dots.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the page runs inside an iOS or Android app shell that reports no app version, or one that does not read as a version
+      steps:
+          - actor: owner
+            do: open the app at the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: navigation }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:appUpdate.required.title' }
+            assert: { count: 0 }
+
+    - id: web.appUpdate.required-update-screen.read-once-per-page
+      title: The app version is read only once, on the first render
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a phone app shell whose reported app version can be changed to one below the floor after the page has rendered; that change also needs a script in the page, which the Studio page tools do not offer.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the page was opened inside a phone app shell whose app version is at or above the floor
+      steps:
+          - actor: owner
+            do: open the app at the home screen
+            path: /
+          - actor: owner
+            do: change the app version the shell reports to one below the floor, without reloading the page
+          - actor: owner
+            do: move to the settings screen inside the same page load
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:appUpdate.required.title' }
+            assert: { count: 0 }
+            within_ms: 5000
