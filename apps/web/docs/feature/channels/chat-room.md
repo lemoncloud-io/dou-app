@@ -73,7 +73,8 @@ number show on its newest row only, and speak for that row. A failed row always 
 
 In a room with several members the readers line hangs under my newest message, a pending one included.
 A pending row draws "Sending…" in that line's place, at the same height, so the answer changes what
-the line says and not where anything stands.
+the line says and not where anything stands. A text pending for over a minute is passed over
+(`receiptRowOf`): one left behind by a closed app would keep the line from every later message.
 
 `RoomIntro` is pinned at the start of the thread, under the oldest date divider, and stays there
 once messages exist. The gate is `rawChats.some(chat => chat.chatNo === 1)`: holding row 1 is proof

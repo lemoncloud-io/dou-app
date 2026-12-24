@@ -90,6 +90,24 @@ describe('useJoinPositions — 읽음 커서/안읽음 계산', () => {
         expect(result.current.getReadCount(4)).toEqual({ readCount: 2, unreadCount: 0 });
     });
 
+    it('counts the sender as having read, before their own cursor gets there', () => {
+        const { result } = renderHook(() =>
+            useJoinPositions('cloud-a', 'c1', ['me', 'u2'], ['me', 'u2'], cursors({ me: 4, u2: 4 }), true)
+        );
+
+        expect(result.current.getReadCount(5)).toEqual({ readCount: 0, unreadCount: 2 });
+        expect(result.current.getReadCount(5, 'me')).toEqual({ readCount: 1, unreadCount: 1 });
+    });
+
+    it('counts a sender whose cursor is already there once', () => {
+        const { result } = renderHook(() =>
+            useJoinPositions('cloud-a', 'c1', ['me', 'u2'], ['me', 'u2'], cursors({ me: 5, u2: 4 }), true)
+        );
+
+        expect(result.current.getReadCount(5, 'me')).toEqual({ readCount: 1, unreadCount: 1 });
+        expect(result.current.getReadCount(5, 'left')).toEqual({ readCount: 1, unreadCount: 1 });
+    });
+
     it('분모는 active 멤버 수와 일치한다', () => {
         const { result } = renderHook(() =>
             useJoinPositions('cloud-a', 'c1', ['u1', 'u2', 'u3'], ['u1', 'u2', 'u3'], cursors({ u1: 10 }), true)

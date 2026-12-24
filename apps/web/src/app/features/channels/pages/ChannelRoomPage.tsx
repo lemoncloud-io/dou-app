@@ -124,6 +124,7 @@ import { useRoomAudioSurface } from '../hooks/useRoomAudioSurface';
 import { useCalmFeed } from '../hooks/useCalmFeed';
 import { useStackInArrivals, type FeedRow } from '../hooks/useStackInArrivals';
 import { readCursorOf, readPositionOf, unreadOf } from '../../../utils/countUnread';
+import { receiptRowOf } from '../utils/receiptRow';
 
 const MAX_INPUT_LENGTH = 5000;
 
@@ -962,15 +963,8 @@ export const ChannelRoomPage = () => {
     };
 
     const lastMineKey = useMemo(() => {
-        let last: ClientChatView | undefined;
-        for (const message of messages) {
-            if (!message.isOwner || message.isSystem || message.isFailed) continue;
-            if (message.isPending) last = message;
-            else if (message.chatNo !== undefined && !last?.isPending && message.chatNo > (last?.chatNo ?? -1)) {
-                last = message;
-            }
-        }
-        return last && messageRowKey(last);
+        const row = receiptRowOf(messages);
+        return row && messageRowKey(row);
     }, [messages]);
 
     const groupReadOf = useCallback(
