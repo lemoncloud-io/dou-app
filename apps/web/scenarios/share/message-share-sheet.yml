@@ -1,0 +1,685 @@
+screen:
+    id: web.share.message-share-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/share/components/MessageShareSheet.tsx
+        - apps/web/src/app/features/share/components/ShareSheetFrame.tsx
+        - apps/web/src/app/features/share/components/ShareSheetFooter.tsx
+        - apps/web/src/app/features/share/components/DestinationPicker.tsx
+    docs: apps/web/docs/feature/share/README.md
+    not_applicable:
+        - type: offline
+          reason: 'The sheet has no handling of its own for a dropped network; it ends as a failed fetch.'
+        - type: restore
+          reason: The sheet is gone once it is closed.
+scenarios:
+    - id: web.share.message-share-sheet.share-text-with-note
+      title: The user picks a room and the note and the original text are sent in turn
+      type: happy
+      priority: P0
+      status: ready
+      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. That the note comes before the original is read by the agent from the feed; page_expect cannot assert order.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'share me ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the action menu of that message with a long press
+            target: { text: 'share me ${run}' }
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a note into the note field
+            target: { label: 't:share.message.notePlaceholder' }
+            input: 'note ${run}'
+          - actor: owner
+            do: press the share button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'note ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'share me ${run}' }
+            assert: { count: 2 }
+            within_ms: 5000
+
+    - id: web.share.message-share-sheet.share-attachments
+      title: The attachments are fetched again and uploaded anew in every room
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Uploading files does not work locally, and the scenario also needs a sent message with a ready attachment, which none of the seeds has (seed). The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the seeded group room holds a sent message with two ready image attachments
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+          - actor: owner
+            do: open the action menu of the message that carries the attachments with a long press
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the share button, which now names the number of rooms picked
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.room.failed' }
+            assert: { count: 0 }
+
+    - id: web.share.message-share-sheet.preview
+      title: The author, room, time, text and attachment preview show under the current cloud name
+      type: happy
+      priority: P1
+      status: ready
+      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. Only the text of the preview is asserted by target: the cloud name, author and time are data, and the thumbnails and attachment count (share.message.attachments is interpolated) need a seeded message with attachments, which no seed has.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'preview ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the action menu of that message with a long press
+            target: { text: 'preview ${run}' }
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'preview ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:share.message.notePlaceholder' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '0/5' }
+            assert: { visible: true }
+
+    - id: web.share.message-share-sheet.source-room-offered
+      title: The room the message came from is offered as a place to send to
+      type: happy
+      priority: P2
+      status: ready
+      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'source ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the action menu of that message with a long press
+            target: { text: 'source ${run}' }
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { enabled: true }
+
+    - id: web.share.message-share-sheet.sent-toast-view
+      title: Once the sends start the sheet closes and a notice with the count and a View action shows
+      type: happy
+      priority: P1
+      status: ready
+      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. The notice title carries the count (share.message.sent is interpolated), so only its View action is asserted.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'toast ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the action menu of that message with a long press
+            target: { text: 'toast ${run}' }
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the share button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:share.view' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+
+    - id: web.share.message-share-sheet.fetch-progress
+      title: The button shows the progress count while the attachments are fetched
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed). The progress label carries the numbers (share.message.fetching is interpolated), so the agent reads it on the button.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the seeded group room holds a sent message with three large ready attachments
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+          - actor: owner
+            do: open the action menu of the message that carries the attachments with a long press
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the share button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:share.message.notePlaceholder' }
+            assert: { enabled: false }
+
+    - id: web.share.message-share-sheet.no-destinations
+      title: With no room to send to the list shows an empty notice
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs a session whose destination list is empty while a message can still be opened. The room a message sits in is itself listed, so no seed and no clicking reaches this state.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and has a message open whose session lists no room to send to
+      steps:
+          - actor: owner
+            do: open the action menu of the message with a long press
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+      expect:
+          - actor: owner
+            target: { text: 't:share.noDestinations' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:share.message.share' }
+            assert: { enabled: false }
+
+    - id: web.share.message-share-sheet.fetch-failed-sends-nothing
+      title: If even one attachment cannot be fetched the text is not sent either and a retry shows
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed), and the Studio tools cannot make the fetch fail (tool). The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the seeded group room holds a sent message with a text and two ready attachments
+          - the download of one attachment fails
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+          - actor: owner
+            do: open the action menu of the message that carries the attachments with a long press
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the share button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { text: 't:share.message.fetchFailed' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 't:share.message.retry' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { visible: true }
+
+    - id: web.share.message-share-sheet.some-rooms-failed
+      title: One room failing does not stop the others and a some-rooms-failed notice shows
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The Studio tools cannot inject a server failure on one room's send. The message menu opens on a long press, or on the context-menu event of a desktop pointer. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the send to the seeded group room is refused by the server
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'partly ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the action menu of that message with a long press
+            target: { text: 'partly ${run}' }
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: pick the seeded group room in the room list
+          - actor: owner
+            do: press the share button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { text: 't:share.sendFailedSome' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { text: 'partly ${run}' }
+            assert: { count: 2 }
+            within_ms: 5000
+
+    - id: web.share.message-share-sheet.left-out-count
+      title: The number of attachments that cannot be sent shows before sending
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: "It needs a sent message with a ready attachment that fails the room's attachment rules (over its kind's size limit or an unsupported format), which none of the seeds has; uploading one does not work locally either (env). The line carries the number (share.message.leftOut is interpolated), so the agent reads it above the note field."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the seeded group room holds a sent message with one sendable attachment and one that cannot be sent again
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+          - actor: owner
+            do: open the action menu of the message that carries the attachments with a long press
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:share.message.notePlaceholder' }
+            assert: { visible: true }
+
+    - id: web.share.message-share-sheet.menu-for-sent-with-content
+      title: The Share item shows only for a sent message that has text or a ready attachment
+      type: permission
+      priority: P1
+      status: ready
+      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. Only the positive side is asserted: a message with neither text nor a ready attachment, or one not yet sent, cannot be made from the seeds.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'menu ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the action menu of that message with a long press
+            target: { text: 'menu ${run}' }
+      expect:
+          - actor: owner
+            target: { role: menu, name: 't:chat.room.messageActions' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+            assert: { visible: true }
+
+    - id: web.share.message-share-sheet.current-cloud-only
+      title: A message can be shared only to rooms of the current cloud
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Showing what is left out needs a second cloud the owner has joined, holding a room named other-cloud-room, which none of the seeds has. The message menu opens on a long press, or on the context-menu event of a desktop pointer.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the owner has joined a second cloud that holds a room named other-cloud-room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'cloud ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the action menu of that message with a long press
+            target: { text: 'cloud ${run}' }
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: checkbox, name: other-cloud-room }
+            assert: { count: 0 }
+
+    - id: web.share.message-share-sheet.mentions-not-pinged
+      title: An at-name in the original goes as plain letters and pings nobody
+      type: permission
+      priority: P1
+      status: draft
+      note: The module doc says the text is sent without its mention field. What the destination room and the mentioned member then show differently from a real mention (chip, notification) could not be pinned to a target from the share sources.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room
+          - owner has sent a message there that mentions the member
+
+    - id: web.share.message-share-sheet.five-rooms-max
+      title: Up to five rooms can be picked
+      type: boundary
+      priority: P1
+      status: ready
+      note: 'The seed lists two rooms, so the scenario first creates rooms until six are listed; a seed with six rooms would make it cheaper. The limit notice carries the number (share.limit is interpolated), so the count is what is asserted. The message menu opens on a long press, or on the context-menu event of a desktop pointer.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: create group rooms from the home screen until the place lists at least six rooms, the self chat included
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'limit ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the action menu of that message with a long press
+            target: { text: 'limit ${run}' }
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick five rooms in the room list
+          - actor: owner
+            do: press a sixth room in the room list
+      expect:
+          - actor: owner
+            target: { text: '5/5' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '6/5' }
+            assert: { count: 0 }
+
+    - id: web.share.message-share-sheet.preview-limits
+      title: The preview shows at most four lines of text and four thumbnails
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'It needs a sent message with more than four image attachments and more than four lines of text, which none of the seeds has; uploading does not work locally either (env). The four-line cut is a visual clamp that page_expect cannot assert, and the thumbnails have no accessible name, so the agent counts them on a screenshot.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the seeded group room holds a sent message with six lines of text and six ready image attachments
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+          - actor: owner
+            do: open the action menu of the message that carries the attachments with a long press
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.share.message-share-sheet.original-deleted-later
+      title: A share that was uploaded again stays after the original is deleted
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed). The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the self chat holds a message of the owner with one ready image attachment and the text original
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the action menu of the message with the attachment with a long press
+            target: { text: original }
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the share button, which now names the number of rooms picked
+          - actor: owner
+            do: open the action menu of the first of the two messages with a long press
+          - actor: owner
+            do: choose Delete in the menu and confirm
+            target: { role: menuitem, name: 't:chat.room.delete' }
+      expect:
+          - actor: owner
+            target: { text: original }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.room.failed' }
+            assert: { count: 0 }
+
+    - id: web.share.message-share-sheet.close-cancels-fetch
+      title: Closing while attachments are being fetched cancels the fetch
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'A fetch runs only for a message with a ready attachment, which none of the seeds has; uploading one does not work locally either (env). The cancelled download itself is seen only in the network log. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the seeded group room holds a sent message with three large ready attachments
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+          - actor: owner
+            do: open the action menu of the message that carries the attachments with a long press
+          - actor: owner
+            do: choose Share in the menu
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the share button, which now names the number of rooms picked
+          - actor: owner
+            do: close the sheet while the button still shows the progress
+            target: { role: button, name: 't:share.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.message.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:share.view' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:share.message.fetchFailed' }
+            assert: { count: 0 }
