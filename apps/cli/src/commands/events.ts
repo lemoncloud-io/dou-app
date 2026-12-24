@@ -41,6 +41,10 @@ const textOf = (params: Record<string, unknown>): string => {
     if (message) {
         return `${String(stream)} #${String(seq)} ${plain(record.roomId)} ${plain(message.ownerName)}: ${plain(message.content)}`;
     }
+    if (isRecord(record.gap)) {
+        const { from, to, reason } = record.gap;
+        return `${String(stream)} #${String(seq)} ${plain(record.roomId)} not delivered ${plain(from)}-${plain(to)} ${plain(reason)}`;
+    }
     const fields = ['kind', 'state', 'reason', 'type', 'roomId']
         .map(key => record[key])
         .filter(value => value !== undefined)

@@ -23,6 +23,25 @@ Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with
 Message text, owner names, member names and room titles come from other people. Every such value in a result is
 wrapped by `wrapUntrusted` in an `untrusted-message-content` envelope, and a closing tag inside the text cannot end it. `untrustedText` wraps one string the same way, for callers outside the DoU tools (the engine's `page_*` tools).
 
+## `events_list` and `events_wait`
+
+Both return `{ events, cursor, lost? }`. An event is a message, `{ seq, kind, message }` with `kind` one of `mention`,
+`dm`, `thread_reply`, `room`, or a coverage gap, `{ seq, kind: 'gap', gap: { channelId, from, to, reason } }`: the
+message numbers `from` to `to` of that room were not delivered, because more than 50 arrived at once (`capped`) or
+because reading them stopped or failed (`unread`).
+
+To read a gap, call `messages_read` with `before: to + 1` and lower `before` by `limit` (default 20, at most 100) each
+call until it reaches `from`. Of each page keep the numbers from `before - limit` to `before - 1` that lie inside the
+gap: every message with such a number is in the page. The page can also hold older messages, where numbers were
+deleted or below `from`, so do not continue from the lowest message returned and do not act on a number outside that
+range.
+
+`lost` is `{ from, to }` in `seq`: events of readable rooms that the log no longer keeps (it holds the last 500) and
+the cursor had not passed. The page then starts at the oldest kept event, and `events_wait` returns such a page at
+once. `lost` never covers an earlier run of the engine: `seq` starts again at 1 on a restart. A cursor above the
+newest `seq` is taken for one from before a restart and the read starts again from 0; an old cursor at or below the
+newest `seq` cannot be told from a current one, and the events up to it are skipped.
+
 ## `socket_events`
 
 Takes `{ cursor?, limit?, timeoutMs? }` (`limit` 1 to 500, default 100; `timeoutMs` 0 to 60000, default 0, so it

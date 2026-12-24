@@ -1,4 +1,5 @@
-import type { AgentEvent, EventKind } from './events';
+import { isGapEvent } from './events';
+import type { AgentEvent, AgentMessageEvent, EventKind } from './events';
 import { wrapUntrusted } from './untrusted';
 
 export const PUSHED_KINDS: readonly EventKind[] = ['mention', 'dm', 'thread_reply'];
@@ -17,7 +18,7 @@ const LABEL: Record<EventKind, string> = {
     room: 'wrote',
 };
 
-const kindOf = (event: AgentEvent, pushesRoom: (channelId: string) => boolean): EventKind | undefined =>
+const kindOf = (event: AgentMessageEvent, pushesRoom: (channelId: string) => boolean): EventKind | undefined =>
     event.message.kinds.find(kind => PUSHED_KINDS.includes(kind)) ??
     (event.message.kinds.includes('room') && pushesRoom(event.message.channelId) ? 'room' : undefined);
 
@@ -25,6 +26,7 @@ export const channelNotice = (
     event: AgentEvent,
     pushesRoom: (channelId: string) => boolean = () => false
 ): ChannelNotice | null => {
+    if (isGapEvent(event)) return null;
     const kind = kindOf(event, pushesRoom);
     if (!kind) return null;
     const wrapped = wrapUntrusted(event.message) as { content: string; ownerName: string };

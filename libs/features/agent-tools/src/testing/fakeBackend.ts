@@ -1,6 +1,7 @@
 import type {
     AgentBackend,
     AgentCloud,
+    AgentCoverageGap,
     AgentIncoming,
     AgentMember,
     AgentMessage,
@@ -35,6 +36,7 @@ export interface FakeBackend extends AgentBackend {
     sent: SentCall[];
     reacted: ReactCall[];
     emit(incoming: AgentIncoming): void;
+    emitGap(gap: AgentCoverageGap): void;
 }
 
 export const fakeMessage = (overrides: Partial<AgentMessage> = {}): AgentMessage => ({
@@ -61,6 +63,7 @@ export const fakeRoom = (overrides: Partial<AgentRoom> = {}): AgentRoom => ({
 
 export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
     const listeners = new Set<(incoming: AgentIncoming) => void>();
+    const gapListeners = new Set<(gap: AgentCoverageGap) => void>();
     const stored = options.messages ?? [];
     const sent: SentCall[] = [];
     const reacted: ReactCall[] = [];
@@ -94,9 +97,17 @@ export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
         },
         search: async () => ({ hits: options.searchHits ?? [], relayError: options.relayError }),
         members: async channelId => options.members?.[channelId] ?? [],
-        subscribe(listener) {
+        subscribe(listener, hooks) {
             listeners.add(listener);
-            return () => listeners.delete(listener);
+            const onGap = hooks?.onGap;
+            if (onGap) gapListeners.add(onGap);
+            return () => {
+                listeners.delete(listener);
+                if (onGap) gapListeners.delete(onGap);
+            };
+        },
+        emitGap(gap) {
+            gapListeners.forEach(listener => listener(gap));
         },
         emit(incoming) {
             listeners.forEach(listener => listener(incoming));

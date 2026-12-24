@@ -1,16 +1,27 @@
-import type { AgentIncoming, AgentMessage } from './backend';
+import type { AgentCoverageGap, AgentIncoming, AgentMessage } from './backend';
 
 export type EventKind = 'mention' | 'dm' | 'thread_reply' | 'room';
 
-export interface AgentEvent {
+export interface AgentMessageEvent {
     seq: number;
     kind: EventKind;
     message: AgentMessage & { kinds: EventKind[] };
 }
 
+export interface AgentGapEvent {
+    seq: number;
+    kind: 'gap';
+    gap: AgentCoverageGap;
+}
+
+export type AgentEvent = AgentMessageEvent | AgentGapEvent;
+
+export const isGapEvent = (event: AgentEvent): event is AgentGapEvent => event.kind === 'gap';
+
 export interface EventPage {
     events: AgentEvent[];
     cursor: number;
+    lost?: { from: number; to: number };
 }
 
 export interface EventQuery {
@@ -27,6 +38,7 @@ export interface EventLogOptions {
 
 export interface EventLog {
     push(incoming: AgentIncoming): void;
+    pushGap(gap: AgentCoverageGap): void;
     since(query: EventQuery): EventPage;
     wait(query: EventQuery, timeoutMs: number): Promise<EventPage>;
     listen(listener: (event: AgentEvent) => void): () => void;
@@ -48,10 +60,40 @@ const kindsOf = (incoming: AgentIncoming, options: EventLogOptions): EventKind[]
 export const createEventLog = (options: EventLogOptions): EventLog => {
     const capacity = options.capacity ?? DEFAULT_CAPACITY;
     const entries: AgentEvent[] = [];
-    const visible = (entry: AgentEvent): boolean => options.isRoomAllowed(entry.message.channelId);
+    const roomOf = (entry: AgentEvent): string => (isGapEvent(entry) ? entry.gap.channelId : entry.message.channelId);
+    const visible = (entry: AgentEvent): boolean => options.isRoomAllowed(roomOf(entry));
     const waiters = new Set<() => void>();
     const listeners = new Set<(event: AgentEvent) => void>();
     let seq = 0;
+    let evictedThrough = 0;
+    const evictedOfRoom = new Map<string, number>();
+
+    const evict = (entry: AgentEvent): void => {
+        evictedThrough = entry.seq;
+        evictedOfRoom.set(roomOf(entry), entry.seq);
+    };
+
+    const lostAfter = (since: number): { from: number; to: number } | undefined => {
+        const to = Math.max(
+            0,
+            ...[...evictedOfRoom].filter(([room]) => options.isRoomAllowed(room)).map(([, last]) => last)
+        );
+        return to > since ? { from: since + 1, to } : undefined;
+    };
+
+    const record = (entry: AgentEvent): void => {
+        entries.push(entry);
+        if (entries.length > capacity) evict(entries.shift() as AgentEvent);
+        [...waiters].forEach(wake => wake());
+        if (!visible(entry)) return;
+        [...listeners].forEach(listener => {
+            try {
+                listener(entry);
+            } catch {
+                listeners.delete(listener);
+            }
+        });
+    };
 
     const read = ({ since, limit, tail }: EventQuery): EventPage => {
         const shown = entries.filter(visible);
@@ -59,9 +101,11 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
             const events = shown.slice(-limit);
             return { events, cursor: events.length > 0 ? events[events.length - 1].seq : seq };
         }
-        const from = since;
+        const asked = since > seq ? 0 : since;
+        const from = Math.max(asked, evictedThrough);
         const events = shown.filter(entry => entry.seq > from).slice(0, limit);
-        return { events, cursor: events.length > 0 ? events[events.length - 1].seq : from };
+        const lost = lostAfter(asked);
+        return { events, cursor: events.length > 0 ? events[events.length - 1].seq : from, ...(lost ? { lost } : {}) };
     };
 
     return {
@@ -69,19 +113,11 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
             const kinds = kindsOf(incoming, options);
             if (kinds.length === 0) return;
             seq += 1;
-            const entry: AgentEvent = { seq, kind: kinds[0], message: { ...incoming.message, kinds } };
-            entries.push(entry);
-            if (entries.length > capacity) entries.shift();
-            [...waiters].forEach(wake => wake());
-            if (visible(entry)) {
-                [...listeners].forEach(listener => {
-                    try {
-                        listener(entry);
-                    } catch {
-                        listeners.delete(listener);
-                    }
-                });
-            }
+            record({ seq, kind: kinds[0], message: { ...incoming.message, kinds } });
+        },
+        pushGap(gap) {
+            seq += 1;
+            record({ seq, kind: 'gap', gap });
         },
         listen(listener) {
             listeners.add(listener);
@@ -90,7 +126,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
         since: read,
         wait(query, timeoutMs) {
             const found = read(query);
-            if (found.events.length > 0 || timeoutMs <= 0) return Promise.resolve(found);
+            if (found.events.length > 0 || found.lost || timeoutMs <= 0) return Promise.resolve(found);
             return new Promise(resolve => {
                 const finish = (): void => {
                     clearTimeout(timer);
@@ -98,7 +134,8 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
                     resolve(read(query));
                 };
                 const wake = (): void => {
-                    if (read(query).events.length > 0) finish();
+                    const page = read(query);
+                    if (page.events.length > 0 || page.lost) finish();
                 };
                 const timer = setTimeout(finish, timeoutMs);
                 waiters.add(wake);

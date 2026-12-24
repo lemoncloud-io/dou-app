@@ -102,11 +102,18 @@ posix('dou events', () => {
                 data: { roomId: 'r1', message: { ownerName: 'Ping', content: 'hi' } },
             })
         );
+        engine?.write(
+            notice({
+                stream: 'rooms',
+                seq: 10,
+                data: { roomId: 'r1', kind: 'gap', gap: { channelId: 'r1', from: 6, to: 75, reason: 'capped' } },
+            })
+        );
         engine?.write(notice({ stream: 'rooms', gap: { from: 4, to: 9 } }));
-        await until(() => cli.text().split('\n').filter(Boolean).length === 2);
+        await until(() => cli.text().split('\n').filter(Boolean).length === 3);
         stop.abort();
         await cli.done;
-        expect(cli.text()).toBe('rooms #3 r1 Ping: hi\nrooms gap 4-9\n');
+        expect(cli.text()).toBe('rooms #3 r1 Ping: hi\nrooms #10 r1 not delivered 6-75 capped\nrooms gap 4-9\n');
     });
 
     it('ends without subscribing when it was stopped while connecting', async () => {

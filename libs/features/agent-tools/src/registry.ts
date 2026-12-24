@@ -39,7 +39,7 @@ export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
         me: backend.cloud().me,
         isRoomAllowed: channelId => allowsRoom(getSettings(), channelId),
     });
-    const unsubscribe = backend.subscribe(incoming => events.push(incoming));
+    const unsubscribe = backend.subscribe(incoming => events.push(incoming), { onGap: gap => events.pushGap(gap) });
 
     const context: ToolContext = {
         backend,

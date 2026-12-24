@@ -28,6 +28,11 @@ describe('channelNotice', () => {
         expect(notice?.content).toContain('<untrusted-message-content>');
     });
 
+    it('pushes nothing for a coverage gap', () => {
+        const gap = { channelId: 'r1', from: 2, to: 70, reason: 'capped' as const };
+        expect(channelNotice({ seq: 5, kind: 'gap', gap }, () => true)).toBeNull();
+    });
+
     it('keeps the mention, dm or thread reply kind first when a pushed room also has one', () => {
         expect(channelNotice(event(['mention', 'room']), () => true)?.meta['kind']).toBe('mention');
     });

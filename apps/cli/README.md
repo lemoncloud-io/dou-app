@@ -86,7 +86,7 @@ An access key a cloud owner issued in the DoU app becomes an AWS profile through
 - `--socket`: every record of the engine's chat socket (connection changes and each frame's direction, type and room), the same records `dou/socket/events` returns.
 - `--state`: the connection changes alone.
 
-Each line is `{stream, seq, at, profile, data}`, `seq` counted per stream. When the reader falls more than 500 events behind, it gets `{stream, profile, gap: {from, to}}` for the lost range and carries on. It exits 0 when it is stopped or when a write finds its output closed, and 1 when the engine is not there or goes away. Method and notification details: [event subscriptions](./docs/mcp/README.md#event-subscriptions).
+Each line is `{stream, seq, at, profile, data}`, `seq` counted per stream. When the reader falls more than 500 events behind, it gets `{stream, profile, gap: {from, to}}` for the lost range and carries on. A `rooms` line whose `data` is `{roomId, kind: "gap", gap: {channelId, from, to, reason}}` is a different notice: the engine did not deliver those message numbers of that room (more than 50 arrived at once, or reading them failed), and the plain output prints it as `rooms #<seq> <room> not delivered <from>-<to> <reason>`. It exits 0 when it is stopped or when a write finds its output closed, and 1 when the engine is not there or goes away. Method and notification details: [event subscriptions](./docs/mcp/README.md#event-subscriptions).
 
 ## Phone sign-in
 

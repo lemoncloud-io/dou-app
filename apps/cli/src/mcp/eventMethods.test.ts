@@ -84,12 +84,15 @@ describe('feedEventStreams', () => {
             createdAt: 1,
         };
         emit({ seq: 1, kind: 'room', message: { ...message, kinds: ['room'] } });
+        const gap = { channelId: 'r1', from: 2, to: 70, reason: 'capped' as const };
+        emit({ seq: 2, kind: 'gap', gap });
         socketEvents.record({ kind: 'state', socket: 1, state: 'open' });
         socketEvents.record({ kind: 'in', socket: 1, type: 'chat.feed' });
         stop();
         socketEvents.record({ kind: 'in', socket: 1, type: 'chat.feed' });
         expect(published).toEqual([
             ['rooms', { roomId: 'r1', kinds: ['room'], message }, 'r1'],
+            ['rooms', { roomId: 'r1', kind: 'gap', gap }, 'r1'],
             ['socket', { seq: 1, at: 5, kind: 'state', socket: 1, state: 'open' }, undefined],
             ['state', { seq: 1, at: 5, kind: 'state', socket: 1, state: 'open' }, undefined],
             ['socket', { seq: 2, at: 5, kind: 'in', socket: 1, type: 'chat.feed' }, undefined],

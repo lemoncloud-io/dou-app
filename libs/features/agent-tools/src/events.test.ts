@@ -77,6 +77,66 @@ describe('events', () => {
         expect(((await call('events_list', { since: 520 })) as Page).events).toEqual([]);
     });
 
+    it('says which sequence numbers left the buffer before the reader asked for them', async () => {
+        const { backend, call } = setup();
+        for (let i = 1; i <= 520; i += 1) backend.emit(incoming(`r1:${i}`));
+        const page = (await call('events_list', { since: 5, limit: 3 })) as Page & { lost?: unknown };
+        expect(page.lost).toEqual({ from: 6, to: 20 });
+        expect(page.events.map(event => event.seq)).toEqual([21, 22, 23]);
+        const next = (await call('events_list', { since: page.cursor, limit: 1 })) as Page & { lost?: unknown };
+        expect(next.lost).toBeUndefined();
+        expect((await call('events_list', { since: 3 })) as Page).toMatchObject({ lost: { from: 4, to: 20 } });
+    });
+
+    it('reports no loss for events of rooms the reader may not read', async () => {
+        const { backend, call } = setup();
+        for (let i = 1; i <= 520; i += 1) backend.emit({ ...incoming(`r9:${i}`, 'r9'), isDirect: true });
+        expect(await call('events_list', { since: 0 })).toEqual({ events: [], cursor: 20 });
+        backend.emit(incoming('r1:1'));
+        for (let i = 521; i <= 1030; i += 1) backend.emit({ ...incoming(`r9:${i}`, 'r9'), isDirect: true });
+        expect(await call('events_list', { since: 20 })).toMatchObject({ events: [], lost: { from: 21, to: 521 } });
+    });
+
+    it('reads from the start when the cursor is from before a restart', async () => {
+        const { backend, call } = setup();
+        backend.emit(incoming('r1:1'));
+        const page = (await call('events_list', { since: 400 })) as Page;
+        expect(page.events.map(event => event.seq)).toEqual([1]);
+        expect(page.cursor).toBe(1);
+    });
+
+    it('events_wait returns a known loss at once instead of waiting out the timeout', async () => {
+        const { backend, call } = setup();
+        backend.emit(incoming('r1:1'));
+        for (let i = 2; i <= 501; i += 1) backend.emit({ ...incoming(`r9:${i}`, 'r9'), isDirect: true });
+        const started = Date.now();
+        const page = await call('events_wait', { since: 0, timeoutMs: 2000 });
+        expect(page).toEqual({ events: [], cursor: 1, lost: { from: 1, to: 1 } });
+        expect(Date.now() - started).toBeLessThan(1000);
+    });
+
+    it('lists a coverage gap in sequence with the messages, for allowed rooms only', async () => {
+        const { backend, call } = setup();
+        backend.emit(incoming('r1:1'));
+        backend.emitGap({ channelId: 'r1', from: 2, to: 70, reason: 'capped' });
+        backend.emitGap({ channelId: 'r9', from: 2, to: 70, reason: 'capped' });
+        backend.emit(incoming('r1:71'));
+        const page = (await call('events_list')) as { events: Array<{ seq: number; kind: string; gap?: unknown }> };
+        expect(page.events.map(event => [event.seq, event.kind])).toEqual([
+            [1, 'room'],
+            [2, 'gap'],
+            [4, 'room'],
+        ]);
+        expect(page.events[1].gap).toEqual({ channelId: 'r1', from: 2, to: 70, reason: 'capped' });
+    });
+
+    it('events_wait wakes on a coverage gap', async () => {
+        const { backend, call } = setup();
+        const waiting = call('events_wait', { since: 0, timeoutMs: 2000 }) as Promise<Page>;
+        backend.emitGap({ channelId: 'r1', from: 2, to: 70, reason: 'unread' });
+        expect((await waiting).events.map(event => event.kind)).toEqual(['gap']);
+    });
+
     it('events_list refuses when the tier is off', async () => {
         const { call } = setup({ ...config, tier: 'off' });
         await expect(call('events_list')).rejects.toMatchObject({ code: 'tier_off' });

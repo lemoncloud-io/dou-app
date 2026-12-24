@@ -47,6 +47,17 @@ const { tools, dispose } = createAgentTools({
   number in the room list, so the history that fills an empty cache after a start is not reported.
   The backend registers a `chat` sync target per room (`runtime.sync.registerSyncTarget`, as the app does per room) so
   new messages reach the local cache without a read, and re-reads the room list every minute to watch rooms joined later.
+- What a jump does not deliver it reports. `subscribe(listener, { onGap })` gets `{ channelId, from, to, reason }` in
+  message numbers: `capped` for the numbers below the newest 50, `unread` for the numbers a read did not reach. When a
+  read stops or fails, the backend delivers the unbroken run of messages it holds down from the newest number and
+  reports everything below that run. A number is delivered or inside a gap, never both; a gap comes before the
+  messages above it. The event log gives a gap its own `seq` (`{ seq, kind: 'gap', gap }`), so `events_list`,
+  `events_wait` and the `rooms` stream show it in order with the messages, for readable rooms only.
+- A reader fills a gap with `messages_read`: `before: to + 1`, then `before` lowered by `limit` each call until it
+  reaches `from`. Of each page it keeps the numbers from `before - limit` to `before - 1` that lie inside the gap;
+  every message with such a number is in the page. Where numbers were deleted, a page is topped up with older cached
+  messages, so the lowest message returned is not the next `before`. A gap can also span numbers that hold no message
+  for the reader (deleted messages, reactions, edits, its own messages).
 - `rooms()` lists rooms from `channel.sync` into the local cache, as the app does, continuing from the last sync of
   each cloud. `channel.mine` answers from a per-device index that can miss rooms, so it is only the fallback: every page
   of it (100 per page) when the sync is unavailable or empty.

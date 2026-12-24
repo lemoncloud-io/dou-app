@@ -1,6 +1,7 @@
 import type {
     AgentBackend,
     AgentCloud,
+    AgentCoverageGap,
     AgentIncoming,
     AgentMember,
     AgentMessage,
@@ -8,6 +9,7 @@ import type {
     AgentSearchQuery,
     AgentSearchResult,
     AgentSendOptions,
+    AgentSubscribeHooks,
 } from './backend';
 import { RELAY_CLOUD_ID, walkFeed, type FeedWalkPage } from '@chatic/runtime';
 
@@ -140,6 +142,11 @@ const toRoom = (channel: RuntimeChannel): AgentRoom => ({
 
 type RuntimeChats = RuntimeRepositories['chat'];
 
+interface Arrival {
+    arrived: RuntimeChat[];
+    gaps: AgentCoverageGap[];
+}
+
 const fetchFrom =
     (chat: RuntimeChats, channelId: string) =>
     (cursorNo: number | undefined, limit: number, isFollowUp: boolean): Promise<RuntimeFeedPage> => {
@@ -261,7 +268,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 left: false,
             }));
         },
-        subscribe(listener: (incoming: AgentIncoming) => void) {
+        subscribe(listener: (incoming: AgentIncoming) => void, hooks: AgentSubscribeHooks = {}) {
             let stopped = false;
             let stop: (() => void) | undefined;
             let retry: ReturnType<typeof setTimeout> | undefined;
@@ -283,35 +290,52 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                     repliesToMe: !!parent && mine(authorOf(parent)),
                 });
             };
-            const arrivedSince = async (entry: RuntimeLastChat, after: number): Promise<RuntimeChat[]> => {
-                const { channelId, lastNo, chat: latest } = entry;
-                const want = Math.min(lastNo - after, MAX_GAP);
-                const chat = repositories().chat;
-                const read = async (): Promise<RuntimeChat[]> => {
+            const arrivedSince = async (entry: RuntimeLastChat, after: number): Promise<Arrival> => {
+                const { channelId, lastNo } = entry;
+                const floor = Math.max(after + 1, lastNo + 1 - MAX_GAP);
+                const want = lastNo + 1 - floor;
+                const latest =
+                    entry.chat && entry.chat.chatNo >= floor && entry.chat.chatNo <= lastNo ? entry.chat : null;
+                const read = async (chat: RuntimeChats): Promise<RuntimeChat[]> => {
                     const cached = await chat.cacheReadList({ channelId, limit: want, cursorNo: lastNo + 1 });
-                    const found = (cached?.list ?? []).filter(item => item.chatNo > after && item.chatNo <= lastNo);
-                    const missing = latest && latest.chatNo > after && !found.some(item => item.id === latest.id);
-                    return missing ? [...found, latest] : found;
+                    const found = (cached?.list ?? []).filter(item => item.chatNo >= floor && item.chatNo <= lastNo);
+                    return latest && !found.some(item => item.id === latest.id) ? [...found, latest] : found;
                 };
-                let found = await read();
-                if (found.length < want) {
-                    await walkFeed({
+                const settle = (held: RuntimeChat[], walkedDownTo: number): Arrival => {
+                    const numbers = new Set(held.map(item => item.chatNo));
+                    let heldDownTo = lastNo + 1;
+                    while (heldDownTo > floor && numbers.has(heldDownTo - 1)) heldDownTo -= 1;
+                    const readDownTo = Math.min(walkedDownTo, heldDownTo);
+                    const gaps: AgentCoverageGap[] = [];
+                    if (floor > after + 1) gaps.push({ channelId, from: after + 1, to: floor - 1, reason: 'capped' });
+                    if (readDownTo > floor) gaps.push({ channelId, from: floor, to: readDownTo - 1, reason: 'unread' });
+                    const arrived = held.filter(item => item.chatNo >= readDownTo).sort((a, b) => a.chatNo - b.chatNo);
+                    return { arrived, gaps };
+                };
+                const notWalked = lastNo + 1;
+                try {
+                    const chat = repositories().chat;
+                    const found = await read(chat);
+                    if (found.length >= want) return settle(found, floor);
+                    const walk = await walkFeed({
                         cursorNo: lastNo + 1,
-                        floorNo: lastNo + 1 - want,
+                        floorNo: floor,
                         limit: want,
                         fetch: fetchFrom(chat, channelId),
-                    }).catch(() => undefined);
-                    found = await read();
+                    }).catch(() => null);
+                    const walkedDownTo = walk ? (walk.done ? floor : Math.max(floor, walk.reachedNo)) : notWalked;
+                    return settle(await read(chat), walkedDownTo);
+                } catch {
+                    return settle(latest ? [latest] : [], notWalked);
                 }
-                return found.sort((a, b) => a.chatNo - b.chatNo);
             };
             const deliver = (entry: RuntimeLastChat, after: number, direct: Set<string>, me: string): void => {
                 const previous = chains.get(entry.channelId) ?? Promise.resolve();
                 const next = previous
                     .then(async () => {
-                        const arrived = await arrivedSince(entry, after).catch((): RuntimeChat[] =>
-                            entry.chat && entry.chat.chatNo > after ? [entry.chat] : []
-                        );
+                        const { arrived, gaps } = await arrivedSince(entry, after);
+                        if (stopped) return;
+                        gaps.forEach(gap => hooks.onGap?.(gap));
                         for (const chat of arrived) await deliverOne(chat, direct, me);
                     })
                     .catch(() => undefined);
