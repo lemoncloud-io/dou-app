@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/schema",
+    "$id": "ChaticRuntimeModule",
+    "title": "Add a runtime module",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "description": "The module's name, camelCase (the value becomes <name>Module())",
+            "$default": { "$source": "argv", "index": 0 }
+        },
+        "skipFormat": { "type": "boolean", "default": false }
+    },
+    "required": ["name"]
+}
