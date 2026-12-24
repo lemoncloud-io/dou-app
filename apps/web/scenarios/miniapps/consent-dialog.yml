@@ -1,0 +1,352 @@
+screen:
+    id: web.miniapps.consent-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/miniapps/components/MiniAppConsentDialog.tsx
+    docs: apps/web/docs/feature/miniapps/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog shows no data that could be empty.
+        - type: error
+          reason: "A failed open is reported by the mini app tab's toast, not by this dialog."
+        - type: boundary
+          reason: The dialog takes no input and has no limits.
+        - type: offline
+          reason: The dialog does not call the server.
+scenarios:
+    - id: web.miniapps.consent-dialog.agree-opens
+      title: Pressing open opens the mini app and the consent is remembered
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: "Leans on the app shell's sub web view, which does not work in the local environment."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - owner has not agreed to open this host before
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the mini app row
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press open
+            target: { role: button, name: 't:miniApps.consent.open' }
+          - actor: owner
+            do: press the mini app row again
+            target: { text: 'Scenario app ${run}' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.consent.body' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.openFailed' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.consent-dialog.external-only
+      title: The question is asked only on the first open of a site DoU does not run
+      type: permission
+      priority: P0
+      status: ready
+      note: "The dialog's title carries the mini app's name inside a translated sentence, which a target cannot express, so the body and the buttons are asserted. The other half, that a site DoU runs or has reviewed opens without the question, goes through the sub web view and is not covered here."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - owner has not agreed to open this host before
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the mini app row
+            target: { text: 'Scenario app ${run}' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.consent.body' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:miniApps.consent.open' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel the question
+            target: { role: button, name: 't:common.cancel' }
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.consent-dialog.cancel
+      title: Cancel closes the question and the mini app does not open
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - owner has not agreed to open this host before
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the mini app row
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press cancel
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.consent.body' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.openFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'Scenario app ${run}' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.consent-dialog.same-host-not-asked-again
+      title: The same account is not asked again for the same host
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: "Leans on the app shell's sub web view, which does not work in the local environment. Agreeing starts the open, and so does the second press that must not ask."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - owner has not agreed to open this host before
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the mini app row
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press open
+            target: { role: button, name: 't:miniApps.consent.open' }
+          - actor: owner
+            do: reload the app and open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the mini app row again
+            target: { text: 'Scenario app ${run}' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.consent.body' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.consent-dialog.dropped-on-cloud-switch
+      title: Switching clouds drops a question still waiting
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a second cloud the same account can switch to. The dialog is modal, so the switch under it also has to come from outside the page, which the Studio tools cannot do.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has two clouds
+          - owner has not agreed to open this host before
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the mini app row
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: switch to the other cloud while the question is up
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.consent.body' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.miniapps.consent-dialog.shared-with-lab-consent
+      title: A consent given on the Lab card counts here too
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: "Leans on the app shell's sub web view, which does not work in the local environment. The Lab card's own launcher is also left out while the mini app tab is on, so the earlier consent cannot be given there in the same build."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - owner agreed to open this host from the Lab card before
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the mini app row
+            target: { text: 'Scenario app ${run}' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.consent.body' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
