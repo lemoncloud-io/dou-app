@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { startRuntime } from '@chatic/runtime-hybrid-web';
-import type { StartRuntimeOptions } from '@chatic/runtime-hybrid-web';
+import type { HostPorts, StartRuntimeOptions, WebHostFacts } from '@chatic/runtime-hybrid-web';
+import { runHostPortsContract } from '@chatic/runtime-react/testing';
 
 import { desktopStores } from './adapters';
 import { desktopWeb } from './desktop-web';
@@ -30,13 +31,35 @@ type Read = NonNullable<StartRuntimeOptions['read']>;
 const idsOf = (choices: Record<string, { id: string }>) =>
     Object.fromEntries(Object.entries(choices).map(([port, choice]) => [port, choice.id]));
 
-const start = async (read: Read = () => undefined) => {
+const shellFacts: WebHostFacts = {
+    bridge: 'message-handler',
+    platform: undefined,
+    storageMedia: [],
+    runtimeOffer: undefined,
+    capabilities: {
+        kind: 'declared',
+        version: 4,
+        values: {
+            checkout: [],
+            media: 'browser',
+            files: 'browser',
+            links: 'shell',
+            appShell: 'shell',
+            signIn: 'shell',
+            diagnostics: 'shell',
+            push: 'shell',
+        },
+    },
+};
+
+const start = async (read: Read = () => undefined, facts?: WebHostFacts) => {
+    const declaration = facts ? { ...desktopWeb, facts: () => facts } : desktopWeb;
     const config = { init: vi.fn(), isInitialized: vi.fn(() => false), snapshot: vi.fn(() => undefined) };
     const createRuntime = vi.fn((_ports: unknown) => ({}) as never);
     const initEngine = vi.fn();
     const publishHost = vi.fn();
     const log = vi.fn();
-    const started = await startRuntime(desktopWeb, { config, read, createRuntime, initEngine, publishHost, log });
+    const started = await startRuntime(declaration, { config, read, createRuntime, initEngine, publishHost, log });
     return { started, config, createRuntime, initEngine, publishHost, log };
 };
 
@@ -87,6 +110,17 @@ describe('desktop-web runtime declaration', () => {
             diagnostics: { kind: 'browser' },
             push: { kind: 'browser' },
         });
+    });
+
+    it('meets the host ports contract in a browser tab and behind the desktop shell', async () => {
+        for (const facts of [undefined, shellFacts]) {
+            const { publishHost } = await start(undefined, facts);
+            const ports: HostPorts = publishHost.mock.calls[0][0];
+
+            const { expected, actual } = runHostPortsContract(ports);
+            expect(actual).toEqual(expected);
+            expect(ports.links.kind).toBe(facts ? 'shell' : 'browser');
+        }
     });
 
     it("builds the session on the window's stores, with the chat cache capped", async () => {

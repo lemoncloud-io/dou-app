@@ -4,6 +4,7 @@ import type { HostPorts } from '../api';
 import * as domain from '../api/domain';
 import * as facade from '../api/facade';
 
+import { browserHostPorts } from './browserHostPorts';
 import { browserAppShell } from './hostPorts/appShell';
 import { browserDiagnostics } from './hostPorts/diagnostics';
 import { browserFiles } from './hostPorts/files';
@@ -24,18 +25,10 @@ const PORT_GROUPS = HOST_PORT_NAMES.filter((name): name is PortGroup => name !==
 
 export type RuntimeOverrides<R = Runtime> = { [G in keyof R]?: Record<string, unknown> };
 
-export { browserAppShell, browserDiagnostics, browserFiles, browserLinks, browserMedia, browserPush, browserSignIn };
+export { browserHostPorts };
+export { runHostPortsContract } from './hostPortsContract';
 
-export const browserHostPorts = (): HostPorts => ({
-    checkout: { kind: 'none' },
-    media: browserMedia(),
-    files: browserFiles(),
-    links: browserLinks(),
-    appShell: browserAppShell(),
-    signIn: browserSignIn(),
-    diagnostics: browserDiagnostics(),
-    push: browserPush(),
-});
+export { browserAppShell, browserDiagnostics, browserFiles, browserLinks, browserMedia, browserPush, browserSignIn };
 
 export const publishTestHostPorts = (overrides: Partial<HostPorts> = {}): Readonly<HostPorts> => {
     host.resetForTests();

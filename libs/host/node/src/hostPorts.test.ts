@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { runHostPortsContract } from '@chatic/runtime/testing';
+
 import { createFetchPut, nodeHostPorts } from '.';
 
 describe('nodeHostPorts', () => {
@@ -19,6 +21,11 @@ describe('nodeHostPorts', () => {
         expect(host.signIn.requestsPairing).toBe(true);
         expect(host.signIn.approvesPairing).toBe(false);
         expect(host.appShell.os).toBeNull();
+    });
+
+    it('meets the host ports contract', () => {
+        const { expected, actual } = runHostPortsContract(nodeHostPorts({ writeLine: () => undefined }));
+        expect(actual).toEqual(expected);
     });
 });
 

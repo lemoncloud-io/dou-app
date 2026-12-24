@@ -110,6 +110,13 @@ imports:
   `browserDiagnostics()` and `browserPush()` are a browser tab's value of each port that carries members
   — what the page does on its own, every app-only member `null` — for a test that lays the members it
   watches on top of one.
+- `runHostPortsContract(ports)` checks a whole set of host ports the way `startRuntime` publishes it and
+  returns `{ expected, actual }`: every port in `HOST_PORT_NAMES` and no other; every member a browser
+  tab's ports carry also there; no member `undefined` at any depth (absent is `null`); every port but
+  checkout answering a `HostKind`, with an `os` only behind `'shell'`; and a known checkout kind. It runs on
+  the test host here, on the node host, on `apps/web`'s web-hybrid declaration with every port on the
+  shell and every port on the page, on its web-browser declaration, and on `apps/desktop-web` in a tab and
+  behind the desktop shell.
 
 ```ts
 jest.mock('@chatic/runtime-react', () =>
