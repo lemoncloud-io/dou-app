@@ -18,7 +18,7 @@ No code before the person agrees to the plan. The plan is an HTML artifact shown
     - **Verification** — which methods from [`dou-verify`](../dou-verify/SKILL.md) you will run and what each
       will show. "Tests pass" is not a verification choice; name the scenario, the fault or the invariant.
 3. **Draw the target structure**: files or modules before and after, and the data or message flow that changes.
-   A mermaid diagram in the page is enough.
+   A mermaid diagram is enough. Place each new piece of code by [`docs/architecture/placement.md`](../../../architecture/placement.md) and name the answer.
 4. **Place every step** ([`references/placement.md`](./references/placement.md)): where, model, effort, cache impact.
    Disjoint files may go to subagents; they never stage, commit or stash; re-run the gate after integrating.
 5. **A decision needs an ADR.** Write its `Alternatives` now, while the options are still in your head.
