@@ -30,6 +30,7 @@ export {
     browserSignIn,
     publishTestHostPorts,
     resetTestHostPorts,
+    runHostPortsContract,
 } from '@chatic/runtime/testing';
 
 export const fakeRuntime = (overrides: RuntimeOverrides = {}): Runtime => {

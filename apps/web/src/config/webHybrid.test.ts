@@ -13,6 +13,7 @@ import type {
     StorageStores,
     WebHostFacts,
 } from '@chatic/runtime-hybrid-web';
+import { runHostPortsContract } from '@chatic/runtime-react/testing';
 
 import { setLaunchSessionOwner } from '../app/runtime/launchSessionOwner';
 import { storeCheckout } from './adapters/checkout/storeCheckout';
@@ -238,6 +239,17 @@ describe('web-hybrid — checkout', () => {
 });
 
 describe('web-hybrid — the other host ports', () => {
+    it.each(['shell', 'browser'] as const)('meets the host ports contract with every port on %s', async method => {
+        const every = { media: method, files: method, links: method, appShell: method, signIn: method };
+        const { publishHost } = await start({ facts: phoneFacts({ ...every, diagnostics: method, push: method }) });
+
+        const ports = published(publishHost);
+        const { expected, actual } = runHostPortsContract(ports);
+        expect(actual).toEqual(expected);
+        const { checkout: _checkout, ...choices } = ports;
+        expect(Object.values(choices).map(port => port.kind)).toEqual(Object.values(choices).map(() => method));
+    });
+
     it.each(['shell', 'browser'] as const)('lets %s pick and move files when the host says so', async method => {
         const { publishHost } = await start({ facts: phoneFacts({ media: method, files: method }) });
 
