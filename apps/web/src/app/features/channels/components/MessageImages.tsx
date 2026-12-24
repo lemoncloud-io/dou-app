@@ -21,13 +21,22 @@ import { SaveShareButtons } from './SaveShareButtons';
 interface MessageImagesProps {
     uploads: DomainChat['upload$$'];
     chatId?: string;
+    pendingId?: string;
     cid: string;
     align: 'start' | 'end';
     audio?: AudioMessageContext;
     hiddenSlots?: ReadonlySet<number>;
 }
 
-export const MessageImages = ({ uploads: allUploads, chatId, cid, align, audio, hiddenSlots }: MessageImagesProps) => {
+export const MessageImages = ({
+    uploads: allUploads,
+    chatId,
+    pendingId,
+    cid,
+    align,
+    audio,
+    hiddenSlots,
+}: MessageImagesProps) => {
     const { t } = useTranslation();
     const refresh = useImageAddressRefresh();
     const exports = useImageExports({ cid, chatId });
@@ -40,11 +49,36 @@ export const MessageImages = ({ uploads: allUploads, chatId, cid, align, audio, 
         const kept = positions.filter(index => !hiddenSlots.has(index));
         return { uploads: kept.map(index => allUploads[index]!), slotPositions: kept };
     }, [allUploads, hiddenSlots]);
-    const split = useMemo(() => chatMediaItems(cid, uploads), [cid, uploads]);
+    const sentPreviews = runtime.data.useSentImagePreviews(pendingId);
+    const split = useMemo(() => {
+        const items = chatMediaItems(cid, uploads);
+        const readBack = uploads?.some(slot => !isPendingUploadSlot(slot) && !!slot.orgUrl);
+        if (!sentPreviews || readBack) return items;
+        const awaitsAddress = (at: number) => {
+            const slot = uploads?.[at];
+            return !!slot && !isPendingUploadSlot(slot) && slot.status !== 'failed' && !slot.error && !slot.orgUrl;
+        };
+        return {
+            ...items,
+            media: items.media.map((item, at) =>
+                item.state === 'broken' && awaitsAddress(items.mediaSlots[at])
+                    ? { ...item, state: 'sending' as const }
+                    : item
+            ),
+            files: items.files.map((file, at) =>
+                file.state === 'broken' && awaitsAddress(items.fileSlots[at])
+                    ? { ...file, state: 'sending' as const }
+                    : file
+            ),
+        };
+    }, [cid, uploads, sentPreviews]);
     const [previewing, setPreviewing] = useState<DocumentPreviewTarget | null>(null);
     const files = useFileDownloads({ cid, chatId, onPreview: (file, from) => setPreviewing({ file, chatId: from }) });
     const sendProgress = runtime.data.useImageSendProgress(chatId);
     const slotOf = (tile: number) => split.mediaSlots[tile];
+    const progressOf = (slot: number) =>
+        sendProgress ? sendProgress[slotPositions[slot] ?? slot] : sentPreviews ? 1 : undefined;
+    const sentPreviewOf = (tile: number) => sentPreviews?.[slotPositions[slotOf(tile)] ?? slotOf(tile)] || undefined;
 
     const tiles = useMemo(
         () =>
@@ -139,10 +173,13 @@ export const MessageImages = ({ uploads: allUploads, chatId, cid, align, audio, 
                         ref={tilesRef}
                         items={tiles.map((tile, index) => {
                             const frame = frames[index];
-                            const progress = tile.state === 'sending' ? sendProgress?.[slotOf(index)] : undefined;
+                            const progress = tile.state === 'sending' ? progressOf(slotOf(index)) : undefined;
                             return {
                                 ...tile,
-                                preview: drawn(thumbs[index], tile.preview) ?? frameImage(index),
+                                key: `slot-${slotPositions[slotOf(index)] ?? slotOf(index)}`,
+                                preview:
+                                    drawn(thumbs[index], tile.preview) ?? frameImage(index) ?? sentPreviewOf(index),
+                                placeholder: sentPreviewOf(index),
                                 ...(frame?.status === 'element' ? { frameUrl: frame.url } : {}),
                                 ...(progress !== undefined ? { progress } : {}),
                             };
@@ -152,6 +189,7 @@ export const MessageImages = ({ uploads: allUploads, chatId, cid, align, audio, 
                             if (at >= 0) setOpenAt(at);
                         }}
                         onImageError={index => {
+                            if (thumbs[index]?.status === 'pending') return;
                             if (!rejectThumb(index)) reportDead(tiles[index]?.preview, index);
                         }}
                         tileLabel={(position, kind) =>
@@ -166,24 +204,23 @@ export const MessageImages = ({ uploads: allUploads, chatId, cid, align, audio, 
                         const slot = split.fileSlots[at] ?? at;
                         return (
                             <MessageAudioBubble
-                                key={file.key}
+                                key={`slot-${slotPositions[slot] ?? slot}`}
                                 file={file}
                                 idx={slotPositions[slot] ?? slot}
                                 cid={cid}
                                 chatId={chatId}
-                                sendProgress={
-                                    file.state === 'sending' ? sendProgress?.[slotPositions[slot] ?? slot] : undefined
-                                }
+                                sendProgress={file.state === 'sending' ? progressOf(slot) : undefined}
                                 context={audio ?? { mine: align === 'end', channelId: '' }}
                                 className={align === 'end' ? 'self-end' : 'self-start'}
                             />
                         );
                     }
                     const name = file.name ?? t('chat.attach.fileCard.fallbackName');
-                    const sent = file.state === 'sending' ? sendProgress?.[split.fileSlots[at]] : undefined;
+                    const slot = split.fileSlots[at] ?? at;
+                    const sent = file.state === 'sending' ? progressOf(slot) : undefined;
                     return (
                         <MessageFileCard
-                            key={file.key}
+                            key={`slot-${slotPositions[slot] ?? slot}`}
                             name={file.name}
                             size={file.size}
                             state={file.state}

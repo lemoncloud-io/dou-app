@@ -22,13 +22,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    AvatarGroup,
-    ComposerLockButton,
-    DefaultAvatar,
-    ImageAvatar,
-    type MessageInputProps,
-} from '@chatic/design-system-components-mobile';
+import { AvatarGroup, ComposerLockButton, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 import {
     DateDivider,
@@ -41,7 +35,7 @@ import {
 
 import { MemoChannelMessageRow, type MessageReadInfo, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
-import { RichMessageInput } from '../components/RichMessageInput';
+import { RichMessageInput, type RichMessageInputProps } from '../components/RichMessageInput';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
 import { useVoiceMessage } from '../hooks/useVoiceMessage';
@@ -872,7 +866,7 @@ export const ChannelRoomPage = () => {
         return true;
     };
 
-    const composerFieldProps: Omit<MessageInputProps, 'inputRef' | 'onKeyDown'> = editing.composer
+    const composerFieldProps: Omit<RichMessageInputProps, 'inputRef' | 'onEnterKey'> = editing.composer
         ? {
               value: editing.composer.draft,
               onChange: editing.composer.onDraftChange,
@@ -887,6 +881,7 @@ export const ChannelRoomPage = () => {
               onChange: mentionComposer.onChange,
               onSend: handleSend,
               sendReady: attach.sendReady,
+              sendBusyLabel: attach.sendBusyLabel,
               placeholder: inputLock.isLocked ? t('chat.inputLock.placeholder') : t('chat.room.inputPlaceholder'),
               sendLabel: t('common.send'),
               disabled: composerLocked,
@@ -926,30 +921,15 @@ export const ChannelRoomPage = () => {
         pickEmoji: (emoji: string) => handlePickEmoji(emoji),
     });
 
-    const isSameGroup = useCallback(
-        (msg1: ClientChatView, msg2: ClientChatView) => {
-            if (!msg1 || !msg2 || msg1.isSystem || msg2.isSystem) return false;
+    const isSameGroup = useCallback((msg1: ClientChatView, msg2: ClientChatView) => {
+        if (!msg1 || !msg2 || msg1.isSystem || msg2.isSystem) return false;
 
-            const sameOwner = msg1.ownerId === msg2.ownerId;
-            const d1 = msg1.timestamp;
-            const d2 = msg2.timestamp;
-            const sameTime =
-                d1.getFullYear() === d2.getFullYear() &&
-                d1.getMonth() === d2.getMonth() &&
-                d1.getDate() === d2.getDate() &&
-                d1.getHours() === d2.getHours() &&
-                d1.getMinutes() === d2.getMinutes();
+        const sameOwner = msg1.ownerId === msg2.ownerId;
+        const minuteOf = (message: ClientChatView) => Math.floor(runtime.data.messageGroupTime(message) / 60_000);
+        const sameTime = minuteOf(msg1) === minuteOf(msg2);
 
-            const rc1 = msg1.chatNo !== undefined ? getReadCount(msg1.chatNo).readCount : -1;
-            const rc2 = msg2.chatNo !== undefined ? getReadCount(msg2.chatNo).readCount : -1;
-            const sameReadCount = rc1 === rc2;
-
-            const sameStatus = msg1.isFailed === msg2.isFailed && msg1.isPending === msg2.isPending;
-
-            return sameOwner && sameTime && sameReadCount && sameStatus;
-        },
-        [getReadCount]
-    );
+        return sameOwner && sameTime && !!msg1.isFailed === !!msg2.isFailed;
+    }, []);
 
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -981,22 +961,29 @@ export const ChannelRoomPage = () => {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     };
 
-    const lastMineChatNo = useMemo(() => {
-        let last: number | undefined;
+    const lastMineKey = useMemo(() => {
+        let last: ClientChatView | undefined;
         for (const message of messages) {
-            if (message.isOwner && message.chatNo !== undefined && (last === undefined || message.chatNo > last)) {
-                last = message.chatNo;
+            if (!message.isOwner || message.isSystem || message.isFailed) continue;
+            if (message.isPending) last = message;
+            else if (message.chatNo !== undefined && !last?.isPending && message.chatNo > (last?.chatNo ?? -1)) {
+                last = message;
             }
         }
-        return last;
+        return last && messageRowKey(last);
     }, [messages]);
 
     const groupReadOf = useCallback(
-        (chatNo: number | undefined): MessageReadInfo => {
-            if (!showReadReceipt || chatNo === undefined || chatNo !== lastMineChatNo) {
+        (message: ClientChatView): MessageReadInfo => {
+            const chatNo = message.isPending ? undefined : message.chatNo;
+            if (
+                !showReadReceipt ||
+                messageRowKey(message) !== lastMineKey ||
+                (chatNo === undefined && !message.isPending)
+            ) {
                 return { show: false, isReady: isJoinReady, readCount: 0, unreadCount: 0, mode: 'readers' };
             }
-            const readers = getReaders(chatNo).filter(id => id !== userId);
+            const readers = chatNo === undefined ? [] : getReaders(chatNo).filter(id => id !== userId);
             const others = activeMemberIds.filter(id => id !== userId).length;
             return {
                 show: true,
@@ -1007,7 +994,7 @@ export const ChannelRoomPage = () => {
                 readers,
             };
         },
-        [showReadReceipt, lastMineChatNo, isJoinReady, getReaders, userId, activeMemberIds]
+        [showReadReceipt, lastMineKey, isJoinReady, getReaders, userId, activeMemberIds]
     );
 
     const groupedMessages = useMemo(() => {
@@ -1338,8 +1325,7 @@ export const ChannelRoomPage = () => {
                                                         chronNextMessage && isSameGroup(message, chronNextMessage);
 
                                                     const showProfileAndName = !isSameAsPrev;
-                                                    const showTimeAndStatus =
-                                                        !isSameAsNext || message.isPending || message.isFailed;
+                                                    const showTimeAndStatus = !isSameAsNext || !!message.isFailed;
 
                                                     const ownerProfile = message.ownerId
                                                         ? profileMap.get(message.ownerId)
@@ -1349,7 +1335,10 @@ export const ChannelRoomPage = () => {
 
                                                     const { readCount, unreadCount } =
                                                         message.chatNo !== undefined
-                                                            ? getReadCount(message.chatNo)
+                                                            ? getReadCount(
+                                                                  message.chatNo,
+                                                                  message.isOwner ? (userId ?? undefined) : undefined
+                                                              )
                                                             : { readCount: 0, unreadCount: 0 };
 
                                                     const threadMeta = message.chatNo
@@ -1367,6 +1356,7 @@ export const ChannelRoomPage = () => {
                                                     return (
                                                         <StackInRow
                                                             key={messageRowKey(message)}
+                                                            newest={index === 0}
                                                             data-chat-no={message.chatNo}
                                                             data-message-key={messageRowKey(message)}
                                                             enter={
@@ -1393,7 +1383,7 @@ export const ChannelRoomPage = () => {
                                                                               unreadCount,
                                                                               mode: 'dm',
                                                                           }
-                                                                        : groupReadOf(message.chatNo)
+                                                                        : groupReadOf(message)
                                                                 }
                                                                 onLongPress={() => rowActions.openActions(message)}
                                                                 onExpand={() => rowActions.expand(message)}

@@ -80,6 +80,8 @@ const renderList = (
         { wrapper }
     );
 
+const renderPlain = (ui: ReactNode) => render(ui, { wrapper });
+
 afterEach(() => {
     cleanup();
     void i18n.changeLanguage('en');
@@ -267,5 +269,36 @@ describe('MessageList read markers', () => {
 
         expect(markerIn('message 1')).toBeNull();
         expect(markerIn('message 2')).not.toBeNull();
+    });
+});
+
+describe('MessageList when the server answers a send', () => {
+    it('keeps the row and its toolbar under the pointer', () => {
+        const original = window.matchMedia;
+        window.matchMedia = ((query: string) => ({
+            matches: query === '(hover: hover)',
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+        })) as unknown as typeof window.matchMedia;
+        const list = (row: DomainChat) => (
+            <MessageList messages={[row]} isLoading={false} viewer={VIEWER} onOpenThread={vi.fn()} />
+        );
+        const { rerender } = renderPlain(list(message(1, 'me', { id: 't', tempId: 't', isPending: true })));
+        const row = rowOf('message 1');
+        const toolbar = () => row.querySelector('[data-row-actions]');
+        fireEvent.mouseEnter(row);
+
+        rerender(list(message(1, 'me', { tempId: 't' })));
+
+        expect(rowOf('message 1')).toBe(row);
+        expect(
+            within(row)
+                .getByRole('button', { name: /^Reply/ })
+                .closest('[inert]')
+        ).toBeNull();
+        window.matchMedia = original;
     });
 });

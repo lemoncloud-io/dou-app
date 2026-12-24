@@ -13,17 +13,12 @@ import { ThreadSourceBanner } from '../components/ThreadSourceBanner';
 import { ROUTES } from '../../../routes/paths';
 import { runtime, canModifyMessage, isInJoinWindow } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    ComposerLockButton,
-    DefaultAvatar,
-    ImageAvatar,
-    type MessageInputProps,
-} from '@chatic/design-system-components-mobile';
+import { ComposerLockButton, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 
 import { ChannelMessageRow, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
-import { RichMessageInput } from '../components/RichMessageInput';
+import { RichMessageInput, type RichMessageInputProps } from '../components/RichMessageInput';
 import { GapDivider } from '../components/GapDivider';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
@@ -531,7 +526,7 @@ export const ThreadPage = () => {
             });
     };
 
-    const composerFieldProps: Omit<MessageInputProps, 'inputRef' | 'onKeyDown'> = editing.composer
+    const composerFieldProps: Omit<RichMessageInputProps, 'inputRef' | 'onEnterKey'> = editing.composer
         ? {
               value: editing.composer.draft,
               onChange: editing.composer.onDraftChange,
@@ -546,6 +541,7 @@ export const ThreadPage = () => {
               onChange: mentionComposer.onChange,
               onSend: handleSend,
               sendReady: attach.sendReady,
+              sendBusyLabel: attach.sendBusyLabel,
               placeholder: inputLock.isLocked ? t('chat.inputLock.placeholder') : t('chat.thread.inputPlaceholder'),
               sendLabel: t('common.send'),
               disabled: rootOutsideJoinWindow || inputLock.isLocked,
@@ -716,7 +712,7 @@ export const ThreadPage = () => {
     };
 
     const renderRow = (message: ClientChatView) => (
-        <div key={message.id} data-chat-no={message.chatNo} data-message-key={message.id}>
+        <div key={message.tempId ?? message.id} data-chat-no={message.chatNo} data-message-key={message.id}>
             <ChannelMessageRow
                 message={message}
                 mentionViewer={mentionViewer}

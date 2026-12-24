@@ -112,7 +112,7 @@ fourth tile counts the rest ("+n"). `ImageTile` states:
 | State     | Looks like                                                | Says (button name)              |
 | --------- | --------------------------------------------------------- | ------------------------------- |
 | sent      | the thumbnail, or the original when there is none (a GIF) | "Open {name}"                   |
-| uploading | blurred, with spinner                                     | "Uploading {name}", `aria-busy` |
+| uploading | blurred, with a ring filling (spinner until bytes count)  | "Uploading {name}", `aria-busy` |
 | failed    | an image-off glyph                                        | "This image couldn't be loaded" |
 | overflow  | dimmed, with "+n"                                         | "n more images"                 |
 
@@ -134,6 +134,11 @@ the message again from the cloud the reader is in.
 
 If the fresh address fails as well, or the read fails offline, the file stays failed rather than asking in
 a loop. The voice detail dialog opened on an address keeps it until it is reopened.
+
+A sent image stays on screen until the server's copy is drawn: `useSendingSlots` reads the previews the
+runtime still holds by the row's `tempId`, and the tile lays one under the server image. Rows, groups and
+tiles render under a key that survives the confirm (`messageRenderKeyOf`, the slot's position), so the
+change of id does not remount them.
 
 An uploading or failed tile is `aria-disabled`, not `disabled`, so it stays in the tab order and a
 screen reader reaches it. A disabled button is skipped, and the upload, and its failure, had no
@@ -297,7 +302,7 @@ lists them under the images:
     - The last view of a file letting go stops it: a card that leaves the page stops its playback
       unless the detail dialog still holds the file, and leaving the conversation stops what played
       there. A re-signed address is a new file to the player and starts over clean.
-- **Being sent**, a video or document is the same card with a spinner, drawn from the name, type and size the
+- **Being sent**, a video or document is the same card with a ring and `2 KB · 42%`, or a spinner until the bytes are counted, drawn from the name, type and size the
   pending slot kept (`localName`, `localContentType`, `localSize`), since there is nothing to preview.
   **Failed**, the card says so, and the message's retry resends it with the rest.
 - **When only some files go**, the message is sent with those, and the rest follow it as a failed
