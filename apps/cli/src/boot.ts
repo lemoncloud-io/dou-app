@@ -19,6 +19,7 @@ import {
 import type { ClosableNodeAdapter, NodeAdapter, NodeRuntimeHost, NodeWebSocketConstructor } from '@chatic/runtime-node';
 import type { RuntimeEngine } from '@chatic/runtime/engine';
 
+import { startCloudNames } from './cloudNames';
 import { startConnection } from './connection';
 import { createEngineNet, faultTransportNode } from './net/engineNet';
 import type { EngineNet } from './net/engineNet';
@@ -89,11 +90,13 @@ export const createBootNode =
         if (started.engine && profileDeviceId) adoptSessionDeviceId(profileDeviceId);
         const detach = started.engine ? runtime.attach(started.engine) : undefined;
         const stopConnection = sockets && started.engine ? startConnection(started.engine) : undefined;
+        const stopCloudNames = stopConnection ? startCloudNames() : undefined;
         return {
             engine: started.engine,
             runtime,
             net,
             stop: async () => {
+                stopCloudNames?.();
                 stopConnection?.();
                 detach?.();
                 removeHttpFaults?.();
