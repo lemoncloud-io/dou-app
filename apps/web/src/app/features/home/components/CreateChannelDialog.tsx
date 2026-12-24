@@ -1,116 +1,116 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
-import { cn } from '@chatic/design-system-primitives';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
+import { runtime } from '@chatic/runtime-react';
+import { Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
+import { SelectableUserItem } from '@chatic/design-system-patterns-mobile';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-
-import { FloatingButton, ProfileAvatar, Text, TextField, Toast } from '@chatic/design-system-components-mobile';
-import { AlertDialog, ModalTopBar } from '@chatic/design-system-patterns-mobile';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@chatic/design-system-primitives/components/ui/dialog';
-
-import {
-    CTA_BASE_PADDING,
-    KeyboardSafeAreaSpacer,
-    keyboardSafeBottom,
-} from '../../../ui/layouts/KeyboardSafeAreaSpacer';
-import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { ROUTES } from '../../../routes/paths';
-import { useCreateChannel } from '../../channels/hooks';
+import { useChannelMutations, useCreateChannel } from '../../channels/hooks';
+import { PhotoField } from '../../onboarding/components/PhotoField';
+import { StepFlowDialog, type StepFlowNotice, type StepFlowStep } from '../../onboarding/components/StepFlowDialog';
+import { useNewRoomFriends } from '../../onboarding/hooks/useNewRoomFriends';
 
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const NAME_MAX = 20;
+const DESC_MAX = 250;
+const DESC_BOX_HEIGHT = 116;
+const MAX_INVITEES = 99;
+const INPUT_STEPS = 3;
 
-interface Notice {
-    variant: 'positive' | 'error';
-    message: string;
-}
+type Stage = 'name' | 'detail' | 'invite' | 'done';
 
 interface CreateChannelDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
-const logImageEncodeFailure = (error: unknown, file: File): void =>
-    logger.warn('CHANNEL', 'channel image encoding failed', {
-        error,
-        data: { sizeBytes: file.size, type: file.type },
-    });
-
 export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogProps) => {
     const { t } = useTranslation();
     const navigate = useNavigateWithTransition();
     const { createChannel } = useCreateChannel();
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const keyboardOpen = useKeyboardOpen();
+    const { updateChannel } = useChannelMutations();
+    const { toast } = useToast();
+    const { selectedSiteId } = runtime.session.useSessionSelection();
 
+    const [stage, setStage] = useState<Stage>('name');
     const [name, setName] = useState('');
     const [thumbnail, setThumbnail] = useState('');
+    const [desc, setDesc] = useState('');
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [submitting, setSubmitting] = useState(false);
-    const [alertOpen, setAlertOpen] = useState(false);
-    const [notice, setNotice] = useState<Notice | null>(null);
+    const [notice, setNotice] = useState<StepFlowNotice | null>(null);
+    const [created, setCreated] = useState<{ id?: string; name: string } | null>(null);
+
+    const { friends, isLoading: friendsLoading } = useNewRoomFriends(
+        open && stage === 'invite' ? (selectedSiteId ?? null) : null
+    );
 
     useEffect(() => {
         if (open) {
+            setStage('name');
             setName('');
             setThumbnail('');
+            setDesc('');
+            setSelectedIds([]);
             setSubmitting(false);
-            setAlertOpen(false);
             setNotice(null);
+            setCreated(null);
         }
     }, [open]);
 
     const trimmed = name.trim();
     const isOverLimit = name.length > NAME_MAX;
     const isValidName = trimmed.length >= 1 && !isOverLimit;
-    const canSubmit = isValidName && !submitting;
 
-    const handleImageClick = () => fileInputRef.current?.click();
-
-    const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
-        if (!file) return;
-        if (file.size > MAX_IMAGE_SIZE) {
-            setNotice({ variant: 'error', message: t('createChannel.imageSizeError') });
+    const toggleFriend = (id: string, checked: boolean) => {
+        if (checked && !selectedIds.includes(id) && selectedIds.length >= MAX_INVITEES) {
+            toast({ title: t('inviteFriends.limitToast', { max: MAX_INVITEES }) });
             return;
         }
+        setSelectedIds(prev =>
+            checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter(item => item !== id)
+        );
+    };
+
+    const saveDetail = async (channelId: string, trimmedDesc: string): Promise<boolean> => {
         try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setThumbnail(base64);
-            setNotice(null);
+            await updateChannel({
+                channelId,
+                ...(thumbnail && { thumbnail }),
+                ...(trimmedDesc && { desc: trimmedDesc }),
+            });
+            return true;
         } catch (error) {
-            logImageEncodeFailure(error, file);
-            setNotice({ variant: 'error', message: t('createChannel.imageSizeError') });
+            logger.error('CHANNEL', 'Failed to save the new group room photo or description', { error });
+            return false;
         }
     };
 
-    const requestClose = () => {
-        if (submitting) return;
-        if (trimmed.length > 0 || thumbnail) setAlertOpen(true);
-        else onOpenChange(false);
-    };
-
-    const handleSubmit = async () => {
-        if (!canSubmit) return;
+    const submit = async () => {
+        if (!isValidName || submitting) return;
         setSubmitting(true);
         setNotice(null);
         try {
-            const created = await createChannel({
+            const trimmedDesc = desc.trim();
+            const channel = await createChannel({
                 stereo: 'private',
                 name: trimmed,
-                thumbnail: thumbnail || undefined,
+                ...(selectedIds.length > 0 && { userIds: selectedIds }),
             });
-            flushSync(() => onOpenChange(false));
-            if (created.id) navigate(ROUTES.channels.room(created.id));
+            const hasDetail = !!thumbnail || trimmedDesc.length > 0;
+            if (channel.id && hasDetail && !(await saveDetail(channel.id, trimmedDesc))) {
+                toast({ title: t('createChannel.detailSaveError'), variant: 'destructive' });
+                flushSync(() => onOpenChange(false));
+                navigate(ROUTES.channels.room(channel.id));
+                return;
+            }
+            setCreated({ id: channel.id, name: channel.name || trimmed });
+            setSubmitting(false);
+            setStage('done');
         } catch (error) {
             logger.error('CHANNEL', 'Failed to create group room', { error });
             setNotice({ variant: 'error', message: t('createChannel.saveError') });
@@ -118,113 +118,155 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
         }
     };
 
-    return (
-        <Dialog open={open} onOpenChange={next => !next && requestClose()}>
-            <DialogContent
-                className="flex h-full max-h-[100dvh] w-full flex-col rounded-none bg-background p-0"
-                hideClose
-                variant="slide-up"
-                style={{ paddingTop: 0, paddingBottom: 0 }}
-            >
-                <DialogTitle className="sr-only">{t('createChannel.title')}</DialogTitle>
-                <DialogDescription className="sr-only">{t('createChannel.subtitle')}</DialogDescription>
+    const enterRoom = () => {
+        flushSync(() => onOpenChange(false));
+        if (created?.id) navigate(ROUTES.channels.room(created.id));
+    };
 
-                <div data-chrome-root className="relative flex h-full w-full flex-col">
-                    <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', keyboardOpen && 'pb-16')}>
-                        <ModalTopBar
-                            onClose={requestClose}
-                            closeLabel={t('createChannel.close')}
-                            className="sticky top-0 z-20 shrink-0"
-                        />
+    const goTo = (next: Stage) => () => {
+        setNotice(null);
+        setStage(next);
+    };
 
-                        <div className="flex flex-col gap-2 px-4 py-4 text-center">
-                            <Text
-                                as="h1"
-                                className="whitespace-pre-line break-keep text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-foreground"
-                            >
-                                {t('createChannel.title')}
-                            </Text>
-                            <Text className="whitespace-pre-line break-keep text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-description">
-                                {t('createChannel.subtitle')}
-                            </Text>
-                        </div>
+    const nameStep: StepFlowStep = {
+        key: 'name',
+        order: 1,
+        progress: { index: 1, total: INPUT_STEPS },
+        heading: t('createChannel.nameTitle'),
+        description: t('createChannel.subtitle'),
+        primary: { label: t('stepFlow.next'), onClick: goTo('detail'), disabled: !isValidName },
+        body: (
+            <TextField
+                label={t('createChannel.nameLabel')}
+                required
+                value={name}
+                onChange={setName}
+                maxLength={NAME_MAX}
+                enforceMaxLength={false}
+                placeholder={t('createChannel.namePlaceholder')}
+                description={t('createChannel.nameHint')}
+                error={isOverLimit ? t('createChannel.nameHint') : undefined}
+            />
+        ),
+    };
 
-                        <div className={cn('flex flex-col gap-8 pt-10', keyboardOpen ? 'pb-4' : 'pb-10')}>
-                            <div className="flex flex-col items-center gap-4 px-[18px]">
-                                <span onMouseDown={event => event.preventDefault()}>
-                                    <ProfileAvatar
-                                        src={thumbnail || undefined}
-                                        glyph="group"
-                                        onSelect={handleImageClick}
-                                        selectLabel={t('createChannel.photoLabel')}
-                                    />
-                                </span>
-                                <div className="flex flex-col items-center gap-0.5">
-                                    <Text variant="label" className="text-label">
-                                        {t('createChannel.photoLabel')}
-                                    </Text>
-                                    <Text variant="caption" className="text-placeholder">
-                                        {t('createChannel.photoOptional')}
-                                    </Text>
-                                </div>
-                            </div>
-
-                            <TextField
-                                label={t('createChannel.nameLabel')}
-                                required
-                                value={name}
-                                onChange={setName}
-                                maxLength={NAME_MAX}
-                                enforceMaxLength={false}
-                                placeholder={t('createChannel.namePlaceholder')}
-                                description={t('createChannel.nameHint')}
-                                error={isOverLimit ? t('createChannel.nameHint') : undefined}
-                            />
-                        </div>
-
-                        <input
-                            aria-hidden="true"
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={handleImageChange}
-                            className="hidden"
-                        />
+    const detailStep: StepFlowStep = {
+        key: 'detail',
+        order: 2,
+        progress: { index: 2, total: INPUT_STEPS },
+        heading: t('createChannel.detailTitle'),
+        description: t('createChannel.detailSubtitle'),
+        onBack: goTo('name'),
+        primary: { label: t('stepFlow.next'), onClick: goTo('invite') },
+        body: (
+            <>
+                <PhotoField
+                    value={thumbnail}
+                    onChange={next => {
+                        setThumbnail(next);
+                        setNotice(null);
+                    }}
+                    onError={() => setNotice({ variant: 'error', message: t('createChannel.imageSizeError') })}
+                    glyph="group"
+                    selectLabel={t('createChannel.photoLabel')}
+                    className="gap-4 px-[18px]"
+                >
+                    <div className="flex flex-col items-center gap-0.5">
+                        <Text variant="label" className="text-label">
+                            {t('createChannel.photoLabel')}
+                        </Text>
+                        <Text variant="caption" className="text-placeholder">
+                            {t('createChannel.photoOptional')}
+                        </Text>
                     </div>
-
-                    <div
-                        data-chrome-overlay="bottom"
-                        className={cn('shrink-0', keyboardOpen && 'absolute inset-x-0 z-10')}
-                        style={keyboardOpen ? { bottom: keyboardSafeBottom(CTA_BASE_PADDING) } : undefined}
-                    >
-                        {notice && (
-                            <div className="pointer-events-none flex shrink-0 justify-center px-4 pb-2">
-                                <Toast variant={notice.variant}>{notice.message}</Toast>
-                            </div>
-                        )}
-
-                        <FloatingButton
-                            label={t('createChannel.done')}
-                            loading={submitting}
-                            disabled={!canSubmit}
-                            onClick={handleSubmit}
-                            wrapperClassName={cn(keyboardOpen && 'bg-transparent pt-3 shadow-none before:hidden')}
-                        />
-                    </div>
-                    <KeyboardSafeAreaSpacer />
-                </div>
-
-                <AlertDialog
-                    open={alertOpen}
-                    onOpenChange={setAlertOpen}
-                    title={t('createChannel.exitTitle')}
-                    description={t('createChannel.exitDescription')}
-                    cancelLabel={t('createChannel.exitLeave')}
-                    onCancel={() => onOpenChange(false)}
-                    confirmLabel={t('createChannel.exitContinue')}
-                    onConfirm={() => undefined}
+                </PhotoField>
+                <Textarea
+                    label={t('updateChannel.descFieldLabel')}
+                    value={desc}
+                    onChange={value => setDesc(value.slice(0, DESC_MAX))}
+                    maxLength={DESC_MAX}
+                    placeholder={t('updateChannel.descPlaceholder')}
+                    description={t('updateChannel.descHint', { length: desc.length, max: DESC_MAX })}
+                    height={DESC_BOX_HEIGHT}
                 />
-            </DialogContent>
-        </Dialog>
+            </>
+        ),
+    };
+
+    const inviteStep: StepFlowStep = {
+        key: 'invite',
+        order: 3,
+        progress: { index: 3, total: INPUT_STEPS },
+        heading: t('createChannel.inviteTitle'),
+        description: t('createChannel.inviteSubtitle'),
+        onBack: goTo('detail'),
+        primary: {
+            label:
+                selectedIds.length > 0
+                    ? t('createChannel.submitWithFriends', { count: selectedIds.length })
+                    : t('createChannel.submit'),
+            onClick: () => void submit(),
+        },
+        body:
+            friends.length === 0 ? (
+                <div
+                    role={friendsLoading ? 'status' : undefined}
+                    className="flex flex-col items-center gap-1 px-8 py-6 text-center"
+                >
+                    {!friendsLoading && (
+                        <>
+                            <Text variant="body" className="text-description">
+                                {t('createChannel.inviteEmpty')}
+                            </Text>
+                            <Text variant="callout" className="text-placeholder">
+                                {t('createChannel.inviteEmptyHint')}
+                            </Text>
+                        </>
+                    )}
+                </div>
+            ) : (
+                <div className="flex flex-col px-2">
+                    {friends.map(friend => (
+                        <SelectableUserItem
+                            key={friend.id}
+                            name={friend.name}
+                            avatarSrc={friend.avatarSrc}
+                            checked={selectedIds.includes(friend.id)}
+                            onToggle={checked => toggleFriend(friend.id, checked)}
+                            disabled={submitting}
+                        />
+                    ))}
+                </div>
+            ),
+    };
+
+    const doneStep: StepFlowStep = {
+        key: 'done',
+        order: 4,
+        heading: t('createChannel.doneTitle', { name: created?.name ?? trimmed }),
+        description: t('createChannel.doneSubtitle'),
+        primary: { label: t('createChannel.start'), onClick: enterRoom },
+    };
+
+    const step =
+        stage === 'name' ? nameStep : stage === 'detail' ? detailStep : stage === 'invite' ? inviteStep : doneStep;
+
+    return (
+        <StepFlowDialog
+            open={open}
+            title={t('createChannel.title')}
+            step={step}
+            busy={submitting}
+            dirty={stage !== 'done' && (trimmed.length > 0 || !!thumbnail || desc.trim().length > 0)}
+            exit={{
+                title: t('createChannel.exitTitle'),
+                description: t('createChannel.exitDescription'),
+                leaveLabel: t('createChannel.exitLeave'),
+                continueLabel: t('createChannel.exitContinue'),
+            }}
+            notice={notice}
+            closeLabel={t('createChannel.close')}
+            onExit={() => onOpenChange(false)}
+        />
     );
 };

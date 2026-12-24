@@ -5,6 +5,10 @@ of their own: the **first-run carousel** that introduces the app, and the **setu
 a cloud, a place and a profile after a subscription clears. They share a directory and nothing else
 — different mount points, different copy sources, different progress indicators.
 
+It also holds the three **shared frames** the app's create and edit screens are built on
+([below](#shared-create-and-edit-frames)). They live here because the wizard's progress bar is where
+they started; the screens that use them belong to home, place, channels and mypage.
+
 The feature holds no session and no repository. The wizard calls app-level hooks
 (`useCreatePlace`, `useSetMyPlaceProfile`, `useUpdateCloudProfile`) and the carousel calls nothing at
 all; whether the carousel is shown is decided outside this feature, by
@@ -12,7 +16,7 @@ all; whether the carousel is shown is decided outside this feature, by
 
 ## Layout
 
-Six components, two hooks, one page and one route. There is no constant file holding the carousel
+Nine components, three hooks, one page and one route. There is no constant file holding the carousel
 's copy. `types/steps.ts` declares
 `OnboardingStep` (`id`, `title`, `description`, `image`) and stops there —
 `useOnboardingSteps()` builds the four steps at render time.
@@ -114,6 +118,53 @@ nobody adds the label back without adding the field.
 Step 1 also has no close button. The subscription is already paid for and the cloud needs a name
 before anything can be created in it; steps 2 and 3 can be closed out to home.
 
+### Shared create and edit frames
+
+Three presentational pieces, used by other features by direct path (the barrel does not export
+them). None of them calls a repository; the screen that mounts one owns the state and the writes.
+
+| Piece            | What it is                                         | Used by                                                                       |
+| ---------------- | -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `StepFlowDialog` | a full-screen dialog that shows one step at a time | `CreatePlaceDialog`, `CreateChannelDialog`, `PlaceProfileCreateDialog`        |
+| `PhotoField`     | an avatar that opens the photo sheet               | the three step flows and the four edit screens                                |
+| `EditScreen`     | an edit form's chrome, as a page or a dialog       | `PlaceEditPage`, `ProfileEditPage`, `UpdateChannelDialog`, `PlaceProfileForm` |
+
+**`StepFlowDialog`** takes the current step as data — heading, description, body, a primary action,
+an optional secondary one, an optional `progress` and an optional `onBack` — and draws the rest:
+
+- The top bar shows `index/total` over `WizardProgress` when the step has `progress`. Its left slot is
+  a back arrow when the step has `onBack`, otherwise a close (X) unless `closable` is false. Esc and
+  the overlay follow the same rule: back when there is one, otherwise the exit.
+- The primary action is one `FloatingButton`; it shows its loading state and everything is disabled
+  while `busy`. After a press it stays disabled for 300 ms: the button sits in the same place on every
+  step, so without the hold a double tap on "Next" lands on the next step's "Create". The secondary action is a ghost button under it (the "Maybe later" slot) and is
+  hidden while the keyboard is up, when the primary floats just above the keyboard.
+- Leaving asks through an `AlertDialog` only when the caller says the flow is `dirty` and passes
+  `exit` copy; otherwise close calls `onExit` at once.
+- A step change slides the new step in from the right when its `order` is higher and from the left
+  when it is lower, on the design system's `duration-base` / `ease-standard` tokens, and does not
+  animate under reduced motion.
+- An inline notice (the caller's error or success line) sits above the primary button.
+
+**`PhotoField`** shows a `ProfileAvatar`; a tap opens a bottom sheet with "Choose from album",
+"Take a photo" and — when there is a photo and `removable` is not false — "Remove photo", which
+hands back `''`. `readOnly` drops the tap, the sheet and the inputs. Picking goes through
+`usePickImage` (`app/hooks`), which owns two hidden inputs: the album one and a camera one with
+`capture="environment"`. Where the host reports a camera permission, the camera input is clicked
+only once access is granted: a WebView without the permission ignores a capture input silently. If
+the permission prompt outlives the tap that asked (about 0.8 s), the click would no longer count as a
+user gesture, so the field toasts "Tap again" instead; a refusal toasts that camera access is needed.
+
+**`EditScreen`** draws a `ModalTopBar` with back on the left and a text Done on the right. Done is
+the only save: it is disabled until the caller's `canSubmit`, and shows a spinner while `saving`.
+Back asks through an `AlertDialog` when the caller is `dirty` and passed `exit` copy. `container`
+picks the shell: `page` is a `KeyboardAwareLayout` screen for a routed page, `dialog` a slide-up
+full-screen dialog. It uses `ModalTopBar` rather than the app's `PageHeader` so that the dialog
+container works where there is no router above it.
+
+`hooks/useNewRoomFriends` is the friends list for a room that does not exist yet: it reads the
+active place's invite candidates through channels' hooks and resolves their names and photos.
+
 ## Usage
 
 The barrel exports exactly two symbols: `OnboardingModal`, which `HomePage` renders as a controlled
@@ -130,8 +181,9 @@ routes all three through the same prop, so there is no "skipped" state distinct 
   `{ lane: 'shell' }` is the bug that reads as "onboarding comes back after a restart".
 - **Do not reuse `StepIndicator` for the wizard, or `WizardProgress` for the carousel.** They encode
   different navigation models. The carousel's dots are unconnected and only the current one is
-  filled, because any slide is reachable by swipe. The wizard's rail joins its dots and fills up to
-  the current step, because the steps are a sequence and you cannot skip ahead.
+  filled, because any slide is reachable by swipe. `WizardProgress` is one linear bar
+  (`role="progressbar"`) that fills up to the current step, because the steps are a sequence and you
+  cannot skip ahead. The wizard and `StepFlowDialog` both draw it.
 - **Do not add a slide by adding a constant.** `useOnboardingNavigation(totalSteps)` counts the list
   `useOnboardingSteps()` returns. The module constant that used to answer this carried a second,
   Korean-only copy of every string that nothing rendered.
@@ -155,7 +207,8 @@ routes all three through the same prop, so there is no "skipped" state distinct 
   `hooks/useOnboardingSteps.test.ts` (four steps, the live limits rather than the retired 5/5 pair,
   per-language copy and images) and `i18n.test.ts` (every `setupWizard.*` key present in ko and en,
   `{{max}}` and `{{place}}` interpolations intact, no cloud photo label). Both run with the app's
-  suite.
+  suite. The shared frames have a spec each beside them (`StepFlowDialog.test.tsx`,
+  `PhotoField.test.tsx`, `EditScreen.test.tsx`).
 
     ```bash
     npx jest --config apps/web/jest.config.js features/onboarding

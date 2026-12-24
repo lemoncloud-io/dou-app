@@ -1,10 +1,10 @@
 # place-channel-create — opening a new place or group room
 
-Two full-screen overlays, raised from the two `＋` entries on home: one creates a **place** (a site)
-and one creates a **group room** (a channel with `stereo: 'private'`). They share a shape — title,
-circular avatar with an optional photo, a 1–20 character name field, one floating submit — and
-differ in three things: the copy, the API they call, and where they send you afterwards. The name
-field's done key closes the keyboard and does not create; the floating button does (see
+Two full-screen step flows, raised from the two `＋` entries on home: one creates a **place** (a site)
+and one creates a **group room** (a channel with `stereo: 'private'`). They share a frame —
+`StepFlowDialog`: a progress bar, one centred question per step, one floating primary button — and
+differ in their steps, the API they call, and where they send you afterwards. A name field's done
+key closes the keyboard and does not advance; the floating button does (see
 [shell/return-key](../../shell/return-key.md)).
 
 Creating a place profile is a different subject and lives in [place-profile](./place-profile.md);
@@ -88,36 +88,98 @@ and an overlay left open would sit on top of them.
 
 ## The two overlays
 
-Both live in `features/home/components/` and hold their own submit state. Shared behaviour: a
-slide-up full-screen `Dialog` with `ModalTopBar`, a name `TextField` with `maxLength={20}` and
-`enforceMaxLength={false}` so going over shows `21/20` and an error instead of silently truncating,
-`prepareImage(file, AVATAR_IMAGE)` behind a 10MB webp/png/jpeg check, an inline toast for success and
-failure, and an `AlertDialog` on exit **only when something has been typed or picked**.
+Both live in `features/home/components/` and hold their own stage and submit state; the frame, the
+photo control and the friends list are shared pieces under `features/onboarding/`
+([onboarding § Shared create and edit frames](../onboarding/README.md#shared-create-and-edit-frames)).
 
-A failure leaves the overlay open with an error notice and the submit re-enabled. Nothing is closed
-until the whole action, including the move, has succeeded.
+| Overlay               | Steps                                                               | Request                                                           |
+| --------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `CreatePlaceDialog`   | name → photo and description → my profile → done → first group room | `createPlace`, the site switch, then the profile save             |
+| `CreateChannelDialog` | name → photo and description → invite friends → done                | `channel.create`, then `channel.update` for photo and description |
 
-The place overlay calls `createPlace`, switches to the new site, and then asks for the creator's
-profile there before closing; the room overlay calls `createChannel` with `stereo: 'private'` and
-navigates into the room. Rule 2 is why the move happens before the close.
+Shared behaviour:
 
-**The overlay keeps its whole layout while the name field has focus; it scrolls instead of folding.**
-The title, subtitle, photo and its caption stay where they are, and the scroller above the docked
-button is what gives way: `KeyboardSafeAreaSpacer` grows by `--keyboard-height`, the scroller shrinks
-to the band left above the button, and the focus auto-scroll
+- **The name is the only required input.** `TextField` with `maxLength={20}` and
+  `enforceMaxLength={false}`, so going over shows `21/20` and an error instead of silently truncating;
+  the name step's `Next` is disabled until the name is valid. Photo and description are optional. The
+  description is cut at its cap as it is typed (100 for a place, 250 for a room) and sent trimmed, or
+  not sent when empty.
+- **The photo goes through `PhotoField`**: a tap on the avatar opens a sheet with album, camera and,
+  once a photo is picked, remove. The file passes `prepareImage(file, AVATAR_IMAGE)` behind the 10MB
+  webp/png/jpeg check in `usePickImage`.
+- **The top bar shows where you are.** `1/3` … `3/3` over a linear progress bar on the input steps, a
+  back arrow on every step that has a previous one, a close (X) otherwise. The done step has no
+  progress.
+- **Leaving asks only when something has been typed or picked**, and only before the thing exists:
+  an `AlertDialog` guards the input steps; after the place or room is created there is nothing to
+  lose and close just closes.
+- **A failure leaves the flow on the step that failed**, with an error notice above the primary
+  button and the button re-enabled.
+- **Step changes slide** in from the side they come from, with the design system's motion tokens,
+  and do not animate under reduced motion.
+
+### Creating a place
+
+The second step's primary button creates the place, switches to it, and moves on to the creator's
+profile there. The overlay calls the place repository's `createPlace` directly (through
+`useRuntimeRepositories`) with `name`, `thumbnail` and `desc`: the shared `useCreatePlace` hook takes
+a name and a thumbnail only, and the description would be dropped on the way.
+
+**The profile step follows the switch.** The order is fixed by the server, not chosen:
+
+- A profile is stored on the site the session is on; the site a request names is ignored. So the
+  profile can only be written after the switch — written before it, it lands on the place the owner
+  was in before.
+- `place.create` makes no profile row for its creator, and `profile.set` only updates, so the first
+  save answers 404. The profile repository answers that by sending `profile.get-mine` (which creates
+  the row) and saving again — measured end to end against the server. Without that recovery this step
+  cannot work at all, which is why an earlier attempt at it was reverted.
+
+The profile step (`usePlaceProfileStep`, shared with `PlaceProfileCreateDialog`) can be skipped with
+`Maybe later`: the place already exists, and a place without a profile is picked up later by the
+missing-profile prompts ([place-profile](./place-profile.md)). A failed save stays on the step with
+its error; the owner retries or skips.
+
+The done step offers `Create first group room`, which swaps the overlay for `CreateChannelDialog` in
+the place just entered, or `Maybe later`, which closes onto the new place's home.
+
+Create and switch are separate calls. If the create succeeds and the switch fails, the overlay stays
+on the second step with the error and remembers the new place; the retry repeats only the switch.
+Without that, a second tap made a second place. While the overlay remembers a place, the step's back
+button, photo and description are locked and closing asks nothing, because the place already exists
+and a further edit would not be sent.
+
+### Creating a group room
+
+Nothing is sent until the invite step's primary button. It calls `createChannel` once with
+`stereo: 'private'`, the name and the picked friends as `userIds`; the button reads
+`Create group room` or `Create group room with N`. The create request stores the name, the kind and
+the members only, so a photo or description is saved with a second request, `updateChannel` on the
+room just made. If that second request fails the room still exists: the overlay closes, the app
+enters the room and a toast says the photo and description were not saved. The friends list is
+`useNewRoomFriends`: the people the invite screen would offer for the active place, read through the
+same invite-candidates hook before any room exists. Up to 99 can be picked, and a tap past that shows the invite limit toast; an empty place shows the
+flow's own empty copy and the room is created without invitees.
+
+The done step's `Start chatting` closes the overlay and then navigates into the room, in that order
+(rule 2: the room is the destination, and the full-screen dialog must be gone before the room slides
+in). Closing the done step any other way leaves the room in the list.
+
+### Layout under the keyboard
+
+**The step keeps its whole layout while a field has focus; it scrolls instead of folding.** The
+heading, description and photo stay where they are, and the scroller above the docked button is what
+gives way: `KeyboardSafeAreaSpacer` grows by `--keyboard-height`, the scroller shrinks to the band
+left above the button, and the focus auto-scroll
 ([chrome-and-focus-notes.md](../../shell/chrome-and-focus-notes.md#useautoscrollonfocus-the-readable-band))
-moves the field into that band. It once folded the header and the photo caption away on focus, so the
-field rose without depending on a reported keyboard height; the shell now reports it on both
-platforms and the docked button already depends on it, and the fold read as the screen losing its
-title, leaving a bare photo above an empty gap. While the keyboard is up (`useKeyboardOpen`) the done button drops its panel and floats over the
-content just above the keyboard: its wrapper leaves the flow (`absolute`, `bottom` set to the same
-`keyboardSafeBottom` the spacer below uses), the panel turns transparent and loses its shadow, and the
-scroller takes `pb-16` and the form a shorter `pb-4`, so its end clears the button without the
-resting 40 px bottom padding stacked on top; the focus auto-scroll then parks the field just above the
-button. The wrapper is the
-dialog's `data-chrome-overlay="bottom"`, so the focus auto-scroll keeps the field above the button
-rather than behind it. A notice sits in the same wrapper, above the button, so it floats with it. A tap on the avatar still cancels the mousedown
-default so the input keeps focus and the keyboard does not drop and rise again under the tap.
+moves the field into that band. While the keyboard is up (`useKeyboardOpen`) the primary button drops
+its panel and floats over the content just above the keyboard: its wrapper leaves the flow
+(`absolute`, `bottom` set to the same `keyboardSafeBottom` the spacer below uses), the panel turns
+transparent and loses its shadow, the secondary `Maybe later` is hidden, and the scroller takes
+`pb-16` and the step body a shorter `pb-4`, so its end clears the button without the resting 40 px
+bottom padding stacked on top. The wrapper is the dialog's `data-chrome-overlay="bottom"`, so the
+focus auto-scroll keeps the field above the button rather than behind it. A notice sits in the same
+wrapper, above the button, so it floats with it.
 
 **The safe-area insets belong to the children, not the dialog.** The slide-up variant bakes in top
 and bottom padding, and both are zeroed inline on the dialog. The top bar carries the status-bar inset
@@ -128,35 +190,16 @@ button a full inset above the keyboard. The padding is zeroed inline rather than
 classes because those safe-area keys are custom spacing that class merging does not recognise: both
 classes would survive and utility order would pick the winner.
 
-`useCreatePlace` and `useCreateChannel` are app-level hooks (`app/hooks` and
-`features/channels/hooks`), not home's — the onboarding wizard creates a place through the same
-`useCreatePlace`.
-
-**Creating a place ends with the creator's profile in it.** Once the create and the switch have both
-succeeded, the overlay turns into `PlaceProfileCreateDialog` for the new place, and closes when that
-is saved. The order is fixed by the server, not chosen:
-
-- A profile is stored on the site the session is on; the site a request names is ignored. So the
-  profile can only be written after the switch — written before it, it lands on the place the owner
-  was in before.
-- `place.create` makes no profile row for its creator, and `profile.set` only updates, so the first
-  save answers 404. The profile repository answers that by sending `profile.get-mine` (which creates
-  the row) and saving again — measured end to end against the server. Without that recovery this step
-  cannot work at all, which is why an earlier attempt at it was reverted.
-
-The step is required, but it has a way out once a save has failed: holding the owner on a form the
-server will not take is worse than a place without a profile, which the missing-profile prompts pick
-up later ([place-profile](./place-profile.md)).
-
-Create and switch are separate calls. If the create succeeds and the switch fails, the overlay stays
-open with the error and remembers the new place; the retry repeats only the switch. Without that, a
-second tap made a second place. An edit to the name between the two taps is therefore not applied.
+`useCreateChannel` is an app-level hook (`features/channels/hooks`), not home's. The onboarding
+wizard still creates its place through `useCreatePlace` (`app/hooks`), which carries no description.
 
 ## Notes for implementers and tests
 
-- `PlaceProfileForm` exposes a `dismissible` flag that removes the X and blocks esc/overlay
-  dismissal. The place overlay's profile step and the cloud invite's pass `false` until a save
-  fails.
+- `PlaceProfileCreateDialog` exposes a `dismissible` flag: `false` removes the X and `Maybe later`
+  and blocks esc/overlay dismissal on its profile step. The cloud invite passes `false` until a save
+  fails. The place overlay's own profile step is always skippable.
+- The primary button has no accessible name while it is loading; a test asserts it by its disabled
+  state then.
 - Cap behaviour differs between build classes. A cap test has to pin `isDevBuild()`, or it passes
   locally and proves nothing.
 

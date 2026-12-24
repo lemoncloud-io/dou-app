@@ -9,8 +9,15 @@ import { PlaceProfileFormDialog, type PlaceProfileFormDialogProps } from './Plac
 jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn() },
 }));
-jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
+jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn(), AVATAR_IMAGE: {} }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: mockToast }),
+}));
+jest.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (k: string) => k }),
+}));
 
+const mockToast = jest.fn();
 const resizeMock = prepareImage as jest.Mock;
 
 const noop = () => undefined;
@@ -27,7 +34,6 @@ const baseProps = (over: Partial<PlaceProfileFormDialogProps> = {}): PlaceProfil
     namePlaceholder: 'placeholder',
     photoLabel: 'photo',
     photoOptional: 'optional',
-    closeLabel: 'close',
     exit: { title: 'exit-title', description: 'exit-desc', leaveLabel: 'leave', continueLabel: 'keep' },
     onSubmit: jest.fn().mockResolvedValue(undefined),
     onDone: noop,
@@ -36,9 +42,10 @@ const baseProps = (over: Partial<PlaceProfileFormDialogProps> = {}): PlaceProfil
 });
 
 const submitBtn = () => screen.getByRole('button', { name: 'submit' });
-const closeBtn = () => screen.getByRole('button', { name: 'close' });
+const backBtn = () => screen.getByRole('button', { name: 'common.back' });
+const photoBtn = () => screen.getByRole('button', { name: 'photo' });
 const textbox = () => screen.getByRole('textbox');
-const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
+const fileInput = () => screen.getByTestId('photo-album-input') as HTMLInputElement;
 
 const bigFile = () => {
     const file = new File(['x'], 'big.png', { type: 'image/png' });
@@ -50,13 +57,16 @@ const smallFile = () => new File(['x'], 'small.png', { type: 'image/png' });
 beforeEach(() => jest.clearAllMocks());
 
 describe('PlaceProfileFormDialog', () => {
-    it('제목을 렌더하고, subtitle은 있으면 표시·없으면 미표시한다', () => {
-        const { rerender } = render(<PlaceProfileFormDialog {...baseProps({ subtitle: 'the-subtitle' })} />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('the-title');
-        expect(screen.getAllByText('the-subtitle').some(el => !el.className.includes('sr-only'))).toBe(true);
+    it('names the screen with the title in the top bar when no header is given', () => {
+        render(<PlaceProfileFormDialog {...baseProps()} />);
+        expect(screen.getByRole('banner')).toHaveTextContent('the-title');
+    });
 
-        rerender(<PlaceProfileFormDialog {...baseProps({ subtitle: undefined })} />);
-        expect(screen.queryByText('the-subtitle')).not.toBeInTheDocument();
+    it('puts the header in the top bar and the title in the body when a header is given', () => {
+        render(<PlaceProfileFormDialog {...baseProps({ header: 'the-header' })} />);
+        expect(screen.getByRole('banner')).toHaveTextContent('the-header');
+        expect(screen.getByRole('banner')).not.toHaveTextContent('the-title');
+        expect(screen.getAllByText('the-title').some(el => !el.className.includes('sr-only'))).toBe(true);
     });
 
     describe('생성형(초기값 없음)', () => {
@@ -122,8 +132,7 @@ describe('PlaceProfileFormDialog', () => {
         expect(submitBtn()).toBeDisabled();
     });
 
-    it('저장 성공 시 성공 토스트를 띄우고 지연 후 onDone을 호출한다', async () => {
-        jest.useFakeTimers();
+    it('shows the success toast and calls onDone right away when the save succeeds', async () => {
         const onDone = jest.fn();
         const onSubmit = jest.fn().mockResolvedValue(undefined);
         render(<PlaceProfileFormDialog {...baseProps({ onSubmit, onDone })} />);
@@ -133,15 +142,13 @@ describe('PlaceProfileFormDialog', () => {
             fireEvent.click(submitBtn());
         });
 
-        expect(screen.getByText('saved-ok')).toBeInTheDocument();
-        expect(onDone).not.toHaveBeenCalled();
-
-        act(() => jest.advanceTimersByTime(1300));
+        expect(mockToast).toHaveBeenCalledTimes(1);
+        expect(mockToast).toHaveBeenCalledWith({ title: 'saved-ok' });
         expect(onDone).toHaveBeenCalledTimes(1);
-        jest.useRealTimers();
+        expect(mockToast.mock.invocationCallOrder[0]).toBeLessThan(onDone.mock.invocationCallOrder[0]);
     });
 
-    it('저장 실패 시 에러 토스트를 띄우고 onDone을 호출하지 않으며 완료가 다시 활성된다', async () => {
+    it('shows a destructive toast, stays open and re-enables submit when the save fails', async () => {
         const onDone = jest.fn();
         const onSubmit = jest.fn().mockRejectedValue(new Error('boom'));
         render(<PlaceProfileFormDialog {...baseProps({ onSubmit, onDone })} />);
@@ -151,24 +158,37 @@ describe('PlaceProfileFormDialog', () => {
             fireEvent.click(submitBtn());
         });
 
-        expect(await screen.findByText('save-failed')).toBeInTheDocument();
+        expect(mockToast).toHaveBeenCalledWith({ title: 'save-failed', variant: 'destructive' });
         expect(onDone).not.toHaveBeenCalled();
         expect(submitBtn()).toBeEnabled();
+        expect(textbox()).toHaveValue('sunny');
     });
 
-    it('변경사항이 없으면 닫기 시 바로 onExit을 호출한다', () => {
+    it('prefers the message the failure carries over the default save error', async () => {
+        const onSubmit = jest.fn().mockRejectedValue(Object.assign(new Error('boom'), { userMessage: 'name-taken' }));
+        render(<PlaceProfileFormDialog {...baseProps({ onSubmit })} />);
+
+        fireEvent.change(textbox(), { target: { value: 'sunny' } });
+        await act(async () => {
+            fireEvent.click(submitBtn());
+        });
+
+        expect(mockToast).toHaveBeenCalledWith({ title: 'name-taken', variant: 'destructive' });
+    });
+
+    it('변경사항이 없으면 뒤로가기 시 바로 onExit을 호출한다', () => {
         const onExit = jest.fn();
         render(<PlaceProfileFormDialog {...baseProps({ initialNick: 'sunny', onExit })} />);
-        fireEvent.click(closeBtn());
+        fireEvent.click(backBtn());
         expect(onExit).toHaveBeenCalledTimes(1);
     });
 
-    it('변경사항이 있으면 닫기 시 이탈 확인 모달을 띄우고, 나가기를 누르면 onExit', async () => {
+    it('변경사항이 있으면 뒤로가기 시 이탈 확인 모달을 띄우고, 나가기를 누르면 onExit', async () => {
         const onExit = jest.fn();
         render(<PlaceProfileFormDialog {...baseProps({ onExit })} />);
 
         fireEvent.change(textbox(), { target: { value: 'x' } });
-        fireEvent.click(closeBtn());
+        fireEvent.click(backBtn());
 
         const leave = await screen.findByRole('button', { name: 'leave' });
         expect(onExit).not.toHaveBeenCalled();
@@ -176,22 +196,22 @@ describe('PlaceProfileFormDialog', () => {
         expect(onExit).toHaveBeenCalledTimes(1);
     });
 
-    describe('필수 모드(dismissible=false)', () => {
-        it('닫기(X) 버튼을 렌더하지 않는다', () => {
-            render(<PlaceProfileFormDialog {...baseProps({ dismissible: false })} />);
-            expect(screen.queryByRole('button', { name: 'close' })).not.toBeInTheDocument();
-        });
+    it('keeps editing when the exit guard is answered with continue', async () => {
+        const onExit = jest.fn();
+        render(<PlaceProfileFormDialog {...baseProps({ onExit })} />);
 
-        it('기본값(dismissible 생략)에서는 닫기 버튼이 있다', () => {
-            render(<PlaceProfileFormDialog {...baseProps()} />);
-            expect(screen.getByRole('button', { name: 'close' })).toBeInTheDocument();
-        });
+        fireEvent.change(textbox(), { target: { value: 'x' } });
+        fireEvent.click(backBtn());
+        fireEvent.click(await screen.findByRole('button', { name: 'keep' }));
+
+        expect(onExit).not.toHaveBeenCalled();
+        expect(textbox()).toHaveValue('x');
     });
 
     it('10MB 초과 이미지는 에러 토스트를 띄우고 리사이즈를 시도하지 않는다', () => {
         render(<PlaceProfileFormDialog {...baseProps()} />);
         fireEvent.change(fileInput(), { target: { files: [bigFile()] } });
-        expect(screen.getByText('image-too-big')).toBeInTheDocument();
+        expect(mockToast).toHaveBeenCalledWith({ title: 'image-too-big', variant: 'destructive' });
         expect(resizeMock).not.toHaveBeenCalled();
     });
 
@@ -205,5 +225,32 @@ describe('PlaceProfileFormDialog', () => {
 
         await waitFor(() => expect(document.querySelector('img')).not.toBeNull());
         expect(document.querySelector('img')).toHaveAttribute('src', 'data:image/png;base64,abc');
+    });
+
+    it('offers album and camera in the photo sheet, and remove only when a photo is set', async () => {
+        const { unmount } = render(<PlaceProfileFormDialog {...baseProps()} />);
+        fireEvent.click(photoBtn());
+        expect(await screen.findByRole('button', { name: 'photoSheet.album' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'photoSheet.camera' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'photoSheet.remove' })).not.toBeInTheDocument();
+        unmount();
+
+        render(<PlaceProfileFormDialog {...baseProps({ initialNick: 'sunny', initialThumbnail: 'data:img' })} />);
+        fireEvent.click(photoBtn());
+        expect(await screen.findByRole('button', { name: 'photoSheet.remove' })).toBeInTheDocument();
+    });
+
+    it("submits thumbnail: '' when the existing photo is removed through the sheet", async () => {
+        const onSubmit = jest.fn().mockResolvedValue(undefined);
+        render(
+            <PlaceProfileFormDialog {...baseProps({ initialNick: 'sunny', initialThumbnail: 'data:img', onSubmit })} />
+        );
+
+        fireEvent.click(photoBtn());
+        fireEvent.click(await screen.findByRole('button', { name: 'photoSheet.remove' }));
+
+        await waitFor(() => expect(submitBtn()).toBeEnabled());
+        fireEvent.click(submitBtn());
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ nick: 'sunny', thumbnail: '' }));
     });
 });

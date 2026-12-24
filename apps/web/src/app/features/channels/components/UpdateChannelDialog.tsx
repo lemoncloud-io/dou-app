@@ -2,20 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { cn } from '@chatic/design-system-primitives';
-import { FloatingButton, ProfileAvatar, Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
-import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@chatic/design-system-primitives/components/ui/dialog';
+import { Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
-import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
+import { EditScreen } from '../../onboarding/components/EditScreen';
+import { PhotoField } from '../../onboarding/components/PhotoField';
 import { useChannel, useChannelMutations } from '../hooks';
 
 interface UpdateChannelDialogProps {
@@ -24,18 +17,11 @@ interface UpdateChannelDialogProps {
     channelId?: string;
 }
 
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const CHANNEL_NAME_MAX = 20;
 const CHANNEL_DESC_MAX = 250;
 
 const DESC_BOX_HEIGHT = 116;
 const SHRINK_TRANSITION = 'duration-[250ms] ease-out motion-reduce:transition-none';
-
-const logImageEncodeFailure = (error: unknown, file: File): void =>
-    logger.warn('CHANNEL', 'channel image encoding failed', {
-        error,
-        data: { sizeBytes: file.size, type: file.type },
-    });
 
 export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateChannelDialogProps) => {
     const { t } = useTranslation();
@@ -43,7 +29,6 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const { updateChannel, isPending } = useChannelMutations();
     const { toast } = useToast();
     const isTyping = useKeyboardOpen();
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const isOwner = !!channel?.isOwner;
     const roomName = channel?.name ?? '';
@@ -83,27 +68,6 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
         isDirty &&
         !pending;
 
-    const handleImageClick = () => fileInputRef.current?.click();
-
-    const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
-        if (!file) return;
-        if (file.size > MAX_IMAGE_SIZE) {
-            setImageSizeError(true);
-            return;
-        }
-        setImageSizeError(false);
-        try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setThumbnail(base64);
-        } catch (error) {
-            logImageEncodeFailure(error, file);
-            setImageSizeError(true);
-        }
-    };
-
     const handleSubmit = async () => {
         if (!channelId || !canSubmit) return;
         try {
@@ -122,108 +86,86 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                className="flex h-full max-h-[100dvh] w-full flex-col rounded-none bg-background p-0"
-                hideClose
-                variant="slide-up"
-                style={{ paddingTop: 0, paddingBottom: 0 }}
+        <EditScreen
+            container="dialog"
+            open={open}
+            title={t('updateChannel.readOnlyTitle')}
+            description={t('updateChannel.descHint')}
+            doneLabel={t('updateChannel.done')}
+            canSubmit={canSubmit}
+            saving={pending}
+            dirty={isOwner && isDirty}
+            exit={{
+                title: t('updateChannel.exitTitle'),
+                description: t('updateChannel.exitDescription'),
+                leaveLabel: t('updateChannel.exitLeave'),
+                continueLabel: t('updateChannel.exitContinue'),
+            }}
+            onSubmit={() => void handleSubmit()}
+            onLeave={() => onOpenChange(false)}
+        >
+            <div
+                className={cn(
+                    'flex flex-col transition-[gap,padding]',
+                    SHRINK_TRANSITION,
+                    isTyping ? 'gap-6 py-4' : 'gap-8 py-6'
+                )}
             >
-                <DialogTitle className="sr-only">{t('updateChannel.readOnlyTitle')}</DialogTitle>
-                <DialogDescription className="sr-only">{t('updateChannel.descHint')}</DialogDescription>
-
-                <div className="flex h-full w-full flex-col">
-                    <ModalTopBar
-                        title={t('updateChannel.readOnlyTitle')}
-                        onClose={() => onOpenChange(false)}
-                        closeLabel={t('common.close')}
-                    />
-
-                    <div
-                        className={cn(
-                            'flex min-h-0 flex-1 flex-col overflow-y-auto transition-[gap,padding]',
-                            SHRINK_TRANSITION,
-                            isTyping ? 'gap-6 py-4' : 'gap-8 py-6'
-                        )}
-                    >
+                <PhotoField
+                    value={thumbnail}
+                    onChange={next => {
+                        setThumbnail(next);
+                        setImageSizeError(false);
+                    }}
+                    onError={() => setImageSizeError(true)}
+                    glyph="group"
+                    readOnly={!isOwner}
+                    selectLabel={t('updateChannel.selectPhoto')}
+                    className={cn('px-4 transition-[gap]', SHRINK_TRANSITION, isTyping ? 'gap-0' : 'gap-2')}
+                >
+                    {isOwner && (
                         <div
                             className={cn(
-                                'flex flex-col items-center px-4 transition-[gap]',
+                                'grid transition-[grid-template-rows,opacity]',
                                 SHRINK_TRANSITION,
-                                isTyping ? 'gap-0' : 'gap-2'
+                                isTyping ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
                             )}
+                            aria-hidden={isTyping}
                         >
-                            <ProfileAvatar
-                                src={thumbnail || undefined}
-                                glyph="group"
-                                onSelect={isOwner ? handleImageClick : undefined}
-                                selectLabel={t('updateChannel.selectPhoto')}
-                            />
-                            {isOwner && (
-                                <div
-                                    className={cn(
-                                        'grid transition-[grid-template-rows,opacity]',
-                                        SHRINK_TRANSITION,
-                                        isTyping ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
-                                    )}
-                                    aria-hidden={isTyping}
-                                >
-                                    <div className="min-h-0 overflow-hidden">
-                                        <Text variant="caption" className="text-description">
-                                            {t('updateChannel.photoHint')}
-                                        </Text>
-                                    </div>
-                                </div>
-                            )}
-                            {imageSizeError && (
-                                <Text variant="caption" className="text-destructive">
-                                    {t('placeEdit.imageSizeError')}
+                            <div className="min-h-0 overflow-hidden">
+                                <Text variant="caption" className="text-description">
+                                    {t('updateChannel.photoHint')}
                                 </Text>
-                            )}
+                            </div>
                         </div>
+                    )}
+                    {imageSizeError && (
+                        <Text variant="caption" className="text-destructive">
+                            {t('placeEdit.imageSizeError')}
+                        </Text>
+                    )}
+                </PhotoField>
 
-                        <TextField
-                            label={t('updateChannel.nameFieldLabel')}
-                            value={name}
-                            onChange={setName}
-                            maxLength={CHANNEL_NAME_MAX}
-                            placeholder={roomName || t('updateChannel.namePlaceholder')}
-                            disabled={!isOwner}
-                        />
+                <TextField
+                    label={t('updateChannel.nameFieldLabel')}
+                    value={name}
+                    onChange={setName}
+                    maxLength={CHANNEL_NAME_MAX}
+                    placeholder={roomName || t('updateChannel.namePlaceholder')}
+                    disabled={!isOwner}
+                />
 
-                        <Textarea
-                            label={t('updateChannel.descFieldLabel')}
-                            value={desc}
-                            onChange={value => setDesc(value.slice(0, CHANNEL_DESC_MAX))}
-                            maxLength={CHANNEL_DESC_MAX}
-                            placeholder={t('updateChannel.descPlaceholder')}
-                            description={t('updateChannel.descHint', { length: desc.length, max: CHANNEL_DESC_MAX })}
-                            height={DESC_BOX_HEIGHT}
-                            disabled={!isOwner}
-                        />
-
-                        {isOwner && (
-                            <input
-                                aria-hidden="true"
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                onChange={handleImageChange}
-                                className="hidden"
-                            />
-                        )}
-                    </div>
-
-                    <FloatingButton
-                        label={pending ? t('updateChannel.updating') : t('updateChannel.done')}
-                        loading={pending}
-                        disabled={!canSubmit}
-                        onClick={handleSubmit}
-                        wrapperClassName="shrink-0"
-                    />
-                    <KeyboardSafeAreaSpacer />
-                </div>
-            </DialogContent>
-        </Dialog>
+                <Textarea
+                    label={t('updateChannel.descFieldLabel')}
+                    value={desc}
+                    onChange={value => setDesc(value.slice(0, CHANNEL_DESC_MAX))}
+                    maxLength={CHANNEL_DESC_MAX}
+                    placeholder={t('updateChannel.descPlaceholder')}
+                    description={t('updateChannel.descHint', { length: desc.length, max: CHANNEL_DESC_MAX })}
+                    height={DESC_BOX_HEIGHT}
+                    disabled={!isOwner}
+                />
+            </div>
+        </EditScreen>
     );
 };

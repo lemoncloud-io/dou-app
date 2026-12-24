@@ -1991,7 +1991,8 @@
         "exitTitle": "Stop setting up the profile?",
         "exitDescription": "If you stop, your changes won't be saved.",
         "exitLeave": "Stop",
-        "exitContinue": "Keep editing"
+        "exitContinue": "Keep editing",
+        "saved": "Place profile updated."
     },
     "workspace": {
         "list": {
@@ -2059,15 +2060,17 @@
         "namePlaceholder": "Enter a name",
         "photoLabel": "Profile photo",
         "photoOptional": "[Optional]",
-        "done": "Done",
         "close": "Close",
-        "successToast": "Your profile has been set up.",
         "saveError": "Failed to set up the profile.",
         "imageSizeError": "Image must be 10MB or less",
         "exitTitle": "Stop setting up your profile?",
         "exitDescription": "Stopping now means no profile is created.\nYou can set it up any time from place settings.",
         "exitLeave": "Leave",
-        "exitContinue": "Keep setting up"
+        "exitContinue": "Keep setting up",
+        "save": "Create profile",
+        "doneTitle": "Your profile is ready",
+        "doneSubtitle": "You will use this profile in {{place}}.",
+        "enter": "Enter the room"
     },
     "placeProfileEdit": {
         "loading": "Loading your profile...",
@@ -2102,7 +2105,11 @@
         "tabBasic": "Basic Profile",
         "thumbnailLabel": "Profile Image",
         "cloudSaveSuccess": "Cloud profile updated.",
-        "cloudSaveError": "Failed to update Cloud profile."
+        "cloudSaveError": "Failed to update Cloud profile.",
+        "exitTitle": "Stop editing your profile?",
+        "exitDescription": "If you leave now, your changes will not be saved.",
+        "exitLeave": "Leave",
+        "exitContinue": "Keep editing"
     },
     "mypageLogin": {
         "title": "Sign In",
@@ -2191,14 +2198,21 @@
         "namePlaceholder": "Enter a name",
         "photoLabel": "Place Photo",
         "photoOptional": "[Optional]",
-        "done": "Done",
         "close": "Close",
         "saveError": "Couldn't create the place. Please try again.",
         "imageSizeError": "Images must be 10MB or smaller.",
         "exitTitle": "Stop creating this place?",
-        "exitDescription": "Your input won't be saved.",
+        "exitDescription": "If you leave now, what you entered will be lost.",
         "exitLeave": "Leave",
-        "exitContinue": "Keep editing"
+        "exitContinue": "Keep editing",
+        "nameTitle": "Name your place",
+        "detailTitle": "Add a photo and\na description",
+        "detailSubtitle": "You can leave these empty\nand change them later in place settings.",
+        "descLabel": "Place description · optional",
+        "submit": "Create place",
+        "doneTitle": "{{place}}\nis ready",
+        "doneSubtitle": "Create your first group room to start talking.",
+        "firstRoom": "Create first group room"
     },
     "createChannel": {
         "title": "Create a group room\nand start the conversation",
@@ -2208,14 +2222,26 @@
         "namePlaceholder": "e.g., Summer Trip, Family, Project A",
         "photoLabel": "Room Photo",
         "photoOptional": "[Optional]",
-        "done": "Done",
         "close": "Close",
         "saveError": "Couldn't create the group room. Please try again.",
         "imageSizeError": "Images must be 10MB or smaller.",
         "exitTitle": "Stop creating this group room?",
-        "exitDescription": "Your input won't be saved.",
+        "exitDescription": "If you leave now, what you entered will be lost.",
         "exitLeave": "Leave",
-        "exitContinue": "Keep editing"
+        "exitContinue": "Keep editing",
+        "nameTitle": "Name your group room",
+        "detailTitle": "Add a photo and\na description",
+        "detailSubtitle": "You can leave these empty\nand change them later in room settings.",
+        "inviteTitle": "Invite friends\nto the room",
+        "inviteSubtitle": "You can also invite friends after the room is created.",
+        "submit": "Create group room",
+        "submitWithFriends": "Create group room with {{count}}",
+        "doneTitle": "{{name}}\nis ready",
+        "doneSubtitle": "You can start talking now.",
+        "start": "Start chatting",
+        "detailSaveError": "The group room was created, but its photo and description couldn't be saved. Try again in room settings.",
+        "inviteEmpty": "No friends to invite yet",
+        "inviteEmptyHint": "You can invite friends after the room is created."
     },
     "visibility": {
         "public": "Public",
@@ -2295,14 +2321,17 @@
         "nameFieldLabel": "Room name",
         "namePlaceholder": "e.g., UIUX Study Room",
         "selectPhoto": "Select photo",
-        "updating": "Updating...",
         "done": "Done",
         "success": "Channel updated successfully",
         "error": "Failed to update channel",
         "photoHint": "Tap the photo to change it",
         "descFieldLabel": "Description · optional",
         "descPlaceholder": "Say what this room is for",
-        "descHint": "Everyone in the room sees it in room settings. {{length}}/{{max}}"
+        "descHint": "Everyone in the room sees it in room settings. {{length}}/{{max}}",
+        "exitTitle": "Stop editing the room info?",
+        "exitDescription": "If you leave now, your changes will not be saved.",
+        "exitLeave": "Leave",
+        "exitContinue": "Keep editing"
     },
     "dmChat": {
         "name": {
@@ -3432,5 +3461,20 @@
                 "a": "A signed-in desktop app can approve too. In the desktop app, open Settings › Approve web sign-in and enter the 8-digit number shown on screen."
             }
         }
+    },
+    "photoSheet": {
+        "title": "Photo",
+        "description": "Choose a photo or remove the current one.",
+        "album": "Choose from album",
+        "camera": "Take a photo",
+        "remove": "Remove photo",
+        "cameraRefused": "Camera access is needed. Allow it in your device settings.",
+        "tapAgain": "Tap again"
+    },
+    "stepFlow": {
+        "progress": "{{step}}/{{total}}",
+        "progressLabel": "Progress",
+        "next": "Next",
+        "later": "Maybe later"
     }
 }

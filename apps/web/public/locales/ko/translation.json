@@ -1991,7 +1991,8 @@
         "exitTitle": "프로필 설정을 중단하시겠어요?",
         "exitDescription": "설정을 중단하시면 변경사항은 저장되지 않습니다.",
         "exitLeave": "중단",
-        "exitContinue": "계속 설정"
+        "exitContinue": "계속 설정",
+        "saved": "플레이스 프로필을 수정했어요."
     },
     "workspace": {
         "list": {
@@ -2059,15 +2060,17 @@
         "namePlaceholder": "이름 입력",
         "photoLabel": "프로필 사진",
         "photoOptional": "[선택]",
-        "done": "완료",
         "close": "닫기",
-        "successToast": "프로필 설정이 완료되었습니다.",
         "saveError": "프로필 설정에 실패했습니다.",
         "imageSizeError": "이미지는 10MB 이하여야 합니다",
         "exitTitle": "프로필 설정을 중단하시겠어요?",
         "exitDescription": "지금 중단하면 프로필이 만들어지지 않습니다.\n플레이스 설정에서 언제든 다시 설정할 수 있어요.",
         "exitLeave": "나가기",
-        "exitContinue": "계속 설정"
+        "exitContinue": "계속 설정",
+        "save": "프로필 만들기",
+        "doneTitle": "프로필을 만들었어요",
+        "doneSubtitle": "{{place}}에서 이 프로필로 대화해요.",
+        "enter": "대화방으로 들어가기"
     },
     "placeProfileEdit": {
         "loading": "프로필을 불러오는 중...",
@@ -2102,7 +2105,11 @@
         "tabBasic": "기본 프로필",
         "thumbnailLabel": "프로필 이미지",
         "cloudSaveSuccess": "클라우드 프로필이 수정되었습니다.",
-        "cloudSaveError": "클라우드 프로필 수정에 실패했습니다."
+        "cloudSaveError": "클라우드 프로필 수정에 실패했습니다.",
+        "exitTitle": "프로필 수정을 중단하시겠어요?",
+        "exitDescription": "지금 나가면 바꾼 내용이 저장되지 않아요.",
+        "exitLeave": "나가기",
+        "exitContinue": "계속 수정"
     },
     "mypageLogin": {
         "title": "로그인하기",
@@ -2191,14 +2198,21 @@
         "namePlaceholder": "이름 입력",
         "photoLabel": "플레이스 사진",
         "photoOptional": "[선택]",
-        "done": "완료",
         "close": "닫기",
         "saveError": "플레이스를 만들지 못했어요. 다시 시도해 주세요.",
         "imageSizeError": "이미지는 10MB 이하만 올릴 수 있어요.",
         "exitTitle": "플레이스 만들기를 중단하시겠어요?",
-        "exitDescription": "입력한 내용은 저장되지 않아요.",
+        "exitDescription": "지금 나가면 입력한 내용이 사라져요.",
         "exitLeave": "나가기",
-        "exitContinue": "계속 만들기"
+        "exitContinue": "계속 만들기",
+        "nameTitle": "플레이스 이름을\n정해 주세요",
+        "detailTitle": "플레이스 사진과 소개를\n추가해 보세요",
+        "detailSubtitle": "비워 두어도 괜찮아요.\n플레이스 설정에서 언제든 바꿀 수 있어요.",
+        "descLabel": "플레이스 소개 · 선택",
+        "submit": "플레이스 만들기",
+        "doneTitle": "{{place}}\n플레이스를 만들었어요",
+        "doneSubtitle": "첫 그룹방을 만들어 대화를 시작해 보세요.",
+        "firstRoom": "첫 그룹방 만들기"
     },
     "createChannel": {
         "title": "그룹방을 만들고\n대화를 시작해 보세요",
@@ -2208,14 +2222,26 @@
         "namePlaceholder": "예: 여름 여행, 가족 모임, 프로젝트 A",
         "photoLabel": "방 사진",
         "photoOptional": "[선택]",
-        "done": "완료",
         "close": "닫기",
         "saveError": "그룹방을 만들지 못했어요. 다시 시도해 주세요.",
         "imageSizeError": "이미지는 10MB 이하만 올릴 수 있어요.",
         "exitTitle": "그룹방 만들기를 중단하시겠어요?",
-        "exitDescription": "입력한 내용은 저장되지 않아요.",
+        "exitDescription": "지금 나가면 입력한 내용이 사라져요.",
         "exitLeave": "나가기",
-        "exitContinue": "계속 만들기"
+        "exitContinue": "계속 만들기",
+        "nameTitle": "그룹방 이름을\n정해 주세요",
+        "detailTitle": "방 사진과 소개를\n추가해 보세요",
+        "detailSubtitle": "비워 두어도 괜찮아요.\n방 설정에서 언제든 바꿀 수 있어요.",
+        "inviteTitle": "함께할 친구를\n초대해 보세요",
+        "inviteSubtitle": "지금 고르지 않아도 방을 만든 뒤에 초대할 수 있어요.",
+        "submit": "그룹방 만들기",
+        "submitWithFriends": "{{count}}명과 그룹방 만들기",
+        "doneTitle": "{{name}}\n그룹방을 만들었어요",
+        "doneSubtitle": "이제 대화를 시작할 수 있어요.",
+        "start": "대화 시작하기",
+        "detailSaveError": "그룹방은 만들었지만 사진 · 소개를 저장하지 못했어요. 방 설정에서 다시 시도해 주세요.",
+        "inviteEmpty": "아직 초대할 친구가 없어요",
+        "inviteEmptyHint": "방을 만든 뒤에도 친구를 초대할 수 있어요."
     },
     "visibility": {
         "public": "공개",
@@ -2295,14 +2321,17 @@
         "nameFieldLabel": "방 이름",
         "namePlaceholder": "예: UIUX 스터디 방",
         "selectPhoto": "사진 선택",
-        "updating": "업데이트 중...",
         "done": "완료",
         "success": "대화방 정보가 업데이트되었습니다",
         "error": "대화방 업데이트에 실패했습니다",
         "photoHint": "사진을 눌러 바꿀 수 있어요",
         "descFieldLabel": "소개 · 선택",
         "descPlaceholder": "어떤 방인지 소개해 주세요",
-        "descHint": "방 친구 모두에게 보이고 방 설정에 나와요. {{length}}/{{max}}"
+        "descHint": "방 친구 모두에게 보이고 방 설정에 나와요. {{length}}/{{max}}",
+        "exitTitle": "방 정보 수정을 중단하시겠어요?",
+        "exitDescription": "지금 나가면 바꾼 내용이 저장되지 않아요.",
+        "exitLeave": "나가기",
+        "exitContinue": "계속 수정"
     },
     "dmChat": {
         "name": {
@@ -3432,5 +3461,20 @@
                 "a": "로그인된 데스크톱 앱으로도 승인할 수 있습니다. 데스크톱 앱의 설정 › 웹 로그인 승인에서 화면에 보이는 숫자 8자리를 입력하면 됩니다."
             }
         }
+    },
+    "photoSheet": {
+        "title": "사진",
+        "description": "사진을 고르거나 지울 수 있어요.",
+        "album": "앨범에서 선택",
+        "camera": "카메라로 촬영",
+        "remove": "사진 지우기",
+        "cameraRefused": "카메라 권한이 필요해요. 기기 설정에서 허용해 주세요.",
+        "tapAgain": "다시 눌러 주세요"
+    },
+    "stepFlow": {
+        "progress": "{{step}}/{{total}}",
+        "progressLabel": "진행 단계",
+        "next": "다음",
+        "later": "나중에 하기"
     }
 }

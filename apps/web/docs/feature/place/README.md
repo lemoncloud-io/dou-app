@@ -209,14 +209,18 @@ finishes it.
 ### Editing rules
 
 `PlaceEditPage` holds name, introduction and image in local state, seeds them once per place id, and
-sends only what changed:
+sends only what changed. Its chrome is the shared edit frame
+([onboarding § Shared create and edit frames](../onboarding/README.md#shared-create-and-edit-frames)):
+`EditScreen` as a page — back on the left, the save as a text button on the right of the top bar, a
+leave guard when something changed — and `PhotoField` for the photo sheet (album, camera, remove). A
+save toasts and goes back.
 
-- Name is 1–20 characters and gates the submit button; introduction is clamped to 100 characters in
+- Name is 1–20 characters (not blank) and gates the save button; introduction is clamped to 100 characters in
   `onChange` (`Textarea` deliberately has no counter and no hard cap of its own); an image is
   ≤ 10 MB of jpeg, png or webp and is resized to 150 px square base64 before it goes out.
 - `desc` and `thumbnail` ride the payload **only when dirty**, so a partial update never erases the
   other field. Clearing the introduction is therefore an explicit `desc: ''`, which the server
-  treats as a clear.
+  treats as a clear. A removed photo goes out the same way, as `thumbnail: ''`.
 - Seeding happens inside the same guarded block that latches the place id. Outside it, a background
   re-emit of the place row would overwrite what the user is typing.
 - `id` is required on `place.update` and equals `sid` for a place. The repository normalizes a
@@ -263,7 +267,7 @@ sends only what changed:
   animates a `0fr`/`1fr` grid row instead of unmounting, because a removed node cannot animate and a `max-h`
   cap animates toward the cap rather than the caption's real height. The introduction box is 116 px tall (96 cut off the last line),
   sized so a full 100 characters still fits unscrolled in the worst case (all CJK wraps to four lines).
-  The scaffold does not pad above `PageHeader`, which frosts its own notch strip.
+  The scaffold does not pad above the top bar, which frosts its own notch strip.
 - **The information screen keys its name off the URL's place**, never the session's selected cloud.
   `resolvePlaceDisplayName` ORs its default-cloud flag with the id check, so passing the session's flag
   would brand any place row viewed while the relay is active, including a cloud place reached by direct
@@ -295,7 +299,11 @@ The dropdown entry is disabled when no place is active, because every route here
 id. The per-place profile has two front doors and one implementation: this group's
 `PlaceProfilePage` renders `ui/components/PlaceProfileForm` with `container="page"`, and channel
 settings renders the same form as a dialog. State and validation live in the form and both callers
-save through `useSetMyPlaceProfile`, so only the chrome differs.
+save through `useSetMyPlaceProfile`, so only the chrome differs. The form is edit-only and sits on
+`EditScreen` with `PhotoField`: a save toasts and closes, a failure toasts and stays, and removing a
+photo the profile had is sent as `thumbnail: ''` (an untouched photo is sent as it was, none as
+nothing). Creating a first profile is a different component, the step flow
+`PlaceProfileCreateDialog` ([home/place-profile](../home/place-profile.md)).
 
 ### Adding a field to the place record
 
@@ -345,7 +353,8 @@ Traps:
 
 - **The `ui` barrel cannot be imported in these tests.** `app/ui/index.ts` pulls in
   `PrivateLayout → CloudLogo → @chatic/assets`, which jest cannot parse. Mock it, or import the
-  concrete module — `PlaceProfileForm` imports `PageHeader` by direct path for this reason.
+  concrete module — `PlaceProfileForm` imports `EditScreen` and `PhotoField` by direct path for this
+  reason.
 - **An owner cloud session is not reproducible locally.** The photo avatar, the owner name label and
   the owner row only render with a real owner session; the unit tests are the coverage for those
   four combinations.

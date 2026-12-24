@@ -4,23 +4,22 @@ import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
 import { cn } from '@chatic/design-system-primitives';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { FloatingButton, ProfileAvatar, Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
-import { AlertDialog } from '@chatic/design-system-patterns-mobile';
+import { Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
 
 import { PageHeader } from '../../../ui';
 import { useKeyboardOpen } from '../../../ui/hooks';
 import { KeyboardAwareLayout, fixedViewportScreen } from '../../../ui/layouts';
+import { EditScreen } from '../../onboarding/components/EditScreen';
+import { PhotoField } from '../../onboarding/components/PhotoField';
 
 import type { MySiteView } from '@lemoncloud/chatic-backend-api';
 import { runtime } from '@chatic/runtime-react';
 
 const MAX_NAME_LENGTH = 20;
 const MAX_DESC_LENGTH = 100;
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const DESC_BOX_HEIGHT = 116;
 
 const SHRINK_TRANSITION = 'duration-[250ms] ease-out motion-reduce:transition-none';
@@ -33,7 +32,6 @@ export const PlaceEditPage = () => {
     const { place: placeRepo } = runtime.data.useRuntimeRepositories();
 
     const { updatePlace, isPending } = runtime.data.useUpdatePlace();
-    const fileInputRef = useRef<HTMLInputElement>(null);
     const isTyping = useKeyboardOpen();
 
     const [place, setPlace] = useState<MySiteView | null>(null);
@@ -41,7 +39,6 @@ export const PlaceEditPage = () => {
     const [desc, setDesc] = useState('');
     const [imageUrl, setImageUrl] = useState('');
     const [imageSizeError, setImageSizeError] = useState(false);
-    const [isExitGuardOpen, setIsExitGuardOpen] = useState(false);
 
     const initialName = place?.name ?? '';
     const initialDesc = place?.desc ?? '';
@@ -75,39 +72,8 @@ export const PlaceEditPage = () => {
     const isDescDirty = desc !== initialDesc;
     const isImageDirty = imageUrl !== initialThumbnail;
     const isDirty = isNameDirty || isDescDirty || isImageDirty;
-    const isNameValid = name.length > 0 && name.length <= MAX_NAME_LENGTH;
+    const isNameValid = name.trim().length > 0 && name.length <= MAX_NAME_LENGTH;
     const canSubmit = isDirty && isNameValid && !isPending;
-
-    const handleImageClick = () => fileInputRef.current?.click();
-
-    const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
-        if (!file) return;
-
-        if (file.size > MAX_IMAGE_SIZE) {
-            setImageSizeError(true);
-            return;
-        }
-        setImageSizeError(false);
-
-        try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setImageUrl(base64);
-        } catch (error) {
-            logger.warn('PLACE', 'place image encoding failed', {
-                error,
-                data: { sizeBytes: file.size, type: file.type },
-            });
-            setImageSizeError(true);
-        }
-    };
-
-    const requestClose = () => {
-        if (isDirty) setIsExitGuardOpen(true);
-        else navigate(-1);
-    };
 
     const handleSubmit = async () => {
         if (!canSubmit || !placeId) return;
@@ -118,6 +84,7 @@ export const PlaceEditPage = () => {
                 ...(isDescDirty && { desc }),
                 ...(isImageDirty && { thumbnail: imageUrl }),
             });
+            toast({ title: t('placeEdit.saved') });
             navigate(-1);
         } catch (error) {
             logger.error('PLACE', 'place save failed', {
@@ -145,18 +112,21 @@ export const PlaceEditPage = () => {
     }
 
     return (
-        <KeyboardAwareLayout
-            className={fixedViewportScreen}
-            headerSafeArea={false}
-            header={<PageHeader title={title} onBack={requestClose} />}
-            footer={
-                <FloatingButton
-                    label={t('placeEdit.confirm')}
-                    disabled={!canSubmit}
-                    loading={isPending}
-                    onClick={handleSubmit}
-                />
-            }
+        <EditScreen
+            container="page"
+            title={title}
+            doneLabel={t('placeEdit.confirm')}
+            canSubmit={canSubmit}
+            saving={isPending}
+            dirty={isDirty}
+            exit={{
+                title: t('placeEdit.exitTitle'),
+                description: t('placeEdit.exitDescription'),
+                leaveLabel: t('placeEdit.exitLeave'),
+                continueLabel: t('placeEdit.exitContinue'),
+            }}
+            onSubmit={() => void handleSubmit()}
+            onLeave={() => navigate(-1)}
         >
             <div
                 className={cn(
@@ -165,19 +135,17 @@ export const PlaceEditPage = () => {
                     isTyping ? 'gap-6 py-4' : 'gap-8 py-10'
                 )}
             >
-                <div
-                    className={cn(
-                        'flex flex-col items-center px-[18px] transition-[gap]',
-                        SHRINK_TRANSITION,
-                        isTyping ? 'gap-0' : 'gap-4'
-                    )}
+                <PhotoField
+                    value={imageUrl}
+                    onChange={next => {
+                        setImageUrl(next);
+                        setImageSizeError(false);
+                    }}
+                    onError={() => setImageSizeError(true)}
+                    glyph="place"
+                    selectLabel={t('placeEdit.changeImage')}
+                    className={cn('px-[18px] transition-[gap]', SHRINK_TRANSITION, isTyping ? 'gap-0' : 'gap-4')}
                 >
-                    <ProfileAvatar
-                        src={imageUrl || undefined}
-                        glyph="place"
-                        onSelect={handleImageClick}
-                        selectLabel={t('placeEdit.changeImage')}
-                    />
                     <div
                         className={cn(
                             'grid transition-[grid-template-rows,opacity]',
@@ -202,7 +170,7 @@ export const PlaceEditPage = () => {
                             {t('placeEdit.imageSizeError')}
                         </Text>
                     )}
-                </div>
+                </PhotoField>
 
                 <TextField
                     label={t('placeEdit.nameLabel')}
@@ -222,30 +190,7 @@ export const PlaceEditPage = () => {
                     description={t('placeEdit.descDescription')}
                     height={DESC_BOX_HEIGHT}
                 />
-
-                <input
-                    aria-hidden="true"
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleImageChange}
-                    className="hidden"
-                />
             </div>
-
-            <AlertDialog
-                open={isExitGuardOpen}
-                onOpenChange={setIsExitGuardOpen}
-                title={t('placeEdit.exitTitle')}
-                description={t('placeEdit.exitDescription')}
-                cancelLabel={t('placeEdit.exitLeave')}
-                onCancel={() => {
-                    setIsExitGuardOpen(false);
-                    navigate(-1);
-                }}
-                confirmLabel={t('placeEdit.exitContinue')}
-                onConfirm={() => undefined}
-            />
-        </KeyboardAwareLayout>
+        </EditScreen>
     );
 };

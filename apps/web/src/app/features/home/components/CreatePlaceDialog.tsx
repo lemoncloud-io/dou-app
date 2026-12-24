@@ -1,125 +1,84 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
-import { cn } from '@chatic/design-system-primitives';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { runtime } from '@chatic/runtime-react';
+import { Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
 
-import { FloatingButton, ProfileAvatar, Text, TextField, Toast } from '@chatic/design-system-components-mobile';
-import { AlertDialog, ModalTopBar } from '@chatic/design-system-patterns-mobile';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@chatic/design-system-primitives/components/ui/dialog';
-
-import {
-    CTA_BASE_PADDING,
-    KeyboardSafeAreaSpacer,
-    keyboardSafeBottom,
-} from '../../../ui/layouts/KeyboardSafeAreaSpacer';
-import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 import { useSetMyPlaceProfile } from '../../../hooks';
-import { PlaceProfileCreateDialog } from '../../../ui/components/PlaceProfileCreateDialog';
+import { usePlaceProfileStep } from '../../../ui/components/PlaceProfileStep';
+import { PhotoField } from '../../onboarding/components/PhotoField';
+import { StepFlowDialog, type StepFlowNotice, type StepFlowStep } from '../../onboarding/components/StepFlowDialog';
+import { CreateChannelDialog } from './CreateChannelDialog';
 
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const NAME_MAX = 20;
+const DESC_MAX = 100;
+const DESC_BOX_HEIGHT = 116;
+const INPUT_STEPS = 3;
 
-interface Notice {
-    variant: 'positive' | 'error';
-    message: string;
-}
+type Stage = 'name' | 'detail' | 'profile' | 'done' | 'room';
 
 interface CreatePlaceDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
-const logImageEncodeFailure = (error: unknown, file: File): void =>
-    logger.warn('PLACE', 'place image encoding failed', {
-        error,
-        data: { sizeBytes: file.size, type: file.type },
-    });
-
 export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps) => {
     const { t } = useTranslation();
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const keyboardOpen = useKeyboardOpen();
-    const { createPlace } = runtime.data.useCreatePlace();
+    const { place: placeRepository } = runtime.data.useRuntimeRepositories();
     const { switchSite } = useSiteSwitch();
     const setMyPlaceProfile = useSetMyPlaceProfile();
 
+    const [stage, setStage] = useState<Stage>('name');
     const [name, setName] = useState('');
     const [thumbnail, setThumbnail] = useState('');
+    const [desc, setDesc] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [alertOpen, setAlertOpen] = useState(false);
-    const [notice, setNotice] = useState<Notice | null>(null);
+    const [notice, setNotice] = useState<StepFlowNotice | null>(null);
     const [unswitchedPlace, setUnswitchedPlace] = useState<{ id: string; name: string } | null>(null);
-    const [profilePlaceName, setProfilePlaceName] = useState<string | null>(null);
-    const [profileSaveFailed, setProfileSaveFailed] = useState(false);
+    const [placeName, setPlaceName] = useState('');
 
     useEffect(() => {
         if (open) {
+            setStage('name');
             setName('');
             setThumbnail('');
+            setDesc('');
             setSubmitting(false);
-            setAlertOpen(false);
             setNotice(null);
             setUnswitchedPlace(null);
-            setProfilePlaceName(null);
-            setProfileSaveFailed(false);
+            setPlaceName('');
         }
     }, [open]);
 
+    const close = () => onOpenChange(false);
+
     const trimmed = name.trim();
     const isOverLimit = name.length > NAME_MAX;
-    const canSubmit = trimmed.length >= 1 && !isOverLimit && !submitting;
+    const isValidName = trimmed.length >= 1 && !isOverLimit;
 
-    const handleImageClick = () => fileInputRef.current?.click();
-
-    const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
-        if (!file) return;
-        if (file.size > MAX_IMAGE_SIZE) {
-            setNotice({ variant: 'error', message: t('createPlace.imageSizeError') });
-            return;
-        }
-        try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setThumbnail(base64);
-            setNotice(null);
-        } catch (error) {
-            logImageEncodeFailure(error, file);
-            setNotice({ variant: 'error', message: t('createPlace.imageSizeError') });
-        }
-    };
-
-    const requestClose = () => {
-        if (submitting) return;
-        if (trimmed.length > 0 || thumbnail) setAlertOpen(true);
-        else onOpenChange(false);
-    };
-
-    const handleSubmit = async () => {
-        if (!canSubmit) return;
+    const createAndEnter = async () => {
+        if (!isValidName || submitting) return;
         setSubmitting(true);
         setNotice(null);
         try {
             let place = unswitchedPlace;
             if (!place) {
-                const created = await createPlace({ name: trimmed, thumbnail: thumbnail || undefined });
+                const trimmedDesc = desc.trim();
+                const created = await placeRepository.createPlace({
+                    name: trimmed,
+                    thumbnail: thumbnail || undefined,
+                    desc: trimmedDesc || undefined,
+                });
                 place = { id: created.id, name: created.name || trimmed };
                 setUnswitchedPlace(place);
             }
             await switchSite(place.id);
             setUnswitchedPlace(null);
+            setPlaceName(place.name);
             setSubmitting(false);
-            setProfilePlaceName(place.name);
+            setStage('profile');
         } catch (error) {
             logger.error('PLACE', 'Failed to create place', { error });
             setNotice({ variant: 'error', message: t('createPlace.saveError') });
@@ -127,134 +86,134 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
         }
     };
 
-    const submitProfile = async (value: { nick: string; thumbnail?: string }) => {
-        try {
-            await setMyPlaceProfile(value);
-        } catch (error) {
-            setProfileSaveFailed(true);
-            throw error;
-        }
+    const profile = usePlaceProfileStep({
+        active: open && stage === 'profile',
+        placeName,
+        order: 3,
+        progress: { index: 3, total: INPUT_STEPS },
+        onSubmit: setMyPlaceProfile,
+        onSaved: () => setStage('done'),
+        onLater: () => setStage('done'),
+    });
+
+    const nameStep: StepFlowStep = {
+        key: 'name',
+        order: 1,
+        progress: { index: 1, total: INPUT_STEPS },
+        heading: t('createPlace.nameTitle'),
+        description: t('createPlace.subtitle'),
+        primary: { label: t('stepFlow.next'), onClick: () => setStage('detail'), disabled: !isValidName },
+        body: (
+            <TextField
+                label={t('createPlace.nameLabel')}
+                required
+                value={name}
+                onChange={setName}
+                maxLength={NAME_MAX}
+                enforceMaxLength={false}
+                placeholder={t('createPlace.namePlaceholder')}
+                description={t('createPlace.nameHint')}
+                error={isOverLimit ? t('createPlace.nameHint') : undefined}
+            />
+        ),
     };
 
-    if (open && profilePlaceName !== null) {
-        return (
-            <PlaceProfileCreateDialog
-                open
-                placeName={profilePlaceName}
-                dismissible={profileSaveFailed}
-                onSubmit={submitProfile}
-                onDone={() => onOpenChange(false)}
-                onExit={() => onOpenChange(false)}
-            />
-        );
+    const detailStep: StepFlowStep = {
+        key: 'detail',
+        order: 2,
+        progress: { index: 2, total: INPUT_STEPS },
+        heading: t('createPlace.detailTitle'),
+        description: t('createPlace.detailSubtitle'),
+        onBack: unswitchedPlace
+            ? undefined
+            : () => {
+                  setNotice(null);
+                  setStage('name');
+              },
+        primary: { label: t('createPlace.submit'), onClick: () => void createAndEnter(), disabled: !isValidName },
+        body: (
+            <>
+                <PhotoField
+                    value={thumbnail}
+                    onChange={next => {
+                        setThumbnail(next);
+                        setNotice(null);
+                    }}
+                    onError={() => setNotice({ variant: 'error', message: t('createPlace.imageSizeError') })}
+                    glyph="place"
+                    readOnly={!!unswitchedPlace}
+                    selectLabel={t('createPlace.photoLabel')}
+                    className="gap-4 px-[18px]"
+                >
+                    <div className="flex flex-col items-center gap-0.5">
+                        <Text variant="label" className="text-label">
+                            {t('createPlace.photoLabel')}
+                        </Text>
+                        <Text variant="caption" className="text-placeholder">
+                            {t('createPlace.photoOptional')}
+                        </Text>
+                    </div>
+                </PhotoField>
+                <Textarea
+                    label={t('createPlace.descLabel')}
+                    value={desc}
+                    onChange={value => setDesc(value.slice(0, DESC_MAX))}
+                    disabled={!!unswitchedPlace}
+                    maxLength={DESC_MAX}
+                    placeholder={t('placeEdit.descPlaceholder')}
+                    description={t('placeEdit.descDescription')}
+                    height={DESC_BOX_HEIGHT}
+                />
+            </>
+        ),
+    };
+
+    const doneStep: StepFlowStep = {
+        key: 'done',
+        order: 4,
+        heading: t('createPlace.doneTitle', { place: placeName }),
+        description: t('createPlace.doneSubtitle'),
+        primary: { label: t('createPlace.firstRoom'), onClick: () => setStage('room') },
+        secondary: { label: t('stepFlow.later'), onClick: close },
+    };
+
+    if (open && stage === 'room') {
+        return <CreateChannelDialog open onOpenChange={next => !next && close()} />;
     }
 
+    const isCreated = stage === 'profile' || stage === 'done';
+    const step =
+        stage === 'name' ? nameStep : stage === 'detail' ? detailStep : stage === 'profile' ? profile.step : doneStep;
+
     return (
-        <Dialog open={open} onOpenChange={next => !next && requestClose()}>
-            <DialogContent
-                className="flex h-full max-h-[100dvh] w-full flex-col rounded-none bg-background p-0"
-                hideClose
-                variant="slide-up"
-                style={{ paddingTop: 0, paddingBottom: 0 }}
-            >
-                <DialogTitle className="sr-only">{t('createPlace.title')}</DialogTitle>
-                <DialogDescription className="sr-only">{t('createPlace.subtitle')}</DialogDescription>
-
-                <div data-chrome-root className="relative flex h-full w-full flex-col">
-                    <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', keyboardOpen && 'pb-16')}>
-                        <ModalTopBar
-                            onClose={requestClose}
-                            closeLabel={t('createPlace.close')}
-                            className="sticky top-0 z-20 shrink-0"
-                        />
-
-                        <div className="flex flex-col gap-2 px-4 py-4 text-center">
-                            <Text
-                                as="h1"
-                                className="whitespace-pre-line break-keep text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-foreground"
-                            >
-                                {t('createPlace.title')}
-                            </Text>
-                            <Text className="whitespace-pre-line break-keep text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-description">
-                                {t('createPlace.subtitle')}
-                            </Text>
-                        </div>
-
-                        <div className={cn('flex flex-col gap-8 pt-10', keyboardOpen ? 'pb-4' : 'pb-10')}>
-                            <div className="flex flex-col items-center gap-4 px-[18px]">
-                                <span onMouseDown={event => event.preventDefault()}>
-                                    <ProfileAvatar
-                                        src={thumbnail || undefined}
-                                        glyph="place"
-                                        onSelect={handleImageClick}
-                                        selectLabel={t('createPlace.photoLabel')}
-                                    />
-                                </span>
-                                <div className="flex flex-col items-center gap-0.5">
-                                    <Text variant="label" className="text-label">
-                                        {t('createPlace.photoLabel')}
-                                    </Text>
-                                    <Text variant="caption" className="text-placeholder">
-                                        {t('createPlace.photoOptional')}
-                                    </Text>
-                                </div>
-                            </div>
-
-                            <TextField
-                                label={t('createPlace.nameLabel')}
-                                required
-                                value={name}
-                                onChange={setName}
-                                maxLength={NAME_MAX}
-                                enforceMaxLength={false}
-                                placeholder={t('createPlace.namePlaceholder')}
-                                description={t('createPlace.nameHint')}
-                                error={isOverLimit ? t('createPlace.nameHint') : undefined}
-                            />
-                        </div>
-
-                        <input
-                            aria-hidden="true"
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={handleImageChange}
-                            className="hidden"
-                        />
-                    </div>
-
-                    <div
-                        data-chrome-overlay="bottom"
-                        className={cn('shrink-0', keyboardOpen && 'absolute inset-x-0 z-10')}
-                        style={keyboardOpen ? { bottom: keyboardSafeBottom(CTA_BASE_PADDING) } : undefined}
-                    >
-                        {notice && (
-                            <div className="pointer-events-none flex shrink-0 justify-center px-4 pb-2">
-                                <Toast variant={notice.variant}>{notice.message}</Toast>
-                            </div>
-                        )}
-
-                        <FloatingButton
-                            label={t('createPlace.done')}
-                            disabled={!canSubmit}
-                            onClick={handleSubmit}
-                            wrapperClassName={cn(keyboardOpen && 'bg-transparent pt-3 shadow-none before:hidden')}
-                        />
-                    </div>
-                    <KeyboardSafeAreaSpacer />
-                </div>
-
-                <AlertDialog
-                    open={alertOpen}
-                    onOpenChange={setAlertOpen}
-                    title={t('createPlace.exitTitle')}
-                    description={t('createPlace.exitDescription')}
-                    cancelLabel={t('createPlace.exitLeave')}
-                    onCancel={() => onOpenChange(false)}
-                    confirmLabel={t('createPlace.exitContinue')}
-                    onConfirm={() => undefined}
-                />
-            </DialogContent>
-        </Dialog>
+        <StepFlowDialog
+            open={open}
+            title={t('createPlace.title')}
+            step={step}
+            busy={submitting || (stage === 'profile' && profile.busy)}
+            dirty={
+                stage === 'profile'
+                    ? profile.dirty
+                    : !isCreated && !unswitchedPlace && (trimmed.length > 0 || !!thumbnail || desc.trim().length > 0)
+            }
+            exit={
+                stage === 'profile'
+                    ? {
+                          title: t('placeProfileCreate.exitTitle'),
+                          description: t('placeProfileCreate.exitDescription'),
+                          leaveLabel: t('placeProfileCreate.exitLeave'),
+                          continueLabel: t('placeProfileCreate.exitContinue'),
+                      }
+                    : {
+                          title: t('createPlace.exitTitle'),
+                          description: t('createPlace.exitDescription'),
+                          leaveLabel: t('createPlace.exitLeave'),
+                          continueLabel: t('createPlace.exitContinue'),
+                      }
+            }
+            notice={stage === 'profile' ? profile.notice : notice}
+            closeLabel={t('createPlace.close')}
+            onExit={close}
+        />
     );
 };

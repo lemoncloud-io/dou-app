@@ -70,7 +70,6 @@ export const PlaceProfileEditDialog = ({ open, placeName, onClose, profileAbsent
             namePlaceholder={t('placeProfileEdit.namePlaceholder')}
             photoLabel={t('placeProfileEdit.photoLabel')}
             photoOptional={t('placeProfileEdit.photoOptional')}
-            closeLabel={t('placeProfileEdit.close')}
             exit={{
                 title: t('placeProfileEdit.exitTitle'),
                 description: t('placeProfileEdit.exitDescription'),

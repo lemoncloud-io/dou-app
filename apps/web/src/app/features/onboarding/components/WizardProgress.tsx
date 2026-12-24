@@ -1,23 +1,21 @@
-import { cn } from '@chatic/design-system-primitives';
-
 interface WizardProgressProps {
     step: number;
     total: number;
+    label?: string;
 }
 
-export const WizardProgress = ({ step, total }: WizardProgressProps) => (
-    <div className="flex items-center justify-center" role="progressbar" aria-valuenow={step} aria-valuemax={total}>
-        {Array.from({ length: total }, (_, i) => {
-            const index = i + 1;
-            const reached = index <= step;
-            return (
-                <div key={index} className="flex items-center">
-                    {index > 1 && (
-                        <span className={cn('h-[2px] w-[52px]', reached ? 'bg-[#B0EA10]' : 'bg-[#E5E7E3]')} />
-                    )}
-                    <span className={cn('size-[10px] rounded-full', reached ? 'bg-[#B0EA10]' : 'bg-[#E5E7E3]')} />
-                </div>
-            );
-        })}
+export const WizardProgress = ({ step, total, label }: WizardProgressProps) => (
+    <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={1}
+        aria-valuenow={step}
+        aria-valuemax={total}
+        className="h-1 w-full overflow-hidden rounded-full bg-input-border"
+    >
+        <div
+            className="h-full rounded-full bg-primary transition-[width] duration-base ease-standard motion-reduce:transition-none"
+            style={{ width: `${(Math.min(step, total) / total) * 100}%` }}
+        />
     </div>
 );
