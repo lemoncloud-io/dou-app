@@ -36,7 +36,7 @@ describe('MiniAppSocketDataSource', () => {
             await expect(dataSource.listMiniApps()).resolves.toEqual([
                 { id: 'm2', name: 'B', url: 'https://b.example/', enabled: false, status: 'inactive' },
                 { id: 'm1', name: 'A', url: 'https://a.example/', enabled: true, status: 'active' },
-                { id: 'm3', name: 'C', url: 'https://c.example/', enabled: true, status: 'held' },
+                { id: 'm3', name: 'C', url: 'https://c.example/', enabled: true, status: 'held', addedBy: 'someone' },
             ]);
             expect(gateway.list).toHaveBeenCalledWith();
         });
@@ -56,6 +56,20 @@ describe('MiniAppSocketDataSource', () => {
                 { id: 'm1', name: '', url: '', enabled: false, status: 'inactive' },
                 { id: 'm2', name: '', url: '', enabled: false, status: 'inactive' },
             ]);
+        });
+
+        it('leaves addedBy out when the answer carries no uid, an empty one or one that is not text', async () => {
+            gateway.list.mockResolvedValue({
+                list: [
+                    { id: 'm1', status: 'active' },
+                    { id: 'm2', status: 'active', uid: '' },
+                    { id: 'm3', status: 'active', uid: 7 },
+                ],
+            });
+
+            const list = await dataSource.listMiniApps();
+
+            expect(list.map(app => 'addedBy' in app)).toEqual([false, false, false]);
         });
 
         it('reads an answer with no list as empty', async () => {
@@ -104,6 +118,15 @@ describe('MiniAppSocketDataSource', () => {
                 enabled: true,
                 status: 'active',
             });
+        });
+
+        it('carries who added it from the stored answer, and sends no uid of its own', async () => {
+            gateway.create.mockResolvedValue({ id: 'm9', status: 'active', uid: 'me-here' });
+
+            const added = await dataSource.addMiniApp({ name: 'Shop', url: 'https://shop.example/' });
+
+            expect(added.addedBy).toBe('me-here');
+            expect(gateway.create).toHaveBeenCalledWith({ name: 'Shop', url: 'https://shop.example/' });
         });
     });
 
