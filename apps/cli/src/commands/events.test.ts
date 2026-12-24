@@ -123,10 +123,20 @@ posix('dou events', () => {
             })
         );
         engine?.write(notice({ stream: 'rooms', gap: { from: 4, to: 9 } }));
-        await until(() => cli.text().split('\n').filter(Boolean).length === 3);
+        const status = { state: 'invalidated', scope: { cloudId: 'c1', userId: 'u1' }, reason: 'cloud-changed' };
+        engine?.write(notice({ stream: 'rooms', seq: 11, data: { kind: 'status', status } }));
+        await until(() => cli.text().split('\n').filter(Boolean).length === 4);
         stop.abort();
         await cli.done;
-        expect(cli.text()).toBe('rooms #3 r1 Ping: hi\nrooms #10 r1 not delivered 6-75 capped\nrooms gap 4-9\n');
+        expect(cli.text()).toBe(
+            [
+                'rooms #3 r1 Ping: hi',
+                'rooms #10 r1 not delivered 6-75 capped',
+                'rooms gap 4-9',
+                'rooms #11 status invalidated cloud-changed c1',
+                '',
+            ].join('\n')
+        );
     });
 
     it('ends without subscribing when it was stopped while connecting', async () => {

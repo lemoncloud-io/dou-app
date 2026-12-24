@@ -644,7 +644,7 @@ describe('runtimeBackend on pages the server cuts short', () => {
         const seen: number[] = [];
         const gaps: AgentCoverageGap[] = [];
         const stop = room.backend.subscribe(incoming => seen.push(incoming.message.chatNo), {
-            onGap: gap => gaps.push(gap),
+            onGap: ({ cloudId: _cloudId, ...gap }) => gaps.push(gap),
         });
         await new Promise(resolve => setTimeout(resolve, 0));
         room.emit([{ channelId: 'r1', lastNo: from, chat: null }]);

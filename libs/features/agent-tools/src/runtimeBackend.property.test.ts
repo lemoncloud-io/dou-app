@@ -163,7 +163,7 @@ const covered = async (jumps: Jump[], faults: Faults): Promise<{ seen: number[];
     const seen: number[] = [];
     const gaps: AgentCoverageGap[] = [];
     const stop = runtimeBackend(surface).subscribe(incoming => seen.push(incoming.message.chatNo), {
-        onGap: gap => gaps.push(gap),
+        onGap: ({ cloudId: _cloudId, ...gap }) => gaps.push(gap),
     });
     const settle = () => new Promise(resolve => setTimeout(resolve, 0));
     await settle();

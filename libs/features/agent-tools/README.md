@@ -40,6 +40,30 @@ const { tools, dispose } = createAgentTools({
 - A reply counts as a reply to me when its parent is in the local cache and I wrote it. A reply names its parent by
   message number, so the parent is read as `<channelId>:<number>`. "I" is the session's user id or the id this account joined that room with
   (`$join.userId`), and the author is `owner$.id`, then `ownerId`.
+- The source says its scope and state. The scope is `{ cloudId, userId }`, the active cloud and the person's id in
+  that cloud (`session.getUidInCloud`; every cloud gives an account its own id); a message and a gap name their
+  `cloudId`. `subscribe(listener, { onStatus })` reports `catching-up` (started for the scope or reconnected, rooms
+  not listed since or a read in flight; said before the rooms are asked for), `ready`, `disconnected` and
+  `invalidated` with a `reason` (`signed-out` when nobody is signed in and the cloud is the same or fell back to the
+  relay; else `cloud-changed` when the cloud differs; else `account-changed`), and
+  the event log gives each its own `seq`, so a reader orders a break against its messages. Only a start, a
+  reconnect, a disconnect and an end of scope change the state; a message that arrives while `ready` does not.
+- When the scope changes, the per-room numbers are dropped and a read or delivery in flight is thrown away: every
+  result is checked against the current scope before it is handed on. The event log drops the ended scope's
+  messages and gaps and keeps its status events. The scope and the connection (the runtime's state of the active
+  socket, connected and verified) are checked on every arrival and every second, so a break shorter than that can
+  go unreported. After a reconnect the source lists the rooms again before it says `ready`; the engine's own
+  catch-up of a room can still land after that.
+- A room that left the list is an `invalidated` with `reason: 'room-left'` and its `channelId`; the state stays, and
+  the room's number is kept so that a room that comes back is followed from where it was. It is reported only when
+  two listings in a row from the room sync lack it: the `channel.mine` fallback can miss rooms, and one synced
+  listing can come from a cache that was just cleared, so neither reports a room as left nor stops the watch on
+  one. An empty listing is answered by the fallback, so leaving the last room is not reported, and a room still
+  being created (`optimistic-…`) is not listed. A return is not announced.
+- Only changes of state are reported. A reader that attaches later is not told the current one, and an engine that
+  starts signed out says nothing until someone signs in.
+- Whose message it is follows the scope: the event log asks who is signed in when a message arrives, the room-join
+  ids are kept per scope, and the room sync's cursor is kept per cloud and person.
 - Own messages are recorded and hidden. `subscribe(listener, { includeOwn: true })` delivers them with `isOwn`, the
   event log marks them `own`, and each way out asks for them on its own: `includeOwn` on `events_list` and
   `events_wait`, `own` on `dou/events/subscribe`. Without it they are left out, and a Claude channel notification

@@ -9,6 +9,8 @@ import type {
     AgentSearchQuery,
     AgentSearchResult,
     AgentSendOptions,
+    AgentScope,
+    AgentSourceStatus,
     AgentSubscribeOptions,
 } from './backend';
 import { RELAY_CLOUD_ID, walkFeed, type FeedWalkPage } from '@chatic/runtime';
@@ -87,6 +89,10 @@ export interface RuntimeSurface {
     session: {
         getActiveServerContext(): { kind: string; cloudId?: string; siteId: string | null };
         getIdentityContext(): { userId: string | null };
+        getUidInCloud?(cloudId: string): string | null;
+    };
+    connection?: {
+        getRuntimeSocketState(): { isConnected: boolean; isVerified: boolean };
     };
     data: {
         getCloudRepositories(cid: string): RuntimeRepositories;
@@ -108,6 +114,12 @@ const ROOM_PAGE = 100;
 const MAX_ROOM_PAGES = 50;
 const ROOM_REFRESH_MS = 60_000;
 const MAX_GAP = 50;
+const CHECK_MS = 1000;
+const OPTIMISTIC_ROOM = 'optimistic-';
+const MISSES_BEFORE_LEFT = 2;
+
+const sameScope = (one: AgentScope, other: AgentScope): boolean =>
+    one.cloudId === other.cloudId && one.userId === other.userId;
 
 const toMessage = (chat: RuntimeChat): AgentMessage => ({
     id: chat.id,
@@ -162,15 +174,22 @@ const newestFloor = (first: RuntimeFeedPage, limit: number): number => {
 export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
     const cloud = (): AgentCloud => {
         const server = runtime.session.getActiveServerContext();
-        return {
-            id: server.kind === 'cloud' && server.cloudId ? server.cloudId : RELAY_CLOUD_ID,
-            me: runtime.session.getIdentityContext().userId ?? '',
-        };
+        const id = server.kind === 'cloud' && server.cloudId ? server.cloudId : RELAY_CLOUD_ID;
+        const { session } = runtime;
+        const me = session.getUidInCloud ? session.getUidInCloud(id) : session.getIdentityContext().userId;
+        return { id, me: me ?? '' };
     };
     const repositories = (): RuntimeRepositories => runtime.data.getCloudRepositories(cloud().id);
 
     const joinedAs = new Map<string, string>();
-    const asRoom = (channel: RuntimeChannel): AgentRoom => {
+    let joinedFor = '';
+    const scopeKey = (): string => `${cloud().id}|${cloud().me}`;
+    const asRoom = (channel: RuntimeChannel, key: string): AgentRoom => {
+        if (key !== scopeKey()) return toRoom(channel);
+        if (joinedFor !== key) {
+            joinedAs.clear();
+            joinedFor = key;
+        }
         if (channel.$join?.userId) joinedAs.set(channel.id, channel.$join.userId);
         return toRoom(channel);
     };
@@ -179,19 +198,20 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
     type Channels = RuntimeRepositories['channel'];
     const syncedRooms = async (channel: Channels): Promise<AgentRoom[] | null> => {
         if (!channel.syncChannels || !channel.cacheReadList) return null;
-        const cid = cloud().id;
-        const result = await channel.syncChannels(syncedAt.get(cid) ?? 0);
-        syncedAt.set(cid, result.syncedAt);
+        const key = scopeKey();
+        const result = await channel.syncChannels(syncedAt.get(key) ?? 0);
+        syncedAt.set(key, result.syncedAt);
         const cached = await channel.cacheReadList({});
-        const list = (cached?.list ?? []).filter(item => !!item.id);
-        return list.length > 0 ? list.map(asRoom) : null;
+        const list = (cached?.list ?? []).filter(item => !!item.id && !item.id.startsWith(OPTIMISTIC_ROOM));
+        return list.length > 0 ? list.map(item => asRoom(item, key)) : null;
     };
 
     const pagedRooms = async (channel: Channels): Promise<AgentRoom[]> => {
         const byId = new Map<string, AgentRoom>();
+        const key = scopeKey();
         for (let page = 0; page < MAX_ROOM_PAGES; page += 1) {
             const result = await channel.fetchList({ page, limit: ROOM_PAGE });
-            result.list.forEach(item => byId.set(item.id, asRoom(item)));
+            result.list.forEach(item => byId.set(item.id, asRoom(item, key)));
             const total = typeof result.total === 'number' ? result.total : undefined;
             const seenAll = total !== undefined ? (page + 1) * ROOM_PAGE >= total : result.list.length < ROOM_PAGE;
             if (seenAll || result.list.length === 0) break;
@@ -199,10 +219,12 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
         return [...byId.values()];
     };
 
-    const rooms = async (): Promise<AgentRoom[]> => {
+    const listedRooms = async (): Promise<{ list: AgentRoom[]; isSynced: boolean }> => {
         const channel = repositories().channel;
-        return (await syncedRooms(channel).catch(() => null)) ?? pagedRooms(channel);
+        const synced = await syncedRooms(channel).catch(() => null);
+        return synced ? { list: synced, isSynced: true } : { list: await pagedRooms(channel), isSynced: false };
     };
+    const rooms = async (): Promise<AgentRoom[]> => (await listedRooms()).list;
 
     return {
         cloud,
@@ -274,7 +296,66 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             let retry: ReturnType<typeof setTimeout> | undefined;
             const seen = new Map<string, number>();
             const chains = new Map<string, Promise<void>>();
-            const deliverOne = async (chat: RuntimeChat, direct: Set<string>, me: string): Promise<void> => {
+            let scope: AgentScope | null = null;
+            let state: AgentSourceStatus['state'] | null = null;
+            let epoch = 0;
+            let run = 0;
+            let listed = false;
+            const isConnected = (): boolean => {
+                const socket = runtime.connection?.getRuntimeSocketState();
+                return !socket || (socket.isConnected && socket.isVerified);
+            };
+            let connected = isConnected();
+            const watching = new Map<string, AgentRoom>();
+            const missed = new Map<string, number>();
+            let inFlight = 0;
+            let watched = '';
+            const scopeNow = (): AgentScope => ({ cloudId: cloud().id, userId: cloud().me });
+            const settle = (): void => {
+                if (stopped || !scope) return;
+                const next = !connected ? 'disconnected' : listed && inFlight === 0 ? 'ready' : 'catching-up';
+                if (next === state || (state === 'ready' && next === 'catching-up')) return;
+                state = next;
+                options.onStatus?.({ state: next, scope });
+            };
+            const invalidate = (ended: AgentScope, next: AgentScope): void => {
+                epoch += 1;
+                stop?.();
+                stop = undefined;
+                watched = '';
+                watching.clear();
+                missed.clear();
+                seen.clear();
+                chains.clear();
+                listed = false;
+                inFlight = 0;
+                scope = null;
+                state = null;
+                const isSignedOut = !next.userId && (next.cloudId === RELAY_CLOUD_ID || next.cloudId === ended.cloudId);
+                const reason = isSignedOut
+                    ? 'signed-out'
+                    : next.cloudId !== ended.cloudId
+                      ? 'cloud-changed'
+                      : 'account-changed';
+                options.onStatus?.({ state: 'invalidated', scope: ended, reason });
+            };
+            const inScope = (): boolean => {
+                if (stopped) return false;
+                if (!scope) return true;
+                const next = scopeNow();
+                if (sameScope(scope, next)) return true;
+                invalidate(scope, next);
+                if (retry) clearTimeout(retry);
+                start();
+                return false;
+            };
+            const live = (started: number): boolean => started === epoch && inScope() && started === epoch;
+            const deliverOne = async (
+                chat: RuntimeChat,
+                direct: Set<string>,
+                me: string,
+                started: number
+            ): Promise<void> => {
                 const mine = (userId: string): boolean =>
                     !!userId && (userId === me || userId === joinedAs.get(chat.channelId));
                 const isOwn = mine(authorOf(chat));
@@ -284,14 +365,15 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                           .chat.cacheRead(parentChatId(chat.channelId, chat.parentId))
                           .catch(() => null)
                     : null;
-                if (stopped) return;
+                if (!live(started)) return;
                 const message = toMessage(chat);
                 listener({
                     message,
                     isDirect: direct.has(chat.channelId),
                     mentionsMe: message.mention.all || message.mention.userIds.some(mine),
                     repliesToMe: !!parent && mine(authorOf(parent)),
-                    ...(isOwn ? { isOwn } : {}),
+                    isOwn,
+                    ...(scope ? { cloudId: scope.cloudId } : {}),
                 });
             };
             const arrivedSince = async (entry: RuntimeLastChat, after: number): Promise<Arrival> => {
@@ -334,31 +416,57 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 }
             };
             const deliver = (entry: RuntimeLastChat, after: number, direct: Set<string>, me: string): void => {
+                const started = epoch;
+                const cloudId = scope?.cloudId;
+                inFlight += 1;
                 const previous = chains.get(entry.channelId) ?? Promise.resolve();
                 const next = previous
                     .then(async () => {
+                        if (!live(started)) return;
                         const { arrived, gaps } = await arrivedSince(entry, after);
-                        if (stopped) return;
-                        gaps.forEach(gap => options.onGap?.(gap));
-                        for (const chat of arrived) await deliverOne(chat, direct, me);
+                        if (!live(started)) return;
+                        gaps.forEach(gap => options.onGap?.({ ...gap, ...(cloudId ? { cloudId } : {}) }));
+                        for (const chat of arrived) await deliverOne(chat, direct, me, started);
                     })
-                    .catch(() => undefined);
+                    .catch(() => undefined)
+                    .then(() => {
+                        if (started !== epoch) return;
+                        inFlight -= 1;
+                        settle();
+                    });
                 chains.set(entry.channelId, next);
             };
-            let watched = '';
-            const observe = (list: AgentRoom[]): void => {
+            const observe = (latest: AgentRoom[], isSynced: boolean): void => {
+                const current = scope;
+                const found = new Set(latest.map(room => room.id));
+                found.forEach(id => missed.delete(id));
+                const absent = isSynced ? [...watching.keys()].filter(id => !found.has(id)) : [];
+                absent.forEach(id => missed.set(id, (missed.get(id) ?? 0) + 1));
+                const gone = absent.filter(id => (missed.get(id) ?? 0) >= MISSES_BEFORE_LEFT);
+                gone.forEach(id => {
+                    watching.delete(id);
+                    missed.delete(id);
+                });
+                latest.forEach(room => watching.set(room.id, room));
+                if (current) {
+                    gone.forEach(channelId =>
+                        options.onStatus?.({ state: 'invalidated', scope: current, reason: 'room-left', channelId })
+                    );
+                }
+                const list = [...watching.values()];
                 const key = list
                     .map(room => room.id)
                     .sort()
                     .join(',');
-                if (key === watched) return;
-                watched = key;
+                if (key === watched && stop) return;
                 stop?.();
+                stop = undefined;
                 for (const room of list) {
                     if (!seen.has(room.id) && room.chatNo > 0) seen.set(room.id, room.chatNo);
                 }
                 const me = cloud().me;
                 const cid = cloud().id;
+                const started = epoch;
                 const synced = list.flatMap(room => {
                     try {
                         const sync = runtime.sync;
@@ -371,6 +479,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 const unobserve = repositories().chat.observeLastList(
                     list.map(room => room.id),
                     results => {
+                        if (started !== epoch || !inScope() || started !== epoch) return;
                         for (const entry of results) {
                             const previous = seen.get(entry.channelId);
                             seen.set(entry.channelId, Math.max(previous ?? 0, entry.lastNo));
@@ -383,23 +492,58 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                     unobserve();
                     synced.forEach(dispose => dispose());
                 };
+                watched = key;
+            };
+            const again = (ms: number): void => {
+                retry = setTimeout(start, ms);
+                (retry as { unref?: () => void }).unref?.();
             };
             const start = (): void => {
-                rooms()
-                    .then(list => {
-                        if (stopped) return;
-                        observe(list);
-                        retry = setTimeout(start, ROOM_REFRESH_MS);
-                        (retry as { unref?: () => void }).unref?.();
+                run += 1;
+                const mine = run;
+                const asked = scopeNow();
+                if (!asked.userId) {
+                    again(CHECK_MS);
+                    return;
+                }
+                if (!scope) {
+                    scope = asked;
+                    connected = isConnected();
+                    settle();
+                }
+                listedRooms()
+                    .then(({ list, isSynced }) => {
+                        if (stopped || mine !== run || !inScope() || mine !== run) return;
+                        observe(list, isSynced);
+                        listed = true;
+                        settle();
+                        again(ROOM_REFRESH_MS);
                     })
                     .catch(() => {
-                        if (!stopped) retry = setTimeout(start, SUBSCRIBE_RETRY_MS);
+                        if (!stopped && mine === run) again(SUBSCRIBE_RETRY_MS);
                     });
             };
+            const check = (): void => {
+                if (!inScope()) return;
+                const up = isConnected();
+                if (up === connected) return;
+                connected = up;
+                if (!up) {
+                    settle();
+                    return;
+                }
+                listed = false;
+                settle();
+                if (retry) clearTimeout(retry);
+                start();
+            };
+            const poll = setInterval(check, CHECK_MS);
+            (poll as { unref?: () => void }).unref?.();
             start();
             return () => {
                 stopped = true;
                 if (retry) clearTimeout(retry);
+                clearInterval(poll);
                 stop?.();
             };
         },

@@ -82,7 +82,7 @@ An access key a cloud owner issued in the DoU app becomes an AWS profile through
 
 `dou events` is the supported way to hand a profile's live events to another local program: `dou events --json | socat - UNIX-CONNECT:/path/to/app.sock`, or read its stdout directly. It takes `--profile` and `--dev` like the other commands, and the streams to receive:
 
-- `--rooms`: every message from someone else in a room the agent may read (`allowRooms`), with the text as written. Add `--own` to get the profile's own messages too, marked `own: true`; a program that answers what it reads should leave it off. The text is other people's writing; a program that hands it to a model should mark it as untrusted.
+- `--rooms`: every message from someone else in a room the agent may read (`allowRooms`), with the text as written. A line whose `data.kind` is `status` says the source changed state (`catching-up`, `ready`, `disconnected`, or `invalidated` with a reason such as `signed-out` or `cloud-changed`), in order with the messages. Add `--own` to get the profile's own messages too, marked `own: true`; a program that answers what it reads should leave it off. The text is other people's writing; a program that hands it to a model should mark it as untrusted.
 - `--socket`: every record of the engine's chat socket (connection changes and each frame's direction, type and room), the same records `dou/socket/events` returns.
 - `--state`: the connection changes alone.
 

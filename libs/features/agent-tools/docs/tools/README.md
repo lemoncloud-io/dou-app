@@ -25,8 +25,8 @@ wrapped by `wrapUntrusted` in an `untrusted-message-content` envelope, and a clo
 
 ## `events_list` and `events_wait`
 
-Both return `{ events, cursor, lost? }`. An event is a message, `{ seq, kind, message, own? }` with `kind` one of
-`mention`, `dm`, `thread_reply`, `room`, or a coverage gap, `{ seq, kind: 'gap', gap: { channelId, from, to, reason } }`: the
+Both return `{ events, cursor, lost? }`. An event is a message, `{ seq, kind, message, own?, cloudId? }` with `kind`
+one of `mention`, `dm`, `thread_reply`, `room`, a status change (below), or a coverage gap, `{ seq, kind: 'gap', gap: { channelId, from, to, reason, cloudId? } }`: the
 message numbers `from` to `to` of that room were not delivered, because more than 50 arrived at once (`capped`) or
 because reading them stopped or failed (`unread`).
 
@@ -35,6 +35,26 @@ because reading them stopped or failed (`unread`).
 have from someone else (a message that mentions its author is a `mention`); without it they are left out, and they
 never raise a Claude channel notification. Own messages count toward the 500 the log keeps, so a busy sender shortens
 how far back other people's events stay; `lost` counts an own message only for a reader that asked for them.
+
+A status change is `{ seq, kind: 'status', status: { state, scope: { cloudId, userId }, reason?, channelId? } }`:
+
+| `state`        | Meaning                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `catching-up`  | the source started for this scope or its connection came back; rooms not listed since, or a read in flight |
+| `ready`        | the rooms were listed since then and no read is in flight                                                  |
+| `disconnected` | the active cloud's chat connection is not connected and verified                                           |
+| `invalidated`  | the scope ended: `reason` is `cloud-changed`, `signed-out` or `account-changed`                            |
+
+An `invalidated` with `reason: 'room-left'` and a `channelId` ends that room only and leaves the state as it was.
+It is reported only after two room syncs in a row lack the room (about a minute), never for the last room, and a
+room that comes back is not announced: its messages
+arrive again. After an `invalidated` scope, drop what you hold for it: the log stops listing that scope's messages
+and gaps, without counting the ones dropped then as `lost`, and nothing of it is recorded afterwards. Messages of the next scope
+follow its own `catching-up`. A message that arrives while `ready` does not change the state. A break, a sign-out or
+a switch is reported within a second when no message arrives; one shorter than that can go unreported. Only changes are listed: read the newest status event for the current state, which the log keeps while it is among
+the last 500 events, and an engine that started signed out has none. Status changes are listed for every
+reader (a `room-left` only where the room may be read), wake `events_wait`, and never raise a Claude channel
+notification.
 
 To read a gap, call `messages_read` with `before: to + 1` and lower `before` by `limit` (default 20, at most 100) each
 call until it reaches `from`. Of each page keep the numbers from `before - limit` to `before - 1` that lie inside the

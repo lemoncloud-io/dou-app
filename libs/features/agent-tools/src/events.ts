@@ -1,4 +1,4 @@
-import type { AgentCoverageGap, AgentIncoming, AgentMessage } from './backend';
+import type { AgentCoverageGap, AgentIncoming, AgentMessage, AgentSourceStatus } from './backend';
 
 export type EventKind = 'mention' | 'dm' | 'thread_reply' | 'room';
 
@@ -7,6 +7,13 @@ export interface AgentMessageEvent {
     kind: EventKind;
     message: AgentMessage & { kinds: EventKind[] };
     own?: true;
+    cloudId?: string;
+}
+
+export interface AgentStatusEvent {
+    seq: number;
+    kind: 'status';
+    status: AgentSourceStatus;
 }
 
 export interface AgentGapEvent {
@@ -15,9 +22,14 @@ export interface AgentGapEvent {
     gap: AgentCoverageGap;
 }
 
-export type AgentEvent = AgentMessageEvent | AgentGapEvent;
+export type AgentEvent = AgentMessageEvent | AgentGapEvent | AgentStatusEvent;
 
 export const isGapEvent = (event: AgentEvent): event is AgentGapEvent => event.kind === 'gap';
+
+export const isStatusEvent = (event: AgentEvent): event is AgentStatusEvent => event.kind === 'status';
+
+export const isMessageEvent = (event: AgentEvent): event is AgentMessageEvent =>
+    !isGapEvent(event) && !isStatusEvent(event);
 
 export interface EventPage {
     events: AgentEvent[];
@@ -33,7 +45,7 @@ export interface EventQuery {
 }
 
 export interface EventLogOptions {
-    me: string;
+    me: () => string;
     isRoomAllowed: (channelId: string) => boolean;
     capacity?: number;
 }
@@ -41,6 +53,7 @@ export interface EventLogOptions {
 export interface EventLog {
     push(incoming: AgentIncoming): void;
     pushGap(gap: AgentCoverageGap): void;
+    pushStatus(status: AgentSourceStatus): void;
     since(query: EventQuery): EventPage;
     wait(query: EventQuery, timeoutMs: number): Promise<EventPage>;
     listen(listener: (event: AgentEvent) => void): () => void;
@@ -51,7 +64,7 @@ const DEFAULT_CAPACITY = 500;
 const kindsOf = (incoming: AgentIncoming, options: EventLogOptions): EventKind[] => {
     const { message } = incoming;
     const kinds: EventKind[] = [];
-    const mentionsMe = incoming.mentionsMe ?? (message.mention.all || message.mention.userIds.includes(options.me));
+    const mentionsMe = incoming.mentionsMe ?? (message.mention.all || message.mention.userIds.includes(options.me()));
     if (mentionsMe) kinds.push('mention');
     if (incoming.isDirect) kinds.push('dm');
     if (incoming.repliesToMe) kinds.push('thread_reply');
@@ -62,8 +75,13 @@ const kindsOf = (incoming: AgentIncoming, options: EventLogOptions): EventKind[]
 export const createEventLog = (options: EventLogOptions): EventLog => {
     const capacity = options.capacity ?? DEFAULT_CAPACITY;
     const entries: AgentEvent[] = [];
-    const roomOf = (entry: AgentEvent): string => (isGapEvent(entry) ? entry.gap.channelId : entry.message.channelId);
-    const visible = (entry: AgentEvent): boolean => options.isRoomAllowed(roomOf(entry));
+    const EVERY_ROOM = '';
+    const roomOf = (entry: AgentEvent): string => {
+        if (isStatusEvent(entry)) return entry.status.channelId ?? EVERY_ROOM;
+        return isGapEvent(entry) ? entry.gap.channelId : entry.message.channelId;
+    };
+    const allowed = (room: string): boolean => room === EVERY_ROOM || options.isRoomAllowed(room);
+    const visible = (entry: AgentEvent): boolean => allowed(roomOf(entry));
     const waiters = new Set<() => void>();
     const listeners = new Set<(event: AgentEvent) => void>();
     let seq = 0;
@@ -73,13 +91,13 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
 
     const evict = (entry: AgentEvent): void => {
         evictedThrough = entry.seq;
-        const own = !isGapEvent(entry) && entry.own === true;
+        const own = isMessageEvent(entry) && entry.own === true;
         (own ? evictedOwnOfRoom : evictedOfRoom).set(roomOf(entry), entry.seq);
     };
 
     const lostAfter = (since: number, includeOwn: boolean): { from: number; to: number } | undefined => {
         const evicted = includeOwn ? [...evictedOfRoom, ...evictedOwnOfRoom] : [...evictedOfRoom];
-        const to = Math.max(0, ...evicted.filter(([room]) => options.isRoomAllowed(room)).map(([, last]) => last));
+        const to = Math.max(0, ...evicted.filter(([room]) => allowed(room)).map(([, last]) => last));
         return to > since ? { from: since + 1, to } : undefined;
     };
 
@@ -97,11 +115,10 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
         });
     };
 
-    const isOwn = (incoming: AgentIncoming): boolean =>
-        incoming.isOwn === true || incoming.message.ownerId === options.me;
+    const isOwn = (incoming: AgentIncoming): boolean => incoming.isOwn ?? incoming.message.ownerId === options.me();
 
     const read = ({ since, limit, tail, includeOwn }: EventQuery): EventPage => {
-        const shown = entries.filter(entry => visible(entry) && (includeOwn || isGapEvent(entry) || !entry.own));
+        const shown = entries.filter(entry => visible(entry) && (includeOwn || !isMessageEvent(entry) || !entry.own));
         if (tail) {
             const events = shown.slice(-limit);
             return { events, cursor: events.length > 0 ? events[events.length - 1].seq : seq };
@@ -123,11 +140,20 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
                 kind: kinds[0],
                 message: { ...incoming.message, kinds },
                 ...(isOwn(incoming) ? { own: true as const } : {}),
+                ...(incoming.cloudId ? { cloudId: incoming.cloudId } : {}),
             });
         },
         pushGap(gap) {
             seq += 1;
             record({ seq, kind: 'gap', gap });
+        },
+        pushStatus(status) {
+            if (status.state === 'invalidated' && !status.channelId) {
+                const kept = entries.filter(isStatusEvent);
+                entries.splice(0, entries.length, ...kept);
+            }
+            seq += 1;
+            record({ seq, kind: 'status', status });
         },
         listen(listener) {
             listeners.add(listener);
