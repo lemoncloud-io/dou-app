@@ -301,6 +301,25 @@ describe('runtimeBackend', () => {
         expect(seen).toEqual([]);
     });
 
+    it('delivers a message once, as it was when its number arrived: a later edit that adds a mention is not delivered', async () => {
+        const first = chat({ id: 'r1:6', chatNo: 6 });
+        const edited = chat({ id: 'r1:6', chatNo: 6, content: 'now with @me', mention$: { userIds: ['u1'] } });
+        const notice = chat({ id: 'r1:7', chatNo: 7, subType: 'edit' });
+        const world = { chats: [first] };
+        const { backend, emit } = build(world);
+        const seen: Array<[string, boolean | undefined]> = [];
+        backend.subscribe(incoming => seen.push([incoming.message.id, incoming.mentionsMe]));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 6, chat: first }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        world.chats.splice(0, 1, edited, notice);
+        emit([{ channelId: 'r1', lastNo: 6, chat: edited }]);
+        emit([{ channelId: 'r1', lastNo: 7, chat: edited }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual([['r1:6', false]]);
+    });
+
     it('knows my message and a reply to it by the id I have in that room', async () => {
         const mine = chat({ id: 'r1:5', chatNo: 5, ownerId: 'u9', owner$: { id: 'u9' } });
         const reply = chat({ id: 'r1:6', chatNo: 6, parentId: '5' });
