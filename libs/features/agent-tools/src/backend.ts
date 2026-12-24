@@ -63,6 +63,17 @@ export interface AgentIncoming {
     repliesToMe: boolean;
 }
 
+export interface AgentCoverageGap {
+    channelId: string;
+    from: number;
+    to: number;
+    reason: 'capped' | 'unread';
+}
+
+export interface AgentSubscribeHooks {
+    onGap?(gap: AgentCoverageGap): void;
+}
+
 export interface AgentBackend {
     cloud(): AgentCloud;
     rooms(): Promise<AgentRoom[]>;
@@ -71,5 +82,5 @@ export interface AgentBackend {
     react(channelId: string, chatId: string, emoji: string, on: boolean): Promise<void>;
     search(query: AgentSearchQuery): Promise<AgentSearchResult>;
     members(channelId: string): Promise<AgentMember[]>;
-    subscribe(listener: (incoming: AgentIncoming) => void): () => void;
+    subscribe(listener: (incoming: AgentIncoming) => void, hooks?: AgentSubscribeHooks): () => void;
 }

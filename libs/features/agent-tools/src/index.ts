@@ -1,6 +1,7 @@
 export type {
     AgentBackend,
     AgentCloud,
+    AgentCoverageGap,
     AgentIncoming,
     AgentMember,
     AgentMessage,
@@ -13,7 +14,8 @@ export type {
 export { CHANNEL_METHOD, PUSHED_KINDS, channelNotice } from './channel';
 export type { ChannelNotice } from './channel';
 export { AgentToolError, toolErrorBody } from './errors';
-export type { AgentEvent, EventKind } from './events';
+export { isGapEvent } from './events';
+export type { AgentEvent, AgentGapEvent, AgentMessageEvent, EventKind } from './events';
 export { authorize } from './gate';
 export type { Action, Denial } from './gate';
 export { runtimeBackend } from './runtimeBackend';

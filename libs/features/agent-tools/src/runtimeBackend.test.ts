@@ -2,6 +2,7 @@ import { RELAY_CLOUD_ID, runtime } from '@chatic/runtime';
 
 import { runtimeBackend } from './runtimeBackend';
 import type { RuntimeChat, RuntimeChannel, RuntimeLastChat, RuntimeSurface } from './runtimeBackend';
+import type { AgentCoverageGap } from './backend';
 
 const chat = (overrides: Partial<RuntimeChat> = {}): RuntimeChat => ({
     id: 'r1:5',
@@ -460,23 +461,39 @@ describe('runtimeBackend', () => {
 describe('runtimeBackend on pages the server cuts short', () => {
     const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-    const cutRoom = (options: { cached: number[]; head: number; rowsPerPage: number; absent?: number[] }) => {
+    const cutRoom = (options: {
+        cached: number[];
+        head: number;
+        rowsPerPage: number;
+        absent?: number[];
+        failAfterRequests?: number;
+        stallAt?: number;
+        cacheFails?: boolean;
+    }) => {
         const held = new Set(options.cached);
         const requests: Array<[number | undefined, number]> = [];
         let observer: ((result: RuntimeLastChat[]) => void) | undefined;
         const row = (chatNo: number) => chat({ id: `r1:${chatNo}`, chatNo });
+        const cachedBelow = (limit: number, cursorNo: number) => ({
+            list: [...held]
+                .filter(no => no < cursorNo)
+                .sort((x, y) => x - y)
+                .slice(-limit)
+                .map(row),
+        });
         const repositories = {
             chat: {
                 cacheRead: async () => null,
-                cacheReadList: async ({ limit = 50, cursorNo = Infinity }: { limit?: number; cursorNo?: number }) => ({
-                    list: [...held]
-                        .filter(no => no < cursorNo)
-                        .sort((a, b) => a - b)
-                        .slice(-limit)
-                        .map(row),
-                }),
+                cacheReadList: async ({ limit = 50, cursorNo = Infinity }: { limit?: number; cursorNo?: number }) => {
+                    if (options.cacheFails) throw new Error('cache closed');
+                    return cachedBelow(limit, cursorNo);
+                },
                 refreshList: async ({ limit = 20, cursorNo }: { limit?: number; cursorNo?: number }) => {
                     requests.push([cursorNo, limit]);
+                    if (requests.length > (options.failAfterRequests ?? Infinity)) throw new Error('offline');
+                    if (cursorNo !== undefined && cursorNo === options.stallAt) {
+                        return { fetchedCount: 0, latestNo: 0, cursorNo };
+                    }
                     const top = Math.min(cursorNo ?? options.head + 1, options.head + 1);
                     const counted = numbers(Math.max(1, top - limit), top - 1).reverse();
                     const alive = counted.filter(no => !options.absent?.includes(no));
@@ -556,5 +573,95 @@ describe('runtimeBackend on pages the server cuts short', () => {
         await new Promise(resolve => setTimeout(resolve, 10));
         expect(seen).toEqual(numbers(6, 30));
         stop();
+    });
+
+    const follow = async (room: ReturnType<typeof cutRoom>, from: number, to: number, newestFeed = to) => {
+        const seen: number[] = [];
+        const gaps: AgentCoverageGap[] = [];
+        const stop = room.backend.subscribe(incoming => seen.push(incoming.message.chatNo), {
+            onGap: gap => gaps.push(gap),
+        });
+        await new Promise(resolve => setTimeout(resolve, 0));
+        room.emit([{ channelId: 'r1', lastNo: from, chat: null }]);
+        room.emit([{ channelId: 'r1', lastNo: to, chat: room.row(newestFeed) }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        stop();
+        return { seen, gaps };
+    };
+
+    it('reports no gap when every number after the last seen one was read', async () => {
+        const room = cutRoom({ cached: [], head: 30, rowsPerPage: 8, absent: [12, 13] });
+        const { seen, gaps } = await follow(room, 5, 30);
+        expect(seen).toEqual(numbers(6, 30).filter(no => no !== 12 && no !== 13));
+        expect(gaps).toEqual([]);
+    });
+
+    it('reports the numbers below the newest 50 as a gap instead of skipping them silently', async () => {
+        const room = cutRoom({ cached: [], head: 125, rowsPerPage: Infinity });
+        const { seen, gaps } = await follow(room, 5, 125);
+        expect(seen).toEqual(numbers(76, 125));
+        expect(gaps).toEqual([{ channelId: 'r1', from: 6, to: 75, reason: 'capped' }]);
+    });
+
+    it('fetches a number the cache lacks among the newest 50 instead of delivering an older cached one', async () => {
+        const room = cutRoom({ cached: numbers(1, 125).filter(no => no !== 80), head: 125, rowsPerPage: Infinity });
+        const { seen, gaps } = await follow(room, 5, 125);
+        expect(seen).toEqual(numbers(76, 125));
+        expect(gaps).toEqual([{ channelId: 'r1', from: 6, to: 75, reason: 'capped' }]);
+    });
+
+    it('reports the numbers a stopped read did not reach, and delivers only the ones above them', async () => {
+        const room = cutRoom({ cached: [], head: 30, rowsPerPage: 8, stallAt: 15 });
+        const { seen, gaps } = await follow(room, 5, 30);
+        expect(seen).toEqual(numbers(15, 30));
+        expect(gaps).toEqual([{ channelId: 'r1', from: 6, to: 14, reason: 'unread' }]);
+    });
+
+    it('delivers the unbroken run it holds below the newest number when the read fails, and reports the rest', async () => {
+        const room = cutRoom({ cached: [], head: 30, rowsPerPage: 8, failAfterRequests: 1 });
+        const { seen, gaps } = await follow(room, 5, 30);
+        expect(seen).toEqual(numbers(23, 30));
+        expect(gaps).toEqual([{ channelId: 'r1', from: 6, to: 22, reason: 'unread' }]);
+    });
+
+    it('reports a number missing above the newest feed message when the read fails', async () => {
+        const room = cutRoom({ cached: [9, 11, 12], head: 12, rowsPerPage: 8, failAfterRequests: 0 });
+        const { seen, gaps } = await follow(room, 5, 12, 8);
+        expect(seen).toEqual([11, 12]);
+        expect(gaps).toEqual([{ channelId: 'r1', from: 6, to: 10, reason: 'unread' }]);
+    });
+
+    it('delivers a cached newest reply although an older number cannot be read', async () => {
+        const room = cutRoom({ cached: [7], head: 7, rowsPerPage: 8, failAfterRequests: 0 });
+        const { seen, gaps } = await follow(room, 5, 7, 5);
+        expect(seen).toEqual([7]);
+        expect(gaps).toEqual([{ channelId: 'r1', from: 6, to: 6, reason: 'unread' }]);
+    });
+
+    it('reports every number as a gap when the cache cannot be read and the newest feed message is older', async () => {
+        const room = cutRoom({ cached: numbers(1, 12), head: 12, rowsPerPage: 8, cacheFails: true });
+        const { seen, gaps } = await follow(room, 5, 12, 8);
+        expect(seen).toEqual([]);
+        expect(gaps).toEqual([{ channelId: 'r1', from: 6, to: 12, reason: 'unread' }]);
+    });
+
+    it('keeps the capped and the unread parts apart when the cache cannot be read', async () => {
+        const room = cutRoom({ cached: [], head: 125, rowsPerPage: 8, cacheFails: true });
+        const { seen, gaps } = await follow(room, 5, 125);
+        expect(seen).toEqual([125]);
+        expect(gaps).toEqual([
+            { channelId: 'r1', from: 6, to: 75, reason: 'capped' },
+            { channelId: 'r1', from: 76, to: 124, reason: 'unread' },
+        ]);
+    });
+
+    it('reports a capped gap and an unread gap side by side, oldest first', async () => {
+        const room = cutRoom({ cached: [], head: 125, rowsPerPage: 8, stallAt: 102 });
+        const { seen, gaps } = await follow(room, 5, 125);
+        expect(seen).toEqual(numbers(102, 125));
+        expect(gaps).toEqual([
+            { channelId: 'r1', from: 6, to: 75, reason: 'capped' },
+            { channelId: 'r1', from: 76, to: 101, reason: 'unread' },
+        ]);
     });
 });
