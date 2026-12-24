@@ -39,7 +39,15 @@ const { tools, dispose } = createAgentTools({
 - `SocketEventLog.listen` hands each socket record to a listener as it is recorded; a listener that throws is dropped.
 - A reply counts as a reply to me when its parent is in the local cache and I wrote it. A reply names its parent by
   message number, so the parent is read as `<channelId>:<number>`. "I" is the session's user id or the id this account joined that room with
-  (`$join.userId`), and the author is `owner$.id`, then `ownerId`; own messages raise no event.
+  (`$join.userId`), and the author is `owner$.id`, then `ownerId`.
+- Own messages are recorded and hidden. `subscribe(listener, { includeOwn: true })` delivers them with `isOwn`, the
+  event log marks them `own`, and each way out asks for them on its own: `includeOwn` on `events_list` and
+  `events_wait`, `own` on `dou/events/subscribe`. Without it they are left out, and a Claude channel notification
+  never carries one, so a program that answers mentions does not answer itself. It is a choice of the reader, not a
+  setting, because a setting would change what every reader of the same engine gets.
+- A message's `parentId` is the number of its thread root, as the server gives it for every reply, and `null` for a
+  message that is not a reply. A full server row with no parent has none. Whether a row first cached from a partial
+  update can lack a parent it has is not established; until it is, `null` on such a row is not told apart.
 - Incoming events come from `chat.observeLastList`, which reports the newest message number of a room and its newest
   feed message. A thread reply moves the number but is not a feed message, so when the number moves the backend reads
   every message after the last seen number from the cache (asking the server once when the cache lacks some) and
@@ -57,7 +65,7 @@ const { tools, dispose } = createAgentTools({
   reaches `from`. Of each page it keeps the numbers from `before - limit` to `before - 1` that lie inside the gap;
   every message with such a number is in the page. Where numbers were deleted, a page is topped up with older cached
   messages, so the lowest message returned is not the next `before`. A gap can also span numbers that hold no message
-  for the reader (deleted messages, reactions, edits, its own messages).
+  for the reader (deleted messages, reactions, edits and, unless it asked for them, its own messages).
 - `rooms()` lists rooms from `channel.sync` into the local cache, as the app does, continuing from the last sync of
   each cloud. `channel.mine` answers from a per-device index that can miss rooms, so it is only the fallback: every page
   of it (100 per page) when the sync is unavailable or empty.

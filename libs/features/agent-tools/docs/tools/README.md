@@ -25,10 +25,16 @@ wrapped by `wrapUntrusted` in an `untrusted-message-content` envelope, and a clo
 
 ## `events_list` and `events_wait`
 
-Both return `{ events, cursor, lost? }`. An event is a message, `{ seq, kind, message }` with `kind` one of `mention`,
-`dm`, `thread_reply`, `room`, or a coverage gap, `{ seq, kind: 'gap', gap: { channelId, from, to, reason } }`: the
+Both return `{ events, cursor, lost? }`. An event is a message, `{ seq, kind, message, own? }` with `kind` one of
+`mention`, `dm`, `thread_reply`, `room`, or a coverage gap, `{ seq, kind: 'gap', gap: { channelId, from, to, reason } }`: the
 message numbers `from` to `to` of that room were not delivered, because more than 50 arrived at once (`capped`) or
 because reading them stopped or failed (`unread`).
+
+`message.parentId` is the number of the thread root for a reply and `null` for a message that is not one. With
+`includeOwn: true` the page also lists the reader's own messages, each marked `own: true` and with the kinds it would
+have from someone else (a message that mentions its author is a `mention`); without it they are left out, and they
+never raise a Claude channel notification. Own messages count toward the 500 the log keeps, so a busy sender shortens
+how far back other people's events stay; `lost` counts an own message only for a reader that asked for them.
 
 To read a gap, call `messages_read` with `before: to + 1` and lower `before` by `limit` (default 20, at most 100) each
 call until it reaches `from`. Of each page keep the numbers from `before - limit` to `before - 1` that lie inside the

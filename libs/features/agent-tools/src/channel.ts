@@ -26,7 +26,7 @@ export const channelNotice = (
     event: AgentEvent,
     pushesRoom: (channelId: string) => boolean = () => false
 ): ChannelNotice | null => {
-    if (isGapEvent(event)) return null;
+    if (isGapEvent(event) || event.own) return null;
     const kind = kindOf(event, pushesRoom);
     if (!kind) return null;
     const wrapped = wrapUntrusted(event.message) as { content: string; ownerName: string };

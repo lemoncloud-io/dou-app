@@ -20,7 +20,7 @@ export interface AgentMessage {
     ownerName: string;
     content: string;
     stereo?: string;
-    parentId?: string;
+    parentId: string | null;
     subType?: string;
     mention: { userIds: string[]; all: boolean };
     createdAt: number;
@@ -61,6 +61,8 @@ export interface AgentIncoming {
     message: AgentMessage;
     isDirect: boolean;
     repliesToMe: boolean;
+    mentionsMe?: boolean;
+    isOwn?: boolean;
 }
 
 export interface AgentCoverageGap {
@@ -70,8 +72,9 @@ export interface AgentCoverageGap {
     reason: 'capped' | 'unread';
 }
 
-export interface AgentSubscribeHooks {
+export interface AgentSubscribeOptions {
     onGap?(gap: AgentCoverageGap): void;
+    includeOwn?: boolean;
 }
 
 export interface AgentBackend {
@@ -82,5 +85,5 @@ export interface AgentBackend {
     react(channelId: string, chatId: string, emoji: string, on: boolean): Promise<void>;
     search(query: AgentSearchQuery): Promise<AgentSearchResult>;
     members(channelId: string): Promise<AgentMember[]>;
-    subscribe(listener: (incoming: AgentIncoming) => void, hooks?: AgentSubscribeHooks): () => void;
+    subscribe(listener: (incoming: AgentIncoming) => void, options?: AgentSubscribeOptions): () => void;
 }

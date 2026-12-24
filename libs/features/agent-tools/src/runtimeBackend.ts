@@ -9,7 +9,7 @@ import type {
     AgentSearchQuery,
     AgentSearchResult,
     AgentSendOptions,
-    AgentSubscribeHooks,
+    AgentSubscribeOptions,
 } from './backend';
 import { RELAY_CLOUD_ID, walkFeed, type FeedWalkPage } from '@chatic/runtime';
 
@@ -117,7 +117,7 @@ const toMessage = (chat: RuntimeChat): AgentMessage => ({
     ownerName: chat.owner$?.name ?? '',
     content: chat.content ?? '',
     stereo: chat.stereo ?? undefined,
-    parentId: chat.parentId ?? undefined,
+    parentId: chat.parentId || null,
     subType: chat.subType ?? undefined,
     mention: { userIds: chat.mention$?.userIds ?? [], all: chat.mention$?.all === true || chat.mention$?.all === 1 },
     createdAt: chat.createdAtMs ?? 0,
@@ -268,7 +268,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 left: false,
             }));
         },
-        subscribe(listener: (incoming: AgentIncoming) => void, hooks: AgentSubscribeHooks = {}) {
+        subscribe(listener: (incoming: AgentIncoming) => void, options: AgentSubscribeOptions = {}) {
             let stopped = false;
             let stop: (() => void) | undefined;
             let retry: ReturnType<typeof setTimeout> | undefined;
@@ -277,17 +277,21 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             const deliverOne = async (chat: RuntimeChat, direct: Set<string>, me: string): Promise<void> => {
                 const mine = (userId: string): boolean =>
                     !!userId && (userId === me || userId === joinedAs.get(chat.channelId));
-                if (mine(authorOf(chat)) || !isMessage(chat)) return;
+                const isOwn = mine(authorOf(chat));
+                if ((isOwn && !options.includeOwn) || !isMessage(chat)) return;
                 const parent = chat.parentId
                     ? await repositories()
                           .chat.cacheRead(parentChatId(chat.channelId, chat.parentId))
                           .catch(() => null)
                     : null;
                 if (stopped) return;
+                const message = toMessage(chat);
                 listener({
-                    message: toMessage(chat),
+                    message,
                     isDirect: direct.has(chat.channelId),
+                    mentionsMe: message.mention.all || message.mention.userIds.some(mine),
                     repliesToMe: !!parent && mine(authorOf(parent)),
+                    ...(isOwn ? { isOwn } : {}),
                 });
             };
             const arrivedSince = async (entry: RuntimeLastChat, after: number): Promise<Arrival> => {
@@ -335,7 +339,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                     .then(async () => {
                         const { arrived, gaps } = await arrivedSince(entry, after);
                         if (stopped) return;
-                        gaps.forEach(gap => hooks.onGap?.(gap));
+                        gaps.forEach(gap => options.onGap?.(gap));
                         for (const chat of arrived) await deliverOne(chat, direct, me);
                     })
                     .catch(() => undefined);

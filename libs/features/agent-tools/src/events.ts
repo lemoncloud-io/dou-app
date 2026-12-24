@@ -6,6 +6,7 @@ export interface AgentMessageEvent {
     seq: number;
     kind: EventKind;
     message: AgentMessage & { kinds: EventKind[] };
+    own?: true;
 }
 
 export interface AgentGapEvent {
@@ -28,6 +29,7 @@ export interface EventQuery {
     since: number;
     limit: number;
     tail?: boolean;
+    includeOwn?: boolean;
 }
 
 export interface EventLogOptions {
@@ -48,9 +50,9 @@ const DEFAULT_CAPACITY = 500;
 
 const kindsOf = (incoming: AgentIncoming, options: EventLogOptions): EventKind[] => {
     const { message } = incoming;
-    if (message.ownerId === options.me) return [];
     const kinds: EventKind[] = [];
-    if (message.mention.all || message.mention.userIds.includes(options.me)) kinds.push('mention');
+    const mentionsMe = incoming.mentionsMe ?? (message.mention.all || message.mention.userIds.includes(options.me));
+    if (mentionsMe) kinds.push('mention');
     if (incoming.isDirect) kinds.push('dm');
     if (incoming.repliesToMe) kinds.push('thread_reply');
     if (options.isRoomAllowed(message.channelId)) kinds.push('room');
@@ -67,17 +69,17 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     let seq = 0;
     let evictedThrough = 0;
     const evictedOfRoom = new Map<string, number>();
+    const evictedOwnOfRoom = new Map<string, number>();
 
     const evict = (entry: AgentEvent): void => {
         evictedThrough = entry.seq;
-        evictedOfRoom.set(roomOf(entry), entry.seq);
+        const own = !isGapEvent(entry) && entry.own === true;
+        (own ? evictedOwnOfRoom : evictedOfRoom).set(roomOf(entry), entry.seq);
     };
 
-    const lostAfter = (since: number): { from: number; to: number } | undefined => {
-        const to = Math.max(
-            0,
-            ...[...evictedOfRoom].filter(([room]) => options.isRoomAllowed(room)).map(([, last]) => last)
-        );
+    const lostAfter = (since: number, includeOwn: boolean): { from: number; to: number } | undefined => {
+        const evicted = includeOwn ? [...evictedOfRoom, ...evictedOwnOfRoom] : [...evictedOfRoom];
+        const to = Math.max(0, ...evicted.filter(([room]) => options.isRoomAllowed(room)).map(([, last]) => last));
         return to > since ? { from: since + 1, to } : undefined;
     };
 
@@ -95,8 +97,11 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
         });
     };
 
-    const read = ({ since, limit, tail }: EventQuery): EventPage => {
-        const shown = entries.filter(visible);
+    const isOwn = (incoming: AgentIncoming): boolean =>
+        incoming.isOwn === true || incoming.message.ownerId === options.me;
+
+    const read = ({ since, limit, tail, includeOwn }: EventQuery): EventPage => {
+        const shown = entries.filter(entry => visible(entry) && (includeOwn || isGapEvent(entry) || !entry.own));
         if (tail) {
             const events = shown.slice(-limit);
             return { events, cursor: events.length > 0 ? events[events.length - 1].seq : seq };
@@ -104,7 +109,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
         const asked = since > seq ? 0 : since;
         const from = Math.max(asked, evictedThrough);
         const events = shown.filter(entry => entry.seq > from).slice(0, limit);
-        const lost = lostAfter(asked);
+        const lost = lostAfter(asked, includeOwn === true);
         return { events, cursor: events.length > 0 ? events[events.length - 1].seq : from, ...(lost ? { lost } : {}) };
     };
 
@@ -113,7 +118,12 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
             const kinds = kindsOf(incoming, options);
             if (kinds.length === 0) return;
             seq += 1;
-            record({ seq, kind: kinds[0], message: { ...incoming.message, kinds } });
+            record({
+                seq,
+                kind: kinds[0],
+                message: { ...incoming.message, kinds },
+                ...(isOwn(incoming) ? { own: true as const } : {}),
+            });
         },
         pushGap(gap) {
             seq += 1;

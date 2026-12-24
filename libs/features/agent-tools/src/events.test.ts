@@ -115,6 +115,59 @@ describe('events', () => {
         expect(Date.now() - started).toBeLessThan(1000);
     });
 
+    it('lists my own messages only when asked, marked own and with the kinds they would have', async () => {
+        const { backend, call } = setup();
+        backend.emit(incoming('r1:1'));
+        backend.emit(incoming('r1:2', 'r1', { ownerId: 'u1', mention: { userIds: ['u1'], all: false } }));
+        backend.emit({ ...incoming('r1:3', 'r1', { ownerId: 'u9' }), isOwn: true });
+        type Listed = { events: Array<{ seq: number; kind: string; own?: boolean }>; cursor: number };
+        const plain = (await call('events_list')) as Listed;
+        expect(plain.events.map(event => event.seq)).toEqual([1]);
+        const withOwn = (await call('events_list', { includeOwn: true })) as Listed;
+        expect(withOwn.events.map(event => [event.seq, event.kind, event.own === true])).toEqual([
+            [1, 'room', false],
+            [2, 'mention', true],
+            [3, 'room', true],
+        ]);
+    });
+
+    it('does not report evicted own messages as lost to a reader that did not ask for them', async () => {
+        const { backend, call } = setup();
+        backend.emit(incoming('r1:1'));
+        for (let n = 2; n <= 503; n += 1) backend.emit(incoming(`r1:${n}`, 'r1', { ownerId: 'u1' }));
+        type Listed = { events: unknown[]; lost?: { from: number; to: number } };
+        expect(((await call('events_list', { since: 1 })) as Listed).lost).toBeUndefined();
+        const waited = (await call('events_wait', { since: 1, timeoutMs: 20 })) as Listed;
+        expect(waited.events).toEqual([]);
+        expect(waited.lost).toBeUndefined();
+        const asked = (await call('events_list', { since: 1, includeOwn: true, limit: 1 })) as Listed;
+        expect(asked.lost).toEqual({ from: 2, to: 3 });
+        expect(((await call('events_list', { since: 0 })) as Listed).lost).toEqual({ from: 1, to: 1 });
+    });
+
+    it('calls a message that mentions me under the id I joined the room with a mention', async () => {
+        const { backend, call } = setup();
+        const mention = { userIds: ['u9'], all: false };
+        backend.emit({ ...incoming('r1:1', 'r1', { mention }), mentionsMe: true });
+        backend.emit({ ...incoming('r1:2', 'r1', { ownerId: 'u9', mention }), mentionsMe: true, isOwn: true });
+        const listed = (await call('events_list', { includeOwn: true })) as {
+            events: Array<{ kind: string; own?: boolean }>;
+        };
+        expect(listed.events.map(event => [event.kind, event.own === true])).toEqual([
+            ['mention', false],
+            ['mention', true],
+        ]);
+    });
+
+    it('events_wait wakes on my own message only when asked', async () => {
+        const { backend, call } = setup();
+        const quiet = call('events_wait', { since: 0, timeoutMs: 30 }) as Promise<Page>;
+        const asked = call('events_wait', { since: 0, timeoutMs: 2000, includeOwn: true }) as Promise<Page>;
+        backend.emit(incoming('r1:1', 'r1', { ownerId: 'u1' }));
+        expect((await asked).events.map(event => event.seq)).toEqual([1]);
+        expect((await quiet).events).toEqual([]);
+    });
+
     it('lists a coverage gap in sequence with the messages, for allowed rooms only', async () => {
         const { backend, call } = setup();
         backend.emit(incoming('r1:1'));

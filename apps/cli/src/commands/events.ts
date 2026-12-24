@@ -16,6 +16,7 @@ export interface EventsOptions {
     profile: string;
     stage: Stage;
     streams: EventStream[];
+    own?: boolean;
     json: boolean;
     signal?: AbortSignal;
     waitMs?: number;
@@ -54,6 +55,7 @@ const textOf = (params: Record<string, unknown>): string => {
 
 export const eventsCommand = async (options: EventsOptions): Promise<number> => {
     const { io, output, streams, json, signal } = options;
+    const params = { streams, ...(options.own ? { own: true } : {}) };
     if (signal?.aborted) return 0;
     const connect =
         options.connect ??
@@ -115,6 +117,10 @@ export const eventsCommand = async (options: EventsOptions): Promise<number> => 
                     return;
                 }
                 subscribed = true;
+                const result = isRecord(message.result) ? message.result : {};
+                if (options.own && result.own !== true) {
+                    io.err('the running engine does not send own messages; restart it to use --own');
+                }
                 return;
             }
             if (message.method !== EVENT_NOTIFICATION || !isRecord(message.params)) return;
@@ -139,8 +145,6 @@ export const eventsCommand = async (options: EventsOptions): Promise<number> => 
         socket.once('close', () =>
             finish(1, subscribed ? 'the engine closed the connection' : 'the engine closed before subscribing')
         );
-        socket.write(
-            `${JSON.stringify({ jsonrpc: '2.0', id: SUBSCRIBE_ID, method: EVENTS_SUBSCRIBE, params: { streams } })}\n`
-        );
+        socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: SUBSCRIBE_ID, method: EVENTS_SUBSCRIBE, params })}\n`);
     });
 };
