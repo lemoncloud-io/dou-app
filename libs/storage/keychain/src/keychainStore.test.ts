@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from '@chatic/storage-compose/testing';
 import type { OnStorageGetPayload } from '@chatic/bridge-messages';
 
 import { keychainStore } from './keychainStore';
@@ -45,5 +46,15 @@ describe('keychainStore', () => {
 
         await expect(keychainStore(vault)).rejects.toThrow('keychain vault unavailable: locked');
         expect(vault.save).not.toHaveBeenCalled();
+    });
+});
+
+describe('keychainStore — key-value store contract', () => {
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)('$name', async contractCase => {
+        const { expected, actual } = runKeyValueStoreContractCase(
+            await keychainStore(vaultWith({ status: 'available', values: {} })),
+            contractCase
+        );
+        expect(actual).toEqual(expected);
     });
 });

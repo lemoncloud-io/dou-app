@@ -98,6 +98,7 @@
             "@chatic/subscription": ["libs/core/subscription/src/index.ts"],
             "@chatic/session/*": ["libs/core/session/src/*"],
             "@chatic/storage-compose": ["libs/storage/compose/src/index.ts"],
+            "@chatic/storage-compose/testing": ["libs/storage/compose/src/testing/index.ts"],
             "@chatic/storage-file": ["libs/storage/file/src/index.ts"],
             "@chatic/storage-keychain": ["libs/storage/keychain/src/index.ts"],
             "@chatic/storage-memory": ["libs/storage/memory/src/index.ts"],

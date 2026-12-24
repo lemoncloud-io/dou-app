@@ -1,3 +1,4 @@
+import { KEY_VALUE_STORE_CONTRACT_CASES, runKeyValueStoreContractCase } from '@chatic/storage-compose/testing';
 import { MemoryStore, memoryStore, memoryStoragePorts } from '.';
 
 describe('MemoryStore', () => {
@@ -53,5 +54,12 @@ describe('memoryStore', () => {
         expect(ports.plain.get('k')).toBe('plain');
         expect(ports.tab.get('k')).toBe('tab');
         expect(ports.device.get('k')).toBeNull();
+    });
+});
+
+describe('memoryStore — key-value store contract', () => {
+    it.each(KEY_VALUE_STORE_CONTRACT_CASES)('$name', contractCase => {
+        const { expected, actual } = runKeyValueStoreContractCase(memoryStore(), contractCase);
+        expect(actual).toEqual(expected);
     });
 });
