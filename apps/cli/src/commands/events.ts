@@ -37,7 +37,7 @@ const plain = (value: unknown): string =>
     Array.from(String(value), char => (isControl(char.codePointAt(0) ?? 0) ? ' ' : char)).join('');
 
 export const roomStartOf = (value: string): RoomStart | null => {
-    const at = value.lastIndexOf('@');
+    const at = value.lastIndexOf('=');
     if (at < 0) return value ? { roomId: value } : null;
     const after = value.slice(at + 1);
     if (at === 0 || !/^\d+$/.test(after)) return null;

@@ -69,11 +69,13 @@ posix('dou events', () => {
         for (let tries = 0; tries < 200 && !test(); tries += 1) await new Promise(r => setTimeout(r, 5));
     };
 
-    it('reads a room to follow with or without the last number handled', () => {
+    it('reads a room to follow with or without the last number handled, a 1:1 room id included', () => {
         expect(roomStartOf('r1')).toEqual({ roomId: 'r1' });
-        expect(roomStartOf('r1@40')).toEqual({ roomId: 'r1', after: 40 });
-        expect(roomStartOf('a@b@7')).toEqual({ roomId: 'a@b', after: 7 });
-        expect([roomStartOf(''), roomStartOf('@4'), roomStartOf('r1@'), roomStartOf('r1@-1')]).toEqual([
+        expect(roomStartOf('r1=40')).toEqual({ roomId: 'r1', after: 40 });
+        expect(roomStartOf('1002786@1002788')).toEqual({ roomId: '1002786@1002788' });
+        expect(roomStartOf('1002786@1002788=7')).toEqual({ roomId: '1002786@1002788', after: 7 });
+        expect(roomStartOf('U:1002786=0')).toEqual({ roomId: 'U:1002786', after: 0 });
+        expect([roomStartOf(''), roomStartOf('=4'), roomStartOf('r1='), roomStartOf('r1=-1')]).toEqual([
             null,
             null,
             null,
