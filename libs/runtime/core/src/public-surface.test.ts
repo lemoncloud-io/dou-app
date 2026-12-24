@@ -101,6 +101,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'getCloudRepositories',
         'isAcceptedBy',
         'isValidWorkEmail',
+        'messageGroupTime',
         'policyEditionQuery',
         'recoverInvitedCloudIfMissing',
         'requestSyncCursorReset',

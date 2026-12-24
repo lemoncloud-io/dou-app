@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 
 import type { ServiceHost } from '../service/host';
-import { eventsCommand } from './events';
+import { eventsCommand, roomStartOf } from './events';
 
 const posix = process.platform === 'win32' ? describe.skip : describe;
 
@@ -44,7 +44,7 @@ posix('dou events', () => {
         rmSync(dir, { recursive: true, force: true });
     });
 
-    const run = (json: boolean, signal?: AbortSignal, own = false) => {
+    const run = (json: boolean, signal?: AbortSignal, own = false, follow?: { roomId: string; after?: number }[]) => {
         const output = new PassThrough();
         let text = '';
         output.on('data', chunk => (text += String(chunk)));
@@ -57,6 +57,7 @@ posix('dou events', () => {
             stage: 'dev',
             streams: ['rooms', 'socket'],
             ...(own ? { own } : {}),
+            ...(follow ? { follow } : {}),
             json,
             ...(signal ? { signal } : {}),
             connect: async () => createConnection(join(dir, 'e.sock')),
@@ -67,6 +68,70 @@ posix('dou events', () => {
     const until = async (test: () => boolean) => {
         for (let tries = 0; tries < 200 && !test(); tries += 1) await new Promise(r => setTimeout(r, 5));
     };
+
+    it('reads a room to follow with or without the last number handled, a 1:1 room id included', () => {
+        expect(roomStartOf('r1')).toEqual({ roomId: 'r1' });
+        expect(roomStartOf('r1=40')).toEqual({ roomId: 'r1', after: 40 });
+        expect(roomStartOf('1002786@1002788')).toEqual({ roomId: '1002786@1002788' });
+        expect(roomStartOf('1002786@1002788=7')).toEqual({ roomId: '1002786@1002788', after: 7 });
+        expect(roomStartOf('U:1002786=0')).toEqual({ roomId: 'U:1002786', after: 0 });
+        expect([roomStartOf(''), roomStartOf('=4'), roomStartOf('r1='), roomStartOf('r1=-1')]).toEqual([
+            null,
+            null,
+            null,
+            null,
+        ]);
+    });
+
+    it('stops when the running engine does not follow chosen rooms', async () => {
+        const { done, errors } = run(true, undefined, false, [{ roomId: 'r1', after: 3 }]);
+        expect(await done).toBe(1);
+        expect(requests[0]?.['params']).toMatchObject({ follow: [{ roomId: 'r1', after: 3 }] });
+        expect(errors.join(' ')).toContain('does not follow chosen rooms');
+    });
+
+    it('asks again for the rooms the engine could not place yet once it is ready, and marks replayed lines', async () => {
+        const stop = new AbortController();
+        let calls = 0;
+        answer = (request, socket) => {
+            calls += 1;
+            const followed =
+                calls === 1
+                    ? [
+                          { roomId: 'r1', head: null, replayed: 0, reason: 'not-ready' },
+                          { roomId: 'r2', head: 4, replayed: 0 },
+                          { roomId: 'r3', head: null, replayed: 0, reason: 'not-watched' },
+                      ]
+                    : [{ roomId: 'r1', head: 9, replayed: 1 }];
+            socket.write(
+                `${JSON.stringify({ jsonrpc: '2.0', id: request['id'], result: { streams: [], followed } })}\n`
+            );
+        };
+        const { done, text, errors } = run(false, stop.signal, false, [
+            { roomId: 'r1', after: 3 },
+            { roomId: 'r2' },
+            { roomId: 'r3' },
+        ]);
+        await until(() => requests.length === 1 && errors.length === 2);
+        expect(errors).toEqual([
+            'waiting for the engine to list its rooms: r1',
+            'not following r3: not a room of this cloud',
+        ]);
+        const scope = { cloudId: 'c1', userId: 'u1' };
+        engine?.write(
+            notice({ stream: 'rooms', seq: 1, at: 1, data: { kind: 'status', status: { state: 'ready', scope } } })
+        );
+        await until(() => requests.length === 2);
+        expect(requests[1]?.['params']).toMatchObject({
+            follow: [{ roomId: 'r1', after: 3 }, { roomId: 'r2' }, { roomId: 'r3' }],
+        });
+        const message = { ownerName: 'Ping', content: 'old' };
+        engine?.write(notice({ stream: 'rooms', at: 1, replay: true, data: { roomId: 'r1', message } }));
+        await until(() => text().includes('old'));
+        expect(text()).toContain('rooms #replay r1 Ping: old');
+        stop.abort();
+        expect(await done).toBe(0);
+    });
 
     it('asks for its own messages only with the own option', async () => {
         const stop = new AbortController();

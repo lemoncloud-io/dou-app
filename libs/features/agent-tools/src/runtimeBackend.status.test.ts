@@ -74,7 +74,7 @@ const build = (
     const statuses: AgentSourceStatus[] = [];
     const delivered: Array<[string, string | undefined]> = [];
     const gaps: AgentCoverageGap[] = [];
-    const stop = runtimeBackend(surface).subscribe(
+    const subscription = runtimeBackend(surface).subscribe(
         incoming => delivered.push([incoming.message.id, incoming.cloudId]),
         {
             onStatus: status => statuses.push(status),
@@ -83,9 +83,13 @@ const build = (
     );
     const states = () =>
         statuses.map(status => [status.state, status.scope.cloudId, status.reason ?? status.channelId]);
+    const stop = (): void => subscription();
+    const replay = (channelId: string, after: number) =>
+        subscription.replay ? subscription.replay(channelId, after) : Promise.reject(new Error('no replay'));
     return {
         world,
         stop,
+        replay,
         statuses,
         states,
         delivered,
@@ -366,6 +370,83 @@ describe('runtimeBackend source status', () => {
         source.emit([{ channelId: 'r2', lastNo: 6, chat: chat(6, { id: 'r2:6', channelId: 'r2' }) }]);
         await settle();
         expect(source.delivered).toEqual([['r2:6', 'c1']]);
+        source.stop();
+    });
+
+    it('hands a reader the messages after the number it stopped at, up to the number live delivery continues from', async () => {
+        const source = build();
+        await settle();
+        source.world.chats = [chat(3), chat(4), chat(5)];
+        const replayed = await source.replay('r1', 3);
+        expect(replayed.head).toBe(5);
+        expect(replayed.messages.map(incoming => [incoming.message.id, incoming.cloudId])).toEqual([
+            ['r1:4', 'c1'],
+            ['r1:5', 'c1'],
+        ]);
+        expect(replayed.gaps).toEqual([]);
+        expect(await source.replay('r1', 5)).toEqual({ head: 5, messages: [], gaps: [] });
+        expect(await source.replay('r1', 9)).toEqual({ head: 5, messages: [], gaps: [] });
+        expect(source.delivered).toEqual([]);
+        source.stop();
+    });
+
+    it('answers a start far behind with the newest 50 and a gap for the rest', async () => {
+        const source = build(world => {
+            world.channels = [room('r1', 120)];
+        });
+        await settle();
+        source.world.chats = Array.from({ length: 50 }, (_, index) => chat(71 + index));
+        const replayed = await source.replay('r1', 10);
+        expect(replayed.head).toBe(120);
+        expect(replayed.messages).toHaveLength(50);
+        expect(replayed.messages[0]?.message.chatNo).toBe(71);
+        expect(replayed.gaps).toEqual([{ channelId: 'r1', from: 11, to: 70, reason: 'capped', cloudId: 'c1' }]);
+        source.stop();
+    });
+
+    it('holds a replay asked before the rooms are listed until they are, and gives up after a wait', async () => {
+        const source = build(world => {
+            world.listFails = true;
+        });
+        await settle();
+        source.world.chats = [chat(4), chat(5)];
+        const early = source.replay('r1', 3);
+        await settle(2_000);
+        source.world.listFails = false;
+        await settle(60_000);
+        const replayed = await early;
+        expect(replayed.head).toBe(5);
+        expect(replayed.messages.map(incoming => incoming.message.chatNo)).toEqual([4, 5]);
+        source.world.listFails = true;
+        source.world.up = false;
+        await settle(2_000);
+        source.world.up = true;
+        await settle(2_000);
+        const late = source.replay('r1', 3);
+        await settle(11_000);
+        expect(await late).toEqual({ head: null, reason: 'not-ready', messages: [], gaps: [] });
+        source.stop();
+    });
+
+    it('does not follow a room it does not watch, and drops a replay the scope outlived', async () => {
+        const source = build();
+        await settle();
+        expect(await source.replay('elsewhere', 0)).toEqual({
+            head: null,
+            reason: 'not-watched',
+            messages: [],
+            gaps: [],
+        });
+        let release: () => void = () => undefined;
+        source.world.holdRead = new Promise(resolve => (release = resolve));
+        source.world.chats = [chat(4), chat(5)];
+        const pending = source.replay('r1', 3);
+        await settle();
+        source.world.cloudId = 'c2';
+        release();
+        source.world.holdRead = null;
+        await settle();
+        expect(await pending).toEqual({ head: null, reason: 'not-ready', messages: [], gaps: [] });
         source.stop();
     });
 

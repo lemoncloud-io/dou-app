@@ -1,13 +1,13 @@
 import type { PreferenceKey } from '@chatic/bridge-messages';
 import type { IPreferenceService } from './types';
-import type { ILogService } from '../log';
+import type { Logger } from '@chatic/logger';
 import type { IKeyValueStorage } from '@chatic/storage-mmkv';
 
 export class PreferenceService implements IPreferenceService {
-    private readonly logService: ILogService;
+    private readonly logService: Logger;
     private readonly storage: IKeyValueStorage;
 
-    constructor(logService: ILogService, storage: IKeyValueStorage) {
+    constructor(logService: Logger, storage: IKeyValueStorage) {
         this.logService = logService;
         this.storage = storage;
     }

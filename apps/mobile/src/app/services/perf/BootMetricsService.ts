@@ -3,7 +3,7 @@ import type { BootRecord, BootType, NativeBootMarkKey, SendBootMetricsPayload } 
 import type { PerfTrace } from '@chatic/perf';
 
 import type { IKeyValueStorage } from '@chatic/storage-mmkv';
-import type { WebRevealReason } from '../bootSplash/types';
+import type { WebRevealReason } from '@chatic/host-mobile';
 import type { ILogService } from '../log';
 
 export type { BootRecord, BootType, NativeBootMarkKey };

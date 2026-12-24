@@ -1,6 +1,6 @@
 import type { WebAppReadyPayload } from '@chatic/bridge-messages';
 
-import type { ILogService } from '../log';
+import type { Logger } from '@chatic/logger';
 import type { IBootSplashService, WebRevealReason } from './types';
 
 export interface BootSplashHider {
@@ -14,7 +14,7 @@ export class BootSplashService implements IBootSplashService {
     private revealed = false;
 
     constructor(
-        private readonly logger: ILogService,
+        private readonly logger: Logger,
         private readonly splash: BootSplashHider
     ) {}
 

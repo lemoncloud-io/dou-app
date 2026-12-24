@@ -16,6 +16,7 @@
             "room-mute.spec.ts",
             "room-read.spec.ts",
             "room-search.spec.ts",
+            "send-feedback.spec.ts",
             "chaos/offline-send.spec.ts",
             "chaos/rapid-send-order.spec.ts",
             "chaos/room-entry-socket-loss.spec.ts",
@@ -54,7 +55,7 @@
             "invite-accept-cases.spec.ts",
             "relay-invite-entry.spec.ts"
         ],
-        "miniapps": ["mini-app-register.spec.ts"],
+        "miniapps": ["mini-app-register.spec.ts", "mini-app-run-menu.spec.ts"],
         "mypage": [
             "account-screens.spec.ts",
             "account-sign-in-method.spec.ts",

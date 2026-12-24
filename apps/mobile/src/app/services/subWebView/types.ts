@@ -1,4 +1,9 @@
-import type { SubWebViewCloseReason, SubWebViewErrorCode } from '@chatic/bridge-messages';
+import type {
+    SubWebViewCloseReason,
+    SubWebViewErrorCode,
+    SubWebViewMenuAction,
+    SubWebViewMiniApp,
+} from '@chatic/bridge-messages';
 import type { SubWebViewTrust } from '@chatic/mini-app-protocol';
 
 export interface SubWebViewEntry {
@@ -7,6 +12,7 @@ export interface SubWebViewEntry {
     title?: string;
     params: Record<string, unknown>;
     appId?: string;
+    miniApp?: SubWebViewMiniApp;
     trust: SubWebViewTrust;
 }
 
@@ -16,12 +22,30 @@ export type SubWebViewCloseResult = { ok: true } | { ok: false; code: SubWebView
 
 export type SubWebViewEvent =
     | { type: 'opened'; view: SubWebViewEntry }
-    | { type: 'closed'; viewId: string; reason: SubWebViewCloseReason; notifyHost: boolean; result?: unknown };
+    | {
+          type: 'closed';
+          viewId: string;
+          reason: SubWebViewCloseReason;
+          notifyHost: boolean;
+          result?: unknown;
+          action?: SubWebViewMenuAction;
+      };
 
 export interface ISubWebViewService {
     current(): SubWebViewEntry | null;
-    open(request: { url: unknown; title?: unknown; params?: unknown; appId?: unknown }): SubWebViewOpenResult;
-    close(viewId: unknown, reason: SubWebViewCloseReason, result?: unknown): SubWebViewCloseResult;
+    open(request: {
+        url: unknown;
+        title?: unknown;
+        params?: unknown;
+        appId?: unknown;
+        miniApp?: unknown;
+    }): SubWebViewOpenResult;
+    close(
+        viewId: unknown,
+        reason: SubWebViewCloseReason,
+        result?: unknown,
+        action?: SubWebViewMenuAction
+    ): SubWebViewCloseResult;
     resetForNewHost(): void;
     subscribe(listener: (event: SubWebViewEvent) => void): () => void;
 }

@@ -60,8 +60,17 @@ const { tools, dispose } = createAgentTools({
   listing can come from a cache that was just cleared, so neither reports a room as left nor stops the watch on
   one. An empty listing is answered by the fallback, so leaving the last room is not reported, and a room still
   being created (`optimistic-…`) is not listed. A return is not announced.
-- Only changes of state are reported. A reader that attaches later is not told the current one, and an engine that
-  starts signed out says nothing until someone signs in.
+- Only changes of state are reported as events. The current one is `AgentTools.status()`, on every `events_list` and
+  `events_wait` page as `status`, and in the answer to `dou/events/subscribe`; an engine that starts signed out has
+  none until someone signs in.
+- A reader can continue a room from a message number. The subscription `backend.subscribe` returns has
+  `replay(channelId, after)`: it takes the room's head, the number live delivery continues from, and returns the
+  messages above `after` up to it under the gap rule (the newest 50, the rest as gaps). It waits up to 10 seconds
+  for the rooms of the current scope to be listed and the room's head to be known. `head: null` comes with a
+  `reason`: `not-ready` (not listed in time, or the scope changed while it read) or `not-watched`.
+  `AgentTools.replay` adds the read permission (`not-readable` when the settings do not allow the room or the tier
+  is `off`) and the event kinds, and puts nothing in the log: a replay is for the one reader that asked. The
+  engine keeps no reader position.
 - Whose message it is follows the scope: the event log asks who is signed in when a message arrives, the room-join
   ids are kept per scope, and the room sync's cursor is kept per cloud and person.
 - Own messages are recorded and hidden. `subscribe(listener, { includeOwn: true })` delivers them with `isOwn`, the
@@ -70,8 +79,12 @@ const { tools, dispose } = createAgentTools({
   never carries one, so a program that answers mentions does not answer itself. It is a choice of the reader, not a
   setting, because a setting would change what every reader of the same engine gets.
 - A message's `parentId` is the number of its thread root, as the server gives it for every reply, and `null` for a
-  message that is not a reply. A full server row with no parent has none. Whether a row first cached from a partial
-  update can lack a parent it has is not established; until it is, `null` on such a row is not told apart.
+  message that is not a reply. A full server row with no parent has none. No write into the chat
+  cache was found that makes a message row without its parent and mentions: a row sent from this device has both
+  from the start, a room list's last message makes no row, and every write merges into the row there is. That the
+  server's push carries the whole row is taken from the sync module's contract, not checked against the server.
+- A message is delivered once, as it was when its number arrived. A later edit changes the cached row and raises
+  no event, so a mention added by an edit is not delivered; a reader that needs it reads the message again.
 - Incoming events come from `chat.observeLastList`, which reports the newest message number of a room and its newest
   feed message. A thread reply moves the number but is not a feed message, so when the number moves the backend reads
   every message after the last seen number from the cache (asking the server once when the cache lacks some) and

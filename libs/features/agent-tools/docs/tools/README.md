@@ -25,7 +25,7 @@ wrapped by `wrapUntrusted` in an `untrusted-message-content` envelope, and a clo
 
 ## `events_list` and `events_wait`
 
-Both return `{ events, cursor, lost? }`. An event is a message, `{ seq, kind, message, own?, cloudId? }` with `kind`
+Both return `{ events, cursor, lost?, status? }`; `status` is the source's current state, whatever the cursor. An event is a message, `{ seq, kind, message, own?, cloudId? }` with `kind`
 one of `mention`, `dm`, `thread_reply`, `room`, a status change (below), or a coverage gap, `{ seq, kind: 'gap', gap: { channelId, from, to, reason, cloudId? } }`: the
 message numbers `from` to `to` of that room were not delivered, because more than 50 arrived at once (`capped`) or
 because reading them stopped or failed (`unread`).
@@ -51,8 +51,8 @@ room that comes back is not announced: its messages
 arrive again. After an `invalidated` scope, drop what you hold for it: the log stops listing that scope's messages
 and gaps, without counting the ones dropped then as `lost`, and nothing of it is recorded afterwards. Messages of the next scope
 follow its own `catching-up`. A message that arrives while `ready` does not change the state. A break, a sign-out or
-a switch is reported within a second when no message arrives; one shorter than that can go unreported. Only changes are listed: read the newest status event for the current state, which the log keeps while it is among
-the last 500 events, and an engine that started signed out has none. Status changes are listed for every
+a switch is reported within a second when no message arrives; one shorter than that can go unreported. Only changes are listed as events; the page's `status` is the current state, absent while an engine that started
+signed out has none. Status changes are listed for every
 reader (a `room-left` only where the room may be read), wake `events_wait`, and never raise a Claude channel
 notification.
 

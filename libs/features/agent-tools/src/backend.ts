@@ -90,6 +90,20 @@ export interface AgentSourceStatus {
     channelId?: string;
 }
 
+export type AgentReplayRefusal = 'not-ready' | 'not-watched' | 'not-readable';
+
+export interface AgentReplay {
+    head: number | null;
+    reason?: AgentReplayRefusal;
+    messages: AgentIncoming[];
+    gaps: AgentCoverageGap[];
+}
+
+export interface AgentSubscription {
+    (): void;
+    replay?(channelId: string, after: number): Promise<AgentReplay>;
+}
+
 export interface AgentSubscribeOptions {
     onGap?(gap: AgentCoverageGap): void;
     onStatus?(status: AgentSourceStatus): void;
@@ -104,5 +118,5 @@ export interface AgentBackend {
     react(channelId: string, chatId: string, emoji: string, on: boolean): Promise<void>;
     search(query: AgentSearchQuery): Promise<AgentSearchResult>;
     members(channelId: string): Promise<AgentMember[]>;
-    subscribe(listener: (incoming: AgentIncoming) => void, options?: AgentSubscribeOptions): () => void;
+    subscribe(listener: (incoming: AgentIncoming) => void, options?: AgentSubscribeOptions): AgentSubscription;
 }

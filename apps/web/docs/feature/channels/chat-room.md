@@ -65,9 +65,16 @@ The list is `flex-col-reverse`, so `scrollTop: 0` is the **bottom** and scrollin
 Every scroll rule below follows from that.
 
 Messages are grouped by calendar day into a `DateDivider` per day. Consecutive messages collapse
-into one visual group only when `isSameGroup` holds: same owner, same minute, same read count, same
-pending/failed status, and neither is a system row. The read count is part of it deliberately — two
-messages a minute apart whose receipts differ must not share one meta line.
+into one visual group only when `isSameGroup` holds: same owner, same minute (of the send, `data.messageGroupTime`), both
+failed or neither, and neither is a system row. Whether a row is still pending and how many have read
+it are left out deliberately: both change moments after a send, and a group that split or merged with
+them moved the whole feed by a meta line each time. So a group's time, "Sending…" and a 1:1's unread
+number show on its newest row only, and speak for that row. A failed row always shows its own line.
+
+In a room with several members the readers line hangs under my newest message, a pending one included.
+A pending row draws "Sending…" in that line's place, at the same height, so the answer changes what
+the line says and not where anything stands. A text pending for over a minute is passed over
+(`receiptRowOf`): one left behind by a closed app would keep the line from every later message.
 
 `RoomIntro` is pinned at the start of the thread, under the oldest date divider, and stays there
 once messages exist. The gate is `rawChats.some(chat => chat.chatNo === 1)`: holding row 1 is proof
@@ -84,7 +91,8 @@ row of mine that mounts pending plays it unless motion is off (reduced motion, a
 still in flight when I left and came back mounts pending too and plays it again on return — rare
 enough to leave alone. Rows are keyed by `tempId ?? id` (`messageRowKey`), because the server's answer
 replaces the optimistic id and a key that changed with it would remount the row and play the entrance
-again. The decision is read at mount, so a retried failed row does not replay it.
+again. The row above usually hands its meta line over in the same commit, so the entrance starts at the
+height that row gave up (`useNewestRowHeight`): from zero, the feed dropped by a line and then rose. The decision is read at mount, so a retried failed row does not replay it.
 
 **A message that arrives while I am at the bottom stacks in too.** Someone else's message, or mine
 from another device, plays the same entrance when all of these hold (`useStackInArrivals`, read in

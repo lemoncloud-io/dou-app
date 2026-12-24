@@ -1,6 +1,6 @@
-import type { AgentBackend } from './backend';
+import type { AgentBackend, AgentReplayRefusal, AgentSourceStatus } from './backend';
 import { createEventLog } from './events';
-import type { AgentEvent } from './events';
+import type { AgentEvent, AgentGapEvent, AgentMessageEvent } from './events';
 import { assertAuthorized } from './gate';
 import { createLimiter } from './limiter';
 import { READ_RATE_LIMIT, allowsRoom } from './settings';
@@ -26,7 +26,17 @@ export interface AgentToolsOptions {
 export interface AgentTools {
     tools: ToolDef[];
     onEvent(listener: (event: AgentEvent) => void): () => void;
+    replay(channelId: string, after: number): Promise<AgentReplayed>;
+    status(): AgentSourceStatus | undefined;
     dispose(): void;
+}
+
+export type AgentReplayedEvent = Omit<AgentMessageEvent, 'seq'> | Omit<AgentGapEvent, 'seq'>;
+
+export interface AgentReplayed {
+    head: number | null;
+    reason?: AgentReplayRefusal;
+    events: AgentReplayedEvent[];
 }
 
 export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
@@ -77,5 +87,25 @@ export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
         })
     );
 
-    return { tools, onEvent: listener => events.listen(listener), dispose: unsubscribe };
+    const replay = async (channelId: string, after: number): Promise<AgentReplayed> => {
+        const isReadable = (): boolean => getSettings().tier !== 'off' && allowsRoom(getSettings(), channelId);
+        const unreadable: AgentReplayed = { head: null, reason: 'not-readable', events: [] };
+        if (!isReadable() || !unsubscribe.replay) return unreadable;
+        const { head, reason, messages, gaps } = await unsubscribe.replay(channelId, after);
+        if (!isReadable()) return unreadable;
+        const replayed: AgentReplayedEvent[] = gaps.map(gap => ({ kind: 'gap', gap }));
+        for (const incoming of messages) {
+            const event = events.classify(incoming);
+            if (event) replayed.push(event);
+        }
+        return { head, ...(reason ? { reason } : {}), events: replayed };
+    };
+
+    return {
+        tools,
+        onEvent: listener => events.listen(listener),
+        replay,
+        status: () => events.status(),
+        dispose: unsubscribe,
+    };
 };

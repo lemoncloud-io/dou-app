@@ -5,6 +5,7 @@ import type {
     AgentIncoming,
     AgentMember,
     AgentMessage,
+    AgentReplay,
     AgentRoom,
     AgentSearchQuery,
     AgentSearchResult,
@@ -117,6 +118,7 @@ const MAX_GAP = 50;
 const CHECK_MS = 1000;
 const OPTIMISTIC_ROOM = 'optimistic-';
 const MISSES_BEFORE_LEFT = 2;
+const REPLAY_WAIT_MS = 10_000;
 
 const sameScope = (one: AgentScope, other: AgentScope): boolean =>
     one.cloudId === other.cloudId && one.userId === other.userId;
@@ -308,6 +310,8 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             let connected = isConnected();
             const watching = new Map<string, AgentRoom>();
             const missed = new Map<string, number>();
+            const settling = new Set<() => void>();
+            const wake = (): void => [...settling].forEach(look => look());
             let inFlight = 0;
             let watched = '';
             const scopeNow = (): AgentScope => ({ cloudId: cloud().id, userId: cloud().me });
@@ -337,6 +341,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                     : next.cloudId !== ended.cloudId
                       ? 'cloud-changed'
                       : 'account-changed';
+                wake();
                 options.onStatus?.({ state: 'invalidated', scope: ended, reason });
             };
             const inScope = (): boolean => {
@@ -350,31 +355,40 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 return false;
             };
             const live = (started: number): boolean => started === epoch && inScope() && started === epoch;
+            const incomingOf = async (
+                chat: RuntimeChat,
+                isDirect: boolean,
+                me: string,
+                started: number
+            ): Promise<AgentIncoming | null> => {
+                const mine = (userId: string): boolean =>
+                    !!userId && (userId === me || userId === joinedAs.get(chat.channelId));
+                const isOwn = mine(authorOf(chat));
+                if ((isOwn && !options.includeOwn) || !isMessage(chat)) return null;
+                const parent = chat.parentId
+                    ? await repositories()
+                          .chat.cacheRead(parentChatId(chat.channelId, chat.parentId))
+                          .catch(() => null)
+                    : null;
+                if (!live(started)) return null;
+                const message = toMessage(chat);
+                return {
+                    message,
+                    isDirect,
+                    mentionsMe: message.mention.all || message.mention.userIds.some(mine),
+                    repliesToMe: !!parent && mine(authorOf(parent)),
+                    isOwn,
+                    ...(scope ? { cloudId: scope.cloudId } : {}),
+                };
+            };
             const deliverOne = async (
                 chat: RuntimeChat,
                 direct: Set<string>,
                 me: string,
                 started: number
             ): Promise<void> => {
-                const mine = (userId: string): boolean =>
-                    !!userId && (userId === me || userId === joinedAs.get(chat.channelId));
-                const isOwn = mine(authorOf(chat));
-                if ((isOwn && !options.includeOwn) || !isMessage(chat)) return;
-                const parent = chat.parentId
-                    ? await repositories()
-                          .chat.cacheRead(parentChatId(chat.channelId, chat.parentId))
-                          .catch(() => null)
-                    : null;
-                if (!live(started)) return;
-                const message = toMessage(chat);
-                listener({
-                    message,
-                    isDirect: direct.has(chat.channelId),
-                    mentionsMe: message.mention.all || message.mention.userIds.some(mine),
-                    repliesToMe: !!parent && mine(authorOf(parent)),
-                    isOwn,
-                    ...(scope ? { cloudId: scope.cloudId } : {}),
-                });
+                const incoming = await incomingOf(chat, direct.has(chat.channelId), me, started);
+                if (incoming) listener(incoming);
             };
             const arrivedSince = async (entry: RuntimeLastChat, after: number): Promise<Arrival> => {
                 const { channelId, lastNo } = entry;
@@ -486,6 +500,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                             if (previous === undefined || entry.lastNo <= previous) continue;
                             deliver(entry, previous, direct, me);
                         }
+                        wake();
                     }
                 );
                 stop = () => {
@@ -516,6 +531,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                         if (stopped || mine !== run || !inScope() || mine !== run) return;
                         observe(list, isSynced);
                         listed = true;
+                        wake();
                         settle();
                         again(ROOM_REFRESH_MS);
                     })
@@ -540,12 +556,60 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             const poll = setInterval(check, CHECK_MS);
             (poll as { unref?: () => void }).unref?.();
             start();
-            return () => {
+            const refused = (reason: 'not-ready' | 'not-watched'): AgentReplay => ({
+                head: null,
+                reason,
+                messages: [],
+                gaps: [],
+            });
+            const isSettled = (channelId: string): boolean =>
+                listed && (!watching.has(channelId) || seen.has(channelId));
+            const untilSettled = (channelId: string, started: number): Promise<boolean> =>
+                new Promise(resolve => {
+                    const done = (ok: boolean): void => {
+                        clearTimeout(timer);
+                        settling.delete(look);
+                        resolve(ok);
+                    };
+                    const look = (): void => {
+                        if (stopped || started !== epoch) done(false);
+                        else if (isSettled(channelId)) done(true);
+                    };
+                    const timer = setTimeout(() => done(false), REPLAY_WAIT_MS);
+                    (timer as { unref?: () => void }).unref?.();
+                    settling.add(look);
+                    look();
+                });
+            const replay = async (channelId: string, after: number): Promise<AgentReplay> => {
+                const started = epoch;
+                const cloudId = scope?.cloudId;
+                if (stopped || !cloudId) return refused('not-ready');
+                if (!(await untilSettled(channelId, started)) || !live(started)) return refused('not-ready');
+                const room = watching.get(channelId);
+                const head = seen.get(channelId);
+                if (!room || head === undefined) return refused('not-watched');
+                if (after >= head) return { head, messages: [], gaps: [] };
+                const { arrived, gaps } = await arrivedSince(
+                    { channelId, lastNo: head, chat: null },
+                    Math.max(0, after)
+                );
+                if (!live(started)) return refused('not-ready');
+                const me = cloud().me;
+                const messages: AgentIncoming[] = [];
+                for (const chat of arrived) {
+                    const incoming = await incomingOf(chat, room.stereo === 'dm', me, started);
+                    if (incoming) messages.push(incoming);
+                }
+                if (!live(started)) return refused('not-ready');
+                return { head, messages, gaps: gaps.map(gap => ({ ...gap, cloudId })) };
+            };
+            const end = (): void => {
                 stopped = true;
                 if (retry) clearTimeout(retry);
                 clearInterval(poll);
                 stop?.();
             };
+            return Object.assign(end, { replay });
         },
     };
 };

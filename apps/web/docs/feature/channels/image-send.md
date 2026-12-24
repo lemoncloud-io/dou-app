@@ -469,6 +469,17 @@ the count still matches what was sent.
 The tiles are fixed-size: the server embeds no dimensions. A tap opens the viewer; a hold opens the
 message's action sheet, as on a bubble ([chat-room.md](./chat-room.md#a-message-row)).
 
+**A sent attachment stays drawn until the server's copy is.** The answer to a send names the uploads
+without addresses, and the thumbnail loads after those arrive. Over that stretch `MessageImages` reads
+the previews the runtime still holds (`data.useSentImagePreviews`, by the row's `tempId`): a slot
+without an address stays `sending` at 100% instead of broken, and the sent photo lies under the server
+image (`placeholder`) while that one loads. Tiles and cards are keyed by slot position, so the change
+of id does not remount them.
+
+**While originals are read the send button spins.** The grid hands over ids, so a pick's bytes are read
+after the press and no row exists yet. `useChatImageAttach` returns `sendBusyLabel` for that time, and
+the button is `aria-busy` under that name. Typed text brings the send button back.
+
 A pending slot shows how much of it has gone up. `MessageImages` reads the row's progress from the
 runtime (`data.useImageSendProgress`, by `upload$$` position, so tiles and cards each find their own
 slot), and a sending tile draws a ring filling with the percentage inside it, a sending card a ring
