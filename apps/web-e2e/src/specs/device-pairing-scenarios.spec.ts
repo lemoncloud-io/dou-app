@@ -704,7 +704,7 @@ for (const lang of ['en', 'ko'] as const) {
             expect(relay.checks).toHaveLength(0);
         });
 
-        test(`Q4 no camera permission: a dialog that opens Settings (${lang})`, async ({
+        test(`Q4 no camera permission: a guide that opens Settings (${lang})`, async ({
             page,
             shell,
             backend,
@@ -717,11 +717,10 @@ for (const lang of ['en', 'ko'] as const) {
             await signInPhone(page, lang);
             await openApproveFromMy(page, lang);
             await page.getByTestId('pairing-approve-scan').click();
-            const dialog = page.getByRole('alertdialog');
-            await expect(dialog).toContainText(t('pairing.approve.cameraRefused.title'));
-            await dialog.getByRole('button', { name: t('pairing.approve.cameraRefused.settings') }).click();
+            const dialog = page.getByRole('dialog', { name: t('permissions.camera.headline') });
+            await expect(dialog).toBeVisible();
+            await dialog.getByRole('button', { name: t('permissions.actions.openSettings') }).click();
             await expect.poll(() => shell.received('OpenSettings').length).toBe(1);
-            await expect(page.getByText(t('pairing.approve.scanDenied'))).toBeVisible();
         });
 
         test(`Q5 declining on the phone sends one deny and leaves (${lang})`, async ({
