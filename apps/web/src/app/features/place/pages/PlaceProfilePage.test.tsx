@@ -20,11 +20,11 @@ jest.mock('../../../ui', () => ({ PageHeader: ({ title }: { title: string }) => 
 jest.mock('../../../ui/components/PlaceProfileForm', () => ({
     PlaceProfileForm: ({
         initialNick,
-        initialThumbnail,
+        initialAvatar,
         onSubmit,
     }: {
         initialNick: string;
-        initialThumbnail: string;
+        initialAvatar?: { src?: string };
         onSubmit: (value: { nick: string }) => Promise<void>;
     }) => (
         <div>
@@ -33,7 +33,7 @@ jest.mock('../../../ui/components/PlaceProfileForm', () => ({
                 submit
             </button>
             <span>seeded-nick:{initialNick}</span>
-            <span>seeded-thumb:{initialThumbnail}</span>
+            <span>seeded-thumb:{initialAvatar?.src}</span>
         </div>
     ),
 }));

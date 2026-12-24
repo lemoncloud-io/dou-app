@@ -6,6 +6,7 @@ import '@lemoncloud/page-transition-core/styles.css';
 import './pageTransitions.css';
 
 import { liveShellGlobals, setupBridgeLogger, webClient } from '@chatic/bridge-client';
+import { pageAvatarHost, setImageLoadObserver } from '@chatic/host-web-browser';
 import { logger } from '@chatic/logger';
 import { migrateLegacyPhoneCountry } from '@chatic/format/phone';
 import { runtime } from '@chatic/runtime-react';
@@ -24,10 +25,10 @@ import { applyStoredFontChoice } from './app/config/fontChoice';
 import { syncThemeFromSharedKey } from './app/config/themeSharedKeySync';
 
 import App from './app/app';
+import { pageUploadPut } from './config/upload';
 import { configureAppStores } from './app/storage';
 import { appBridge, pendingNavigationStore } from './app/bridge';
 import { shellCapabilities } from './app/bridge/shellCapabilities';
-import { setImageLoadObserver } from './app/features/channels/hooks/useCachedImages';
 import { setImageRefreshObserver } from './app/features/channels/hooks/useImageAddressRefresh';
 import { clearComposerDrafts } from './app/features/channels/stores/useComposerDraftStore';
 import { clearInputLocks } from './app/features/channels/stores/useInputLockStore';
@@ -77,6 +78,7 @@ configureAppStores({ device: stores.device, tab: stores.tab });
 recordActiveStores(stores);
 
 syncThemeFromSharedKey(stores.webLocal);
+runtime.avatar.configureAvatars({ ...pageAvatarHost(), put: pageUploadPut });
 
 const vault = stores.vault;
 const webSessionCopyAtBoot = !vault && runtime.boot.hasWebSessionCopy(stores.webLocal);

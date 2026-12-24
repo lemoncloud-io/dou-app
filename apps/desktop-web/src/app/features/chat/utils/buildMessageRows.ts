@@ -1,4 +1,4 @@
-import { runtime, type DomainChat } from '@chatic/runtime-react';
+import { firstAvatar, recordAvatar, runtime, type AvatarRef, type DomainChat } from '@chatic/runtime-react';
 
 import {
     isOwnChat,
@@ -18,7 +18,7 @@ export interface MessageGroup {
     ownerName: string;
     namePending: boolean;
     isWebhook: boolean;
-    avatar: string | undefined;
+    avatar: AvatarRef;
     isMine: boolean;
     colorSeed: string;
     timestamp: number;
@@ -88,7 +88,7 @@ export const buildMessageRows = (
     names?: ReadonlyMap<string, string>,
     baselineReadNo = 0,
     membersLoading = false,
-    placeProfiles: Record<string, { nick?: string; thumbnail?: string }> = {},
+    placeProfiles: Record<string, { nick?: string; avatar?: AvatarRef }> = {},
     threadReplyCount?: number,
     now?: number
 ): MessageRowItem[] => {
@@ -184,7 +184,10 @@ export const buildMessageRows = (
             const display = resolveDisplay(
                 place,
                 resolvedName ?? '',
-                message.owner$?.thumbnail ?? (isMine ? viewer.photo : undefined)
+                firstAvatar(
+                    recordAvatar(message.owner$ && { cid: message.cid, ...message.owner$ }),
+                    isMine ? viewer.avatar : undefined
+                )
             );
             groupMinute = minute;
             currentGroup = {
@@ -193,7 +196,7 @@ export const buildMessageRows = (
                 ownerName: display.name || (isWebhook ? WEBHOOK_FALLBACK_NAME : 'Unknown'),
                 namePending: !placeNick && resolvedName === null && membersLoading,
                 isWebhook,
-                avatar: display.thumbnail,
+                avatar: display.avatar,
                 isMine,
                 colorSeed: isMine
                     ? viewer.cloudUid || viewer.uid || message.ownerId || '?'

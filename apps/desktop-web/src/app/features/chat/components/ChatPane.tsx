@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
+import { runtime, RELAY_CLOUD_ID, recordAvatar, type AvatarRef } from '@chatic/runtime-react';
 import { placeScopeKey, usePinnedChannels } from '../../../shared/preferences';
 
 import { Hash, PanelLeft, Plus, Search, Star, Ticket, User } from 'lucide-react';
@@ -233,17 +233,17 @@ export const ChatPane = ({
     const desc = channel.desc?.trim();
     const introKind = channelKind(channel);
     let headerName = labelOf(channel);
-    let dmAvatar: string | undefined;
+    let dmAvatar: AvatarRef | undefined;
     const counterpartId = isDmChannel(channel) ? dmCounterpartId(channel, viewer.uid, viewer.cloudUid) : undefined;
     if (introKind === 'dm') {
         const counterpart = members.find(m => m.id === counterpartId);
         const display = resolveDisplay(
             counterpartId ? placeProfiles[counterpartId] : undefined,
             counterpart ? displayName(counterpart) : headerName,
-            counterpart?.thumbnail
+            recordAvatar(counterpart)
         );
         headerName = display.name;
-        dmAvatar = display.thumbnail;
+        dmAvatar = display.avatar;
     }
     const composerPlaceholder =
         introKind === 'self'

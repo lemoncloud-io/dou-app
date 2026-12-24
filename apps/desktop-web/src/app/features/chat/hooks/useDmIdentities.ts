@@ -83,7 +83,7 @@ export const useDmIdentities = (dms: readonly DomainChannel[], members: readonly
             const display = resolveDisplay(
                 selfId ? placeProfiles[selfId] : undefined,
                 counterpartProfiles.get(selfId)?.name ?? t('dm.you'),
-                counterpartProfiles.get(selfId)?.thumbnail
+                counterpartProfiles.get(selfId)?.avatar
             );
             return { label: t('dm.you'), seed: selfId || (myUid ?? 'me'), display, pending: false };
         }
@@ -91,7 +91,7 @@ export const useDmIdentities = (dms: readonly DomainChannel[], members: readonly
         const display = resolveDisplay(
             counterpartId ? placeProfiles[counterpartId] : undefined,
             counterpartProfiles.get(counterpartId)?.name ?? channel.name ?? counterpartId,
-            counterpartProfiles.get(counterpartId)?.thumbnail
+            counterpartProfiles.get(counterpartId)?.avatar
         );
         return {
             label: display.name || (channel.name ?? channel.id ?? ''),
@@ -103,7 +103,7 @@ export const useDmIdentities = (dms: readonly DomainChannel[], members: readonly
 
     const memberDisplay = (peerId: string): ResolvedDisplay => {
         const cloud = counterpartProfiles.get(peerId);
-        return resolveDisplay(placeProfiles[peerId], cloud?.name ?? '', cloud?.thumbnail);
+        return resolveDisplay(placeProfiles[peerId], cloud?.name ?? '', cloud?.avatar);
     };
 
     return { identityOf, memberDisplay, holdSection };

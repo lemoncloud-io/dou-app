@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { runtime } from '@chatic/runtime-react';
+import { hasAvatar, recordAvatar, runtime, sameAvatar, type AvatarRef } from '@chatic/runtime-react';
 
 import { displayName } from '../utils';
 
 export interface CloudProfile {
     name?: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
 }
 
 const profileMemo = new Map<string, CloudProfile>();
@@ -39,11 +39,11 @@ export const useCloudProfiles = (ids: readonly (string | undefined)[]): Readonly
                 if (!user) return;
                 const resolved = displayName(user);
                 const name = resolved && resolved !== id ? resolved : undefined;
-                const thumbnail = user.thumbnail || undefined;
-                if (!name && !thumbnail) return;
-                profileMemo.set(id, { name, thumbnail });
+                const avatar = recordAvatar(user);
+                if (!name && !hasAvatar(avatar)) return;
+                profileMemo.set(id, { name, avatar });
                 const shown = resolvedRef.current.get(id);
-                if (shown?.name !== name || shown?.thumbnail !== thumbnail) setTick(t => t + 1);
+                if (shown?.name !== name || !sameAvatar(shown?.avatar, avatar)) setTick(t => t + 1);
             })
         );
         return () => unsubs.forEach(unsub => unsub());

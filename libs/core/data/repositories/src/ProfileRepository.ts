@@ -125,8 +125,11 @@ export class ProfileRepository extends BaseRepository implements IProfileReposit
 
         const rollback = async () => {
             if (!profileId) return;
-            if (existing) await this.profileLocalDataSource.cacheWrite(existing, requestContext);
-            else await this.profileLocalDataSource.cacheDelete(profileId, requestContext);
+            if (existing) {
+                await this.profileLocalDataSource.cacheWrite(this.undoing(payload, existing), requestContext);
+            } else {
+                await this.profileLocalDataSource.cacheDelete(profileId, requestContext);
+            }
         };
 
         const socketContext = { ...normalizedContext, sid, uid };

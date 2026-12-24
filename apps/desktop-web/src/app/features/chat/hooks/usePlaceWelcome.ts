@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 import type { DomainChannel } from '@chatic/runtime-react';
-import { runtime } from '@chatic/runtime-react';
+import { hasAvatar, runtime } from '@chatic/runtime-react';
 
 import { isChannelOwner } from '../../channels';
 import { isDmChannel, isSelfChannel, useSiteProfilesStore, useWelcomeStore, welcomeKey } from '../../../shared';
@@ -24,7 +24,7 @@ export const usePlaceWelcome = ({
     const invited = useWelcomeStore(s => !!s.invited[key]);
     const hasProfile = useSiteProfilesStore(s => {
         const mine = myUid ? s.profiles[myUid] : undefined;
-        return !!mine?.nick?.trim() || !!mine?.thumbnail;
+        return !!mine?.nick?.trim() || hasAvatar(mine?.avatar);
     });
 
     const signals: WelcomeSignals = {

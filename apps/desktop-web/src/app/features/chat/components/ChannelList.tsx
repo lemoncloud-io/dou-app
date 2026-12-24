@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { AtSign, BellOff, Hash, Pencil, Plus, Star } from 'lucide-react';
 
-import { RELAY_CLOUD_ID, type DomainChannel, runtime } from '@chatic/runtime-react';
-import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
+import { RELAY_CLOUD_ID, type DomainChannel, runtime, type AvatarRef } from '@chatic/runtime-react';
+import { cn } from '@chatic/design-system-primitives';
 import {
     applyChannelOrder,
     moveChannel,
@@ -15,7 +15,6 @@ import {
 import { Hint, Skeleton } from '@chatic/design-system-components-desktop';
 
 import {
-    avatarStyle,
     bareChannelName,
     isSelfChannel,
     lastChatNoOf,
@@ -30,6 +29,7 @@ import {
     useNotificationPrefsStore,
     useReadCursorStore,
     useSelectedChannelStore,
+    RecordAvatar,
 } from '../../../shared';
 import { hasComposerDraft } from '../../../shared/stores/composerDraftStore';
 import { SearchDialog } from '../../search';
@@ -195,13 +195,16 @@ const CHANNEL_GLYPH = <Hash size={16} aria-hidden />;
 
 const Divider = () => <div aria-hidden className="h-px w-full shrink-0 bg-hairline" />;
 
-const personAvatar = (seed: string, display: { name: string; thumbnail?: string }): ReactNode => (
-    <Avatar className="h-6 w-6 shrink-0">
-        {display.thumbnail && <AvatarImage src={display.thumbnail} alt={display.name} />}
-        <AvatarFallback className="text-nano font-semibold" style={avatarStyle(seed || display.name)}>
-            {display.name.charAt(0).toUpperCase() || '?'}
-        </AvatarFallback>
-    </Avatar>
+const personAvatar = (seed: string, display: { name: string; avatar?: AvatarRef }): ReactNode => (
+    <RecordAvatar
+        avatar={display.avatar}
+        alt={display.name}
+        className="h-6 w-6 shrink-0"
+        fallbackClassName="text-nano font-semibold"
+        colorSeed={seed || display.name}
+    >
+        {display.name.charAt(0).toUpperCase() || '?'}
+    </RecordAvatar>
 );
 
 const MemberRow = ({

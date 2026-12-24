@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
 
 import type { DomainProfile } from '@chatic/data-model';
+import { selectedCloudAvatar, type AvatarChange } from '@chatic/runtime/api/avatar';
 import type { ProfileBody } from '@lemoncloud/chatic-socials-api';
 
 import { liveRuntimeGroups, type RuntimeGroups } from './runtimeGroups';
 
 export interface SaveMyProfile {
-    save(body: ProfileBody): Promise<DomainProfile>;
+    save(body: ProfileBody, avatar?: AvatarChange | Promise<AvatarChange>): Promise<DomainProfile>;
     isSaving: boolean;
 }
 
@@ -18,10 +19,11 @@ export const createSaveMyProfileHook = (groupsOf: () => RuntimeGroups) => {
         const [isSaving, setIsSaving] = useState(false);
 
         const save = useCallback(
-            async (body: ProfileBody): Promise<DomainProfile> => {
+            async (body: ProfileBody, avatar?: AvatarChange | Promise<AvatarChange>): Promise<DomainProfile> => {
                 setIsSaving(true);
                 try {
-                    return await profileRepository.setMyProfile(body, selectedSiteId ?? '');
+                    const fields = await selectedCloudAvatar(avatar);
+                    return await profileRepository.setMyProfile({ ...body, ...fields }, selectedSiteId ?? '');
                 } finally {
                     setIsSaving(false);
                 }

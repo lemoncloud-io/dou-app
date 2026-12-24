@@ -228,7 +228,8 @@ the self variant the photo — in both variants. What it opened with is seeded o
 background sync of the channel does not throw away an edit in progress.
 
 The self variant also sets the room's photo: a picked image is prepared as an avatar (10 MB ceiling,
-the same as a group room's photo) and written to `channel.thumbnail` with `channel.update`. A save
+the same as a group room's photo) and saved with `channel.update` as an upload
+([avatars](../../../../../libs/core/data/docs/uploads/avatars.md)). A save
 that changes both writes the photo first and the name after it; a refused photo leaves the dialog
 open and writes nothing else. A save that includes the photo says `selfChat.name.infoSuccess`.
 

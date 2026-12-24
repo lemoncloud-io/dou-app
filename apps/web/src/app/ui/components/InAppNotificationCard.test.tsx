@@ -47,7 +47,7 @@ describe('InAppNotificationCard', () => {
 
     it('아바타 사진이 오면 이미지로, 없으면 이미지 없이 기본 글리프로 그린다', () => {
         const { container, unmount } = render(
-            <InAppNotificationCard title="#general" avatarUrl="https://example.com/a.png" />
+            <InAppNotificationCard title="#general" avatar={{ kind: 'inline', src: 'https://example.com/a.png' }} />
         );
         expect(container.querySelector('img[src="https://example.com/a.png"]')).toBeTruthy();
         unmount();

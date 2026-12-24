@@ -199,6 +199,17 @@ const GROUPS: Record<string, readonly string[]> = {
         'useRegisterDeviceTokenMutation',
     ],
     report: ['reportIssue', 'uploadLogBatch'],
+    avatar: [
+        'AvatarImages',
+        'AvatarSaveError',
+        'AvatarSource',
+        'avatarFieldsOf',
+        'avatarFile',
+        'avatarImages',
+        'configureAvatars',
+        'selectedCloudAvatar',
+        'useAvatarImages',
+    ],
     settings: [
         'CONFIG_UNLOCK_KEY',
         'clear',
@@ -215,7 +226,7 @@ const GROUPS: Record<string, readonly string[]> = {
     ],
 };
 
-const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|RuntimeProvider$|globalCacheRefKey$)/;
+const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|RuntimeProvider$|AvatarSource$|globalCacheRefKey$)/;
 
 const PORTS = HOST_PORT_NAMES.filter(
     (name): name is Exclude<(typeof HOST_PORT_NAMES)[number], 'push'> => name !== 'push'
@@ -227,8 +238,17 @@ const DOMAIN_VALUES = [
     'CHAT_ATTACHMENT_MAX_BYTES',
     'CHAT_IMAGE_TYPES',
     'IMAGE_MESSAGE_SLOT_MAX',
+    'NO_AVATAR',
     'RELAY_CLOUD_ID',
     'RELAY_ORIGIN_CID',
+    'accountAvatar',
+    'avatarKey',
+    'avatarOf',
+    'firstAvatar',
+    'hasAvatar',
+    'recordAvatar',
+    'sameAvatar',
+    'withoutLegacy',
     'canModifyMessage',
     'channelIdOfChatId',
     'chatAttachmentAccept',
@@ -242,6 +262,7 @@ const DOMAIN_VALUES = [
     'chatNotificationEntries',
     'compareByChatNo',
     'dmPlaceOf',
+    'draftAvatar',
     'extractFirstUrl',
     'isChatAttachmentNameTooLong',
     'isCloudDm',

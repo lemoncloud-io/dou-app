@@ -52,7 +52,7 @@ describe('ChatRepository text send order (property)', () => {
                     chatSocketDataSource as unknown as ConstructorParameters<typeof ChatRepository>[0],
                     chatLocalDataSource as unknown as ConstructorParameters<typeof ChatRepository>[1],
                     { getContext: () => ({ cid: 'cloud-a', sid: 'site-1', uid: 'me' }), setContext: () => undefined },
-                    { start: jest.fn(), complete: jest.fn() }
+                    { start: jest.fn(), complete: jest.fn(), read: jest.fn() }
                 );
 
                 const calls = sends.map((send, index) =>
@@ -116,7 +116,7 @@ describe('ChatRepository text send order (property)', () => {
                     chatSocketDataSource as unknown as ConstructorParameters<typeof ChatRepository>[0],
                     chatLocalDataSource as unknown as ConstructorParameters<typeof ChatRepository>[1],
                     { getContext: () => ({ cid: 'cloud-p', sid: 'site-1', uid: 'me' }), setContext: () => undefined },
-                    { start: jest.fn(), complete: jest.fn() }
+                    { start: jest.fn(), complete: jest.fn(), read: jest.fn() }
                 );
 
                 await s.waitFor(

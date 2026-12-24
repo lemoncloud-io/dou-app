@@ -16,13 +16,22 @@ import { useLocation, useNavigationType, useParams, useSearchParams } from 'reac
 
 import { logger } from '@chatic/logger';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { useScreenBack, useStackNavigate } from '../../../navigation';
 import { pushEntryRegistry } from '../../../runtime/logging/pushEntryRegistry';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } from '@chatic/runtime-react';
+import {
+    runtime,
+    canModifyMessage,
+    firstAvatar,
+    hasAvatar,
+    isMentioningViewer,
+    recordAvatar,
+    type DomainChannel,
+} from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { AvatarGroup, ComposerLockButton, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import { AvatarGroup, ComposerLockButton, DefaultAvatar } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 import {
     DateDivider,
@@ -243,7 +252,7 @@ export const ChannelRoomPage = () => {
     const nameOfUser = useCallback((id: string) => resolveUserName(id, nameSources), [nameSources]);
 
     const avatarOfUser = useCallback(
-        (id: string) => profileMap.get(id)?.thumbnail ?? memberById.get(id)?.thumbnail,
+        (id: string) => firstAvatar(recordAvatar(profileMap.get(id)), recordAvatar(memberById.get(id))),
         [profileMap, memberById]
     );
 
@@ -308,7 +317,7 @@ export const ChannelRoomPage = () => {
             : undefined;
         const people = mentionCandidates
             .filter(row => !row.everyone)
-            .map(row => ({ id: row.id, name: row.label, avatar: row.thumbnail }));
+            .map(row => ({ id: row.id, name: row.label, avatar: row.avatar }));
         return mentionViewerOf({ roomUid: userId, sessionUid, names, memberNames, people });
     }, [userId, sessionUid, memberById, profileMap, isGroupChat, mentionCandidates, nameOfUser]);
     const roomTitle = useChannelTitle(channel, {
@@ -1056,20 +1065,29 @@ export const ChannelRoomPage = () => {
         );
     }
 
-    const headerAvatarSrc = channel
+    const roomAvatar = channel
         ? resolveChannelAvatar({
               channel,
-              myThumbnail: userId ? profileMap.get(userId)?.thumbnail : undefined,
-              peerThumbnail: dmPeer?.thumbnail,
-          }).src
+              myAvatar: recordAvatar(userId ? profileMap.get(userId) : undefined),
+              peerAvatar: dmPeer?.avatar,
+          })
         : undefined;
-    const headerAvatar = headerAvatarSrc ? (
-        <img
-            src={headerAvatarSrc}
-            alt=""
-            className="size-[42px] shrink-0 rounded-full border border-border object-cover"
-        />
-    ) : undefined;
+    const headerAvatar =
+        roomAvatar && hasAvatar(roomAvatar.avatar) ? (
+            <runtime.avatar.AvatarSource avatar={roomAvatar.avatar}>
+                {src =>
+                    src ? (
+                        <img
+                            src={src}
+                            alt=""
+                            className="size-[42px] shrink-0 rounded-full border border-border object-cover"
+                        />
+                    ) : (
+                        <DefaultAvatar size={42} variant={roomAvatar.glyph} />
+                    )
+                }
+            </runtime.avatar.AvatarSource>
+        ) : undefined;
 
     const headerMeta = !isGroupChat
         ? undefined
@@ -1078,12 +1096,15 @@ export const ChannelRoomPage = () => {
               const avatars = ids.map(id => {
                   const profile = profileMap.get(id);
                   const member = memberById.get(id);
-                  const thumbnail = profile?.thumbnail;
                   const name = profile?.nick ?? member?.nick ?? member?.name ?? '';
-                  return thumbnail ? (
-                      <ImageAvatar key={id} src={thumbnail} alt={name} size={20} className="ring-2 ring-surface" />
-                  ) : (
-                      <DefaultAvatar key={id} size={20} className="ring-2 ring-surface" />
+                  return (
+                      <RecordAvatar
+                          key={id}
+                          avatar={recordAvatar(profile)}
+                          alt={name}
+                          size={20}
+                          className="ring-2 ring-surface"
+                      />
                   );
               });
               return <AvatarGroup avatars={avatars} count={channel?.memberCount ?? 1} max={5} />;
@@ -1091,7 +1112,7 @@ export const ChannelRoomPage = () => {
 
     const dmProfile: MessageSender | null =
         isDmChat && dmPeer?.id
-            ? { id: dmPeer.id, name: resolveUserName(dmPeer.id, nameSources), avatar: dmPeer.thumbnail }
+            ? { id: dmPeer.id, name: resolveUserName(dmPeer.id, nameSources), avatar: dmPeer.avatar }
             : null;
 
     const roomIntro = (
@@ -1325,7 +1346,7 @@ export const ChannelRoomPage = () => {
                                                         ? profileMap.get(message.ownerId)
                                                         : undefined;
                                                     const ownerDisplayName = ownerProfile?.nick ?? message.ownerName;
-                                                    const ownerAvatar = ownerProfile?.thumbnail;
+                                                    const ownerAvatar = recordAvatar(ownerProfile);
 
                                                     const { readCount, unreadCount } =
                                                         message.chatNo !== undefined

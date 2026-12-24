@@ -11,6 +11,9 @@
     "include": ["src/**/*.ts"],
     "references": [
         {
+            "path": "../../../foundation/perf/tsconfig.lib.json"
+        },
+        {
             "path": "../../../contracts/ports/tsconfig.lib.json"
         }
     ]

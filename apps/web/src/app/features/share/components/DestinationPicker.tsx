@@ -6,6 +6,8 @@ import { ProfileAvatar, SearchInput } from '@chatic/design-system-components-mob
 import { FLIP_KEY_ATTRIBUTE, GroupLabel, SelectableUserItem, useFlipList } from '@chatic/design-system-patterns-mobile';
 import { IconClose, IconSpinner } from '@chatic/design-system-assets/icons';
 
+import { runtime } from '@chatic/runtime-react';
+
 import { haptics } from '../../../bridge/haptics';
 import { matchDestinations, type ShareDestination } from '../hooks/useShareDestinations';
 import { enterChip, popCheck, shakeRow } from '../lib/pickMotion';
@@ -64,7 +66,9 @@ const PickedChips = ({
                     className="flex w-[60px] shrink-0 flex-col items-center gap-1"
                 >
                     <div className="relative">
-                        <ProfileAvatar src={item.avatarSrc} size={48} />
+                        <runtime.avatar.AvatarSource avatar={item.avatar}>
+                            {src => <ProfileAvatar src={src} size={48} />}
+                        </runtime.avatar.AvatarSource>
                         <button
                             type="button"
                             aria-label={`${removeLabel}: ${item.title}`}
@@ -120,21 +124,25 @@ export const DestinationPicker = ({
         }
         haptics.play('selection');
         onChange([...selected, id]);
-        requestAnimationFrame(() => popCheck(rowOf(id)?.querySelector(':scope > button > span:last-child')));
+        requestAnimationFrame(() => popCheck(rowOf(id)?.querySelector('button > span:last-child')));
     };
 
     const row = (destination: ShareDestination) => {
         const alreadySent = sent.includes(destination.id);
         return (
             <div key={destination.id} {...{ [ROW_ATTRIBUTE]: destination.id }}>
-                <SelectableUserItem
-                    name={destination.title}
-                    {...(alreadySent ? { subtitle: t('share.alreadySent') } : {})}
-                    avatarSrc={destination.avatarSrc}
-                    checked={selected.includes(destination.id)}
-                    onToggle={next => toggle(destination.id, next)}
-                    disabled={disabled || alreadySent}
-                />
+                <runtime.avatar.AvatarSource avatar={destination.avatar}>
+                    {src => (
+                        <SelectableUserItem
+                            name={destination.title}
+                            {...(alreadySent ? { subtitle: t('share.alreadySent') } : {})}
+                            avatarSrc={src}
+                            checked={selected.includes(destination.id)}
+                            onToggle={next => toggle(destination.id, next)}
+                            disabled={disabled || alreadySent}
+                        />
+                    )}
+                </runtime.avatar.AvatarSource>
             </div>
         );
     };

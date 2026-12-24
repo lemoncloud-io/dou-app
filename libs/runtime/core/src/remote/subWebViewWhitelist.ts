@@ -242,6 +242,8 @@ export const SUB_WEB_VIEW_REPOSITORY_WHITELIST = {
             },
             startUploads: deny('write'),
             completeUploads: deny('write'),
+            readUpload: deny('internal'),
+            canReadUploads: deny('internal'),
             sendPendingImageChat: deny('write'),
             createPendingImageChat: deny('cacheWrite'),
             failPendingImageChat: deny('cacheWrite'),

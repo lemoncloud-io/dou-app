@@ -35,6 +35,8 @@ libs/runtime/core/src/api/
 │                          device's pairing name (pageDevice.ts); the `session` group
 ├── sync/                  the sync engine as the app drives it; primeChatRoom, syncTargetKey; the `sync` group
 ├── push/                  the `push` group
+├── avatar/                profile, account, place and room images: the save fields after an upload, the
+│                          loader over the page's image cache; the `avatar` group
 ├── report/                reportIssue over the handed-in origin, and the `report` group
 ├── diagnostics/           the user's issue report (submitIssueReport) and the log-batch upload
 └── utils/                 1 file — isNativeApp

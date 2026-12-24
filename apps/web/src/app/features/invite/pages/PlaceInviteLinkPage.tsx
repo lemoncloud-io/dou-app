@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 
-import { runtime, type DomainPlace } from '@chatic/runtime-react';
+import { recordAvatar, runtime, type DomainPlace } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { ROUTES } from '../../../routes/paths';
@@ -31,7 +31,7 @@ export const PlaceInviteLinkPage = () => {
         <InviteLinkView
             inviteLink={inviteLink}
             name={place?.name ?? ''}
-            avatarSrc={place?.thumbnail ?? undefined}
+            avatar={recordAvatar(place)}
             onClose={() => navigate(-FLOW_DEPTH)}
         />
     );

@@ -1,5 +1,6 @@
 export * from './RouteFallback';
 export * from './ProfileCard';
+export * from './RecordAvatar';
 export * from './ProfilePanel';
 export * from './PanelResizeHandle';
 export * from './ResizablePanel';

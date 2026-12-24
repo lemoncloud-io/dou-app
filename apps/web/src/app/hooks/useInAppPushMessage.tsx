@@ -3,7 +3,7 @@ import type { ComponentProps, JSX } from 'react';
 import { matchPath } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { runtime } from '@chatic/runtime-react';
+import { firstAvatar, recordAvatar, runtime, type AvatarRef } from '@chatic/runtime-react';
 import { logger } from '@chatic/logger';
 import type { AppMessageData } from '@chatic/bridge-messages';
 
@@ -32,20 +32,20 @@ const cachedSenderAvatar = (
     profileRepository: ProfileRepository,
     sid: string | undefined,
     ownerId: string | undefined
-): Promise<string | undefined> => {
+): Promise<AvatarRef | undefined> => {
     if (!sid || !ownerId) return Promise.resolve(undefined);
     return profileRepository
         .cacheRead(`${sid}@${ownerId}`)
-        .then(profile => profile?.thumbnail?.trim() || undefined)
+        .then(profile => recordAvatar(profile))
         .catch(() => undefined);
 };
 
 type InAppPushCardProps = ComponentProps<typeof InAppNotificationCard> & {
-    cachedAvatar: Promise<string | undefined>;
+    cachedAvatar: Promise<AvatarRef | undefined>;
 };
 
-const CachedAvatarCard = ({ cachedAvatar, avatarUrl, ...props }: InAppPushCardProps): JSX.Element => (
-    <InAppNotificationCard {...props} avatarUrl={use(cachedAvatar) ?? avatarUrl} />
+const CachedAvatarCard = ({ cachedAvatar, avatar, ...props }: InAppPushCardProps): JSX.Element => (
+    <InAppNotificationCard {...props} avatar={firstAvatar(use(cachedAvatar), avatar)} />
 );
 
 const InAppPushCard = ({ cachedAvatar, ...props }: InAppPushCardProps): JSX.Element => (
@@ -105,7 +105,7 @@ export const useInAppPushMessage = (): void => {
                     <InAppPushCard
                         title={headline(title, channelName)}
                         body={body}
-                        avatarUrl={thumbnail}
+                        avatar={recordAvatar({ thumbnail })}
                         cachedAvatar={cachedAvatar}
                         onClick={
                             route

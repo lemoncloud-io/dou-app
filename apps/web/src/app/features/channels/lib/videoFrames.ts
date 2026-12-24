@@ -1,6 +1,4 @@
-import type { VideoFrame } from '@chatic/host-web-browser';
-
-import type { ImageCache } from './imageCache';
+import type { ImageCache, VideoFrame } from '@chatic/host-web-browser';
 
 export type FrameOutcome = { kind: 'image'; src: string } | { kind: 'element' } | { kind: 'none' };
 

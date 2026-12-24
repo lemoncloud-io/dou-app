@@ -1,4 +1,4 @@
-import { isEventChat, type DomainChat } from '@chatic/runtime-react';
+import { hasAvatar, isEventChat, recordAvatar, type AvatarRef, type DomainChat } from '@chatic/runtime-react';
 
 import { compareByChatNo } from '../../../shared/utils/chatSort';
 
@@ -9,7 +9,7 @@ const replyTime = (chat: DomainChat): number => chat.createdAt ?? chat.createdAt
 
 export interface ThreadReplier {
     id: string;
-    thumbnail?: string;
+    avatar: AvatarRef;
 }
 
 export interface ThreadMeta {
@@ -50,9 +50,9 @@ export const buildThreadIndex = (messages: DomainChat[], newReplies?: NewReplyRu
         if (isNewReply(message, key, newReplies)) prev.newCount += 1;
         if (message.ownerId) {
             const seen = prev.repliers.find(r => r.id === message.ownerId);
-            const thumbnail = message.owner$?.thumbnail;
-            if (!seen) prev.repliers.push({ id: message.ownerId, thumbnail });
-            else if (!seen.thumbnail && thumbnail) seen.thumbnail = thumbnail;
+            const avatar = recordAvatar(message.owner$ && { cid: message.cid, ...message.owner$ });
+            if (!seen) prev.repliers.push({ id: message.ownerId, avatar });
+            else if (!hasAvatar(seen.avatar)) seen.avatar = avatar;
         }
     }
     return index;

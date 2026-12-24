@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
+import { recordAvatar, runtime } from '@chatic/runtime-react';
+
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ImageAvatar, PlaceAvatar } from '@chatic/design-system-components-mobile';
 import { ListRow } from '@chatic/design-system-patterns-mobile';
@@ -52,11 +54,15 @@ const PlacesBody = () => {
                             <ListRow
                                 key={place.id}
                                 leading={
-                                    place.thumbnail ? (
-                                        <ImageAvatar src={place.thumbnail} alt={displayName} size={46} />
-                                    ) : (
-                                        <PlaceAvatar name={displayName} size="lg" />
-                                    )
+                                    <runtime.avatar.AvatarSource avatar={recordAvatar(place)}>
+                                        {src =>
+                                            src ? (
+                                                <ImageAvatar src={src} alt={displayName} size={46} />
+                                            ) : (
+                                                <PlaceAvatar name={displayName} size="lg" />
+                                            )
+                                        }
+                                    </runtime.avatar.AvatarSource>
                                 }
                                 title={<span className="truncate">{displayName}</span>}
                                 trailing={<IconChevronRight className="size-5 text-placeholder" />}

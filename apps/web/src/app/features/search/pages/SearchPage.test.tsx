@@ -78,7 +78,12 @@ describe('SearchPage', () => {
         (useSearchContext as jest.Mock).mockReturnValue({
             ...EMPTY_ROWS,
             places: [
-                { cid: 'c1', placeId: 'p1', name: 'Lemon HQ', thumbnail: 'data:image/png;base64,AAA' },
+                {
+                    cid: 'c1',
+                    placeId: 'p1',
+                    name: 'Lemon HQ',
+                    avatar: { kind: 'inline', src: 'data:image/png;base64,AAA' },
+                },
                 { cid: 'c1', placeId: 'p2', name: 'No Photo' },
             ],
         });

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import type { AvatarRef } from '@chatic/runtime-react';
 import { BottomSheet } from '@chatic/design-system-patterns-mobile';
 import { ReactionChip } from '@chatic/design-system-chat-mobile';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { emojiNameKey } from '../utils/emoji';
 import type { ReactionTally } from '../utils/foldReactions';
 
@@ -14,7 +15,7 @@ interface ReactionDetailSheetProps {
     tallies: ReactionTally[];
     initialKey?: string;
     nameOf: (userId: string) => string;
-    avatarOf: (userId: string) => string | undefined;
+    avatarOf: (userId: string) => AvatarRef;
 }
 
 export const ReactionDetailSheet = ({
@@ -83,17 +84,14 @@ export const ReactionDetailSheet = ({
                     )}
 
                     <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-2">
-                        {active.userIds.map(userId => {
-                            const src = avatarOf(userId);
-                            return (
-                                <li key={userId} className="flex items-center gap-2.5 px-1 py-2">
-                                    {src ? <ImageAvatar src={src} alt="" size={36} /> : <DefaultAvatar size={36} />}
-                                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-[18px] tracking-[-0.075px] text-foreground">
-                                        {nameOf(userId)}
-                                    </span>
-                                </li>
-                            );
-                        })}
+                        {active.userIds.map(userId => (
+                            <li key={userId} className="flex items-center gap-2.5 px-1 py-2">
+                                <RecordAvatar avatar={avatarOf(userId)} size={36} />
+                                <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-[18px] tracking-[-0.075px] text-foreground">
+                                    {nameOf(userId)}
+                                </span>
+                            </li>
+                        ))}
                     </ul>
                 </div>
             )}

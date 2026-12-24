@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
 import { ThreadSummary } from '@chatic/design-system-chat-mobile';
 import { cn } from '@chatic/design-system-primitives';
+import { firstAvatar, type AvatarRef } from '@chatic/runtime-react';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { HighlightText } from '../../search/components/HighlightText';
 
 import type { ThreadMeta } from '../utils/buildThread';
@@ -24,7 +25,7 @@ interface ThreadFooterProps {
     searchMatch?: ThreadSearchMatch;
     nameOf?: (userId: string) => string;
     onOpen: () => void;
-    avatarOf?: (userId: string) => string | undefined;
+    avatarOf?: (userId: string) => AvatarRef;
     formatTime?: (date: Date) => string;
     align?: 'start' | 'end';
 }
@@ -42,14 +43,16 @@ export const ThreadFooter = ({
 }: ThreadFooterProps) => {
     const { t } = useTranslation();
 
-    const avatars = meta.repliers.slice(0, MAX_REPLIER_AVATARS).map(replier => {
-        const src = avatarOf?.(replier.id) ?? replier.thumbnail;
-        return src ? (
-            <ImageAvatar key={replier.id} src={src} alt="" size={20} className="ring-1 ring-background" />
-        ) : (
-            <DefaultAvatar key={replier.id} size={20} className="ring-1 ring-background" />
-        );
-    });
+    const avatars = meta.repliers
+        .slice(0, MAX_REPLIER_AVATARS)
+        .map(replier => (
+            <RecordAvatar
+                key={replier.id}
+                avatar={firstAvatar(avatarOf?.(replier.id), replier.avatar)}
+                size={20}
+                className="ring-1 ring-background"
+            />
+        ));
 
     const last = meta.lastReply;
     const lastText = last ? lastChatPreview({ ...last, parentId: undefined }, t) : '';

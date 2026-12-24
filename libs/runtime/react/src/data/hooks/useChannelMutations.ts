@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { logger } from '@chatic/logger';
 import type { DomainChannel } from '@chatic/data-model';
+import { selectedCloudAvatar, type AvatarChange } from '@chatic/runtime/api/avatar';
 import type {
     ChannelCreateInput,
     ChannelDeleteInput,
@@ -36,7 +37,7 @@ const IDLE: ChannelMutationsPending = {
     notify: false,
 };
 
-const UPDATABLE_FIELDS = ['name', 'desc', 'thumbnail'] as const;
+const UPDATABLE_FIELDS = ['name', 'desc', 'thumbnail', 'uploadId'] as const;
 
 const refuse = (message: string): Promise<never> => Promise.reject(new Error(message));
 
@@ -68,7 +69,7 @@ export const createChannelMutationsHook = (sourcesOf: () => ChannelMutationsSour
         }, []);
 
         const createChannel = useCallback(
-            (payload: ChannelCreateInput): Promise<DomainChannel> => {
+            (payload: ChannelCreateInput, avatar?: AvatarChange): Promise<DomainChannel> => {
                 if (!payload.stereo) return refuse('stereo is required');
                 const startedAt = startRef.current;
                 return run('start', async () => {
@@ -77,20 +78,23 @@ export const createChannelMutationsHook = (sourcesOf: () => ChannelMutationsSour
                     if ((now.cloudId ?? RELAY_CLOUD_ID) !== startedAt.cloudId || now.placeId !== startedAt.placeId) {
                         throw new Error('[createChannel] the place changed before the channel was created');
                     }
-                    return channelRepository.createChannel(payload, startedAt.placeId ?? '');
+                    const image = await selectedCloudAvatar(avatar ?? undefined);
+                    return channelRepository.createChannel({ ...payload, ...image }, startedAt.placeId ?? '');
                 });
             },
             [channelRepository, run, switchesSettled, liveSelection]
         );
 
         const updateChannel = useCallback(
-            (payload: ChannelUpdateInput): Promise<DomainChannel> => {
+            (payload: ChannelUpdateInput, avatar?: AvatarChange): Promise<DomainChannel> => {
                 if (!payload.channelId) return refuse('channelId is required');
                 const fields = payload as Partial<Record<(typeof UPDATABLE_FIELDS)[number], unknown>>;
-                if (UPDATABLE_FIELDS.every(field => fields[field] === undefined)) {
+                if (avatar === undefined && UPDATABLE_FIELDS.every(field => fields[field] === undefined)) {
                     return refuse('name, desc or thumbnail is required');
                 }
-                return run('update', () => channelRepository.updateChannel(payload));
+                return run('update', async () =>
+                    channelRepository.updateChannel({ ...payload, ...(await selectedCloudAvatar(avatar)) })
+                );
             },
             [channelRepository, run]
         );

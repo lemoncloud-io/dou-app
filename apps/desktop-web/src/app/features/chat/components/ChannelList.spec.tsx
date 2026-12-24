@@ -957,11 +957,14 @@ describe('ChannelList 1:1 names', () => {
     });
 
     it("shows this place's nick and photo where set, else the cloud profile's", () => {
-        hydrate.profiles = { 'u-place': { nick: 'Placey', thumbnail: 'place.png' }, 'u-nick': { nick: 'Nicky' } };
+        hydrate.profiles = {
+            'u-place': { nick: 'Placey', avatar: { kind: 'inline', src: 'place.png' } },
+            'u-nick': { nick: 'Nicky' },
+        };
         hydrate.cloud = new Map([
-            ['u-place', { name: 'cloud-place', thumbnail: 'cloud-place.png' }],
-            ['u-nick', { name: 'cloud-nick', thumbnail: 'cloud-nick.png' }],
-            ['u-cloud', { name: 'Cloudy', thumbnail: 'cloud.png' }],
+            ['u-place', { name: 'cloud-place', avatar: { kind: 'inline', src: 'cloud-place.png' } }],
+            ['u-nick', { name: 'cloud-nick', avatar: { kind: 'inline', src: 'cloud-nick.png' } }],
+            ['u-cloud', { name: 'Cloudy', avatar: { kind: 'inline', src: 'cloud.png' } }],
         ]);
         const channels = [
             { id: 'D1', stereo: 'dm', memberIds: ['me', 'u-place'] },
@@ -1018,21 +1021,21 @@ describe('ChannelList notes-to-self row', () => {
         screen.getByRole('button', { name: /You/ }).querySelector('[data-photo]')?.getAttribute('data-photo');
 
     it("draws my photo from this place's profile, keyed by my id in the cloud", () => {
-        hydrate.profiles = { 'me-cloud': { nick: 'Louis', thumbnail: 'me-place.png' } };
+        hydrate.profiles = { 'me-cloud': { nick: 'Louis', avatar: { kind: 'inline', src: 'me-place.png' } } };
         renderSelf();
 
         expect(photo()).toBe('me-place.png');
     });
 
     it('falls back to my cloud profile photo', () => {
-        hydrate.cloud = new Map([['me-cloud', { name: 'Louis', thumbnail: 'me-cloud.png' }]]);
+        hydrate.cloud = new Map([['me-cloud', { name: 'Louis', avatar: { kind: 'inline', src: 'me-cloud.png' } }]]);
         renderSelf();
 
         expect(photo()).toBe('me-cloud.png');
     });
 
     it('reads my id off the member list when the room has no join row', () => {
-        hydrate.profiles = { 'me-relay': { nick: 'Louis', thumbnail: 'me-relay.png' } };
+        hydrate.profiles = { 'me-relay': { nick: 'Louis', avatar: { kind: 'inline', src: 'me-relay.png' } } };
         render(
             <ChannelList
                 channels={[{ id: 'S2', stereo: 'self', memberIds: ['me-relay'] } as DomainChannel]}
@@ -1049,7 +1052,7 @@ describe('ChannelList notes-to-self row', () => {
     });
 
     it('keeps the "You" label', () => {
-        hydrate.profiles = { 'me-cloud': { nick: 'Louis', thumbnail: 'me-place.png' } };
+        hydrate.profiles = { 'me-cloud': { nick: 'Louis', avatar: { kind: 'inline', src: 'me-place.png' } } };
         renderSelf();
 
         expect(screen.getByRole('button', { name: /You/ })).toBeTruthy();

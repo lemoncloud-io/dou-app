@@ -58,11 +58,7 @@ describe('CreateChannelDialog', () => {
         fireEvent.click(done());
 
         await waitFor(() =>
-            expect(createChannelMock).toHaveBeenCalledWith({
-                stereo: 'private',
-                name: '여름 여행',
-                thumbnail: undefined,
-            })
+            expect(createChannelMock).toHaveBeenCalledWith({ stereo: 'private', name: '여름 여행' }, undefined)
         );
         await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
         expect(navigateMock).toHaveBeenCalledWith('/channels/ch-1/room');

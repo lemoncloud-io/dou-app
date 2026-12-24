@@ -1,15 +1,17 @@
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar, NotificationTypeChip } from '@chatic/design-system-components-mobile';
+import { NotificationTypeChip } from '@chatic/design-system-components-mobile';
 import { NotificationRow } from '@chatic/design-system-patterns-mobile';
+import type { AvatarRef } from '@chatic/runtime-react';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import type { NotificationItem } from '../../../utils/notifications';
 import { notificationRowParts, splitMentions } from '../utils/rowParts';
 
 export interface NotificationListItemProps {
     item: NotificationItem;
     now: number;
-    avatarUrl?: string;
+    avatar?: AvatarRef;
     selectable?: boolean;
     selected?: boolean;
     onPress: (item: NotificationItem) => void;
@@ -19,7 +21,7 @@ export interface NotificationListItemProps {
 export const NotificationListItem = ({
     item,
     now,
-    avatarUrl,
+    avatar,
     selectable,
     selected,
     onPress,
@@ -39,7 +41,7 @@ export const NotificationListItem = ({
     );
     return (
         <NotificationRow
-            avatar={avatarUrl ? <ImageAvatar src={avatarUrl} alt="" size={42} /> : <DefaultAvatar size={42} />}
+            avatar={<RecordAvatar avatar={avatar} size={42} />}
             sender={item.ownerName || t('notifications.inbox.unknownSender')}
             time={parts.time}
             unread={!item.read}

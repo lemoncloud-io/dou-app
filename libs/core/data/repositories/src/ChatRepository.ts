@@ -18,9 +18,10 @@ import type {
     IChatSocketDataSource,
     IUploadSocketDataSource,
     UploadCompleteInput,
+    UploadReadInput,
     UploadStartInput,
 } from '@chatic/data-api';
-import type { CheckedUploadCompleteResult, PresignedUploadStartResult } from '@chatic/data-model';
+import type { CheckedUploadCompleteResult, PresignedUploadStartResult, ReadableUpload } from '@chatic/data-model';
 import { isPendingUploadSlot } from '@chatic/data-model';
 import {
     feedCoverage,
@@ -66,6 +67,8 @@ export interface IChatRepository extends DisposableRepository {
 
     startUploads(payload: UploadStartInput): Promise<PresignedUploadStartResult>;
     completeUploads(payload: UploadCompleteInput): Promise<CheckedUploadCompleteResult>;
+    readUpload(payload: UploadReadInput): Promise<ReadableUpload>;
+    canReadUploads(): Promise<boolean>;
     createPendingImageChat(input: PendingImageChatInput): Promise<string>;
     sendPendingImageChat(pendingId: string, input: { uploadIds: string[] }): Promise<DomainChat>;
     failPendingImageChat(pendingId: string): Promise<void>;
@@ -373,6 +376,14 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
 
     public completeUploads(payload: UploadCompleteInput): Promise<CheckedUploadCompleteResult> {
         return this.uploadSocketDataSource.complete(payload);
+    }
+
+    public readUpload(payload: UploadReadInput): Promise<ReadableUpload> {
+        return this.uploadSocketDataSource.read(payload);
+    }
+
+    public canReadUploads(): Promise<boolean> {
+        return Promise.resolve(true);
     }
 
     public async createPendingImageChat(input: PendingImageChatInput): Promise<string> {

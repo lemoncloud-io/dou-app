@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { DomainChannel } from '@chatic/runtime-react';
+import { recordAvatar, type DomainChannel } from '@chatic/runtime-react';
 
 import { displayName, resolveDisplay, useSiteProfileMap } from '../../../shared';
 import type { ChannelMember } from '../../channels';
@@ -23,12 +23,12 @@ export const useMentionables = (
                 const display = resolveDisplay(
                     member.id ? placeProfiles[member.id] : undefined,
                     global,
-                    member.thumbnail
+                    recordAvatar(member)
                 );
                 return {
                     id: member.id ?? '',
                     name: display.name,
-                    thumbnail: display.thumbnail,
+                    avatar: display.avatar,
                     subName: display.name !== global ? global : undefined,
                 };
             })

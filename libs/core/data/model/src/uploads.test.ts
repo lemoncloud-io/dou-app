@@ -2,6 +2,7 @@ import {
     isPendingUploadSlot,
     isShellFileRef,
     parseUploadCompleteResult,
+    parseUploadReadResult,
     parseUploadStartResult,
     UploadResponseShapeError,
 } from './uploads';
@@ -43,6 +44,15 @@ describe('parseUploadStartResult', () => {
                 },
             ],
         });
+    });
+
+    it('keeps the server’s word that anyone may read the upload', () => {
+        const answer = (isPublic: unknown) =>
+            parseUploadStartResult({ list: [{ upload: { id: 'up-1', status: 'pending', isPublic } }] }).list[0].upload;
+
+        expect(answer(true)).toEqual({ id: 'up-1', status: 'pending', isPublic: true });
+        expect(answer(undefined)).toEqual({ id: 'up-1', status: 'pending' });
+        expect(answer('true')).toEqual({ id: 'up-1', status: 'pending' });
     });
 
     it('keeps a header whose name is an object key', () => {
@@ -198,5 +208,24 @@ describe('isShellFileRef', () => {
         expect(isShellFileRef(null)).toBe(false);
         expect(isShellFileRef({ uri: 1 })).toBe(false);
         expect(isShellFileRef('file:///x')).toBe(false);
+    });
+});
+
+describe('parseUploadReadResult', () => {
+    it('keeps the address and nothing else that was signed', () => {
+        expect(
+            parseUploadReadResult({ id: 'up-1', status: 'stored', isPublic: true, url: SIGNED_URL, bucket: 'secret' })
+        ).toEqual({ id: 'up-1', status: 'stored', isPublic: true, url: SIGNED_URL });
+    });
+
+    it('answers without an address for an upload that has none', () => {
+        expect(parseUploadReadResult({ id: 'up-1', status: 'pending' })).toEqual({ id: 'up-1', status: 'pending' });
+    });
+
+    it.each([
+        ['nothing', undefined],
+        ['no status', { id: 'up-1', url: SIGNED_URL }],
+    ])('refuses %s', (_name, value) => {
+        expect(() => parseUploadReadResult(value)).toThrow(UploadResponseShapeError);
     });
 });

@@ -194,7 +194,7 @@ describe('ImageCache', () => {
     it('trims the variant it wrote to, once for puts close together', async () => {
         jest.useFakeTimers();
         try {
-            const { cache, store } = setup({ budgets: { thumb: 100, org: 1000, frame: 1000 } });
+            const { cache, store } = setup({ budgets: { thumb: 100, org: 1000, frame: 1000, avatar: 1000 } });
             await cache.load('a', 'thumb', 'u');
             await cache.load('b', 'thumb', 'u');
             await jest.advanceTimersByTimeAsync(0);
@@ -300,7 +300,7 @@ describe('ImageCache', () => {
 
         it('forgets an invalidated entry everywhere, revoking it at the sweep', async () => {
             const { cache, deps, store } = setup({ now: () => ++clock });
-            const listener = jest.fn();
+            const listener = jest.fn(() => expect(store.delete).toHaveBeenCalledWith('k'));
             cache.subscribe(listener);
             await cache.load('k', 'thumb', 'u');
 
@@ -456,7 +456,7 @@ describe('ImageCache — frames made on this device', () => {
     it('trims frames against their own budget', async () => {
         jest.useFakeTimers();
         try {
-            const { cache, store } = setup({ budgets: { thumb: 1, org: 2, frame: 3 } });
+            const { cache, store } = setup({ budgets: { thumb: 1, org: 2, frame: 3, avatar: 1000 } });
             await cache.put(imageCacheKey('c', 'u1', 'frame'), 'frame', jpeg());
             await jest.advanceTimersByTimeAsync(5_000);
 

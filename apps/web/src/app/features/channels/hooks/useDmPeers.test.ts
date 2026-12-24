@@ -88,7 +88,11 @@ describe('useDmPeers', () => {
             useDmPeers('sid', [channel('c1', { stereo: 'dm', memberIds: ['me', 'peer'] })], 'me')
         );
 
-        expect(result.current.get('c1')).toMatchObject({ id: 'peer', profileNick: '토끼', thumbnail: 'profile.png' });
+        expect(result.current.get('c1')).toMatchObject({
+            id: 'peer',
+            profileNick: '토끼',
+            avatar: { kind: 'inline', src: 'profile.png' },
+        });
     });
 
     it('leaves profileNick undefined when the peer has no profile yet', () => {

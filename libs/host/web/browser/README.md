@@ -58,7 +58,7 @@ opposite constraints, and leaving that to each caller is how one of them ends up
 base64 blob.
 
 ```ts
-await prepareImage(file, AVATAR_IMAGE); // avatar — square crop, base64
+await prepareImage(file, AVATAR_IMAGE); // avatar — square crop, as a file to upload and as base64
 await prepareImage(file, REPORT_PHOTO); // feedback screenshot — whole frame, tighter budget
 await prepareChatAttachment(file); // chat photo — CHAT_ATTACHMENT, but a GIF goes without a thumbnail
 ```
@@ -68,6 +68,9 @@ await prepareChatAttachment(file); // chat photo — CHAT_ATTACHMENT, but a GIF 
   (`{ ...AVATAR_IMAGE, maxEdge: 64 }`). The parts underneath — `decodeImage`, `compressToBlob`,
   `toUploadFile` — are exported too, but composing them by hand means taking on the pairing `prepareImage`
   enforces.
+- `AVATAR_IMAGE` answers both forms of the same 150 px JPEG: `file`, which is uploaded, and `avatar`, the
+  data URL that previews the pick and is saved only where uploads are not supported
+  ([avatars](../../../core/data/docs/uploads/avatars.md)).
 - `'inline'` is a base64 data URL for a record field or an inline payload, and it is **always compressed**:
   base64 costs about four bytes per three, so the encoded size is the budget. It rejects on failure, because
   its caller has nothing to store instead.
@@ -85,6 +88,14 @@ await prepareChatAttachment(file); // chat photo — CHAT_ATTACHMENT, but a GIF 
   WebKit, waits `settleMs` after the frame is reported ready, because Android's WebView reports `seeked`
   before the frame is readable, retries once on a blank frame, and gives up with `null` rather than blocking
   an upload.
+
+### The image cache
+
+`imageCache.ts`, `imageCacheStore.ts` and `sharedImageCache.ts` keep downloaded images in the page's own
+IndexedDB database, keyed `<cid>/<uploadId>/<variant>`, with a budget per variant (`thumb`, `org`, `frame`,
+`avatar`). It is here, not in an app, because the phone web's feed and both apps' avatars use one cache. How it
+behaves is in
+[image cache internals](../../../../apps/web/docs/feature/channels/image-cache-internals.md).
 
 ## Rules
 

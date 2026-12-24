@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
 import { cn } from '@chatic/design-system-primitives';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { FloatingButton, ProfileAvatar, Text, TextField, Toast } from '@chatic/design-system-components-mobile';
@@ -23,6 +22,7 @@ import {
 } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { ROUTES } from '../../../routes/paths';
+import { prepareAvatar, type PickedAvatar } from '../../../utils/prepareAvatar';
 import { useCreateChannel } from '../../channels/hooks';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -52,7 +52,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
     const keyboardOpen = useKeyboardOpen();
 
     const [name, setName] = useState('');
-    const [thumbnail, setThumbnail] = useState('');
+    const [avatar, setAvatar] = useState<PickedAvatar>();
     const [submitting, setSubmitting] = useState(false);
     const [alertOpen, setAlertOpen] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -60,7 +60,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
     useEffect(() => {
         if (open) {
             setName('');
-            setThumbnail('');
+            setAvatar(undefined);
             setSubmitting(false);
             setAlertOpen(false);
             setNotice(null);
@@ -83,9 +83,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
             return;
         }
         try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setThumbnail(base64);
+            setAvatar(await prepareAvatar(file));
             setNotice(null);
         } catch (error) {
             logImageEncodeFailure(error, file);
@@ -95,7 +93,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
 
     const requestClose = () => {
         if (submitting) return;
-        if (trimmed.length > 0 || thumbnail) setAlertOpen(true);
+        if (trimmed.length > 0 || avatar) setAlertOpen(true);
         else onOpenChange(false);
     };
 
@@ -104,11 +102,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
         setSubmitting(true);
         setNotice(null);
         try {
-            const created = await createChannel({
-                stereo: 'private',
-                name: trimmed,
-                thumbnail: thumbnail || undefined,
-            });
+            const created = await createChannel({ stereo: 'private', name: trimmed }, avatar);
             flushSync(() => onOpenChange(false));
             if (created.id) navigate(ROUTES.channels.room(created.id));
         } catch (error) {
@@ -153,7 +147,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                             <div className="flex flex-col items-center gap-4 px-[18px]">
                                 <span onMouseDown={event => event.preventDefault()}>
                                     <ProfileAvatar
-                                        src={thumbnail || undefined}
+                                        src={avatar?.dataUrl}
                                         glyph="group"
                                         onSelect={handleImageClick}
                                         selectLabel={t('createChannel.photoLabel')}

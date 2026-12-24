@@ -2,6 +2,8 @@ import '@testing-library/jest-dom';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import type { AvatarRef } from '@chatic/runtime-react';
+
 import { MemberListItem } from './MemberListItem';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
@@ -30,7 +32,7 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
         ),
 }));
 
-const member = { id: 'u1', name: '레모닝', avatar: null };
+const member = { id: 'u1', name: '레모닝', avatar: { kind: 'none' } as AvatarRef };
 
 describe('MemberListItem', () => {
     it('onClick이 있으면 버튼으로 렌더되고 클릭 시 콜백을 호출한다', () => {
@@ -104,7 +106,9 @@ describe('MemberListItem', () => {
         const { rerender } = render(<MemberListItem member={member} />);
         expect(screen.getByTestId('default-avatar')).toBeInTheDocument();
 
-        rerender(<MemberListItem member={{ ...member, avatar: 'https://example.com/a.png' }} />);
+        rerender(
+            <MemberListItem member={{ ...member, avatar: { kind: 'inline', src: 'https://example.com/a.png' } }} />
+        );
         expect(screen.getByTestId('image-avatar')).toBeInTheDocument();
     });
 });

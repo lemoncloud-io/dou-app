@@ -2,6 +2,8 @@
 
 > Status: Live (both apps send through `useSendImages` in `@chatic/runtime`) · Last updated: 2026-10-12 · Overview in the [lib README](../../README.md) · Canonical code: [uploads/](../../repositories/src/uploads/) · The socket half in [remote/socket.md](../remote/socket.md#upload)
 
+> Profile, account, place and room images use the same socket operations with different rules: [avatars.md](./avatars.md)
+
 `sendImageMessage` turns picked images into one chat message. It knows the order of the socket
 operations, what to retry, and what a failure means. It does **not** know how bytes reach storage
 (that is a port the shell fills in) or how the pending row is stored (that is `ChatRepository`).

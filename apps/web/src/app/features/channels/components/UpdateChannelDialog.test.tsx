@@ -49,7 +49,9 @@ describe('UpdateChannelDialog — owner only', () => {
         fireEvent.change(nameInput(), { target: { value: '새 방 이름' } });
         fireEvent.click(doneButton() as HTMLButtonElement);
 
-        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', name: '새 방 이름' }));
+        await waitFor(() =>
+            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', name: '새 방 이름' }, undefined)
+        );
     });
 
     it('saves nothing for a member who reaches it anyway', () => {
@@ -106,7 +108,7 @@ describe('UpdateChannelDialog — description', () => {
         fireEvent.click(doneButton() as HTMLButtonElement);
 
         await waitFor(() =>
-            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '우리 방은\n스터디 방' })
+            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '우리 방은\n스터디 방' }, undefined)
         );
     });
 
@@ -117,7 +119,7 @@ describe('UpdateChannelDialog — description', () => {
         fireEvent.change(descInput(), { target: { value: '' } });
         fireEvent.click(doneButton() as HTMLButtonElement);
 
-        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '' }));
+        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '' }, undefined));
     });
 });
 

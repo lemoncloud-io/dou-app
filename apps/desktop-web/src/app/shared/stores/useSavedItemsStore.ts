@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { RELAY_CLOUD_ID, type ChatAttachmentKind } from '@chatic/runtime-react';
+import { RELAY_CLOUD_ID, type AvatarRef, type ChatAttachmentKind } from '@chatic/runtime-react';
 import { deviceStore, persistStorageOver } from '../../storage';
 
 /** What a saved message carried, snapshotted with it: the Files filter and the card's file tile read it. */
@@ -28,7 +28,7 @@ export interface SavedItem {
     content: string;
     ownerName: string;
     /** Author identity, snapshotted so saved rows render the feed's avatar. */
-    avatar?: string;
+    avatar?: AvatarRef | string;
     colorSeed?: string;
     ownerId?: string;
     /** Place the message belongs to — groups the list + drives cross-place jump. */

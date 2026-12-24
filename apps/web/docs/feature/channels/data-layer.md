@@ -464,8 +464,10 @@ Worth knowing before you call them:
 
 `useCreateChannel` and `useCreateInviteBatch` are thin wrappers over the two below them
 (`createChannel`, and `requestInvite` plus the SMS/clipboard hand-off).
-`useCreateChannel`'s payload adds `thumbnail` (the room photo) to the socket type, which does not declare
-it: the field goes out as-is, on the gateway forwarding the whole body unmodified.
+A room's photo is not part of either payload: `createChannel(payload, avatar?)` and
+`updateChannel(payload, avatar?)` take the picked image beside it, upload it to the room's cloud and send
+its `uploadId` ([avatars](../../../../../libs/core/data/docs/uploads/avatars.md)). An untouched image is
+left out, so a rename sends no image field.
 
 ## Usage
 

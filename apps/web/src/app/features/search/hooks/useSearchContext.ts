@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import {
     runtime,
     isInJoinWindow,
+    recordAvatar,
+    type AvatarRef,
     type DomainChannel,
     type GlobalCacheContext,
     type GlobalCacheRef,
@@ -37,7 +39,7 @@ export interface PlaceResultRow {
     cid: string;
     placeId: string;
     name: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
 }
 
 export interface ChannelResultRow {
@@ -45,7 +47,7 @@ export interface ChannelResultRow {
     sid?: string;
     channelId: string;
     name: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
     glyph: ChannelAvatarGlyph;
     memberNo?: number;
     unread: number;
@@ -66,7 +68,7 @@ export interface ChatResultRow {
     channelName?: string;
     placeName?: string;
     senderName?: string;
-    senderThumbnail?: string;
+    senderAvatar?: AvatarRef;
 }
 
 export interface SearchResultRows {
@@ -173,7 +175,7 @@ export const useSearchContext = (results: GlobalSearchResults): SearchResultRows
             const peerId = kind === 'dm' ? pickDmPeerId(channel.memberIds ?? [], uid) : undefined;
             const peer = channel.sid && peerId ? senderProfiles.get(`${channel.sid}@${peerId}`) : undefined;
 
-            const avatar = resolveChannelAvatar({ channel, peerThumbnail: peer?.thumbnail });
+            const avatar = resolveChannelAvatar({ channel, peerAvatar: recordAvatar(peer) });
 
             return {
                 kind,
@@ -187,7 +189,7 @@ export const useSearchContext = (results: GlobalSearchResults): SearchResultRows
                     unnamedLabel: t('channelList.unnamedChannel'),
                     dmUnnamedLabel: t('chat.dm.unnamedPeer'),
                 }),
-                thumbnail: avatar.src,
+                avatar: avatar.avatar,
                 glyph: avatar.glyph,
             };
         };
@@ -198,21 +200,21 @@ export const useSearchContext = (results: GlobalSearchResults): SearchResultRows
                 cid: place.cid,
                 placeId: place.id,
                 name: place.name ?? '',
-                thumbnail: place.thumbnail,
+                avatar: recordAvatar(place),
             })),
             channels: results.channels.map(channel => {
                 const ref = runtime.data.globalCacheRefKey(channel.cid, channel.id);
                 const cached = context.lastChatsByRef[ref];
                 const lastChat =
                     cached && isInJoinWindow(cached, context.joinsByRef[ref]?.joinedNo) ? cached : undefined;
-                const { kind, name, thumbnail, glyph } = display(channel, context.joinsByRef[ref]?.nick);
+                const { kind, name, avatar, glyph } = display(channel, context.joinsByRef[ref]?.nick);
 
                 return {
                     cid: channel.cid,
                     sid: channel.sid,
                     channelId: channel.id,
                     name,
-                    thumbnail,
+                    avatar,
                     glyph,
                     memberNo: showsMemberCount(kind) ? channel.memberNo : undefined,
                     unread: unreadOf(channel, context.joinsByRef[ref]),
@@ -245,7 +247,7 @@ export const useSearchContext = (results: GlobalSearchResults): SearchResultRows
                         channelName: owner ? display(owner, context.joinsByRef[ownerRef]?.nick).name : undefined,
                         placeName: placeName(chat.cid, owner?.sid),
                         senderName: profile?.nick,
-                        senderThumbnail: profile?.thumbnail,
+                        senderAvatar: recordAvatar(profile),
                     };
                 }),
         };

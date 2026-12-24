@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { ImageCache } from '../lib/imageCache';
-import { setImageCacheForTest, useCachedImages, type CachedImageRequest } from './useCachedImages';
+import { ImageCache, setImageCacheForTest } from '@chatic/host-web-browser';
+
+import { useCachedImages, type CachedImageRequest } from './useCachedImages';
 
 const answer = (ok = true) =>
     ({

@@ -1,6 +1,6 @@
+import type { ImageLoadObserver } from '@chatic/host-web-browser';
 import { isPageHidden, pageHideCount, recordPerfSample } from '@chatic/perf';
 
-import type { ImageLoadObserver } from '../../features/channels/hooks/useCachedImages';
 import type { ImageRefreshObserver } from '../../features/channels/hooks/useImageAddressRefresh';
 
 export const IMAGE_LOAD_SAMPLES_PER_MINUTE = 12;

@@ -4,12 +4,11 @@ import { useNavigate } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
 import type { DomainProfile } from '@chatic/runtime-react';
-import { Avatar, AvatarFallback, AvatarImage, Button } from '@chatic/design-system-primitives';
+import { Button } from '@chatic/design-system-primitives';
 import { Skeleton, useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
 import {
     PageShell,
-    avatarStyle,
     isPlaceholderName,
     resolveDisplay,
     useAccountName,
@@ -17,6 +16,7 @@ import {
     useMyProfile,
     useSiteProfileMap,
     useSiteProfiles,
+    RecordAvatar,
 } from '../../../shared';
 import { AppleIcon, GoogleIcon, isSocialLoginEnabled, phoneSignupNoteKey, useSocialLogin } from '../../auth';
 import { EditPlaceProfileDialog, PlaceChip } from '../components';
@@ -53,7 +53,7 @@ export const ProfilePage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { userId } = runtime.session.useSessionIdentity();
-    const { photo } = runtime.session.useRuntimeProfile();
+    const { avatar } = runtime.session.useRuntimeProfile();
     const accountName = useAccountName();
     const accountUser = runtime.session.getRelaySessionUser() as {
         uid?: string;
@@ -98,11 +98,7 @@ export const ProfilePage = () => {
     const showSocialLogin = accountUser?.userRole === 'guest' && isSocialLoginEnabled();
     const phoneNoteId = useId();
 
-    const { name: displayName, thumbnail: displayPhoto } = resolveDisplay(
-        placeProfile,
-        accountName || fallback,
-        photo ?? undefined
-    );
+    const { name: displayName, avatar: displayAvatar } = resolveDisplay(placeProfile, accountName || fallback, avatar);
     const initial = (placeProfile?.nick?.trim() || accountName).charAt(0).toUpperCase() || '?';
 
     const handleCopyUid = () => {
@@ -119,17 +115,16 @@ export const ProfilePage = () => {
                     </div>
                     {placeStateKnown ? (
                         <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-5">
-                            <Avatar className="h-16 w-16 rounded-xl">
-                                {displayPhoto && (
-                                    <AvatarImage src={displayPhoto} alt={displayName} className="rounded-xl" />
-                                )}
-                                <AvatarFallback
-                                    className="rounded-xl text-title"
-                                    style={avatarStyle(userId || displayName)}
-                                >
-                                    {initial}
-                                </AvatarFallback>
-                            </Avatar>
+                            <RecordAvatar
+                                avatar={displayAvatar}
+                                alt={displayName}
+                                className="h-16 w-16 rounded-xl"
+                                imageClassName="rounded-xl"
+                                fallbackClassName="rounded-xl text-title"
+                                colorSeed={userId || displayName}
+                            >
+                                {initial}
+                            </RecordAvatar>
                             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                 <span className="truncate text-title tracking-tight text-foreground">
                                     {displayName}

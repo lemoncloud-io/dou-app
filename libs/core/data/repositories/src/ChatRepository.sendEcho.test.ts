@@ -58,7 +58,9 @@ const setup = ({ deleteMs = 0 }: { deleteMs?: number } = {}) => {
         socket as unknown as ConstructorParameters<typeof ChatRepository>[0],
         local,
         contextProvider,
-        { start: jest.fn(), complete: jest.fn() } as unknown as ConstructorParameters<typeof ChatRepository>[3]
+        { start: jest.fn(), complete: jest.fn(), read: jest.fn() } as unknown as ConstructorParameters<
+            typeof ChatRepository
+        >[3]
     );
     const snapshots: DomainChat[][] = [];
     const stop = local.observeList({ channelId: 'ch-1', limit: 50 }, (result: DomainListResult<DomainChat> | null) => {

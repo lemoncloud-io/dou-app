@@ -1,22 +1,26 @@
+import { NO_AVATAR, type AvatarRef } from '@chatic/runtime-react';
+
 import { resolveHeaderProfile } from './resolveHeaderProfile';
+
+const inline = (src: string): AvatarRef => ({ kind: 'inline', src });
 
 describe('resolveHeaderProfile', () => {
     it('tier 1: uses the site profile when its name or image is present', () => {
         expect(
             resolveHeaderProfile({
                 siteName: 'Site Nick',
-                siteImageUrl: 'site.png',
+                siteAvatar: inline('site.png'),
                 accountName: 'Account',
-                accountImageUrl: 'acc.png',
+                accountAvatar: inline('acc.png'),
             })
-        ).toEqual({ kind: 'site', name: 'Site Nick', imageUrl: 'site.png' });
+        ).toEqual({ kind: 'site', name: 'Site Nick', avatar: inline('site.png') });
     });
 
     it('tier 1: site is chosen even with only an image, and does not borrow the account name', () => {
-        expect(resolveHeaderProfile({ siteName: '', siteImageUrl: 'site.png', accountName: 'Account' })).toEqual({
+        expect(resolveHeaderProfile({ siteName: '', siteAvatar: inline('site.png'), accountName: 'Account' })).toEqual({
             kind: 'site',
             name: '',
-            imageUrl: 'site.png',
+            avatar: inline('site.png'),
         });
     });
 
@@ -24,25 +28,25 @@ describe('resolveHeaderProfile', () => {
         expect(
             resolveHeaderProfile({
                 siteName: null,
-                siteImageUrl: undefined,
+                siteAvatar: undefined,
                 accountName: 'Account',
-                accountImageUrl: 'acc.png',
+                accountAvatar: inline('acc.png'),
             })
-        ).toEqual({ kind: 'account', name: 'Account', imageUrl: 'acc.png' });
+        ).toEqual({ kind: 'account', name: 'Account', avatar: inline('acc.png') });
     });
 
-    it('tier 2: account chosen with only a name (image stays undefined)', () => {
+    it('tier 2: account chosen with only a name (no image)', () => {
         expect(resolveHeaderProfile({ accountName: 'Account' })).toEqual({
             kind: 'account',
             name: 'Account',
-            imageUrl: undefined,
+            avatar: NO_AVATAR,
         });
     });
 
     it('tier 3: returns the setup prompt when neither site nor account has any data', () => {
         expect(resolveHeaderProfile({})).toEqual({ kind: 'setup' });
         expect(
-            resolveHeaderProfile({ siteName: '', siteImageUrl: '', accountName: '', accountImageUrl: null })
+            resolveHeaderProfile({ siteName: '', siteAvatar: NO_AVATAR, accountName: '', accountAvatar: NO_AVATAR })
         ).toEqual({ kind: 'setup' });
     });
 });

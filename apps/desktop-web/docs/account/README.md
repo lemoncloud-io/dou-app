@@ -78,7 +78,8 @@ after, and either way the dialog says so in place. The photo is resized as a pro
 
 The save goes through the relay-pinned gateway (`updateAccount`) and then patches the token from the
 server's answer, falling back to the values sent when the answer is thin, so the hub updates at once.
-The photo is only sent when it changed. A refusal keeps the dialog open with what was typed, shows
+The photo is uploaded to the relay on Save, and only when it changed
+([avatars](../../../../libs/core/data/docs/uploads/avatars.md)). A refusal keeps the dialog open with what was typed, shows
 the error in the dialog and as a toast. Escape, the close button and the backdrop do nothing while
 the save runs, so a failure always has someone to read it. The form is seeded from the account on the
 opening edge only: the relay user object is rebuilt on every session notify, and reseeding off it

@@ -3,18 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
-import { runtime } from '@chatic/runtime-react';
+import { recordAvatar, runtime } from '@chatic/runtime-react';
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import {
-    DefaultAvatar,
-    Divider,
-    ImageAvatar,
-    ProfileAvatar,
-    StatusBadge,
-    Text,
-} from '@chatic/design-system-components-mobile';
+import { Divider, ProfileAvatar, StatusBadge, Text } from '@chatic/design-system-components-mobile';
 import { InfoField, ListRow } from '@chatic/design-system-patterns-mobile';
 
 import { useHomeChannels } from '../../../hooks';
@@ -168,7 +162,9 @@ export const PlaceDetailPage = () => {
             <PageHeader title={title} />
             <div className="flex flex-1 flex-col gap-8 overflow-y-auto py-10">
                 <div className="flex flex-col items-center px-[18px]">
-                    <ProfileAvatar src={place.thumbnail || undefined} glyph={isHomePlace ? 'home' : 'place'} />
+                    <runtime.avatar.AvatarSource avatar={recordAvatar(place)}>
+                        {src => <ProfileAvatar src={src} glyph={isHomePlace ? 'home' : 'place'} />}
+                    </runtime.avatar.AvatarSource>
                 </div>
 
                 <div className="flex flex-col gap-6">
@@ -187,15 +183,11 @@ export const PlaceDetailPage = () => {
                     {!isHomePlace && place.ownerId && (
                         <InfoField label={t('placeDetail.ownerLabel')}>
                             <div className="flex items-center gap-2.5 px-1 py-1.5">
-                                {owner?.thumbnail ? (
-                                    <ImageAvatar
-                                        src={owner.thumbnail}
-                                        alt={owner.nick ?? ''}
-                                        size={OWNER_AVATAR_SIZE}
-                                    />
-                                ) : (
-                                    <DefaultAvatar size={OWNER_AVATAR_SIZE} />
-                                )}
+                                <RecordAvatar
+                                    avatar={recordAvatar(owner)}
+                                    alt={owner?.nick ?? ''}
+                                    size={OWNER_AVATAR_SIZE}
+                                />
                                 <div className="flex min-w-0 items-center gap-1.5">
                                     <StatusBadge label={t('placeMembers.badge.owner')} variant="owner" />
                                     <Text variant="callout" className="truncate font-medium text-foreground">

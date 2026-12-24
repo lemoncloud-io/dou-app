@@ -1,9 +1,13 @@
 import { useCallback, useMemo } from 'react';
 
+import { recordAvatar, type AvatarRef } from '@chatic/runtime-react';
+
 import { useSenderProfiles, type SenderProfileRef } from '../../../hooks/useSenderProfiles';
 import type { NotificationItem } from '../../../utils/notifications';
 
-export const useNotificationAvatars = (items: NotificationItem[]): ((item: NotificationItem) => string | undefined) => {
+export const useNotificationAvatars = (
+    items: NotificationItem[]
+): ((item: NotificationItem) => AvatarRef | undefined) => {
     const refs = useMemo<SenderProfileRef[]>(
         () =>
             items.flatMap(item => (item.placeId && item.ownerId ? [{ sid: item.placeId, userId: item.ownerId }] : [])),
@@ -12,9 +16,7 @@ export const useNotificationAvatars = (items: NotificationItem[]): ((item: Notif
     const profiles = useSenderProfiles(refs);
     return useCallback(
         (item: NotificationItem) =>
-            item.placeId && item.ownerId
-                ? profiles.get(`${item.placeId}@${item.ownerId}`)?.thumbnail || undefined
-                : undefined,
+            item.placeId && item.ownerId ? recordAvatar(profiles.get(`${item.placeId}@${item.ownerId}`)) : undefined,
         [profiles]
     );
 };

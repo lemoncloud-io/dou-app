@@ -18,7 +18,17 @@ import type * as RuntimeModule from '../index';
 type Runtime = typeof facade;
 type RuntimeShape = Pick<Runtime, (typeof NAMESPACE_GROUPS)[number]>;
 
-const NAMESPACE_GROUPS = ['boot', 'session', 'connection', 'data', 'sync', 'push', 'report', 'settings'] as const;
+const NAMESPACE_GROUPS = [
+    'boot',
+    'session',
+    'connection',
+    'data',
+    'sync',
+    'push',
+    'report',
+    'settings',
+    'avatar',
+] as const;
 
 type PortGroup = Exclude<keyof HostPorts, 'push'>;
 const PORT_GROUPS = HOST_PORT_NAMES.filter((name): name is PortGroup => name !== 'push');

@@ -249,7 +249,7 @@ export const NotificationsPage = () => {
                                     key={item.id}
                                     item={item}
                                     now={now}
-                                    avatarUrl={avatarOf(item)}
+                                    avatar={avatarOf(item)}
                                     selectable={selection.active}
                                     selected={selection.selected.has(item.id)}
                                     onPress={onPress}
