@@ -108,16 +108,15 @@ Every native call goes through the host's ports ([host-ports.md](../../bridge/ho
 viewer's and the file card's save to the photo library and file share sheet through `runtime.files.transfers`; contacts, the share sheet, external links, the clipboard
 and link previews through `runtime.links`; a document's open and save and a received video's first
 frame (`hooks/useFileDownloads`, `hooks/useVideoFrames`) through the app's transfer module,
-`runtime.files.transfers`; the OS settings page, from the contact invite's permission banner, the
-attach panel's and the voice recorder's permission prompts and a refused save or download, through
-`runtime.appShell.systemSettings`. Attachments reach the shell through the page's `bridge/` modules,
+`runtime.files.transfers`; the OS settings page, from a refused save or download, through
+`runtime.appShell.systemSettings`; the camera's, album's, microphone's and contacts' permissions through
+the [permissions feature](../permissions/README.md). Attachments reach the shell through the page's `bridge/` modules,
 which call the `media` and `files` ports, rather than from the feature itself
 ([image-send.md](./image-send.md)): the photo grid through `bridge/photoLibrary.ts`
 (`media.photoLibrary`: the albums, a page of photos, a photo's bytes, and keeping a picked video), the
 app's own picker through `bridge/attachmentPicker.ts` (`media.picker` and `media.videoConverter`; where
 they are `null` the page opens its own file input instead), the uploads through `bridge/shellUpload.ts`
-(`files.put` and the transfer module), the camera entry's permission check through
-`bridge/cameraAccess.ts` (`media.cameraPermission`), and a voice message through
+(`files.put` and the transfer module), and a voice message through
 `bridge/audioRecorder.ts` (`StartAudioRecording`, `StopAudioRecording`; the attach panel's voice entry
 is drawn only where the handshake lists them).
 The viewer's save and share download through `bridge/shellDownload.ts`, and show only when the app's

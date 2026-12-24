@@ -50,13 +50,15 @@ import {
     type AttachmentPick,
     type AttachmentPicker,
 } from '../../../bridge/attachmentPicker';
-import { cameraAccess as shellCameraAccess, type CameraAccessGate } from '../../../bridge/cameraAccess';
+import { haptics } from '../../../bridge/haptics';
+import { permissionCopyKey, usePermissionGate, usePermissionStatus } from '../../permissions';
 import { useAttachPanelSlot } from '../hooks/useAttachPanelSlot';
 import { useLocalAudioDurations } from '../hooks/useLocalAudioDurations';
 import { usePhotoGridColumns } from '../hooks/usePhotoGridColumns';
 import { editsDiffer, usePhotoPicker, type PhotoPicker } from '../hooks/usePhotoPicker';
 import { usePhotoSendGrouping } from '../hooks/usePhotoSendGrouping';
 import { type HeldFileDraft, useComposerDraftStore } from '../stores/useComposerDraftStore';
+import { capturePhotoInApp } from '../lib/capturedPhoto';
 import { albumAccept, documentAccept, isAppleTouchWebKit, rejectionKey } from '../utils/attachSources';
 import { PHONE_SENDS } from '../../../utils';
 
@@ -90,11 +92,10 @@ interface UseChatImageAttachInput {
     onComposerSlide?: (sliding: boolean) => void;
     onUnsentText?: (text: string) => void;
     scope?: string;
-    onVoice?: () => void;
+    onVoice?: (onOpening: () => void) => void;
     picker?: PhotoPicker;
     shellPicker?: AttachmentPicker;
     now?: () => number;
-    cameraAccess?: CameraAccessGate;
 }
 
 interface ChatImageAttach {
@@ -120,15 +121,10 @@ export const useChatImageAttach = ({
     picker: injected,
     shellPicker = shellAttachmentPicker,
     now = Date.now,
-    cameraAccess = shellCameraAccess,
 }: UseChatImageAttachInput): ChatImageAttach => {
     const { t } = useTranslation();
     const slot = useAttachPanelSlot({ inputRef, composerRef, onComposerSlide });
     const { hide: hidePanel } = slot;
-    const [permission, setPermission] = useState<{ open: boolean; kind: 'photos' | 'camera' }>({
-        open: false,
-        kind: 'photos',
-    });
     const [sourceOpen, setSourceOpen] = useState(false);
     const [probing, setProbing] = useState(false);
     const libraryRef = useRef<HTMLInputElement>(null);
@@ -164,6 +160,10 @@ export const useChatImageAttach = ({
     const inGrid = picker.supported === true;
     const grouping = usePhotoSendGrouping();
     const panelOpen = slot.open && !disabled;
+    const readsPermissions = panelOpen || picker.gridOpen;
+    const camera = usePermissionGate('CAMERA', readsPermissions);
+    const photos = usePermissionGate('PHOTO_LIBRARY', readsPermissions);
+    const microphone = usePermissionStatus('MICROPHONE', readsPermissions && onVoice !== undefined);
     const [readingHeld, setReadingHeld] = useState(false);
     const busy = picker.preparing || readingHeld;
     const sendReady = (picker.picked.length > 0 || held.length > 0) && !busy && !disabled;
@@ -408,33 +408,56 @@ export const useChatImageAttach = ({
         }
         slot.show();
         inputRef?.current?.blur();
-        if (picker.supported === null) {
-            setProbing(true);
-            void picker.probe().finally(() => setProbing(false));
-        } else if (picker.supported) {
-            void picker.probe();
+        if (picker.supported === false) return;
+        if (runtime.appShell.permissions === null) {
+            void probeLibrary();
+            return;
         }
+        if (picker.supported === null) setProbing(true);
+        void photos
+            .mayReadSilently()
+            .then(mayRead => (mayRead ? probeLibrary() : undefined))
+            .finally(() => setProbing(false));
     };
+
+    const probeLibrary = async () => {
+        if (picker.supported === null) setProbing(true);
+        await picker.probe();
+        setProbing(false);
+    };
+
+    const { access: libraryAccess, probe: probePicker } = picker;
+    const { status: photosStatus, noteRefusal: notePhotosRefusal } = photos;
+    const photosWere = useRef(photosStatus);
+    // ratchet-allow useEffect -- follows the library's access and the permission, which both change outside the page
+    useEffect(() => {
+        const areOn = photosStatus === 'GRANTED' || photosStatus === 'LIMITED';
+        const wereOff = photosWere.current === 'DENIED' || photosWere.current === 'BLOCKED';
+        photosWere.current = photosStatus;
+        if (areOn && libraryAccess !== 'granted' && (wereOff || libraryAccess === 'denied')) void probePicker();
+        else if (!areOn && libraryAccess === 'denied') void notePhotosRefusal();
+    }, [libraryAccess, photosStatus, probePicker, notePhotosRefusal]);
 
     const pickFrom = (ref: RefObject<HTMLInputElement | null>) => () => {
         hidePanel();
         ref.current?.click();
     };
 
-    const openCamera = () => {
-        hidePanel();
-        if (runtime.media.cameraPermission === null || cameraAccess.isGranted()) {
-            cameraRef.current?.click();
+    const isStillHere = (tappedIn: string | undefined) => mountedRef.current && scopeRef.current === tappedIn;
+
+    const photographInApp = (tappedIn: string | undefined) => {
+        if (runtime.media.camera === null) {
+            toast({ title: t('chat.attach.tapAgain') });
             return;
         }
-        const tappedAt = now();
-        const tappedIn = scopeRef.current;
-        void cameraAccess.request().then(access => {
-            if (!mountedRef.current || scopeRef.current !== tappedIn) return;
-            if (access === 'refused') setPermission({ open: true, kind: 'camera' });
-            else if (now() - tappedAt <= INPUT_CLICK_WINDOW_MS) cameraRef.current?.click();
-            else toast({ title: t('chat.attach.tapAgain') });
-        });
+        capturePhotoInApp()
+            .then(photo => {
+                if (photo && isStillHere(tappedIn)) send([photo], { photosOnly: true });
+            })
+            .catch(error => {
+                logger.error('chat.attach_failed', 'The app camera gave no photo', { error, data: { at: 'camera' } });
+                toast({ title: t('chat.attach.sendFailed'), variant: 'destructive' });
+            });
     };
 
     const pickFromShell = (source: AttachmentPickSource, ref: RefObject<HTMLInputElement | null>) => () => {
@@ -466,17 +489,73 @@ export const useChatImageAttach = ({
             });
     };
 
+    const filesAlternative = {
+        label: t('permissions.alternatives.files'),
+        run: () => {
+            hidePanel();
+            picker.closeGrid();
+            pickFromShell('document', filesRef)();
+        },
+    };
+
+    const openCamera = () => {
+        haptics.play('selection');
+        const tappedAt = now();
+        const tappedIn = scopeRef.current;
+        void camera.start({
+            onReady: () => {
+                if (!isStillHere(tappedIn)) return;
+                hidePanel();
+                picker.closeGrid();
+                if (now() - tappedAt <= INPUT_CLICK_WINDOW_MS) cameraRef.current?.click();
+                else photographInApp(tappedIn);
+            },
+            alternative: photos.isOff
+                ? filesAlternative
+                : { label: t('permissions.alternatives.album'), run: picker.gridOpen ? undefined : openAlbum },
+        });
+    };
+
     const openSources = () => {
+        haptics.play('selection');
         hidePanel();
         setSourceOpen(true);
     };
 
     const openGrid = () => {
-        if (picker.access === 'denied') {
-            setPermission({ open: true, kind: 'photos' });
-            return;
-        }
-        picker.openGrid();
+        const tappedIn = scopeRef.current;
+        void photos.start({
+            opensBeneath: true,
+            alternative: filesAlternative,
+            onReady: async answer => {
+                if (!isStillHere(tappedIn)) return;
+                if (answer === 'unknown' && picker.access === 'denied') {
+                    const access = await picker.probe();
+                    if (!isStillHere(tappedIn)) return;
+                    if (access === 'denied') {
+                        void photos.refused({ alternative: filesAlternative });
+                        return;
+                    }
+                } else if (picker.access === null || picker.access === 'denied') void picker.probe();
+                picker.openGrid();
+            },
+        });
+    };
+
+    const openAlbum = () => {
+        const mayAskForGrid = picker.supported !== false && (photos.status === 'DENIED' || photos.status === 'BLOCKED');
+        if (inGrid || mayAskForGrid) openGrid();
+        else pickFrom(libraryRef)();
+    };
+
+    const openPhotos = () => {
+        haptics.play('selection');
+        openAlbum();
+    };
+
+    const turnOnPhotos = () => {
+        haptics.play('selection');
+        void photos.start({ opensBeneath: true, alternative: filesAlternative, onReady: () => void picker.probe() });
     };
 
     const toggleRecent = (id: string) => {
@@ -620,8 +699,38 @@ export const useChatImageAttach = ({
     const recentItems = inGrid && picker.access !== 'denied' ? picker.recent : NO_PHOTOS;
     const recentPending = picker.supported === null && probing;
     const recentKnownEmpty = !recentPending && recentItems.length === 0;
-    const recent =
-        runtime.media.photoLibrary !== null || inGrid ? (
+    const limitedNotice =
+        picker.access === 'limited' ? (
+            <div className="flex items-center justify-between gap-3 px-4 pb-2 text-[14px] leading-[1.4]">
+                <span className="text-description">{t('chat.attach.limitedNotice')}</span>
+                <button
+                    type="button"
+                    onClick={() => void picker.manageSelection()}
+                    className="shrink-0 text-point-blue"
+                >
+                    {t('chat.attach.limitedMore')}
+                </button>
+            </div>
+        ) : undefined;
+
+    const recent = photos.isOff ? (
+        <div className="mx-4 mt-4 flex shrink-0 items-center gap-3 rounded-[14px] bg-muted px-3.5 py-3">
+            <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold text-foreground">
+                    {t(permissionCopyKey('PHOTO_LIBRARY', 'offTitle'))}
+                </p>
+                <p className="text-[13px] text-label">{t('chat.attach.photosOff.hint')}</p>
+            </div>
+            <button
+                type="button"
+                onClick={turnOnPhotos}
+                className="min-h-11 shrink-0 px-1 text-[15px] font-semibold text-point-blue"
+            >
+                {t('chat.attach.photosOff.turnOn')}
+            </button>
+        </div>
+    ) : runtime.media.photoLibrary !== null || inGrid ? (
+        <>
             <RecentPhotoStrip
                 title={t('chat.attach.recentTitle')}
                 seeAllLabel={t('chat.attach.seeAll')}
@@ -634,7 +743,9 @@ export const useChatImageAttach = ({
                 photoLabel={position => t('chat.attach.recentPhoto', { position })}
                 videoLabel={position => t('chat.attach.recentVideo', { position })}
             />
-        ) : undefined;
+            {limitedNotice}
+        </>
+    ) : undefined;
 
     const removePicked = (id: string) => {
         const item = picker.picked.find(photo => photo.id === id);
@@ -676,20 +787,6 @@ export const useChatImageAttach = ({
                 />
             </div>
         ) : null;
-
-    const limitedNotice =
-        picker.access === 'limited' ? (
-            <div className="flex items-center justify-between gap-3 px-4 pb-2 text-[14px] leading-[1.4]">
-                <span className="text-description">{t('chat.attach.limitedNotice')}</span>
-                <button
-                    type="button"
-                    onClick={() => void picker.manageSelection()}
-                    className="shrink-0 text-point-blue"
-                >
-                    {t('chat.attach.limitedMore')}
-                </button>
-            </div>
-        ) : undefined;
 
     const sendLabel = picker.preparing
         ? t('chat.attach.preparing')
@@ -771,15 +868,16 @@ export const useChatImageAttach = ({
                 enter={slot.panel.enter}
                 exit={slot.panel.exit}
                 recent={recent}
-                recentEmpty={recentKnownEmpty}
-                onPhoto={inGrid ? openGrid : pickFrom(libraryRef)}
+                recentEmpty={recentKnownEmpty && !photos.isOff}
+                off={{ photo: photos.isOff, camera: camera.isOff, voice: microphone.isOff }}
+                onPhoto={openPhotos}
                 onCamera={openCamera}
                 onFile={openSources}
                 onVoice={
                     onVoice &&
                     (() => {
-                        hidePanel();
-                        onVoice();
+                        haptics.play('selection');
+                        onVoice(hidePanel);
                     })
                 }
                 onClose={dismissPanel}
@@ -789,6 +887,7 @@ export const useChatImageAttach = ({
                     camera: t('chat.attach.camera'),
                     file: t('chat.attach.file'),
                     voice: t('chat.attach.voice.entry'),
+                    off: t('chat.attach.off'),
                 }}
             />
             <AttachSourceSheet
@@ -819,10 +918,8 @@ export const useChatImageAttach = ({
                     picked={picker.picked}
                     onToggle={picker.toggle}
                     max={photoMax}
-                    onCamera={() => {
-                        picker.closeGrid();
-                        openCamera();
-                    }}
+                    onCamera={openCamera}
+                    cameraOffLabel={camera.isOff ? t('chat.attach.off') : undefined}
                     sendLabel={sendLabel}
                     sending={picker.preparing}
                     onSend={() => sendPick()}
@@ -884,22 +981,6 @@ export const useChatImageAttach = ({
                 confirmLabel={t('chat.attach.edit.discard.confirm')}
                 destructive
                 onConfirm={discardEdits}
-            />
-            <AlertDialog
-                open={permission.open}
-                onOpenChange={open => setPermission(current => ({ ...current, open }))}
-                title={t(
-                    permission.kind === 'camera'
-                        ? 'chat.attach.permission.cameraTitle'
-                        : 'chat.attach.permission.photosTitle'
-                )}
-                description={t('chat.attach.permission.description')}
-                cancelLabel={t('chat.attach.permission.cancel')}
-                confirmLabel={t('chat.attach.permission.settings')}
-                onConfirm={() => {
-                    setPermission(current => ({ ...current, open: false }));
-                    runtime.appShell.systemSettings?.open();
-                }}
             />
             <AudioSendSheet
                 open={audioSheetOpen}

@@ -9,7 +9,7 @@ import type { ChatAttachmentSource } from '@chatic/runtime-react';
 import { IDENTITY_PHOTO_EDIT, SLIDE_MS, type PhotoEdit } from '@chatic/design-system-patterns-mobile';
 
 import type { AttachmentPick, AttachmentPicker } from '../../../bridge/attachmentPicker';
-import type { CameraAccess, CameraAccessGate } from '../../../bridge/cameraAccess';
+import { usePermissionStore } from '../../permissions/stores/usePermissionStore';
 import { ATTACH_INSET_VAR, KEYBOARD_COVER_MS, KEYBOARD_WAIT_MS } from '../hooks/useAttachPanelSlot';
 import type { PhotoPicker } from '../hooks/usePhotoPicker';
 import { useComposerDraftStore } from '../stores/useComposerDraftStore';
@@ -32,6 +32,11 @@ const attachFailure = (at: string) => [
 ];
 
 const openSettings = jest.fn();
+type Status = 'GRANTED' | 'DENIED' | 'BLOCKED' | null;
+const mockPermission = { status: jest.fn<Promise<Status>, [string]>(), request: jest.fn<Promise<Status>, [string]>() };
+const mockCapture = jest.fn();
+const mockSaved = new Map<string, unknown>();
+const guide = () => usePermissionStore.getState().guide;
 
 let mockNative = false;
 jest.mock('@chatic/bridge-client', () => ({
@@ -41,6 +46,14 @@ jest.mock('@chatic/bridge-client', () => ({
 jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, browserMedia, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
     return fakeRuntimeModule({
+        settings: {
+            get: (key: string) => mockSaved.get(key),
+            set: (key: string, value: unknown) => {
+                mockSaved.set(key, value);
+                return { ok: true };
+            },
+            useConfigValue: (key: string) => mockSaved.get(key),
+        },
         get media() {
             return mockNative
                 ? {
@@ -55,7 +68,7 @@ jest.mock('@chatic/runtime-react', () => {
                           manageSelection: jest.fn(),
                       },
                       videoConverter: { prepare: jest.fn() },
-                      cameraPermission: { request: jest.fn() },
+                      camera: { capture: mockCapture },
                   }
                 : browserMedia();
         },
@@ -64,6 +77,7 @@ jest.mock('@chatic/runtime-react', () => {
                 ...browserAppShell(),
                 reportsKeyboardHeight: mockNative,
                 systemSettings: { open: () => openSettings() },
+                permissions: mockNative ? mockPermission : null,
             };
         },
     });
@@ -133,7 +147,6 @@ const Harness = ({
     caption = '',
     onUnsentText,
     scope,
-    cameraAccess,
 }: {
     sendImages: (files: ChatAttachmentSource[], options?: { separately?: boolean; content?: string }) => Promise<void>;
     disabled?: boolean;
@@ -143,7 +156,6 @@ const Harness = ({
     caption?: string;
     onUnsentText?: (text: string) => void;
     scope?: string;
-    cameraAccess?: CameraAccessGate;
 }) => {
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const composerRef = useRef<HTMLDivElement>(null);
@@ -158,7 +170,6 @@ const Harness = ({
         now,
         onUnsentText,
         scope,
-        cameraAccess,
     });
     dropFiles = attach.dropFiles;
     return (
@@ -198,6 +209,11 @@ beforeEach(() => {
     useComposerDraftStore.setState({ texts: {}, held: {} });
     toast.mockClear();
     openSettings.mockClear();
+    mockSaved.clear();
+    mockCapture.mockReset();
+    mockPermission.status.mockReset().mockResolvedValue('GRANTED');
+    mockPermission.request.mockReset().mockResolvedValue('GRANTED');
+    usePermissionStore.setState({ statuses: {}, guide: null, isGuideOpen: false });
     mockOwnPicker = unsupportedPicker();
     mockGrouped = true;
     mockSetGrouped.mockClear();
@@ -433,17 +449,29 @@ describe('useChatImageAttach — in-app grid', () => {
         expect(screen.getByRole('button', { name: 'chat.attach.recentPhoto:{"position":1}' })).toBeEnabled();
     });
 
-    it('sends to settings instead of opening an empty grid when access is denied', () => {
-        const picker = gridPicker({ access: 'denied' });
+    it('guides to the photo permission instead of opening an empty grid when access is denied', async () => {
+        const picker = gridPicker({ access: 'denied', probe: jest.fn().mockResolvedValue('denied') });
         render(<Harness sendImages={jest.fn()} picker={picker} />);
 
         openMenu();
         expect(screen.queryByRole('button', { name: 'chat.attach.seeAll' })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'chat.attach.photo' }));
+        await act(async () => undefined);
 
         expect(picker.openGrid).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.permission.settings' }));
-        expect(openSettings).toHaveBeenCalledTimes(1);
+        expect(guide()).toMatchObject({ kind: 'PHOTO_LIBRARY', variant: 'settings' });
+    });
+
+    it('opens the grid on an app that cannot say, once photos were turned on in Settings', async () => {
+        const picker = gridPicker({ access: 'denied', probe: jest.fn().mockResolvedValue('granted') });
+        render(<Harness sendImages={jest.fn()} picker={picker} />);
+
+        openMenu();
+        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.photo' }));
+        await act(async () => undefined);
+
+        expect(picker.openGrid).toHaveBeenCalled();
+        expect(guide()).toBeNull();
     });
 
     it('sends the grid pick through the same judge as a file pick, without a caption', async () => {
@@ -1394,8 +1422,8 @@ describe('useChatImageAttach — the recent row while the app is asked for its l
         let answer: () => void = () => undefined;
         const probe = jest.fn(
             () =>
-                new Promise<void>(resolve => {
-                    answer = resolve;
+                new Promise<null>(resolve => {
+                    answer = () => resolve(null);
                 })
         );
         const picker: PhotoPicker = { ...unsupportedPicker(), supported: null, probe };
@@ -1447,6 +1475,7 @@ describe('useChatImageAttach — the recent row while the app is asked for its l
         render(<Harness sendImages={jest.fn()} picker={picker} />);
         fireEvent.click(openButton());
 
+        await act(async () => undefined);
         await answer();
 
         expect(row()).toHaveAttribute('inert');
@@ -2148,21 +2177,6 @@ describe('useChatImageAttach — the camera inside the app', () => {
         await flush();
     };
     const cameraClick = () => jest.spyOn(screen.getByTestId('chat-attach-camera') as HTMLInputElement, 'click');
-    const gate = (answer: () => Promise<CameraAccess>): CameraAccessGate & { request: jest.Mock } => {
-        let granted = false;
-        return {
-            isGranted: () => granted,
-            request: jest.fn(async () => {
-                const access = await answer();
-                if (access === 'granted') granted = true;
-                return access;
-            }),
-            reset: () => {
-                granted = false;
-            },
-        };
-    };
-
     beforeEach(() => {
         mockNative = true;
         jest.useFakeTimers();
@@ -2172,127 +2186,133 @@ describe('useChatImageAttach — the camera inside the app', () => {
         jest.useRealTimers();
     });
 
-    it('opens the camera once the app says it may', async () => {
-        const access = gate(async () => 'granted');
-        render(<Harness sendImages={jest.fn()} cameraAccess={access} now={() => 0} />);
+    it('opens the camera at once with the permission on', async () => {
+        render(<Harness sendImages={jest.fn()} now={() => 0} />);
         const click = cameraClick();
 
         await tapCamera();
 
-        expect(access.request).toHaveBeenCalledTimes(1);
+        expect(mockPermission.request).not.toHaveBeenCalled();
         expect(click).toHaveBeenCalledTimes(1);
-        expect(screen.queryByText('chat.attach.permission.cameraTitle')).not.toBeInTheDocument();
+        expect(state()).toHaveAttribute('data-panel-open', 'false');
     });
 
-    it('sends a refusal to settings instead of a camera that would not open', async () => {
-        render(<Harness sendImages={jest.fn()} cameraAccess={gate(async () => 'refused')} now={() => 0} />);
+    it('guides over the open panel instead of opening a camera that is off', async () => {
+        mockPermission.status.mockResolvedValue('BLOCKED');
+        render(<Harness sendImages={jest.fn()} now={() => 0} />);
         const click = cameraClick();
-
-        await tapCamera();
-
-        expect(click).not.toHaveBeenCalled();
-        expect(screen.getByText('chat.attach.permission.cameraTitle')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.permission.settings' }));
-        expect(openSettings).toHaveBeenCalledTimes(1);
-    });
-
-    it('asks for another tap when the grant came after the tap window, and opens at once on it', async () => {
-        let clock = 0;
-        const access = gate(async () => {
-            clock += INPUT_CLICK_WINDOW_MS + 1;
-            return 'granted';
-        });
-        render(<Harness sendImages={jest.fn()} cameraAccess={access} now={() => clock} />);
-        const click = cameraClick();
-
-        await tapCamera();
-        expect(click).not.toHaveBeenCalled();
-        expect(toast).toHaveBeenCalledWith({ title: 'chat.attach.tapAgain' });
-
-        await tapCamera();
-        expect(click).toHaveBeenCalledTimes(1);
-        expect(access.request).toHaveBeenCalledTimes(1);
-    });
-
-    it('asks again after a refusal, since Settings may have changed it', async () => {
-        const access = gate(async () => 'refused');
-        render(<Harness sendImages={jest.fn()} cameraAccess={access} now={() => 0} />);
-
-        await tapCamera();
-        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.permission.cancel' }));
-        await tapCamera();
-
-        expect(access.request).toHaveBeenCalledTimes(2);
-    });
-
-    it('opens the camera as before when the app answers in time without saying', async () => {
-        render(<Harness sendImages={jest.fn()} cameraAccess={gate(async () => 'unknown')} now={() => 0} />);
-        const click = cameraClick();
-
-        await tapCamera();
-
-        expect(click).toHaveBeenCalledTimes(1);
-    });
-
-    it('titles the prompt by the permission it is about', async () => {
-        const picker: PhotoPicker = { ...unsupportedPicker(), supported: true, access: 'denied' };
-        render(
-            <Harness sendImages={jest.fn()} picker={picker} cameraAccess={gate(async () => 'refused')} now={() => 0} />
-        );
-
-        await tapCamera();
-        expect(screen.getByText('chat.attach.permission.cameraTitle')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.permission.cancel' }));
 
         fireEvent.click(openButton());
         slideOver();
-        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.photo' }));
-        expect(screen.getByText('chat.attach.permission.photosTitle')).toBeInTheDocument();
+        await flush();
+        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.camera, chat.attach.off' }));
+        await flush();
+
+        expect(click).not.toHaveBeenCalled();
+        expect(guide()).toMatchObject({ kind: 'CAMERA', variant: 'settings' });
+        expect(state()).toHaveAttribute('data-panel-open', 'true');
     });
 
-    it('drops an answer that lands after the composer left', async () => {
+    it('takes the photo with the app camera when the yes came after the tap window', async () => {
         let clock = 0;
-        let answer: (access: CameraAccess) => void = () => undefined;
-        const access = gate(() => new Promise<CameraAccess>(resolve => (answer = resolve)));
-        const { unmount } = render(<Harness sendImages={jest.fn()} cameraAccess={access} now={() => clock} />);
-
-        await tapCamera();
-        unmount();
-        clock += INPUT_CLICK_WINDOW_MS + 1;
-        await act(async () => answer('granted'));
-
-        expect(toast).not.toHaveBeenCalled();
-    });
-
-    it('drops an answer that lands after the composer moved to another conversation', async () => {
-        let answer: (access: CameraAccess) => void = () => undefined;
-        const access = gate(() => new Promise<CameraAccess>(resolve => (answer = resolve)));
-        const { rerender } = render(
-            <Harness sendImages={jest.fn()} cameraAccess={access} now={() => 0} scope="room-a" />
-        );
+        mockPermission.status.mockResolvedValueOnce('DENIED').mockResolvedValue('DENIED');
+        mockPermission.request.mockImplementation(async () => {
+            clock += INPUT_CLICK_WINDOW_MS + 1;
+            mockPermission.status.mockResolvedValue('GRANTED');
+            return 'GRANTED';
+        });
+        mockCapture.mockResolvedValue({ assets: [{ base64: btoa('jpeg'), type: 'image/jpeg', fileName: 'shot.jpg' }] });
+        const sendImages = jest.fn().mockResolvedValue(undefined);
+        render(<Harness sendImages={sendImages} now={() => clock} />);
         const click = cameraClick();
 
         await tapCamera();
-        rerender(<Harness sendImages={jest.fn()} cameraAccess={access} now={() => 0} scope="room-b" />);
-        await act(async () => answer('refused'));
+        await flush();
 
         expect(click).not.toHaveBeenCalled();
-        expect(screen.queryByText('chat.attach.permission.cameraTitle')).not.toBeInTheDocument();
+        expect(mockCapture).toHaveBeenCalledTimes(1);
+        expect(sendImages.mock.calls[0][0][0]).toMatchObject({ name: 'shot.jpg', type: 'image/jpeg' });
+    });
+
+    it('sends nothing when the app camera was left without a photo', async () => {
+        let clock = 0;
+        mockPermission.status.mockResolvedValue('DENIED');
+        mockPermission.request.mockImplementation(async () => {
+            clock += INPUT_CLICK_WINDOW_MS + 1;
+            return 'GRANTED';
+        });
+        mockCapture.mockResolvedValue({ didCancel: true });
+        const sendImages = jest.fn();
+        render(<Harness sendImages={sendImages} now={() => clock} />);
+
+        await tapCamera();
+        await flush();
+
+        expect(sendImages).not.toHaveBeenCalled();
+    });
+
+    it('drops an answer that lands after the composer moved to another conversation', async () => {
+        let answer: (status: Status) => void = () => undefined;
+        mockPermission.status.mockResolvedValue('DENIED');
+        mockPermission.request.mockImplementation(() => new Promise(resolve => (answer = resolve)));
+        const { rerender } = render(<Harness sendImages={jest.fn()} now={() => 0} scope="room-a" />);
+        const click = cameraClick();
+
+        await tapCamera();
+        rerender(<Harness sendImages={jest.fn()} now={() => 0} scope="room-b" />);
+        await act(async () => answer('GRANTED'));
+
+        expect(click).not.toHaveBeenCalled();
+        expect(mockCapture).not.toHaveBeenCalled();
     });
 
     it('asks nothing in a browser, where the tap opens the camera itself', () => {
         mockNative = false;
-        const access = gate(async () => 'granted');
-        const picker: PhotoPicker = { ...unsupportedPicker(), supported: true, access: 'granted' };
-        render(<Harness sendImages={jest.fn()} picker={picker} cameraAccess={access} />);
+        render(<Harness sendImages={jest.fn()} />);
         const click = cameraClick();
 
         fireEvent.click(openButton());
         slideOver();
         fireEvent.click(screen.getByRole('button', { name: 'chat.attach.camera' }));
 
-        expect(access.request).not.toHaveBeenCalled();
+        expect(mockPermission.request).not.toHaveBeenCalled();
         expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for photos from the tap, not from opening the panel, and then opens the grid', async () => {
+        mockPermission.status.mockResolvedValue('DENIED');
+        mockPermission.request.mockImplementation(async () => {
+            mockPermission.status.mockResolvedValue('GRANTED');
+            return 'GRANTED';
+        });
+        const picker: PhotoPicker = { ...unsupportedPicker(), supported: null };
+        render(<Harness sendImages={jest.fn()} picker={picker} />);
+
+        fireEvent.click(openButton());
+        await flush();
+        expect(mockPermission.request).not.toHaveBeenCalled();
+        expect(picker.probe).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.photo' }));
+        await flush();
+        expect(mockPermission.request).toHaveBeenCalledWith('PHOTO_LIBRARY');
+        expect(picker.probe).toHaveBeenCalled();
+        expect(picker.openGrid).toHaveBeenCalledTimes(1);
+    });
+
+    it('dims the chips that are off by name, and offers to turn photos on without reading the library', async () => {
+        mockPermission.status.mockResolvedValue('BLOCKED');
+        const picker: PhotoPicker = { ...unsupportedPicker(), supported: null };
+        render(<Harness sendImages={jest.fn()} picker={picker} />);
+
+        fireEvent.click(openButton());
+        await flush();
+
+        expect(screen.getByRole('button', { name: 'chat.attach.photo, chat.attach.off' })).toBeEnabled();
+        expect(picker.probe).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'chat.attach.photosOff.turnOn' }));
+        await flush();
+        expect(guide()).toMatchObject({ kind: 'PHOTO_LIBRARY', opensBeneath: true });
     });
 });
 

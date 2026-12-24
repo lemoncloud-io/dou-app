@@ -34,7 +34,7 @@ export interface PhotoPicker {
     supported: boolean | null;
     access: PhotoLibraryAccess | null;
     recent: PhotoItem[];
-    probe(): Promise<void>;
+    probe(): Promise<PhotoLibraryAccess | null>;
 
     gridOpen: boolean;
     openGrid(): void;
@@ -425,23 +425,25 @@ export const usePhotoPicker = ({
         commitEdits(new Map([...snapshot].filter(([id]) => ids.has(id))));
     }, []);
 
-    const probe = useCallback(async () => {
+    const probe = useCallback(async (): Promise<PhotoLibraryAccess | null> => {
         if (library.isUnsupported()) {
             setSupported(false);
-            return;
+            return null;
         }
         try {
             const page = await library.photos({ limit: RECENT_COUNT, thumbSize: previewSize(RECENT_TILE) });
             if (!page) {
                 setSupported(false);
-                return;
+                return null;
             }
             setSupported(true);
             setAccess(page.access);
             setRecent(toItems(page.items));
+            return page.access;
         } catch (error) {
             logger.warn('chat.attach_recent_failed', 'The recent photos could not be listed', { error });
             setRecent([]);
+            return null;
         }
     }, [library]);
 
