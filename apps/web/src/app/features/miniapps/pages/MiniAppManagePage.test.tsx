@@ -33,7 +33,10 @@ jest.mock('../../../navigation/usePageTransition', () => ({
 }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
-        session: { useSessionSelection: () => ({ selectedCloudId: 'c1', selectedSiteId: 'p1' }) },
+        session: {
+            useSessionSelection: () => ({ selectedCloudId: 'c1', selectedSiteId: 'p1' }),
+            useUidInCloud: (cloudId: string) => (cloudId ? `uid-${cloudId}` : null),
+        },
         data: { useRuntimeRepositories: () => ({ cloud: mockRepo }) },
     })
 );

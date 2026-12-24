@@ -83,7 +83,7 @@ jest.mock('../components/MiniAppCard', () => ({
         </section>
     ),
 }));
-jest.mock('../consts', () => jest.requireActual('../consts/inAppPages'));
+jest.mock('../consts', () => jest.requireActual('../../../bridge/inAppPages'));
 jest.mock('../../debug', () => ({
     DebugUnlockDialog: () => null,
     debugOverlayActions: { open: jest.fn() },

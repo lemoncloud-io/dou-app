@@ -3135,6 +3135,52 @@
             "user": "Your details",
             "chatSend": "Send messages",
             "chatReact": "React to messages"
+        },
+        "all": "All",
+        "badge": {
+            "dou": "DoU",
+            "mine": "Mine"
+        },
+        "banner": {
+            "title": "Register a mini app",
+            "description": "Build a mini app and register it here"
+        },
+        "mine": {
+            "entry": "My mini apps",
+            "title": "Mini apps I registered",
+            "empty": "You haven't registered a mini app yet"
+        },
+        "register": {
+            "title": "Register a mini app",
+            "step": "Step {{step}} of 2",
+            "linkHeading": "Enter the link first",
+            "linkBody": "Enter a link and the mini app's name, icon and description are filled in for you. You can change them in the next step.",
+            "urlLabel": "Mini app address (URL)",
+            "nameLabel": "Mini app name",
+            "reading": "Reading the name, icon and description from the link. One moment.",
+            "readFailed": "Couldn't read the link's details. Use \"Enter by hand\" to fill in the name.",
+            "urlInvalid": "That address isn't valid. Enter one that starts with https://",
+            "fetched": "These details came from the link. You can change the name.",
+            "next": "Next",
+            "manual": "Enter by hand",
+            "submit": "Register",
+            "done": "Mini app registered",
+            "leave": {
+                "title": "Stop registering?",
+                "body": "What you entered won't be saved.",
+                "stay": "Keep writing",
+                "leave": "Leave"
+            }
+        },
+        "edit": {
+            "title": "Edit mini app",
+            "urlLocked": "The link can't be changed after registering",
+            "save": "Save",
+            "remove": {
+                "title": "Delete {{name}}?",
+                "body": "This can't be undone.",
+                "confirm": "Delete"
+            }
         }
     },
     "inviteAcceptVerify": {

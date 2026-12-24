@@ -54,7 +54,7 @@
             "invite-accept-cases.spec.ts",
             "relay-invite-entry.spec.ts"
         ],
-        "miniapps": [],
+        "miniapps": ["mini-app-register.spec.ts"],
         "mypage": [
             "account-screens.spec.ts",
             "account-sign-in-method.spec.ts",
