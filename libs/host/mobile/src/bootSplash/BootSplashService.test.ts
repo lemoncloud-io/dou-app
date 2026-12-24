@@ -1,7 +1,7 @@
-import type { ILogService } from '../log';
+import type { Logger } from '@chatic/logger';
 import { BootSplashService } from './BootSplashService';
 
-const logService = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } as unknown as ILogService;
+const logService = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } as unknown as Logger;
 
 const setup = () => {
     const splash = { hide: jest.fn().mockResolvedValue(true) };

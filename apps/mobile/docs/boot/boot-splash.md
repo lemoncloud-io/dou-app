@@ -169,7 +169,7 @@ this go — every iOS app with an in-app theme has the same first frame.
 | Piece                 | Location                                                                                             |
 | --------------------- | ---------------------------------------------------------------------------------------------------- |
 | JS bridge             | [`bridge/BootSplashBridge.ts`](../../src/app/bridge/BootSplashBridge.ts)                             |
-| Reveal decisions      | [`services/bootSplash/`](../../src/app/services/bootSplash/)                                         |
+| Reveal decisions      | [`@chatic/host-mobile` `bootSplash/`](../../../../libs/host/mobile/src/bootSplash/)                  |
 | `FirstScreenReady`    | [`webview/hooks/bootSplashHandlers.ts`](../../src/app/webview/hooks/bootSplashHandlers.ts)           |
 | Crash-reload cover    | [`webview/hooks/useResumeOverlay.ts`](../../src/app/webview/hooks/useResumeOverlay.ts)               |
 | Crash reload, give-up | [`webview/hooks/useWebViewCrashRecovery.ts`](../../src/app/webview/hooks/useWebViewCrashRecovery.ts) |

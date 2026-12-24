@@ -217,7 +217,7 @@ failing is what keeps an unwired `persist: 'shell'` key a silent no-op instead o
 - **`testing/fixtures.ts` covers all of this.** `ports()` returns `env` plus two `memoryStorage()` instances, and takes overrides; `envAdapter(stage, buildStage, platform)` defaults `buildStage` to `stage`, so a test that wants them to disagree must say so explicitly.
 - **`memoryStorage()` exposes `dump()`** on top of `StorageLike`, which is how the persistence tests assert what landed under which key.
 - **`adapters/webEnvAdapter.spec.ts` is the one place the lowercasing rule is pinned.** Changing that set without changing the test is how a path-bearing endpoint would start being lowercased.
-- **The shell round trip is not tested here.** `ConfigFacade`'s retry and failure reporting are covered in `index.spec.ts` with a fake adapter; the shell adapter itself is covered by `apps/web`'s `shellKvAdapter.test.ts`, and the native side in `apps/mobile`'s `ConfigKvService.test.ts`.
+- **The shell round trip is not tested here.** `ConfigFacade`'s retry and failure reporting are covered in `index.spec.ts` with a fake adapter; the shell adapter itself is covered by `apps/web`'s `shellKvAdapter.test.ts`, and the native side in `@chatic/host-mobile`'s `ConfigKvService.test.ts`.
 
 ## Further reading
 
