@@ -13,6 +13,7 @@
             "composer-ime-caret.spec.ts",
             "composer-lists.spec.ts",
             "room-description.spec.ts",
+            "emoji-sheet.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
             "room-search.spec.ts",

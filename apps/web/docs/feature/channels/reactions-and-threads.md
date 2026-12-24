@@ -12,8 +12,8 @@ the unfiltered window**, because the rows it needs are exactly the rows the feed
 
 ## Layout
 
-Four pure modules carry the derivations — `foldReactions.ts`, `buildThread.ts`, the curated
-`emoji.ts` set (nine categories) and `longPress.ts`, whose single threshold is shared by bubbles, image
+Five pure modules carry the derivations — `foldReactions.ts`, `buildThread.ts`, the curated
+`emoji.ts` set (nine categories), `searchEmoji.ts` and `longPress.ts`, whose single threshold is shared by bubbles, image
 tiles and chips — plus `messageActions.ts`, which decides whether the action sheet opens at all. Everything else is presentation: the chip row, the reactor sheet, the action sheet, the
 picker, the thread footer and the thread page. `useRecentEmojiStore` holds the device-local recents.
 
@@ -149,8 +149,30 @@ is not optimistic — nothing on screen changes until the server answers.
 
 `QUICK_REACTIONS` is two fixed emoji and is deliberately not reordered by recency: a button's value
 is that the hand learns where it is. Recents are a device-local LRU of 16 in `useRecentEmojiStore`,
-read by both the quick row and the picker's recents tab, and persisted under a key shared with
-desktop.
+read by both the quick row and the picker's recents row (its newest seven), and persisted under a key
+shared with desktop.
+
+**`EmojiPickerSheet` is one list.** The recents row and the nine categories follow each other in a
+`RisingSheet`: it opens at a little over half the screen and rises with the finger as the list is pushed
+up, then the list scrolls on under the pinned header. The header holds the search field and the category
+icons.
+
+- **A category icon scrolls to its section; scrolling moves the mark.** The mark lives in the header's
+  state only. `EmojiList` is memoised apart from it, so crossing into a category never re-renders the 894
+  cells, and `content-visibility: auto` leaves sections off screen unpainted. While a tapped icon's scroll
+  runs, the mark stays on that icon instead of passing through the ones between.
+- **My reactions are ringed.** Picking an emoji I already reacted with withdraws it, so the pages pass the
+  message's `tallies` and the sheet marks those cells (`aria-pressed`, the chips' accent).
+- **Opening never raises the keyboard.** The search field is the first focusable element, so `RisingSheet`
+  focuses its panel instead. Focusing the field raises the sheet all the way.
+
+**Search** (`searchEmoji`) runs on the device over the emoji's name and its CLDR keywords. Every word typed
+must match. Hangul matches anywhere in a term, because Korean compounds have no spaces; other scripts match
+the start of a word, or `ok` would find `book`. An exact term comes first, then a prefix, then the rest in
+the curation's order. Jamo left after a syllable by an unfinished composition (`축ㅎ`) are dropped, and when nothing
+matches, the last syllable is tried without its final consonant, which a Korean keyboard often borrows from
+the next one (`컾` on the way to `커피`). A query of jamo alone (`ㅋㅋ`) is kept. Each change of the query puts
+the scroll back to the first row, since the list and the results share one scroller.
 
 **Holding an emoji in `EmojiPickerSheet` names it** — the touch stand-in for desktop's hover hint. After
 the shared long-press threshold a bubble shows the emoji and its name above the finger, and the release
@@ -171,12 +193,13 @@ carries the name as its `aria-label`.
 
 The names are the Unicode CLDR short names (the ones iOS and Android use for emoji search), in the
 app's language, from the `emoji` i18n namespace — `public/locales/{ko,en}/emoji.json`, keyed by the
-emoji with U+FE0F removed (`emojiNameKey`). Those files are **generated**, not written: run
-`yarn generate:emoji-names` after changing the curation in `utils/emoji.ts`, and `emoji.test.ts` fails
-until every curated emoji has a name in both languages. The data's licences are in the root
-`THIRD_PARTY_NOTICES.md`, and ADR-0291 records why the names come from CLDR. The namespace is fetched
-on first use without suspending, so the grid never blanks while it loads; until it arrives a hold
-shows nothing and a release picks as usual.
+emoji with U+FE0F removed (`emojiNameKey`). The search keywords sit beside them in `emoji-keywords.json`,
+the `emoji-keywords` namespace, one `|`-separated string per emoji. Those files are **generated**, not
+written: run `yarn generate:emoji-names` after changing the curation in `utils/emoji.ts`; `emoji.test.ts` and
+`searchEmoji.test.ts` fail until every curated emoji has a name and keywords in both languages. The data's licences are in the root
+`THIRD_PARTY_NOTICES.md`, and ADR-0291 records why the names come from CLDR; ADR-0464 covers the keywords and
+the sheet. Both namespaces are fetched on first use without suspending, so the grid never blanks while they
+load; until they arrive a hold shows nothing, a search finds nothing and a release picks as usual.
 
 `ReactionDetailSheet` opens on the tab of the chip that was held, reads the **live** fold, and falls
 back to the first remaining tab if the one being viewed disappears because someone withdrew their

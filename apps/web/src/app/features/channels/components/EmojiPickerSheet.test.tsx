@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 const EMOJI_NAMES: Record<string, string> = { '😀': 'grinning face' };
 jest.mock('react-i18next', () => ({
@@ -174,5 +174,87 @@ describe('clampBubbleLeft', () => {
 
     it('keeps a bubble over the last column inside the right margin', () => {
         expect(clampBubbleLeft(390, 100, 400)).toBe(292);
+    });
+});
+
+describe('EmojiPickerSheet — a hold that turns into a pull', () => {
+    it('drops the name and still does not pick on release', () => {
+        const { onPick, emoji } = setup();
+        hold(emoji);
+        expect(bubble()).toBeInTheDocument();
+
+        pointerAt(emoji, 'pointermove', 100, 100 + MOVE_CANCEL_PX + 1);
+        expect(bubble()).not.toBeInTheDocument();
+
+        tap(emoji);
+        expect(onPick).not.toHaveBeenCalled();
+    });
+});
+
+describe('EmojiPickerSheet — finding an emoji', () => {
+    const field = () => screen.getByRole('textbox', { name: 'emoji.search' });
+    const section = (name: string) => screen.queryByRole('region', { name });
+
+    it('runs the recent row into every category in one list', () => {
+        useRecentEmojiStore.setState({ recent: ['🔥', '👍', '🎉', '👀', '🙏', '😂', '❤️', '✅'] });
+        renderSheet();
+
+        expect(within(section('emoji.recent') as HTMLElement).getAllByRole('button')).toHaveLength(7);
+        expect(section('emoji.cat.smileys')).toBeInTheDocument();
+        expect(section('emoji.cat.symbols')).toBeInTheDocument();
+    });
+
+    it('leaves the recent row and its tab out before anything was picked', () => {
+        renderSheet();
+
+        expect(section('emoji.recent')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'emoji.recent' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'emoji.cat.smileys' })).toHaveAttribute('aria-current', 'true');
+    });
+
+    it('opens without focusing the search field, so no keyboard comes up', () => {
+        renderSheet();
+        expect(field()).not.toHaveFocus();
+    });
+
+    it('swaps the list for the matches, and cancel brings the list back', () => {
+        renderSheet();
+
+        fireEvent.change(field(), { target: { value: 'grinning' } });
+        expect(screen.getByRole('button', { name: 'grinning face' })).toBeInTheDocument();
+        expect(section('emoji.results')).toBeInTheDocument();
+        expect(section('emoji.cat.smileys')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+        expect(field()).toHaveValue('');
+        expect(section('emoji.cat.smileys')).toBeInTheDocument();
+    });
+
+    it('starts the results at the top, wherever the list was scrolled to', () => {
+        renderSheet();
+        const scroller = screen.getByTestId('rising-sheet-scroller');
+        scroller.scrollTop = 5000;
+        fireEvent.change(field(), { target: { value: 'grinning' } });
+        expect(scroller.scrollTop).toBe(0);
+    });
+
+    it('says so when nothing matches', () => {
+        renderSheet();
+        fireEvent.change(field(), { target: { value: 'zzzz' } });
+        expect(screen.getByRole('status')).toHaveTextContent('emoji.noResults');
+    });
+
+    it('marks the emoji I already reacted with, and only mine', () => {
+        const tally = { emoji: '😀', key: '😀', mine: true, userIds: ['me'] };
+        render(<EmojiPickerSheet open onOpenChange={jest.fn()} onPick={jest.fn()} tallies={[tally]} />);
+
+        expect(screen.getByRole('button', { name: 'grinning face' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1);
+    });
+
+    it('remembers a pick', () => {
+        const { emoji } = setup();
+        tap(emoji);
+        expect(useRecentEmojiStore.getState().recent).toEqual(['😀']);
     });
 });

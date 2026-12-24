@@ -35,6 +35,26 @@ Sheets, dialogs, full-screen viewers and the helpers they share.
     - A drag that starts during a spring-back takes the panel from there. Capture happens only once a press clears
       the slop (capturing on the first move would swallow taps on buttons inside). A second finger and a
       secondary-button press are ignored. `overscroll-contain` on the body keeps a scroll from leaving the sheet.
+- `RisingSheet`: a sheet for a long list, which rises with its own scroll. It opens at 55% of the screen and ends
+  at 88%.
+    - **One native scroller does both.** The panel is always 88% tall and transparent; the scroller inside starts
+      with an empty spacer of the difference, then the surface. Scrolling uses up the spacer first, so the sheet
+      follows the finger, and the same gesture carries on into the list once the sticky header pins. Nothing sets a
+      height from script. A tap on the spacer closes, since it looks like the scrim.
+    - **Pulling down closes, from the top or by the header.** The rules are `sheetDrag.ts`'s, measured against the
+      visible part. A pull that starts on scrolled content belongs to the scroller. It listens for touch events, not
+      pointer events: the browser takes a vertical pointer over for scrolling and cancels it, and only a
+      `preventDefault` on the first `touchmove` keeps the gesture. A first move up or sideways is left alone.
+    - The first 5px down stop at the scroller, neither prevented nor passed on. Radix's scroll lock listens on the
+      document and prevents any downward move at the top of a list, and WebKit then drops the click: a tap on an
+      emoji that slipped 2px down picked nothing (iOS 18 Simulator). `BottomSheet` sits under the same lock.
+    - The scroller's ref callback attaches those listeners and, on its cleanup, resets the drag. The content
+      unmounts only after the exit animation, so a dismissed panel is never pulled back into view first.
+    - Opening focuses the panel, not the first field in `header`, or the keyboard would come up unasked.
+    - The keyboard shortens the panel and lifts it by `--keyboard-height`. In a wide column it is the centred panel,
+      with no spacer, grabber or pull.
+    - `handleRef` gives the host `rise()`, `toStart()` (the content's first row, at once), `scrollToStart(element)` and `contentTop()` (the header's lower edge, for a
+      scroll spy). A far `scrollToStart` jumps near its target and glides the rest; reduced motion jumps.
 - `sheetDrag.ts`: dismiss at a quarter of the panel's height (a share, not pixels, because sheets range from a row
   of emoji to a near-full form) or at a flick of 0.5 px/ms, either one, never both. The slop is 8px, the platform
   touch slop; arming on the first pixel captured the pointer and a slightly unsteady tap on an emoji did nothing.

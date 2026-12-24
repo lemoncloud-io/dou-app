@@ -4,6 +4,8 @@
 > · Scope: `apps/desktop-web` `EmojiPicker` and `src/locales/emoji/`, `apps/web` `EmojiPickerSheet` and
 > `public/locales/*/emoji.json`, `scripts/generate-emoji-names.js`, `THIRD_PARTY_NOTICES.md`
 > · Refines: [ADR-0093](./0093-web-emoji-reaction-and-thread.md) §7, whose picker had "no external emoji DB"
+> · Extended by: [ADR-0464](./0464-the-mobile-emoji-sheet-is-one-searchable-list-that-rises-with-its-scroll.md)
+> (search keywords from the same source)
 
 ## Context
 

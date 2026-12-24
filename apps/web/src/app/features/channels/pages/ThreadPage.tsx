@@ -954,6 +954,7 @@ export const ThreadPage = () => {
             />
             <EmojiPickerSheet
                 open={pickerOpen}
+                tallies={actionMessage?.id ? reactions.get(actionMessage.id) : undefined}
                 onOpenChange={open => {
                     setPickerOpen(open);
                     if (!open) setActionMessage(null);

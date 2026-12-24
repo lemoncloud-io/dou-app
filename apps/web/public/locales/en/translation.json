@@ -2800,6 +2800,9 @@
     },
     "emoji": {
         "recent": "Recently used",
+        "search": "Search emoji",
+        "noResults": "No matching emoji",
+        "results": "Search results · {{total}}",
         "cat": {
             "smileys": "Smileys",
             "gestures": "Gestures",
