@@ -27,8 +27,17 @@ const BARRELS = [
     'reactUtils/index.ts',
 ];
 
+const parse = (file: string): ts.SourceFile =>
+    ts.createSourceFile(file, readFileSync(join(SRC, file), 'utf8'), ts.ScriptTarget.Latest, true);
+
+const starSources = (file: string): string[] =>
+    parse(file)
+        .statements.filter(ts.isExportDeclaration)
+        .filter(statement => statement.exportClause === undefined && statement.moduleSpecifier !== undefined)
+        .map(statement => (statement.moduleSpecifier as ts.StringLiteral).text);
+
 const nonReexports = (file: string): string[] => {
-    const source = ts.createSourceFile(file, readFileSync(join(SRC, file), 'utf8'), ts.ScriptTarget.Latest, true);
+    const source = parse(file);
     return source.statements
         .filter(statement => !(ts.isExportDeclaration(statement) && statement.moduleSpecifier !== undefined))
         .map(statement => `${file}: ${statement.getText(source).split('\n')[0].slice(0, 80)}`);
@@ -52,5 +61,11 @@ describe('@chatic/runtime-react holds no logic of its own', () => {
             .filter(file => !file.split('/').includes('hooks') && !file.endsWith('.tsx'));
 
         expect(others).toEqual([]);
+    });
+
+    it('names what index.ts and facade.ts publish, with no star export that another name shadows', () => {
+        expect(starSources('facade.ts')).toEqual([]);
+        expect(starSources('index.ts')).toEqual(['@chatic/runtime/api/domain']);
+        expect(starSources('../../core/src/api/domain.ts')).toEqual([]);
     });
 });

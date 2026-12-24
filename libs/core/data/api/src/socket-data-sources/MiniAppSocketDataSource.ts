@@ -12,6 +12,7 @@ export interface MiniAppWireView {
     url?: string;
     state$?: { use?: MiniAppWireUse; hold?: string };
     status?: MiniAppWireStatus;
+    uid?: string;
 }
 
 export interface MiniAppWireList {
@@ -43,6 +44,7 @@ const toDomainMiniApp = (view: MiniAppWireView): DomainMiniApp => ({
     url: view.url ?? '',
     enabled: view.state$?.use === 'on',
     status: STATUSES.includes(view.status as DomainMiniAppStatus) ? (view.status as DomainMiniAppStatus) : 'inactive',
+    ...(typeof view.uid === 'string' && view.uid ? { addedBy: view.uid } : {}),
 });
 
 const toUse = (enabled: boolean): MiniAppWireUse => (enabled ? 'on' : 'off');

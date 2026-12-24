@@ -74,6 +74,7 @@ Pieces drawn inside a chat room: the attach flow, the content of a message, and 
     - `state`: `ready` with no `preview` is a tile the host is still resolving (an empty tile, not a missing image);
       `sending`/`failed` draw from the local preview; `broken` is a placeholder so the count still matches what was
       sent.
+    - `placeholder` lies under `preview`: a picture already on screen that stays until `preview` has loaded.
     - A video tile is a still, never played in the feed. `frameUrl` makes a muted `<video>` draw its first frame at
       `#t=0.5` (without the fragment the engines tested drew their default grey; half a second passes the black a
       recording often opens on). Set it only for tiles on screen and only where the host has no image of the frame,

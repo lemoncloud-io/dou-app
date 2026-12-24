@@ -1,4 +1,4 @@
-import { firstAvatar, recordAvatar, type AvatarRef, type DomainChat } from '@chatic/runtime-react';
+import { firstAvatar, recordAvatar, runtime, type AvatarRef, type DomainChat } from '@chatic/runtime-react';
 
 import {
     isOwnChat,
@@ -67,6 +67,8 @@ export const getTimestamp = (chat: DomainChat): number => chat.createdAt ?? chat
 
 export const messageKeyOf = (chat: DomainChat): string => String(chat.id ?? chat.tempId ?? chat.chatNo);
 
+export const messageRenderKeyOf = (chat: DomainChat): string => String(chat.tempId ?? chat.id ?? chat.chatNo);
+
 const isSameDay = (a: number, b: number): boolean => {
     if (!a || !b) return false;
     const da = new Date(a);
@@ -92,6 +94,7 @@ export const buildMessageRows = (
 ): MessageRowItem[] => {
     const rows: MessageRowItem[] = [];
     let currentGroup: MessageGroup | null = null;
+    let groupMinute = 0;
     let lastTimestamp = 0;
     let unreadInserted = false;
     let repliesInserted = false;
@@ -117,7 +120,7 @@ export const buildMessageRows = (
             const dayMs = startOfDay(timestamp);
             rows.push({
                 kind: 'date',
-                key: `date:${dayMs}:${message.id ?? message.tempId ?? message.chatNo}`,
+                key: `date:${dayMs}:${message.tempId ?? message.id ?? message.chatNo}`,
                 timestamp: dayMs,
             });
         }
@@ -155,13 +158,14 @@ export const buildMessageRows = (
         }
 
         const isWebhook = isWebhookChat(message);
+        const minute = minuteOf(runtime.data.messageGroupTime(message));
         const open = currentGroup as MessageGroup | null;
         const sameAuthor =
             open?.ownerId === message.ownerId &&
             open?.isWebhook === isWebhook &&
             (!isWebhook || open?.ownerName === webhookName(message));
 
-        if (open && sameAuthor && minuteOf(timestamp) === minuteOf(open.timestamp)) {
+        if (open && sameAuthor && minute === groupMinute) {
             open.messages.push(message);
         } else {
             flush();
@@ -185,8 +189,9 @@ export const buildMessageRows = (
                     isMine ? viewer.avatar : undefined
                 )
             );
+            groupMinute = minute;
             currentGroup = {
-                key: message.id ?? message.tempId ?? `${message.channelId}:${message.chatNo}`,
+                key: message.tempId ?? message.id ?? `${message.channelId}:${message.chatNo}`,
                 ownerId: message.ownerId,
                 ownerName: display.name || (isWebhook ? WEBHOOK_FALLBACK_NAME : 'Unknown'),
                 namePending: !placeNick && resolvedName === null && membersLoading,

@@ -39,7 +39,52 @@ const { tools, dispose } = createAgentTools({
 - `SocketEventLog.listen` hands each socket record to a listener as it is recorded; a listener that throws is dropped.
 - A reply counts as a reply to me when its parent is in the local cache and I wrote it. A reply names its parent by
   message number, so the parent is read as `<channelId>:<number>`. "I" is the session's user id or the id this account joined that room with
-  (`$join.userId`), and the author is `owner$.id`, then `ownerId`; own messages raise no event.
+  (`$join.userId`), and the author is `owner$.id`, then `ownerId`.
+- The source says its scope and state. The scope is `{ cloudId, userId }`, the active cloud and the person's id in
+  that cloud (`session.getUidInCloud`; every cloud gives an account its own id); a message and a gap name their
+  `cloudId`. `subscribe(listener, { onStatus })` reports `catching-up` (started for the scope or reconnected, rooms
+  not listed since or a read in flight; said before the rooms are asked for), `ready`, `disconnected` and
+  `invalidated` with a `reason` (`signed-out` when nobody is signed in and the cloud is the same or fell back to the
+  relay; else `cloud-changed` when the cloud differs; else `account-changed`), and
+  the event log gives each its own `seq`, so a reader orders a break against its messages. Only a start, a
+  reconnect, a disconnect and an end of scope change the state; a message that arrives while `ready` does not.
+- When the scope changes, the per-room numbers are dropped and a read or delivery in flight is thrown away: every
+  result is checked against the current scope before it is handed on. The event log drops the ended scope's
+  messages and gaps and keeps its status events. The scope and the connection (the runtime's state of the active
+  socket, connected and verified) are checked on every arrival and every second, so a break shorter than that can
+  go unreported. After a reconnect the source lists the rooms again before it says `ready`; the engine's own
+  catch-up of a room can still land after that.
+- A room that left the list is an `invalidated` with `reason: 'room-left'` and its `channelId`; the state stays, and
+  the room's number is kept so that a room that comes back is followed from where it was. It is reported only when
+  two listings in a row from the room sync lack it: the `channel.mine` fallback can miss rooms, and one synced
+  listing can come from a cache that was just cleared, so neither reports a room as left nor stops the watch on
+  one. An empty listing is answered by the fallback, so leaving the last room is not reported, and a room still
+  being created (`optimistic-…`) is not listed. A return is not announced.
+- Only changes of state are reported as events. The current one is `AgentTools.status()`, on every `events_list` and
+  `events_wait` page as `status`, and in the answer to `dou/events/subscribe`; an engine that starts signed out has
+  none until someone signs in.
+- A reader can continue a room from a message number. The subscription `backend.subscribe` returns has
+  `replay(channelId, after)`: it takes the room's head, the number live delivery continues from, and returns the
+  messages above `after` up to it under the gap rule (the newest 50, the rest as gaps). It waits up to 10 seconds
+  for the rooms of the current scope to be listed and the room's head to be known. `head: null` comes with a
+  `reason`: `not-ready` (not listed in time, or the scope changed while it read) or `not-watched`.
+  `AgentTools.replay` adds the read permission (`not-readable` when the settings do not allow the room or the tier
+  is `off`) and the event kinds, and puts nothing in the log: a replay is for the one reader that asked. The
+  engine keeps no reader position.
+- Whose message it is follows the scope: the event log asks who is signed in when a message arrives, the room-join
+  ids are kept per scope, and the room sync's cursor is kept per cloud and person.
+- Own messages are recorded and hidden. `subscribe(listener, { includeOwn: true })` delivers them with `isOwn`, the
+  event log marks them `own`, and each way out asks for them on its own: `includeOwn` on `events_list` and
+  `events_wait`, `own` on `dou/events/subscribe`. Without it they are left out, and a Claude channel notification
+  never carries one, so a program that answers mentions does not answer itself. It is a choice of the reader, not a
+  setting, because a setting would change what every reader of the same engine gets.
+- A message's `parentId` is the number of its thread root, as the server gives it for every reply, and `null` for a
+  message that is not a reply. A full server row with no parent has none. No write into the chat
+  cache was found that makes a message row without its parent and mentions: a row sent from this device has both
+  from the start, a room list's last message makes no row, and every write merges into the row there is. That the
+  server's push carries the whole row is taken from the sync module's contract, not checked against the server.
+- A message is delivered once, as it was when its number arrived. A later edit changes the cached row and raises
+  no event, so a mention added by an edit is not delivered; a reader that needs it reads the message again.
 - Incoming events come from `chat.observeLastList`, which reports the newest message number of a room and its newest
   feed message. A thread reply moves the number but is not a feed message, so when the number moves the backend reads
   every message after the last seen number from the cache (asking the server once when the cache lacks some) and
@@ -57,7 +102,7 @@ const { tools, dispose } = createAgentTools({
   reaches `from`. Of each page it keeps the numbers from `before - limit` to `before - 1` that lie inside the gap;
   every message with such a number is in the page. Where numbers were deleted, a page is topped up with older cached
   messages, so the lowest message returned is not the next `before`. A gap can also span numbers that hold no message
-  for the reader (deleted messages, reactions, edits, its own messages).
+  for the reader (deleted messages, reactions, edits and, unless it asked for them, its own messages).
 - `rooms()` lists rooms from `channel.sync` into the local cache, as the app does, continuing from the last sync of
   each cloud. `channel.mine` answers from a per-device index that can miss rooms, so it is only the fallback: every page
   of it (100 per page) when the sync is unavailable or empty.

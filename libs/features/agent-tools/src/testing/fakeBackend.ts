@@ -2,6 +2,7 @@ import type {
     AgentBackend,
     AgentCloud,
     AgentCoverageGap,
+    AgentSourceStatus,
     AgentIncoming,
     AgentMember,
     AgentMessage,
@@ -37,6 +38,7 @@ export interface FakeBackend extends AgentBackend {
     reacted: ReactCall[];
     emit(incoming: AgentIncoming): void;
     emitGap(gap: AgentCoverageGap): void;
+    emitStatus(status: AgentSourceStatus): void;
 }
 
 export const fakeMessage = (overrides: Partial<AgentMessage> = {}): AgentMessage => ({
@@ -46,6 +48,7 @@ export const fakeMessage = (overrides: Partial<AgentMessage> = {}): AgentMessage
     ownerId: 'u2',
     ownerName: 'Mina',
     content: 'hello',
+    parentId: null,
     mention: { userIds: [], all: false },
     createdAt: 1000,
     ...overrides,
@@ -64,6 +67,7 @@ export const fakeRoom = (overrides: Partial<AgentRoom> = {}): AgentRoom => ({
 export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
     const listeners = new Set<(incoming: AgentIncoming) => void>();
     const gapListeners = new Set<(gap: AgentCoverageGap) => void>();
+    const statusListeners = new Set<(status: AgentSourceStatus) => void>();
     const stored = options.messages ?? [];
     const sent: SentCall[] = [];
     const reacted: ReactCall[] = [];
@@ -88,7 +92,7 @@ export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
                 ownerId: 'u1',
                 ownerName: 'Me',
                 content: text,
-                parentId: sendOptions.parentId,
+                parentId: sendOptions.parentId ?? null,
                 mention: { userIds: sendOptions.mentionUserIds ?? [], all: false },
             });
         },
@@ -97,17 +101,23 @@ export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
         },
         search: async () => ({ hits: options.searchHits ?? [], relayError: options.relayError }),
         members: async channelId => options.members?.[channelId] ?? [],
-        subscribe(listener, hooks) {
+        subscribe(listener, subscribeOptions) {
             listeners.add(listener);
-            const onGap = hooks?.onGap;
+            const onGap = subscribeOptions?.onGap;
+            const onStatus = subscribeOptions?.onStatus;
             if (onGap) gapListeners.add(onGap);
+            if (onStatus) statusListeners.add(onStatus);
             return () => {
                 listeners.delete(listener);
                 if (onGap) gapListeners.delete(onGap);
+                if (onStatus) statusListeners.delete(onStatus);
             };
         },
         emitGap(gap) {
             gapListeners.forEach(listener => listener(gap));
+        },
+        emitStatus(status) {
+            statusListeners.forEach(listener => listener(status));
         },
         emit(incoming) {
             listeners.forEach(listener => listener(incoming));

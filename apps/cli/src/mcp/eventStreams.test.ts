@@ -32,7 +32,7 @@ describe('event streams', () => {
         const out = sink();
         streams.subscribe(out, ['socket', 'rooms']);
         streams.publish('socket', { kind: 'out' });
-        streams.publish('rooms', { text: 'a' }, 'r1');
+        streams.publish('rooms', { text: 'a' }, { roomId: 'r1' });
         streams.publish('state', { state: 'open' });
         streams.publish('socket', { kind: 'in' });
         expect(out.lines.every(line => line['method'] === EVENT_NOTIFICATION)).toBe(true);
@@ -76,12 +76,75 @@ describe('event streams', () => {
         const streams = createEventStreams({ isRoomAllowed: room => allowed.has(room) });
         const out = sink(1);
         streams.subscribe(out, ['rooms']);
-        streams.publish('rooms', 'a', 'r1');
-        streams.publish('rooms', 'b', 'r2');
-        streams.publish('rooms', 'c', 'r1');
+        streams.publish('rooms', 'a', { roomId: 'r1' });
+        streams.publish('rooms', 'b', { roomId: 'r2' });
+        streams.publish('rooms', 'c', { roomId: 'r1' });
         allowed.delete('r2');
         out.drain();
         expect(out.params().map(event => event['data'])).toEqual(['a', 'c']);
+    });
+
+    it('follows chosen rooms only: replayed lines first, then live lines above each room floor', () => {
+        const streams = createEventStreams({ isRoomAllowed: () => true, profile: 'dev-3', now: () => 7 });
+        const out = sink();
+        const subscription = streams.subscribe(out, ['rooms', 'state']);
+        subscription.hold();
+        streams.publish('rooms', { roomId: 'r1', n: 5 }, { roomId: 'r1', chatNo: 5 });
+        streams.publish('rooms', { roomId: 'r1', n: 6 }, { roomId: 'r1', chatNo: 6 });
+        streams.publish('rooms', { roomId: 'r2', n: 1 }, { roomId: 'r2', chatNo: 1 });
+        streams.publish('rooms', { kind: 'status' }, {});
+        streams.publish('rooms', { roomId: 'r1', kind: 'gap' }, { roomId: 'r1', chatNo: 3 });
+        streams.publish('rooms', { roomId: 'r3', n: 2 }, { roomId: 'r3', chatNo: 2 });
+        streams.publish('state', { kind: 'state' });
+        expect(out.params()).toEqual([{ stream: 'state', seq: 1, at: 7, profile: 'dev-3', data: { kind: 'state' } }]);
+        subscription.follow(
+            new Map([
+                ['r1', 5],
+                ['r3', 0],
+            ]),
+            [{ roomId: 'r1', data: { roomId: 'r1', n: 4 } }]
+        );
+        expect(out.params().slice(1)).toEqual([
+            { stream: 'rooms', at: 7, profile: 'dev-3', replay: true, data: { roomId: 'r1', n: 4 } },
+            { stream: 'rooms', seq: 2, at: 7, profile: 'dev-3', data: { roomId: 'r1', n: 6 } },
+            { stream: 'rooms', seq: 4, at: 7, profile: 'dev-3', data: { kind: 'status' } },
+            { stream: 'rooms', seq: 6, at: 7, profile: 'dev-3', data: { roomId: 'r3', n: 2 } },
+        ]);
+    });
+
+    it('sends replayed lines through the same full-sink wait as live lines, and a second follow replaces the first', () => {
+        const streams = createEventStreams({ isRoomAllowed: () => true });
+        const out = sink(1);
+        const subscription = streams.subscribe(out, ['rooms']);
+        const line = (n: number) => ({ roomId: 'r1', data: { n } });
+        const sent = () => out.params().map(one => (one['data'] as { n: number }).n);
+        subscription.hold();
+        streams.publish('rooms', { roomId: 'r1', n: 9 }, { roomId: 'r1', chatNo: 9 });
+        subscription.follow(new Map([['r1', 5]]), [line(4), line(5)]);
+        expect(sent()).toEqual([4]);
+        subscription.hold();
+        subscription.follow(new Map([['r1', 5]]), [line(6), line(7)]);
+        out.drain();
+        out.drain();
+        out.drain();
+        expect(sent()).toEqual([4, 6, 7, 9]);
+    });
+
+    it('drops a waiting replayed line when its room stopped being readable or rooms was removed', () => {
+        let allowed = true;
+        const streams = createEventStreams({ isRoomAllowed: () => allowed });
+        const out = sink(1);
+        const subscription = streams.subscribe(out, ['rooms', 'state']);
+        const line = (n: number) => ({ roomId: 'r1', data: { n } });
+        subscription.follow(new Map([['r1', 0]]), [line(1), line(2)]);
+        allowed = false;
+        out.drain(1);
+        expect(out.params()).toHaveLength(1);
+        allowed = true;
+        subscription.follow(new Map([['r1', 0]]), [line(3), line(4)]);
+        subscription.remove(['rooms']);
+        out.drain(1);
+        expect(out.params().map(one => (one['data'] as { n: number }).n)).toEqual([1, 3]);
     });
 
     it('stops sending after close and after a stream is removed', () => {

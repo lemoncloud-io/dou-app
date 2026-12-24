@@ -20,7 +20,7 @@ export interface AgentMessage {
     ownerName: string;
     content: string;
     stereo?: string;
-    parentId?: string;
+    parentId: string | null;
     subType?: string;
     mention: { userIds: string[]; all: boolean };
     createdAt: number;
@@ -61,6 +61,9 @@ export interface AgentIncoming {
     message: AgentMessage;
     isDirect: boolean;
     repliesToMe: boolean;
+    mentionsMe?: boolean;
+    isOwn?: boolean;
+    cloudId?: string;
 }
 
 export interface AgentCoverageGap {
@@ -68,10 +71,43 @@ export interface AgentCoverageGap {
     from: number;
     to: number;
     reason: 'capped' | 'unread';
+    cloudId?: string;
 }
 
-export interface AgentSubscribeHooks {
+export interface AgentScope {
+    cloudId: string;
+    userId: string;
+}
+
+export type AgentSourceState = 'catching-up' | 'ready' | 'disconnected' | 'invalidated';
+
+export type AgentInvalidation = 'signed-out' | 'account-changed' | 'cloud-changed' | 'room-left';
+
+export interface AgentSourceStatus {
+    state: AgentSourceState;
+    scope: AgentScope;
+    reason?: AgentInvalidation;
+    channelId?: string;
+}
+
+export type AgentReplayRefusal = 'not-ready' | 'not-watched' | 'not-readable';
+
+export interface AgentReplay {
+    head: number | null;
+    reason?: AgentReplayRefusal;
+    messages: AgentIncoming[];
+    gaps: AgentCoverageGap[];
+}
+
+export interface AgentSubscription {
+    (): void;
+    replay?(channelId: string, after: number): Promise<AgentReplay>;
+}
+
+export interface AgentSubscribeOptions {
     onGap?(gap: AgentCoverageGap): void;
+    onStatus?(status: AgentSourceStatus): void;
+    includeOwn?: boolean;
 }
 
 export interface AgentBackend {
@@ -82,5 +118,5 @@ export interface AgentBackend {
     react(channelId: string, chatId: string, emoji: string, on: boolean): Promise<void>;
     search(query: AgentSearchQuery): Promise<AgentSearchResult>;
     members(channelId: string): Promise<AgentMember[]>;
-    subscribe(listener: (incoming: AgentIncoming) => void, hooks?: AgentSubscribeHooks): () => void;
+    subscribe(listener: (incoming: AgentIncoming) => void, options?: AgentSubscribeOptions): AgentSubscription;
 }

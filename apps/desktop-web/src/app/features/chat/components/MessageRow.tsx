@@ -45,6 +45,7 @@ import {
     hasMyReaction,
     isSendingImages,
     messageKeyOf,
+    messageRenderKeyOf,
     savedAttachmentOf,
     threadRootId,
     type MessageGroup,
@@ -461,6 +462,7 @@ export const MessageRow = memo(
                             const isPending = message.isPending && !isStuck;
                             const isFailed = message.isFailed || isStuck;
                             const key = messageKeyOf(message);
+                            const renderKey = messageRenderKeyOf(message);
                             const { content, blocks, plain, card, builderUrl } = bodies[i];
                             // A deleted message keeps its `content` (soft delete), so the
                             // link would otherwise unfurl under "This message was deleted."
@@ -524,7 +526,7 @@ export const MessageRow = memo(
                             };
                             return (
                                 <div
-                                    key={key}
+                                    key={renderKey}
                                     ref={isEditing ? editingRowRef : undefined}
                                     data-chat-no={message.chatNo}
                                     data-message-key={key}
@@ -534,12 +536,12 @@ export const MessageRow = memo(
                                     data-roving-item=""
                                     role="article"
                                     aria-label={msgTime ? `${group.ownerName}, ${msgTime}` : group.ownerName}
-                                    onMouseEnter={() => setHoverKey(key)}
-                                    onMouseLeave={() => setHoverKey(curr => (curr === key ? null : curr))}
-                                    onFocus={() => setFocusKey(key)}
+                                    onMouseEnter={() => setHoverKey(renderKey)}
+                                    onMouseLeave={() => setHoverKey(curr => (curr === renderKey ? null : curr))}
+                                    onFocus={() => setFocusKey(renderKey)}
                                     onBlur={e => {
                                         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                                            setFocusKey(curr => (curr === key ? null : curr));
+                                            setFocusKey(curr => (curr === renderKey ? null : curr));
                                         }
                                     }}
                                     className={cn(
@@ -750,7 +752,12 @@ export const MessageRow = memo(
                                     {!isEditing && !message.hidden && hasActions && (
                                         <div
                                             data-row-actions=""
-                                            inert={canHover && !isToolbarPinned && hoverKey !== key && focusKey !== key}
+                                            inert={
+                                                canHover &&
+                                                !isToolbarPinned &&
+                                                hoverKey !== renderKey &&
+                                                focusKey !== renderKey
+                                            }
                                             className={cn(
                                                 'absolute -top-10 right-0 z-raised flex items-center gap-0.5 rounded-lg border border-hairline bg-elevated p-0.5 shadow-overlay transition-[opacity,transform] duration-150 ease-tactile motion-reduce:transition-none motion-reduce:translate-x-0',
                                                 isToolbarPinned

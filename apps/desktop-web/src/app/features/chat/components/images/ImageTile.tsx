@@ -7,11 +7,13 @@ import { cn } from '@chatic/design-system-primitives';
 
 import type { ChatImage } from '../../utils';
 import { ImageActions } from './ImageActions';
-import { ImageSpinner } from './ImageSpinner';
+import { UploadRing } from './UploadRing';
 import { hoverReveal } from '../../../../shared';
 
 interface ImageTileProps {
     image: ChatImage;
+    progress?: number;
+    sentPreview?: string;
     overflow?: number;
     onOpen: () => void;
     onDownload: () => void;
@@ -26,6 +28,8 @@ interface ImageTileProps {
 
 export const ImageTile = ({
     image,
+    progress,
+    sentPreview,
     overflow = 0,
     onOpen,
     onDownload,
@@ -39,6 +43,7 @@ export const ImageTile = ({
 }: ImageTileProps) => {
     const { t } = useTranslation();
     const [deadSrcs, setDeadSrcs] = useState<readonly string[]>([]);
+    const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
     const hasOverflow = overflow > 0;
     const isUploading = !!image.isUploading;
     const thumb = image.thumbUrl && !deadSrcs.includes(image.thumbUrl) ? image.thumbUrl : undefined;
@@ -76,6 +81,18 @@ export const ImageTile = ({
                 }
                 className={cn('focus-ring absolute inset-0 rounded-2xl', isInactive && 'cursor-default')}
             >
+                {sentPreview && !isFailed && loadedSrc !== src && (
+                    <img
+                        src={sentPreview}
+                        alt=""
+                        data-sent-preview=""
+                        draggable={false}
+                        className={cn(
+                            'absolute inset-0 h-full w-full object-cover',
+                            isUploading && 'scale-105 blur-[2px]'
+                        )}
+                    />
+                )}
                 {src && !isFailed && (
                     <img
                         src={src}
@@ -83,8 +100,9 @@ export const ImageTile = ({
                         loading="lazy"
                         decoding="async"
                         draggable={false}
+                        onLoad={() => setLoadedSrc(src)}
                         onError={markDead}
-                        className={cn('h-full w-full object-cover', isUploading && 'scale-105 blur-[2px]')}
+                        className={cn('relative h-full w-full object-cover', isUploading && 'scale-105 blur-[2px]')}
                     />
                 )}
                 {isFailed && (
@@ -95,7 +113,12 @@ export const ImageTile = ({
                 {(hasOverflow || isUploading) && <span aria-hidden className="absolute inset-0 bg-overlay/50" />}
                 {(hasOverflow || isUploading) && (
                     <span className="absolute inset-0 flex items-center justify-center">
-                        {isUploading && <ImageSpinner className="absolute h-11 w-11" />}
+                        {isUploading && <UploadRing ratio={progress} tone="overlay" className="absolute h-11 w-11" />}
+                        {isUploading && !hasOverflow && progress !== undefined && (
+                            <span aria-hidden className="text-micro font-semibold tabular-nums text-on-overlay">
+                                {Math.round(progress * 100)}%
+                            </span>
+                        )}
                         {hasOverflow && (
                             <span aria-hidden className="text-display font-semibold text-on-overlay">
                                 +{overflow}

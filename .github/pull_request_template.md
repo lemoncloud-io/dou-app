@@ -19,7 +19,7 @@
 
 # Verification
 
-<!-- See AGENTS.md "Reviewing a change" — check what you actually did before opening this PR -->
+<!-- See dou-ship (references/review.md § Gates) and REVIEW.md — check what you actually did before opening this PR -->
 
 - [ ] Lint / typecheck / test passed locally for the projects touched
 - [ ] Module `README.md` or `docs/<topic>/` updated if this change altered documented behavior

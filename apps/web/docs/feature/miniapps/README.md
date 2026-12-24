@@ -1,4 +1,4 @@
-# miniapps — the mini app tab and the owner's management screen
+# miniapps — the mini app tab, registration and the management screens
 
 `apps/web/src/app/features/miniapps` is the mobile web's top-level mini app tab: the hub first, then
 the open cloud's mini apps as its server keeps them, and a screen where the cloud's owner adds, edits,
@@ -11,11 +11,16 @@ connected cloud (`@chatic/data-*`'s [mini app](../../../../../libs/core/data/doc
 ```text
 features/miniapps/
 ├── index.ts                   MiniAppRoutes, for PrivateRoutes
-├── routes/index.tsx           /miniapps and /miniapps/manage, behind the toggle
+├── routes/index.tsx           /miniapps, /miniapps/manage and /miniapps/register, behind the toggles
 ├── pages/
-│   ├── MiniAppsPage.tsx       the tab — /miniapps
-│   └── MiniAppManagePage.tsx  the owner's list — /miniapps/manage
+│   ├── MiniAppsPage.tsx       the tab as a list — /miniapps
+│   ├── MiniAppManagePage.tsx  the owner's list — /miniapps/manage
+│   ├── MiniAppGridPage.tsx    the tab as an icon grid — /miniapps
+│   ├── MiniAppRegisterPage.tsx  two-step registration — /miniapps/register
+│   └── MyMiniAppsPage.tsx     the mini apps I registered — /miniapps/manage
 ├── components/
+│   ├── MiniAppIconTile.tsx    one tile of the grid: icon, name, the DoU or Mine badge
+│   ├── MiniAppEditSheet.tsx   editing one I registered: the link locked, delete after a question
 │   ├── MiniAppSheet.tsx       add / edit / remove, with the save errors under their fields
 │   ├── MiniAppConsentDialog.tsx  the first-open question for a site DoU does not run
 │   ├── MiniAppCardRow.tsx     one row of the tab: the card read from the mini app's page
@@ -24,11 +29,12 @@ features/miniapps/
 │   ├── useCloudMiniApps.ts    the list query, who owns the cloud, the three writes
 │   ├── useMiniAppOpener.ts    opening the hub and a mini app, the consent, the hub's result
 │   ├── useMiniAppCard.ts      one row's card: the kept meta at once, read again after an hour
-│   └── useMiniAppEditor.ts    the owner's sheet: what it edits, what a save sends
+│   ├── useMiniAppEditor.ts    the owner's sheet: what it edits, what a save sends
+│   └── useMiniAppRegister.ts  the two steps: checking and reading the link, then the save
 ├── utils/
 │   ├── saveError.ts           a refusal → its field and message
 │   └── miniAppMeta.ts         reading a mini app's page and icon, and the meta kept on the device
-└── testing/setup.tsx          the page tests' router + query client harness
+└── testing/                   the page tests' router + query client harness, and the grid screens' mocks
 ```
 
 ## Behind a toggle
@@ -48,7 +54,69 @@ locally, a build is as it was before the tab — three tabs, no routes, and the 
 - The toggle's `persist` is `session`: one turned off from the debug panel comes back at the next
   session.
 
-## The tab — `/miniapps`
+## The icon grid, behind a second toggle
+
+`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the three
+addresses draw the screens in this section; with it off, they draw the list, the owner's list and no
+registration address, exactly as the sections below describe. The first toggle still decides whether
+there is a tab at all. Nothing here needs a server change: the screens use the four calls the list
+uses.
+
+### The tab — `/miniapps`
+
+- **The header** is the title and, in a cloud, a button to the mini apps I registered.
+- **The banner** under it goes to registration. Every member sees it; on the Default Cloud there is
+  none, as there is no list to add to.
+- **All** is one three-column grid of tiles: an icon, a name, a badge.
+    - DoU's own pages (Raise DoU, Closer Word, Sky 45) come first, badged **DoU**. They open by app id
+      the way the Lab's card opens them, and are drawn whatever the cloud — also while the list loads
+      or cannot be read. The list is `bridge/inAppPages.ts`, which the Lab reads too.
+    - Then the cloud's mini apps, **newest first**: the server answers in registration order and the
+      grid reverses it.
+    - A member sees the active ones and their own that are off or on hold; the owner sees every one. A
+      tile that is not active is dimmed and carries its chip.
+    - **Mine** marks a mini app whose `addedBy` is my id in this cloud. An answer that names nobody
+      gets no badge.
+- **Pressing a tile** opens an active mini app at once, by the rules of [Opening](#opening--the-same-rules-as-the-lab-card).
+  One of mine that is not active goes to the mini apps I registered; another member's cannot be
+  pressed. There is no hub row; the hub's "add a mini app" answer, should one arrive, goes to
+  registration.
+- The icon and name are the [card](#the-card)'s; the description and capabilities are not drawn.
+
+### Registering — `/miniapps/register`
+
+1. **The link.** **Next** checks the address with `checkMiniAppUrl` and says what is wrong under the
+   field; the button stays off until the address changes. A valid one is read with the card's
+   `readMiniAppMeta` and `readMiniAppIcon`, a note saying so while it runs. A page that declares
+   nothing and one that cannot be reached look the same: a note, and the button becomes **Enter by
+   hand**. A read that finishes after the address changed is dropped.
+2. **The details.** The name, filled from the link and editable, and the link, read-only. What was
+   read of the icon and description is shown as a preview and not sent — the server keeps a name and
+   an address. A name over 30 characters is kept as read and refused, never cut. **Register** calls
+   `addMiniApp` with the name and the link; a refusal goes under its field as in [the sheet](#the-sheet).
+   Then the tab, with a toast.
+
+Back from the details returns to the link. Back from the link asks before leaving once something
+was typed. On the Default Cloud the address returns to the tab.
+
+### Motion
+
+`components/motion.ts` holds the class strings the three screens share, all from `tailwindcss-animate`, none
+driven by script. Grid tiles and the rows of the registered list fade and rise in one after another, 35ms
+apart and capped at the twelfth so a long list does not wait. Tiles, the banner and the entry button shrink
+slightly while pressed. A badge pops in after its tile. In registration a bar fills from half to full, the
+second step slides in from the right, and the note under the link fades in. Every one of these is switched
+off under `prefers-reduced-motion`. Entrances fill backwards only, so the pressed scale still applies once
+an entrance has ended.
+
+### The mini apps I registered — `/miniapps/manage`
+
+Every member may open it; it lists only the ones whose `addedBy` is mine, the cloud's owner included.
+A row opens the edit sheet: the name, the link disabled with a note that it cannot change after
+registering, and **Show to members**. A save sends only what changed, never the link and never a held
+mini app's switch. **Delete mini app** asks first, naming it. A server refusal to delete says who may.
+
+## The tab as a list — `/miniapps`
 
 - **The header** is the title, and for the cloud's owner a button (labelled "Manage mini apps") to the
   management screen.
@@ -206,4 +274,8 @@ The copy says the list is seen by everyone in the cloud — never "kept on this 
 - The native shell: the tab is web. It is not hidden by the shell's `subWebViewOpenScope`.
 - Removing the Lab card, its launcher, or the lists kept on phones (`dou.miniAppLinks.<cloudId>`):
   this tab neither reads nor writes them, and they go when the tab opens in production.
-- Reordering, icons of their own, and search.
+- Reordering and search.
+- What the icon grid's design also draws and the server cannot keep yet: a detail screen, favourites,
+  uploaded images and descriptions, a private mini app, and paging past the cap of 10.
+- The bar and menu over a running mini app, its loading and failure screens: the native shell draws
+  those.

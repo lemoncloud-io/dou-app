@@ -19,10 +19,12 @@ jest.mock('../lib/fileDownload', () => ({ downloadInBrowser: (...args: unknown[]
 const toast = jest.fn();
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
 const mockSendProgress = new Map<string, (number | undefined)[]>();
+const mockSentPreviews = new Map<string, string[]>();
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         data: {
             useImageSendProgress: (pendingId?: string) => (pendingId ? mockSendProgress.get(pendingId) : undefined),
+            useSentImagePreviews: (pendingId?: string) => (pendingId ? mockSentPreviews.get(pendingId) : undefined),
         },
         get files() {
             return { kind: mockNative ? 'shell' : 'browser' };
@@ -558,5 +560,77 @@ describe('MessageImages — videos and documents', () => {
         expect(screen.queryByText('quote')).toBeNull();
         expect(screen.queryByRole('button', { name: 'chat.attach.audio.play' })).toBeNull();
         expect(screen.getByText('notes')).toBeInTheDocument();
+    });
+});
+
+describe('MessageImages — between the send and the server image', () => {
+    const slots = (over: object[]) => over as DomainChat['upload$$'];
+    const draw = (uploads: DomainChat['upload$$']) => (
+        <MessageImages uploads={uploads} chatId="c1" pendingId="row-1" cid="cloud-a" align="end" />
+    );
+
+    beforeEach(() => {
+        cachedKeys.clear();
+        mockSentPreviews.clear();
+    });
+
+    it('keeps the photo on screen, still sending, until the sent slot has an address', () => {
+        mockSentPreviews.set('row-1', ['blob:sent']);
+        const { container } = render(draw(slots([{ id: 'u1', status: 'stored', stereo: 'image' }])));
+
+        expect(container.querySelector('img[src="blob:sent"]')).not.toBeNull();
+        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+    });
+
+    it('keeps the photo under the server image while that one loads', () => {
+        mockSentPreviews.set('row-1', ['blob:sent']);
+        const { container } = render(
+            draw(
+                slots([{ id: 'u1', status: 'stored', stereo: 'image', orgUrl: 'https://s/o', thumbUrl: 'https://s/t' }])
+            )
+        );
+
+        expect(Array.from(container.querySelectorAll('img')).map(img => img.getAttribute('src'))).toEqual([
+            'blob:sent',
+            'https://s/t',
+        ]);
+        expect(screen.queryByRole('progressbar')).toBeNull();
+    });
+
+    it('never calls a file that was sent unopenable while its address is on the way', () => {
+        const file = slots([{ id: 'u1', status: 'stored', stereo: 'file', name: 'a.pdf' }]);
+        mockSentPreviews.set('row-1', ['']);
+        const { rerender } = render(draw(file));
+        expect(screen.queryByText('chat.attach.fileCard.broken')).toBeNull();
+
+        mockSentPreviews.clear();
+        rerender(<MessageImages uploads={file} chatId="c1" pendingId="row-2" cid="cloud-a" align="end" />);
+        expect(screen.getByText('chat.attach.fileCard.broken')).toBeInTheDocument();
+    });
+
+    it('says at once that the server refused a slot', () => {
+        mockSentPreviews.set('row-1', ['']);
+        render(draw(slots([{ id: 'u1', status: 'failed', stereo: 'file', name: 'a.pdf' }])));
+
+        expect(screen.getByText('chat.attach.fileCard.broken')).toBeInTheDocument();
+    });
+
+    it('shows a partly sent message at its own progress, and a slot left without an address as broken', () => {
+        mockSentPreviews.set('row-1', []);
+        mockSendProgress.set('c1', [1, 0.5]);
+        const pending = { localStatus: 'sending', localThumbUrl: 'blob:p' };
+        const { rerender } = render(draw(slots([pending, pending])));
+        expect(screen.getAllByRole('progressbar').map(bar => bar.getAttribute('aria-valuenow'))).toEqual(['100', '50']);
+
+        mockSendProgress.clear();
+        rerender(
+            draw(
+                slots([
+                    { id: 'u1', status: 'stored', stereo: 'image', orgUrl: 'https://s/o' },
+                    { id: 'u2', status: 'stored', stereo: 'file', name: 'a.pdf' },
+                ])
+            )
+        );
+        expect(screen.getByText('chat.attach.fileCard.broken')).toBeInTheDocument();
     });
 });

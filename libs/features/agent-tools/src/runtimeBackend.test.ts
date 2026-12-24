@@ -222,6 +222,46 @@ describe('runtimeBackend', () => {
         expect(seen).toEqual(['r1:7', 'r1:9']);
     });
 
+    it('says null for the parent of a message that is not a reply, and names the thread root of one that is', async () => {
+        const reply = chat({ id: 'r1:7', chatNo: 7, parentId: '3' });
+        const { backend, emit } = build({ chats: [chat({ id: 'r1:6', chatNo: 6 }), reply] });
+        const parents: Array<[string, string | null]> = [];
+        backend.subscribe(incoming => parents.push([incoming.message.id, incoming.message.parentId]));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 7, chat: chat({ id: 'r1:6', chatNo: 6 }) }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(parents).toEqual([
+            ['r1:6', null],
+            ['r1:7', '3'],
+        ]);
+    });
+
+    it('delivers my own messages, marked, only to a subscriber that asks for them', async () => {
+        const mine = chat({ id: 'r1:6', chatNo: 6, ownerId: 'u1' });
+        const theirs = chat({ id: 'r1:7', chatNo: 7 });
+        const { backend, emit } = build({ chats: [mine, theirs] });
+        const plain: string[] = [];
+        const withOwn: Array<[string, boolean]> = [];
+        backend.subscribe(incoming => plain.push(incoming.message.id));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 7, chat: theirs }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        backend.subscribe(incoming => withOwn.push([incoming.message.id, incoming.isOwn === true]), {
+            includeOwn: true,
+        });
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 7, chat: theirs }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(plain).toEqual(['r1:7']);
+        expect(withOwn).toEqual([
+            ['r1:6', true],
+            ['r1:7', false],
+        ]);
+    });
+
     it('marks a reply to my message', async () => {
         const mine = chat({ id: 'r1:3', chatNo: 3, ownerId: 'u1' });
         const { backend, emit } = build({ chats: [mine] });
@@ -261,6 +301,25 @@ describe('runtimeBackend', () => {
         expect(seen).toEqual([]);
     });
 
+    it('delivers a message once, as it was when its number arrived: a later edit that adds a mention is not delivered', async () => {
+        const first = chat({ id: 'r1:6', chatNo: 6 });
+        const edited = chat({ id: 'r1:6', chatNo: 6, content: 'now with @me', mention$: { userIds: ['u1'] } });
+        const notice = chat({ id: 'r1:7', chatNo: 7, subType: 'edit' });
+        const world = { chats: [first] };
+        const { backend, emit } = build(world);
+        const seen: Array<[string, boolean | undefined]> = [];
+        backend.subscribe(incoming => seen.push([incoming.message.id, incoming.mentionsMe]));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 6, chat: first }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        world.chats.splice(0, 1, edited, notice);
+        emit([{ channelId: 'r1', lastNo: 6, chat: edited }]);
+        emit([{ channelId: 'r1', lastNo: 7, chat: edited }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual([['r1:6', false]]);
+    });
+
     it('knows my message and a reply to it by the id I have in that room', async () => {
         const mine = chat({ id: 'r1:5', chatNo: 5, ownerId: 'u9', owner$: { id: 'u9' } });
         const reply = chat({ id: 'r1:6', chatNo: 6, parentId: '5' });
@@ -275,6 +334,31 @@ describe('runtimeBackend', () => {
         emit([{ channelId: 'r1', lastNo: 7, chat: own }]);
         await new Promise(resolve => setTimeout(resolve, 10));
         expect(seen).toEqual([['r1:6', true]]);
+    });
+
+    it('knows a mention of me, and my own message, by the id I have in that room', async () => {
+        const named = { userIds: ['u9'], all: false };
+        const theirs = chat({ id: 'r1:6', chatNo: 6, mention$: named });
+        const own = chat({ id: 'r1:7', chatNo: 7, ownerId: 'u9', owner$: { id: 'u9' }, mention$: named });
+        const other = chat({ id: 'r1:8', chatNo: 8, mention$: { userIds: ['u5'], all: false } });
+        const { backend, emit } = build({
+            chats: [theirs, own, other],
+            channels: [channel({ $join: { userId: 'u9' } })],
+        });
+        const seen: Array<[string, boolean, boolean]> = [];
+        backend.subscribe(
+            incoming => seen.push([incoming.message.id, incoming.mentionsMe === true, incoming.isOwn === true]),
+            { includeOwn: true }
+        );
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 8, chat: other }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual([
+            ['r1:6', true, false],
+            ['r1:7', true, true],
+            ['r1:8', false, false],
+        ]);
     });
 
     it('does not report the history that fills an empty cache after the start', async () => {
@@ -579,7 +663,7 @@ describe('runtimeBackend on pages the server cuts short', () => {
         const seen: number[] = [];
         const gaps: AgentCoverageGap[] = [];
         const stop = room.backend.subscribe(incoming => seen.push(incoming.message.chatNo), {
-            onGap: gap => gaps.push(gap),
+            onGap: ({ cloudId: _cloudId, ...gap }) => gaps.push(gap),
         });
         await new Promise(resolve => setTimeout(resolve, 0));
         room.emit([{ channelId: 'r1', lastNo: from, chat: null }]);

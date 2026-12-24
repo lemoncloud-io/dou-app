@@ -14,7 +14,7 @@ to check, then the diff (`git diff origin/develop` plus untracked files) and the
 module it touches. Run `node docs/config/skills/dou-ship/references/review-items.mjs` and answer every item it
 prints with evidence, or say why it does not apply. When given the previous round's findings, check each fix first.
 
-Answer the Architecture (A1 to A6) and Structure (S1 to S6) questions in that file for the code this change adds;
+Answer the Architecture (A1 to A7) and Structure (S1 to S6) questions in that file for the code this change adds;
 a Structure finding carries the call-site or implementation count it rests on.
 
 Return one list ordered by severity. Each finding: `file:line`, what is wrong, the failure it causes, the fix.

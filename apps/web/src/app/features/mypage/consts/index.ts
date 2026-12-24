@@ -1,1 +1,1 @@
-export * from './inAppPages';
+export * from '../../../bridge/inAppPages';

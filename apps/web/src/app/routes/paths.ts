@@ -29,6 +29,7 @@ export const ROUTES = {
     miniApps: {
         root: '/miniapps',
         manage: '/miniapps/manage',
+        register: '/miniapps/register',
     },
 
     channels: {

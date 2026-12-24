@@ -10,12 +10,20 @@ export type {
     AgentSearchQuery,
     AgentSearchResult,
     AgentSendOptions,
+    AgentInvalidation,
+    AgentReplay,
+    AgentReplayRefusal,
+    AgentScope,
+    AgentSourceState,
+    AgentSourceStatus,
+    AgentSubscribeOptions,
+    AgentSubscription,
 } from './backend';
 export { CHANNEL_METHOD, PUSHED_KINDS, channelNotice } from './channel';
 export type { ChannelNotice } from './channel';
 export { AgentToolError, toolErrorBody } from './errors';
-export { isGapEvent } from './events';
-export type { AgentEvent, AgentGapEvent, AgentMessageEvent, EventKind } from './events';
+export { isGapEvent, isMessageEvent, isStatusEvent } from './events';
+export type { AgentEvent, AgentGapEvent, AgentMessageEvent, AgentStatusEvent, EventKind } from './events';
 export { authorize } from './gate';
 export type { Action, Denial } from './gate';
 export { runtimeBackend } from './runtimeBackend';
@@ -42,7 +50,7 @@ export type {
     SocketEventQuery,
     SocketState,
 } from './socketEvents';
-export type { AgentTools, AgentToolsOptions } from './registry';
+export type { AgentReplayed, AgentReplayedEvent, AgentTools, AgentToolsOptions } from './registry';
 export {
     ALL_ROOMS,
     DEFAULT_RATE_LIMIT,
