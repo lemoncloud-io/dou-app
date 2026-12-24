@@ -30,7 +30,7 @@ libs/foundation/config/src/registry/
 └── checkout.ts 1  the web checkout's sandbox, a developer lever
 ```
 
-129 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
+130 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
 what proves it:
 
 ```bash
@@ -47,7 +47,7 @@ refuses to stop the boot.
 
 **A duplicate key does not throw.** `merge` keeps the **first** declaration, drops the later one, and
 calls `onDuplicateKey`. The reason to reject one is real — two domains reading the same key
-differently is a genuine bug — but 100 of 129 keys are developer-facing, and one mistake among those
+differently is a genuine bug — but 101 of 130 keys are developer-facing, and one mistake among those
 must not keep every user's app from starting. The check moved to a test instead. Merge order is fixed
 in `modules.ts`, so two devices never disagree about which declaration survived.
 
@@ -88,7 +88,7 @@ Measured from the source, and asserted in `allModules.spec.ts`.
 | ---------- | ---: | ------------------------------------------------------------------------------------------------------------------------- |
 | `user`     |    5 | Settings and its notification sub-page. A hand-built row per key, not a generated one                                     |
 | `labs`     |    2 | The Lab page's Experiments card. A hand-built row per key, like `user`; `feature.placeInvite` and `feature.chatInputLock` |
-| `dev`      |  100 | The web debug overlay's `ConfigScreen`, which lists them all and edits the ones this device may write                     |
+| `dev`      |  101 | The web debug overlay's `ConfigScreen`, which lists them all and edits the ones this device may write                     |
 | `internal` |   22 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                 |
 
 **Declaring a surface does not create a screen.** There is no renderer that walks the registry and
