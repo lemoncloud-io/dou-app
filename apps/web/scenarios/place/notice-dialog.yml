@@ -1,0 +1,308 @@
+screen:
+    id: web.place.notice-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/place/components/PlaceNoticeDialog.tsx
+        - apps/web/src/app/features/place/components/PlaceDeletedNotice.tsx
+        - apps/web/src/app/features/place/pages/PlaceDetailPage.tsx
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: empty
+          reason: The notice has no list of data to show.
+        - type: error
+          reason: The notice only informs and writes nothing to the server.
+        - type: boundary
+          reason: Nothing in the notice has a length or count limit.
+        - type: offline
+          reason: The notice has no handling of its own for a dropped connection.
+        - type: restore
+          reason: The notice state is not saved.
+scenarios:
+    - id: web.place.notice-dialog.leave-done-ok-goes-dou-home
+      title: OK on the leave-done notice ends the cloud session and goes to DoU Home
+      type: happy
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+          - actor: member
+            do: wait for the notice that says leaving is done, then press OK
+            target: { role: button, name: 't:common.confirm' }
+          - actor: member
+            do: "open the information screen of the relay's default place by address, to see which session is active"
+            path: /place/0000/settings/detail
+      expect:
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.doneTitle' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:placeList.defaultPlace' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:placeDetail.notFound' }
+            assert: { count: 0 }
+
+    - id: web.place.notice-dialog.owner-deletes-place-im-in
+      title: When the owner deletes a place I am in, the deleted notice shows at the next list refresh
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - member has the home screen of the place open
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+          - actor: member
+            do: refresh the place list by pulling the home screen down, or by starting the app again
+      expect:
+          - actor: member
+            target: { role: alertdialog, name: 't:placeDeleted.title' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: member
+            target: { text: 't:placeDeleted.description' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:common.confirm' }
+            assert: { visible: true }
+      cleanup:
+          - actor: member
+            do: press OK on the notice
+            target: { role: button, name: 't:common.confirm' }
+
+    - id: web.place.notice-dialog.deleted-ok-goes-dou-home
+      title: OK on the deleted notice goes to DoU Home
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - member has the home screen of the place open
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+          - actor: member
+            do: refresh the place list by pulling the home screen down, or by starting the app again
+          - actor: member
+            do: wait for the deleted notice, then press OK
+            target: { role: button, name: 't:common.confirm' }
+          - actor: member
+            do: "open the information screen of the relay's default place by address, to see which session is active"
+            path: /place/0000/settings/detail
+      expect:
+          - actor: member
+            target: { role: alertdialog, name: 't:placeDeleted.title' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:placeList.defaultPlace' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:placeDetail.notFound' }
+            assert: { count: 0 }
+
+    - id: web.place.notice-dialog.owned-place-never-asked
+      title: A place I own never gets the deleted notice
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeDelete.done' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeDeleted.title' }
+            assert: { count: 0 }
+
+    - id: web.place.notice-dialog.left-or-removed-gets-nothing
+      title: A place I left or was removed from does not get the deleted notice
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - member has the home screen of the place open
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the member screen by address
+            path: /place/:placeId/settings/members
+          - actor: owner
+            do: "press remove on the member's row"
+            target: { role: button, name: 't:placeMembers.remove' }
+          - actor: owner
+            do: confirm removing
+            target: { role: button, name: 't:placeMembers.removeDialog.confirm' }
+          - actor: member
+            do: refresh the place list by pulling the home screen down, or by starting the app again
+      expect:
+          - actor: member
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: 't:placeDeleted.title' }
+            assert: { count: 0 }
+
+    - id: web.place.notice-dialog.notice-in-chat-room
+      title: The deleted notice shows on top of a chat room too
+      type: multi
+      priority: P2
+      status: draft
+      note: 'The notice is mounted above every screen and opens when the selected place drops out of the place list. Not confirmed from code: what makes the place list refresh while a chat room stays open, so the step that triggers it is a guess.'
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - member has the seeded group room open
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+          - actor: member
+            do: stay in the room until the place list refreshes, for example by sending the app to the background and bringing it back
+      expect:
+          - actor: member
+            target: { role: alertdialog, name: 't:placeDeleted.title' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: member
+            target: { testid: composer-input }
+            assert: { visible: true }
+      cleanup:
+          - actor: member
+            do: press OK on the notice
+            target: { role: button, name: 't:common.confirm' }
