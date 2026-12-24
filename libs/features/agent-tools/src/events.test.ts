@@ -168,6 +168,72 @@ describe('events', () => {
         expect((await quiet).events).toEqual([]);
     });
 
+    it('lists a status change in sequence with the messages, and a room that left only where it may be read', async () => {
+        const { backend, call } = setup();
+        const scope = { cloudId: 'c1', userId: 'u1' };
+        backend.emitStatus({ state: 'ready', scope });
+        backend.emit({ ...incoming('r1:1'), cloudId: 'c1' });
+        backend.emitStatus({ state: 'invalidated', scope, reason: 'room-left', channelId: 'hidden' });
+        backend.emitStatus({ state: 'invalidated', scope, reason: 'room-left', channelId: 'r1' });
+        backend.emitStatus({ state: 'disconnected', scope });
+        const listed = (await call('events_list')) as {
+            events: Array<{ seq: number; kind: string; cloudId?: string; status?: { state: string } }>;
+        };
+        expect(listed.events.map(event => [event.seq, event.kind, event.status?.state ?? event.cloudId])).toEqual([
+            [1, 'status', 'ready'],
+            [2, 'room', 'c1'],
+            [4, 'status', 'invalidated'],
+            [5, 'status', 'disconnected'],
+        ]);
+    });
+
+    it('stops listing the messages of a scope once it ended, and keeps the status changes', async () => {
+        const { backend, call } = setup();
+        const scope = { cloudId: 'c1', userId: 'u1' };
+        backend.emitStatus({ state: 'ready', scope });
+        backend.emit(incoming('r1:1'));
+        backend.emitGap({ channelId: 'r1', from: 2, to: 9, reason: 'capped' });
+        backend.emitStatus({ state: 'invalidated', scope, reason: 'room-left', channelId: 'r1' });
+        expect(((await call('events_list')) as { events: unknown[] }).events).toHaveLength(4);
+        backend.emitStatus({ state: 'invalidated', scope, reason: 'account-changed' });
+        backend.emit(incoming('r1:2'));
+        const listed = (await call('events_list')) as { events: Array<{ seq: number; kind: string }>; lost?: unknown };
+        expect(listed.events.map(event => [event.seq, event.kind])).toEqual([
+            [1, 'status'],
+            [4, 'status'],
+            [5, 'status'],
+            [6, 'room'],
+        ]);
+        expect(listed.lost).toBeUndefined();
+    });
+
+    it('knows my own message by who is signed in now, not by who was when the engine started', async () => {
+        const who = { id: 'cloud1', me: 'u1' };
+        const backend = { ...fakeBackend(), cloud: () => who };
+        const { tools, dispose } = createAgentTools({ backend, getSettings: () => config });
+        const call = (name: string, params: unknown = {}) => findTool(tools, name).handler(params);
+        who.me = 'u7';
+        backend.emit(incoming('r1:1', 'r1', { ownerId: 'u1', mention: { userIds: ['u7'], all: false } }));
+        backend.emit(incoming('r1:2', 'r1', { ownerId: 'u7' }));
+        const listed = (await call('events_list')) as { events: Array<{ seq: number; kind: string }> };
+        expect(listed.events.map(event => [event.seq, event.kind])).toEqual([[1, 'mention']]);
+        dispose();
+    });
+
+    it('wakes a wait on a status change and counts an evicted one as lost', async () => {
+        const { backend, call } = setup();
+        const scope = { cloudId: 'c1', userId: 'u1' };
+        const waiting = call('events_wait', { since: 0, timeoutMs: 2000 }) as Promise<{
+            events: Array<{ kind: string }>;
+        }>;
+        backend.emitStatus({ state: 'disconnected', scope });
+        expect((await waiting).events.map(event => event.kind)).toEqual(['status']);
+        for (let n = 1; n <= 500; n += 1) {
+            backend.emit(incoming(`hidden:${n}`, 'hidden', { mention: { userIds: ['u1'], all: false } }));
+        }
+        expect(await call('events_list', { since: 0, limit: 1 })).toMatchObject({ lost: { from: 1, to: 1 } });
+    });
+
     it('lists a coverage gap in sequence with the messages, for allowed rooms only', async () => {
         const { backend, call } = setup();
         backend.emit(incoming('r1:1'));

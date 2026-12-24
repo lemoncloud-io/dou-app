@@ -1,4 +1,4 @@
-import { AgentToolError, isGapEvent } from '@chatic/agent-tools';
+import { AgentToolError, isGapEvent, isStatusEvent } from '@chatic/agent-tools';
 import type { AgentTools, SocketEventLog } from '@chatic/agent-tools';
 
 import { EVENT_STREAMS } from './eventStreams';
@@ -44,6 +44,12 @@ export interface EventSources {
 export const feedEventStreams = (streams: EventStreams, { agent, socketEvents }: EventSources): (() => void) => {
     const stops = [
         agent.onEvent(event => {
+            if (isStatusEvent(event)) {
+                const { channelId } = event.status;
+                const data = { ...(channelId ? { roomId: channelId } : {}), kind: 'status', status: event.status };
+                streams.publish('rooms', data, channelId);
+                return;
+            }
             if (isGapEvent(event)) {
                 streams.publish(
                     'rooms',
@@ -53,7 +59,13 @@ export const feedEventStreams = (streams: EventStreams, { agent, socketEvents }:
                 return;
             }
             const { kinds, ...message } = event.message;
-            const data = { roomId: message.channelId, kinds, ...(event.own ? { own: true } : {}), message };
+            const data = {
+                roomId: message.channelId,
+                kinds,
+                ...(event.own ? { own: true } : {}),
+                ...(event.cloudId ? { cloudId: event.cloudId } : {}),
+                message,
+            };
             streams.publish('rooms', data, message.channelId, event.own);
         }),
         ...(socketEvents

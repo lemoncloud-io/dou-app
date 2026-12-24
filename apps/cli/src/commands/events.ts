@@ -46,6 +46,12 @@ const textOf = (params: Record<string, unknown>): string => {
         const { from, to, reason } = record.gap;
         return `${String(stream)} #${String(seq)} ${plain(record.roomId)} not delivered ${plain(from)}-${plain(to)} ${plain(reason)}`;
     }
+    if (isRecord(record.status)) {
+        const { state, reason, channelId, scope } = record.status;
+        const cloud = isRecord(scope) ? scope.cloudId : undefined;
+        const fields = [state, reason, channelId, cloud].filter(value => value !== undefined).map(plain);
+        return `${String(stream)} #${String(seq)} status ${fields.join(' ')}`;
+    }
     const fields = ['kind', 'state', 'reason', 'type', 'roomId']
         .map(key => record[key])
         .filter(value => value !== undefined)

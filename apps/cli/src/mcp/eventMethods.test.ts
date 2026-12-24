@@ -91,6 +91,11 @@ describe('feedEventStreams', () => {
         const gap = { channelId: 'r1', from: 2, to: 70, reason: 'capped' as const };
         emit({ seq: 2, kind: 'gap', gap });
         emit({ seq: 3, kind: 'room', message: { ...message, kinds: ['room'] }, own: true });
+        const scope = { cloudId: 'c1', userId: 'u1' };
+        emit({ seq: 4, kind: 'status', status: { state: 'disconnected', scope } });
+        const left = { state: 'invalidated' as const, scope, reason: 'room-left' as const, channelId: 'r1' };
+        emit({ seq: 5, kind: 'status', status: left });
+        emit({ seq: 6, kind: 'room', message: { ...message, kinds: ['room'] }, cloudId: 'c1' });
         socketEvents.record({ kind: 'state', socket: 1, state: 'open' });
         socketEvents.record({ kind: 'in', socket: 1, type: 'chat.feed' });
         stop();
@@ -99,6 +104,9 @@ describe('feedEventStreams', () => {
             ['rooms', { roomId: 'r1', kinds: ['room'], message }, 'r1', undefined],
             ['rooms', { roomId: 'r1', kind: 'gap', gap }, 'r1', undefined],
             ['rooms', { roomId: 'r1', kinds: ['room'], own: true, message }, 'r1', true],
+            ['rooms', { kind: 'status', status: { state: 'disconnected', scope } }, undefined, undefined],
+            ['rooms', { roomId: 'r1', kind: 'status', status: left }, 'r1', undefined],
+            ['rooms', { roomId: 'r1', kinds: ['room'], cloudId: 'c1', message }, 'r1', undefined],
             ['socket', { seq: 1, at: 5, kind: 'state', socket: 1, state: 'open' }, undefined],
             ['state', { seq: 1, at: 5, kind: 'state', socket: 1, state: 'open' }, undefined],
             ['socket', { seq: 2, at: 5, kind: 'in', socket: 1, type: 'chat.feed' }, undefined],

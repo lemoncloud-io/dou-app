@@ -36,11 +36,12 @@ export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
     const reads = createLimiter();
 
     const events = createEventLog({
-        me: backend.cloud().me,
+        me: () => backend.cloud().me,
         isRoomAllowed: channelId => allowsRoom(getSettings(), channelId),
     });
     const unsubscribe = backend.subscribe(incoming => events.push(incoming), {
         onGap: gap => events.pushGap(gap),
+        onStatus: status => events.pushStatus(status),
         includeOwn: true,
     });
 
