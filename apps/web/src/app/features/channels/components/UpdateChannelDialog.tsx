@@ -69,7 +69,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
         !pending;
 
     const handleSubmit = async () => {
-        if (!channelId || !canSubmit) return;
+        if (!channelId || !canSubmit) return false;
         try {
             await updateChannel({
                 channelId,
@@ -78,10 +78,11 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                 ...(isImageDirty && { thumbnail }),
             });
             toast({ title: t('updateChannel.success') });
-            onOpenChange(false);
+            return true;
         } catch (error) {
             logger.error('CHAT', 'Failed to update channel info', { error, data: { channelId, isOwner } });
             toast({ title: t('updateChannel.error'), variant: 'destructive' });
+            return false;
         }
     };
 
@@ -101,7 +102,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                 leaveLabel: t('updateChannel.exitLeave'),
                 continueLabel: t('updateChannel.exitContinue'),
             }}
-            onSubmit={() => void handleSubmit()}
+            onSubmit={handleSubmit}
             onLeave={() => onOpenChange(false)}
         >
             <div

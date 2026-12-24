@@ -249,4 +249,113 @@ describe('PlaceProfileCreateDialog', () => {
         expect(await screen.findByText('name-taken')).toBeInTheDocument();
         expect(screen.queryByText('placeProfileCreate.saveError')).not.toBeInTheDocument();
     });
+
+    describe('with an entry to make after the save', () => {
+        const saveProfile = async (request: () => Promise<boolean>, over: { onExit?: () => void } = {}) => {
+            onSubmitMock.mockResolvedValue(undefined);
+            const onDone = jest.fn();
+            const view = render(
+                <PlaceProfileCreateDialog
+                    open
+                    onSubmit={onSubmitMock}
+                    placeName="p"
+                    dismissible={false}
+                    entry={{ request, failedMessage: 'entry-failed' }}
+                    onDone={onDone}
+                    onExit={over.onExit ?? noop}
+                />
+            );
+            fireEvent.change(screen.getByRole('textbox'), { target: { value: 'sunny' } });
+            await act(async () => void fireEvent.click(save()));
+            expect(screen.getByRole('heading', { level: 1, name: 'placeProfileCreate.doneTitle' })).toBeInTheDocument();
+            return { onDone, view };
+        };
+        const enter = () => screen.getByRole('button', { name: 'placeProfileCreate.enter' });
+        const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+
+        it('sends the request at once, and enters by itself after a moment on the done step', async () => {
+            const request = jest.fn().mockResolvedValue(true);
+            const { onDone } = await saveProfile(request);
+
+            expect(request).toHaveBeenCalledTimes(1);
+            await wait(1299);
+            expect(onDone).not.toHaveBeenCalled();
+            await wait(1);
+            expect(onDone).toHaveBeenCalledTimes(1);
+        });
+
+        it('enters straight away from the button, and only once when the timer runs out later', async () => {
+            const request = jest.fn().mockResolvedValue(true);
+            const { onDone } = await saveProfile(request);
+            await wait(300);
+
+            fireEvent.click(enter());
+            expect(onDone).toHaveBeenCalledTimes(1);
+
+            await wait(2000);
+            expect(onDone).toHaveBeenCalledTimes(1);
+            expect(request).toHaveBeenCalledTimes(1);
+        });
+
+        it('sends one request when the button is pressed while it is still on its way', async () => {
+            let answer: (accepted: boolean) => void = () => undefined;
+            const request = jest.fn(() => new Promise<boolean>(resolve => (answer = resolve)));
+            const { onDone } = await saveProfile(request);
+            await wait(300);
+
+            fireEvent.click(enter());
+            await wait(5000);
+            expect(request).toHaveBeenCalledTimes(1);
+            expect(onDone).not.toHaveBeenCalled();
+
+            await act(async () => answer(true));
+            expect(onDone).toHaveBeenCalledTimes(1);
+        });
+
+        it('shows the button busy once the moment is up and the answer has not come', async () => {
+            await saveProfile(() => new Promise<boolean>(() => undefined));
+            const heading = screen.getByRole('heading', { level: 1, name: 'placeProfileCreate.doneTitle' });
+
+            await wait(1000);
+            expect(enter()).toBeEnabled();
+            await wait(300);
+
+            expect(heading).toBeInTheDocument();
+            expect(close()).toBeDisabled();
+        });
+
+        it('stays with an error when the request fails, and the button sends it again', async () => {
+            const request = jest.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+            const { onDone } = await saveProfile(request);
+
+            expect(screen.getByText('entry-failed')).toBeInTheDocument();
+            await wait(3000);
+            expect(onDone).not.toHaveBeenCalled();
+            expect(request).toHaveBeenCalledTimes(1);
+
+            await act(async () => void fireEvent.click(enter()));
+            expect(request).toHaveBeenCalledTimes(2);
+            expect(onDone).toHaveBeenCalledTimes(1);
+            expect(screen.queryByText('entry-failed')).not.toBeInTheDocument();
+        });
+
+        it('can be closed after a failed request', async () => {
+            const onExit = jest.fn();
+            const { onDone } = await saveProfile(jest.fn().mockRejectedValue(new Error('down')), { onExit });
+
+            press(close());
+
+            expect(onExit).toHaveBeenCalledTimes(1);
+            expect(onDone).not.toHaveBeenCalled();
+        });
+
+        it('does not enter once the dialog is gone', async () => {
+            const { onDone, view } = await saveProfile(jest.fn().mockResolvedValue(true));
+
+            view.unmount();
+            await wait(2000);
+
+            expect(onDone).not.toHaveBeenCalled();
+        });
+    });
 });

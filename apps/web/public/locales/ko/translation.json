@@ -2101,6 +2101,7 @@
         "photoOptional": "[선택]",
         "save": "완료",
         "saveSuccess": "프로필 설정이 완료되었습니다.",
+        "saveFailed": "프로필을 저장하지 못했어요. 다시 시도해 주세요.",
         "imageSizeError": "이미지는 10MB 이하여야 합니다",
         "tabBasic": "기본 프로필",
         "thumbnailLabel": "프로필 이미지",

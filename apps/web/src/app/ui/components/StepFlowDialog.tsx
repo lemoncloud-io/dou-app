@@ -234,13 +234,12 @@ export const StepFlowDialog = ({
                         onOpenChange={setGuardOpen}
                         title={exit.title}
                         description={exit.description}
-                        cancelLabel={exit.leaveLabel}
-                        onCancel={() => {
+                        cancelLabel={exit.continueLabel}
+                        confirmLabel={exit.leaveLabel}
+                        onConfirm={() => {
                             setGuardOpen(false);
                             onExit();
                         }}
-                        confirmLabel={exit.continueLabel}
-                        onConfirm={() => undefined}
                     />
                 )}
             </DialogContent>

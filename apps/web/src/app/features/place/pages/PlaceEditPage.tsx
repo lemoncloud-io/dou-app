@@ -76,7 +76,7 @@ export const PlaceEditPage = () => {
     const canSubmit = isDirty && isNameValid && !isPending;
 
     const handleSubmit = async () => {
-        if (!canSubmit || !placeId) return;
+        if (!canSubmit || !placeId) return false;
         try {
             await updatePlace({
                 id: placeId,
@@ -85,13 +85,14 @@ export const PlaceEditPage = () => {
                 ...(isImageDirty && { thumbnail: imageUrl }),
             });
             toast({ title: t('placeEdit.saved') });
-            navigate(-1);
+            return true;
         } catch (error) {
             logger.error('PLACE', 'place save failed', {
                 error,
                 data: { placeId, descChanged: isDescDirty, imageChanged: isImageDirty },
             });
             toast({ title: t('error.unknownError'), variant: 'destructive' });
+            return false;
         }
     };
 
@@ -118,14 +119,14 @@ export const PlaceEditPage = () => {
             doneLabel={t('placeEdit.confirm')}
             canSubmit={canSubmit}
             saving={isPending}
-            dirty={isDirty}
+            dirty={isDirty && !!place.isOwner}
             exit={{
                 title: t('placeEdit.exitTitle'),
                 description: t('placeEdit.exitDescription'),
                 leaveLabel: t('placeEdit.exitLeave'),
                 continueLabel: t('placeEdit.exitContinue'),
             }}
-            onSubmit={() => void handleSubmit()}
+            onSubmit={handleSubmit}
             onLeave={() => navigate(-1)}
         >
             <div

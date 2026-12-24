@@ -90,18 +90,19 @@ export const PlaceProfileForm = ({
     const canSubmit = isValidName && isDirty && !submitting;
 
     const handleSubmit = async () => {
-        if (!canSubmit) return;
+        if (!canSubmit) return false;
         setSubmitting(true);
         try {
             const removed = thumbnail === '' && initialThumbnail !== '';
             await onSubmit({ nick: trimmed, thumbnail: removed ? '' : thumbnail || undefined });
             toast({ title: successToast });
-            onDone();
+            return true;
         } catch (error) {
             logger.error('PROFILE', 'Failed to save place profile', { error });
             const overridden = (error as ProfileSaveFailure | null)?.userMessage;
             toast({ title: overridden || saveError, variant: 'destructive' });
             setSubmitting(false);
+            return false;
         }
     };
 
@@ -116,7 +117,8 @@ export const PlaceProfileForm = ({
             saving={submitting}
             dirty={isDirty}
             exit={exit}
-            onSubmit={() => void handleSubmit()}
+            onSubmit={handleSubmit}
+            onSaved={onDone}
             onLeave={onExit}
         >
             <div className="flex flex-col gap-8 py-10">

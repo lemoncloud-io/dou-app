@@ -1,5 +1,6 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { unstable_useBlocker as useBlocker } from 'react-router-dom';
 
 import { IconBack, IconSpinner } from '@chatic/design-system-assets/icons';
 import { IconButton, Text } from '@chatic/design-system-components-mobile';
@@ -31,10 +32,58 @@ export interface EditScreenProps {
     saving: boolean;
     dirty: boolean;
     exit?: EditScreenExitCopy;
-    onSubmit: () => void;
+    onSubmit: () => Promise<boolean>;
+    onSaved?: () => void;
     onLeave: () => void;
     children: ReactNode;
 }
+
+interface LeaveGuardProps {
+    exit: EditScreenExitCopy;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onLeave: (go?: () => void) => void;
+}
+
+const LeaveGuard = ({ exit, open, onOpenChange, onLeave }: LeaveGuardProps) => (
+    <AlertDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={exit.title}
+        description={exit.description}
+        cancelLabel={exit.continueLabel}
+        confirmLabel={exit.leaveLabel}
+        onConfirm={() => onLeave()}
+    />
+);
+
+interface PageLeaveGuardProps extends LeaveGuardProps {
+    holds: () => boolean;
+    saving: boolean;
+}
+
+const PageLeaveGuard = ({ holds, saving, exit, open, onOpenChange, onLeave }: PageLeaveGuardProps) => {
+    const blocker = useBlocker(({ historyAction }) => historyAction === 'POP' && holds());
+    const held = blocker.state === 'blocked';
+
+    // ratchet-allow useEffect -- a back pressed during a save is dropped, not asked about once the save ends
+    useEffect(() => {
+        if (saving && blocker.state === 'blocked') blocker.reset();
+    }, [saving, blocker]);
+
+    return (
+        <LeaveGuard
+            exit={exit}
+            open={open || (held && !saving)}
+            onOpenChange={next => {
+                if (next) return;
+                onOpenChange(false);
+                if (blocker.state === 'blocked') blocker.reset();
+            }}
+            onLeave={() => onLeave(blocker.state === 'blocked' ? blocker.proceed : undefined)}
+        />
+    );
+};
 
 export const EditScreen = ({
     container,
@@ -47,6 +96,7 @@ export const EditScreen = ({
     dirty,
     exit,
     onSubmit,
+    onSaved,
     onLeave,
     children,
 }: EditScreenProps) => {
@@ -60,10 +110,21 @@ export const EditScreen = ({
         if (!open) setGuardOpen(false);
     }
 
+    const releasedRef = useRef(false);
+
+    const leaveBy = (go: () => void) => {
+        releasedRef.current = true;
+        go();
+    };
+
     const requestLeave = () => {
         if (saving) return;
         if (exit && dirty) setGuardOpen(true);
-        else onLeave();
+        else leaveBy(onLeave);
+    };
+
+    const submit = async () => {
+        if (await onSubmit()) leaveBy(onSaved ?? onLeave);
     };
 
     const header = (
@@ -80,7 +141,7 @@ export const EditScreen = ({
             rightSlot={
                 <button
                     type="button"
-                    onClick={onSubmit}
+                    onClick={() => void submit()}
                     disabled={!canSubmit || saving}
                     aria-busy={saving}
                     className="flex min-h-11 min-w-11 items-center justify-center text-foreground disabled:text-placeholder"
@@ -94,27 +155,27 @@ export const EditScreen = ({
         />
     );
 
-    const guard = exit && (
-        <AlertDialog
-            open={guardOpen}
-            onOpenChange={setGuardOpen}
-            title={exit.title}
-            description={exit.description}
-            cancelLabel={exit.leaveLabel}
-            onCancel={() => {
-                setGuardOpen(false);
-                onLeave();
-            }}
-            confirmLabel={exit.continueLabel}
-            onConfirm={() => undefined}
-        />
-    );
+    const guardProps = {
+        open: guardOpen,
+        onOpenChange: setGuardOpen,
+        onLeave: (go: () => void = onLeave) => {
+            setGuardOpen(false);
+            leaveBy(go);
+        },
+    };
 
     if (container === 'page') {
         return (
             <KeyboardAwareLayout className={fixedViewportScreen} headerSafeArea={false} header={header}>
                 {children}
-                {guard}
+                {exit && (
+                    <PageLeaveGuard
+                        {...guardProps}
+                        exit={exit}
+                        saving={saving}
+                        holds={() => (dirty || saving) && !releasedRef.current}
+                    />
+                )}
             </KeyboardAwareLayout>
         );
     }
@@ -135,7 +196,7 @@ export const EditScreen = ({
                     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
                     <KeyboardSafeAreaSpacer />
                 </div>
-                {guard}
+                {exit && <LeaveGuard {...guardProps} exit={exit} />}
             </DialogContent>
         </Dialog>
     );

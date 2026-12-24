@@ -65,15 +65,6 @@ describe('PhotoField', () => {
         expect(onChange).toHaveBeenCalledWith('');
     });
 
-    it('keeps remove out when the screen cannot clear the photo', async () => {
-        renderField({ value: 'data:img', removable: false });
-
-        openSheet();
-
-        expect(await screen.findByRole('button', { name: 'photoSheet.album' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'photoSheet.remove' })).not.toBeInTheDocument();
-    });
-
     it('opens the album input from the album row and the capturing input from the camera row', async () => {
         renderField();
         const albumClick = jest.spyOn(albumInput(), 'click');

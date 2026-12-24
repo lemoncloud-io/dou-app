@@ -57,8 +57,8 @@ test('an invite into a place with no profile yet asks for one, and saves it ther
     await page.getByPlaceholder('Enter a name').fill('Kim');
     await evidence.shot('the invited guest is asked for a profile in the place');
     await page.getByRole('button', { name: 'Create profile' }).click();
-    await evidence.shot('the profile is ready and one button enters the room');
-    await page.getByRole('button', { name: 'Enter the room' }).click();
+    await expect(page.getByRole('button', { name: 'Enter the room' })).toBeVisible();
+    await evidence.shot('the profile is ready, and the room opens by itself a moment later');
 
     await expect.poll(() => currentPath(page)).toBe(`/channels/${CLOUD_ROOM.id}/room`);
     expect(cloud.profileWrites.map(write => write.site)).toEqual([CLOUD_PLACE.id]);

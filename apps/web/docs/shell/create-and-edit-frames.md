@@ -20,7 +20,8 @@ an optional secondary one, an optional `progress` and an optional `onBack` — a
 - The primary action is one `FloatingButton`; it shows its loading state and everything is disabled
   while `busy`. After a press it stays disabled for 300 ms: the button sits in the same place on every
   step, so without the hold a double tap on "Next" lands on the next step's "Create". The secondary
-  action is a ghost button under it (the "Maybe later" slot) and is hidden while the keyboard is up, when the primary floats just above the keyboard.
+  action is a ghost button under it (the "Maybe later" slot) and is hidden while the keyboard is up,
+  when the primary floats just above the keyboard.
 - Leaving asks through an `AlertDialog` only when the caller says the flow is `dirty` and passes
   `exit` copy; otherwise close calls `onExit` at once.
 - A step change slides the new step in from the right when its `order` is higher and from the left
@@ -31,7 +32,7 @@ an optional secondary one, an optional `progress` and an optional `onBack` — a
 ## `PhotoField`
 
 `PhotoField` shows a `ProfileAvatar`; a tap opens a bottom sheet with "Choose from album",
-"Take a photo" and — when there is a photo and `removable` is not false — "Remove photo", which
+"Take a photo" and — when there is a photo — "Remove photo", which
 hands back `''`. `readOnly` drops the tap, the sheet and the inputs. Picking goes through
 `usePickImage` (`app/hooks`), which owns two hidden inputs: the album one and a camera one with
 `capture="environment"`. Where the host reports a camera permission, the camera input is clicked
@@ -47,6 +48,26 @@ Back asks through an `AlertDialog` when the caller is `dirty` and passed `exit` 
 picks the shell: `page` is a `KeyboardAwareLayout` screen for a routed page, `dialog` a slide-up
 full-screen dialog. It uses `ModalTopBar` rather than the app's `PageHeader` so that the dialog
 container works where there is no router above it.
+
+`onSubmit` resolves to whether the save went through. On `true` the frame itself leaves, by `onSaved`
+or else `onLeave`; the screen must not navigate on its own after a save, because its values still
+differ from what it opened with and the frame would ask about them.
+
+As a `page` it also asks when the back did not come from its own button — Android's device back, the
+edge swipe, the browser's back. All of them reach the router as a history pop, so the frame holds the
+pop with the router's blocker while there is a change or a save in flight, instead of teaching each
+gesture about forms. Leave lets the same pop through, so it goes back exactly one screen; keep drops
+it and the input stays. During a save the pop is dropped without asking. The keep button comes first in
+the question because a second device back presses the first button of an open alert dialog. A push is
+not held: a notification that opens another screen still opens it. As a `dialog` the shared back handler closes
+the top overlay, which lands on the same question.
+
+- The held pop has already happened in the browser and is undone, so the address flickers for a frame;
+  in an iOS web view, whose swipe is drawn by the system, the slide finishes and the previous screen
+  shows for about 0.4 seconds before the form returns with the question (iOS 26.0 simulator).
+- A navigation that rewinds the history before it pushes (`rewind-then-push` in the navigation module) is
+  a pop too, and the frame cannot tell it from a gesture. With an unsaved change on screen, such a
+  navigation is held and the question shows.
 
 ## Specs
 

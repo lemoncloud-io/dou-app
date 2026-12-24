@@ -2101,6 +2101,7 @@
         "photoOptional": "[Optional]",
         "save": "Done",
         "saveSuccess": "Your profile has been set.",
+        "saveFailed": "Couldn't save your profile. Please try again.",
         "imageSizeError": "Image must be less than 10MB",
         "tabBasic": "Basic Profile",
         "thumbnailLabel": "Profile Image",

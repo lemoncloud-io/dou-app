@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { CLOUD, CLOUD_PLACE, CLOUD_ROOM, installCloud, ownCloud } from '../fixtures/cloud';
 import { GUEST } from '../fixtures/guest';
 import { dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
+import { currentPath, goBack } from '../support/app';
 import { expect, test } from '../support/test';
 
 const switcher = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Switch Cloud', exact: true });
@@ -147,4 +148,46 @@ test('the account profile edit screen keeps done off until the name changes', as
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await evidence.shot('leaving with a change asks first');
+});
+
+test('a back gesture on a changed edit screen asks first, and goes back one screen on leave', async ({
+    page,
+    shell,
+    shellPlatform,
+    evidence,
+}) => {
+    await page.goto('/');
+    shell.push('OnNavigate', { path: '/mypage', replace: false });
+    await expect.poll(() => currentPath(page)).toBe('/mypage');
+    shell.push('OnNavigate', { path: '/mypage/edit', replace: false });
+    const name = page.getByRole('textbox').first();
+    const guard = page.getByRole('alertdialog');
+
+    await expect(name).toBeVisible();
+    await goBack(page, shell, shellPlatform);
+    await expect.poll(() => currentPath(page)).toBe('/mypage');
+    await expect(guard).toHaveCount(0);
+
+    shell.push('OnNavigate', { path: '/mypage/edit', replace: false });
+    await name.fill('Kim Minji');
+    await goBack(page, shell, shellPlatform);
+    await expect(guard).toBeVisible();
+    await evidence.shot('the back gesture asks before dropping a change');
+    await guard.getByRole('button').first().click();
+    await expect(guard).toHaveCount(0);
+    await expect(name).toHaveValue('Kim Minji');
+    expect(await currentPath(page)).toBe('/mypage/edit');
+
+    if (shellPlatform === 'android') {
+        await goBack(page, shell, shellPlatform);
+        await expect(guard).toBeVisible();
+        await goBack(page, shell, shellPlatform);
+        await expect(guard).toHaveCount(0);
+        await expect(name).toHaveValue('Kim Minji');
+    }
+
+    await goBack(page, shell, shellPlatform);
+    await guard.getByRole('button').last().click();
+    await expect.poll(() => currentPath(page)).toBe('/mypage');
+    await expect(guard).toHaveCount(0);
 });

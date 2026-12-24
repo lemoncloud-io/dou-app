@@ -16,7 +16,6 @@ export interface PhotoFieldProps {
     selectLabel: string;
     glyph?: ProfileAvatarProps['glyph'];
     readOnly?: boolean;
-    removable?: boolean;
     children?: ReactNode;
     className?: string;
 }
@@ -28,7 +27,6 @@ export const PhotoField = ({
     selectLabel,
     glyph,
     readOnly = false,
-    removable = true,
     children,
     className,
 }: PhotoFieldProps) => {
@@ -81,7 +79,7 @@ export const PhotoField = ({
                                 label={t('photoSheet.camera')}
                                 onClick={choose(photo.openCamera)}
                             />
-                            {removable && value && (
+                            {value && (
                                 <SheetAction
                                     icon={<IconTrash size={22} aria-hidden="true" className="text-alert-red" />}
                                     label={t('photoSheet.remove')}

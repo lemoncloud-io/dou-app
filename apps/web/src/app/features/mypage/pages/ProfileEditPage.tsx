@@ -40,7 +40,7 @@ export const ProfileEditPage = () => {
     const isValid = name.trim().length > 0 && name.length <= MAX_NAME_LENGTH;
 
     const handleSave = async () => {
-        if (!isValid || !hasChanges) return;
+        if (!isValid || !hasChanges) return false;
 
         try {
             await updateProfile({
@@ -50,9 +50,12 @@ export const ProfileEditPage = () => {
 
             haptics.play('success');
             toast({ title: t('profileEdit.saveSuccess') });
-            navigate(-1);
+            return true;
         } catch (error) {
             logger.error('PROFILE', 'Failed to update profile', { error });
+            haptics.play('error');
+            toast({ title: t('profileEdit.saveFailed'), variant: 'destructive' });
+            return false;
         }
     };
 
@@ -70,7 +73,7 @@ export const ProfileEditPage = () => {
                 leaveLabel: t('profileEdit.exitLeave'),
                 continueLabel: t('profileEdit.exitContinue'),
             }}
-            onSubmit={() => void handleSave()}
+            onSubmit={handleSave}
             onLeave={() => navigate(-1)}
         >
             <div className="flex flex-col gap-8 py-10">
@@ -82,7 +85,6 @@ export const ProfileEditPage = () => {
                     }}
                     onError={() => setImageSizeError(true)}
                     glyph="user"
-                    removable={false}
                     selectLabel={t('profileEdit.photoLabel')}
                     className="gap-4 px-[18px]"
                 >
