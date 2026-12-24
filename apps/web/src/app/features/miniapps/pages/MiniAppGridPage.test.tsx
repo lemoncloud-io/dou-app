@@ -1,0 +1,172 @@
+import '@testing-library/jest-dom';
+
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+
+import { miniApp, renderAt } from '../testing/setup';
+import { makeV2Mocks, ME } from '../testing/v2Mocks';
+import { MiniAppGridPage } from './MiniAppGridPage';
+
+import { MiniAppMetaUnreachable } from '@chatic/mini-app-host';
+import type { DomainMiniApp } from '@chatic/runtime-react';
+
+const mockV2 = makeV2Mocks(() => jest.fn());
+
+jest.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (key: string, values?: Record<string, unknown>) => (values?.name ? `${key}:${values.name}` : key),
+    }),
+}));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: mockV2.toast }),
+}));
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
+    useNavigateWithTransition: () => mockV2.navigate,
+}));
+jest.mock('@chatic/runtime-react', () =>
+    require('@chatic/runtime-react/testing').fakeRuntimeModule({
+        session: {
+            useSessionSelection: () => mockV2.selection,
+            useUidInCloud: (cloudId: string) => (cloudId ? `uid-${cloudId}` : null),
+            useSessionIdentity: () => ({ userId: 'acct-1' }),
+            useRuntimeProfile: () => ({ userName: 'Kim' }),
+        },
+        data: { useRuntimeRepositories: () => ({ cloud: mockV2.repo }) },
+        links: { subWebView: { onClosed: () => () => undefined } },
+    })
+);
+jest.mock('../../../hooks', () => ({
+    useInvitedClouds: () => ({ invitedClouds: mockV2.invited }),
+    useActiveCloudPlaces: () => ({ places: [{ id: 'p1', name: 'Studio' }], isLoading: false }),
+    useMyProfile: () => ({ profile: { nick: 'Kimmy' } }),
+}));
+jest.mock('../../../hooks/useCloudCatalog', () => ({
+    useCloudSessionCatalog: () => ({ clouds: mockV2.owned, hasCloudCatalog: true }),
+}));
+jest.mock('../../../bridge/subWebView', () => ({
+    openSubWebView: (...args: unknown[]) => mockV2.openSubWebView(...args),
+}));
+jest.mock('../../../utils/buildEnv', () => ({ isDevBuild: () => false }));
+jest.mock('../utils/miniAppMeta', () => ({
+    ...jest.requireActual('../utils/miniAppMeta'),
+    readMiniAppMeta: (...args: unknown[]) => mockV2.readMeta(...args),
+    readMiniAppIcon: (...args: unknown[]) => mockV2.readIcon(...args),
+}));
+
+const DOU = ['dou-raise', 'dou-closer-word', 'dou-sky'];
+const OLD = miniApp('shop', { url: 'https://raise.apps.chatic.io/', addedBy: 'someone' });
+const NEW = miniApp('lunch', { url: 'https://lunch.apps.chatic.io/', addedBy: ME });
+const MY_OFF = miniApp('draft', { enabled: false, status: 'inactive', addedBy: ME });
+const THEIR_OFF = miniApp('coupon', { enabled: false, status: 'inactive', addedBy: 'someone' });
+const NO_UID = miniApp('plain', { url: 'https://plain.apps.chatic.io/' });
+
+const tiles = () =>
+    Array.from(document.querySelectorAll('[data-mini-app-id]')).map(node => node.getAttribute('data-mini-app-id'));
+const tile = (id: string) => document.querySelector(`[data-mini-app-id="${id}"]`) as HTMLButtonElement;
+const badgeOf = (id: string) => within(tile(id)).queryByTestId('mini-app-badge')?.textContent ?? null;
+
+const show = async (apps: DomainMiniApp[]) => {
+    mockV2.repo.listMiniApps.mockResolvedValue(apps);
+    const view = renderAt(<MiniAppGridPage />, '/miniapps');
+    await waitFor(() => expect(screen.queryByLabelText('miniApps.state.loading')).toBeNull());
+    return view;
+};
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    mockV2.reset();
+    mockV2.readMeta.mockRejectedValue(new MiniAppMetaUnreachable('Failed to fetch'));
+});
+
+describe('MiniAppGridPage — what is in the grid', () => {
+    it('puts the DoU pages first with the DoU badge, then the cloud mini apps newest first', async () => {
+        await show([OLD, NEW]);
+
+        expect(tiles()).toEqual([...DOU, 'lunch', 'shop']);
+        expect(DOU.map(badgeOf)).toEqual(['miniApps.badge.dou', 'miniApps.badge.dou', 'miniApps.badge.dou']);
+    });
+
+    it('marks only the mini apps I added, and none when the answer names nobody', async () => {
+        await show([OLD, NEW, NO_UID]);
+
+        expect(badgeOf('lunch')).toBe('miniApps.badge.mine');
+        expect(badgeOf('shop')).toBeNull();
+        expect(badgeOf('plain')).toBeNull();
+    });
+
+    it('shows a member the active mini apps and their own that are off, never another member’s', async () => {
+        await show([OLD, MY_OFF, THEIR_OFF]);
+
+        expect(tiles()).toEqual([...DOU, 'draft', 'shop']);
+        expect(within(tile('draft')).getByText('miniApps.chip.inactive')).toBeTruthy();
+    });
+
+    it('shows the owner every mini app, with another member’s that is off not pressable', async () => {
+        mockV2.owned = [{ id: 'c1', name: 'Team' }];
+        mockV2.invited = [];
+        await show([OLD, THEIR_OFF]);
+
+        expect(tiles()).toEqual([...DOU, 'coupon', 'shop']);
+        expect(tile('coupon')).toBeDisabled();
+    });
+
+    it('keeps the DoU pages and offers a retry when the list cannot be read', async () => {
+        mockV2.repo.listMiniApps.mockRejectedValue(new Error('offline'));
+        renderAt(<MiniAppGridPage />, '/miniapps');
+
+        await waitFor(() => expect(screen.getByText('miniApps.state.loadFailed')).toBeTruthy());
+        expect(tiles()).toEqual(DOU);
+    });
+
+    it('on the home cloud shows the DoU pages only, with no banner and no entry to my mini apps', async () => {
+        mockV2.selection = { selectedCloudId: null, selectedSiteId: 'p1' };
+        renderAt(<MiniAppGridPage />, '/miniapps');
+
+        expect(tiles()).toEqual(DOU);
+        expect(screen.queryByText('miniApps.banner.title')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'miniApps.mine.entry' })).toBeNull();
+        expect(mockV2.repo.listMiniApps).not.toHaveBeenCalled();
+    });
+});
+
+describe('MiniAppGridPage — pressing', () => {
+    it('opens an active mini app straight away', async () => {
+        await show([OLD]);
+
+        fireEvent.click(tile('shop'));
+
+        await waitFor(() => expect(mockV2.openSubWebView).toHaveBeenCalledTimes(1));
+        expect(mockV2.openSubWebView.mock.calls[0][0].url).toBe(OLD.url);
+    });
+
+    it('opens a DoU page the way the lab does, by its app id', async () => {
+        await show([]);
+
+        fireEvent.click(tile('dou-raise'));
+
+        await waitFor(() =>
+            expect(mockV2.openSubWebView).toHaveBeenCalledWith({
+                url: 'https://dou-raise.apps.chatic.io/',
+                appId: 'dou-raise',
+            })
+        );
+    });
+
+    it('takes me to my mini apps when I press one of mine that is off, without opening it', async () => {
+        await show([MY_OFF]);
+
+        fireEvent.click(tile('draft'));
+
+        expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps/manage');
+        expect(mockV2.openSubWebView).not.toHaveBeenCalled();
+    });
+
+    it('shows every member the banner to registration and the entry to their own mini apps', async () => {
+        await show([OLD]);
+
+        fireEvent.click(screen.getByRole('button', { name: /miniApps\.banner\.title/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'miniApps.mine.entry' }));
+
+        expect(mockV2.navigate.mock.calls.map(([to]) => to)).toEqual(['/miniapps/register', '/miniapps/manage']);
+    });
+});
