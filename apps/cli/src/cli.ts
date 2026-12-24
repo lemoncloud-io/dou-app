@@ -99,7 +99,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]|mini-app pack <site folder>|mini-app deploy <site folder> --project <name> --aws-profile <profile>|aws-credential --cloud <id> --grant <id>>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--own] [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]|mini-app pack <site folder>|mini-app deploy <site folder> --project <name> --aws-profile <profile>|aws-credential --cloud <id> --grant <id>>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -187,7 +187,7 @@ export const runCli = async (
             parsed.values['log-file'] !== undefined ||
             parsed.values['parent-pipe']
         ) {
-            io.err(`events takes only --profile <dir>, --dev, --rooms, --socket, --state and --json\n${USAGE}`);
+            io.err(`events takes only --profile <dir>, --dev, --rooms, --socket, --state, --own and --json\n${USAGE}`);
             return 2;
         }
         const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
@@ -200,6 +200,7 @@ export const runCli = async (
             stage,
             streams: flagged.length > 0 ? flagged : [...EVENT_STREAMS],
             json: parsed.values.json === true,
+            ...(parsed.values.own === true ? { own: true } : {}),
             ...(signal ? { signal } : {}),
         });
     }
@@ -387,6 +388,7 @@ const parse = (argv: string[]) =>
             rooms: { type: 'boolean' },
             socket: { type: 'boolean' },
             state: { type: 'boolean' },
+            own: { type: 'boolean' },
             help: { type: 'boolean', short: 'h' },
         },
     });

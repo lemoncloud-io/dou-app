@@ -44,7 +44,7 @@ posix('dou events', () => {
         rmSync(dir, { recursive: true, force: true });
     });
 
-    const run = (json: boolean, signal?: AbortSignal) => {
+    const run = (json: boolean, signal?: AbortSignal, own = false) => {
         const output = new PassThrough();
         let text = '';
         output.on('data', chunk => (text += String(chunk)));
@@ -56,6 +56,7 @@ posix('dou events', () => {
             profile: dir,
             stage: 'dev',
             streams: ['rooms', 'socket'],
+            ...(own ? { own } : {}),
             json,
             ...(signal ? { signal } : {}),
             connect: async () => createConnection(join(dir, 'e.sock')),
@@ -66,6 +67,18 @@ posix('dou events', () => {
     const until = async (test: () => boolean) => {
         for (let tries = 0; tries < 200 && !test(); tries += 1) await new Promise(r => setTimeout(r, 5));
     };
+
+    it('asks for its own messages only with the own option', async () => {
+        const stop = new AbortController();
+        const cli = run(true, stop.signal, true);
+        await until(() => engine !== undefined && requests.length === 1);
+        expect(requests[0]).toMatchObject({ params: { streams: ['rooms', 'socket'], own: true } });
+        engine?.write(`${JSON.stringify({ jsonrpc: '2.0', id: requests[0]['id'], result: { streams: [] } })}\n`);
+        await until(() => cli.errors.length === 1);
+        expect(cli.errors[0]).toContain('--own');
+        stop.abort();
+        expect(await cli.done).toBe(0);
+    });
 
     it('subscribes to the chosen streams and writes one JSON line per event until stopped', async () => {
         const stop = new AbortController();

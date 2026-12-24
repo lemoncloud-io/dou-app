@@ -46,6 +46,7 @@ export const fakeMessage = (overrides: Partial<AgentMessage> = {}): AgentMessage
     ownerId: 'u2',
     ownerName: 'Mina',
     content: 'hello',
+    parentId: null,
     mention: { userIds: [], all: false },
     createdAt: 1000,
     ...overrides,
@@ -88,7 +89,7 @@ export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
                 ownerId: 'u1',
                 ownerName: 'Me',
                 content: text,
-                parentId: sendOptions.parentId,
+                parentId: sendOptions.parentId ?? null,
                 mention: { userIds: sendOptions.mentionUserIds ?? [], all: false },
             });
         },
@@ -97,9 +98,9 @@ export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
         },
         search: async () => ({ hits: options.searchHits ?? [], relayError: options.relayError }),
         members: async channelId => options.members?.[channelId] ?? [],
-        subscribe(listener, hooks) {
+        subscribe(listener, subscribeOptions) {
             listeners.add(listener);
-            const onGap = hooks?.onGap;
+            const onGap = subscribeOptions?.onGap;
             if (onGap) gapListeners.add(onGap);
             return () => {
                 listeners.delete(listener);

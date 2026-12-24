@@ -10,6 +10,7 @@ export type {
     AgentSearchQuery,
     AgentSearchResult,
     AgentSendOptions,
+    AgentSubscribeOptions,
 } from './backend';
 export { CHANNEL_METHOD, PUSHED_KINDS, channelNotice } from './channel';
 export type { ChannelNotice } from './channel';

@@ -53,7 +53,8 @@ export const feedEventStreams = (streams: EventStreams, { agent, socketEvents }:
                 return;
             }
             const { kinds, ...message } = event.message;
-            streams.publish('rooms', { roomId: message.channelId, kinds, message }, message.channelId);
+            const data = { roomId: message.channelId, kinds, ...(event.own ? { own: true } : {}), message };
+            streams.publish('rooms', data, message.channelId, event.own);
         }),
         ...(socketEvents
             ? [
@@ -79,17 +80,21 @@ export const eventMethods = (streams: EventStreams): Record<string, RpcMethod> =
     const summary = (subscription: Subscription | undefined) => ({
         streams: subscription?.streams() ?? [],
         latest: streams.latest(),
+        own: subscription?.includesOwn() ?? false,
     });
     return {
         [EVENTS_SUBSCRIBE]: async (input, connection) => {
             if (!connection) throw new AgentToolError('bad_params', 'subscribe needs a socket connection');
             const chosen = streamsOf(input);
+            const own = isRecord(input) ? input.own : undefined;
             const existing = open.get(connection);
             if (existing) {
                 existing.add(chosen);
+                if (own !== undefined) existing.includeOwn(own === true);
                 return summary(existing);
             }
             const subscription = streams.subscribe(sinkOf(connection), chosen);
+            subscription.includeOwn(own === true);
             open.set(connection, subscription);
             const stop = connection.onClose(() => {
                 subscription.close();

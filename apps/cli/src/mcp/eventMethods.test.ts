@@ -60,8 +60,11 @@ describe('streamsOf', () => {
 describe('feedEventStreams', () => {
     it('publishes room events and socket records, and state records on the state stream too', () => {
         const streams = createEventStreams({ isRoomAllowed: () => true });
-        const published: [string, unknown, string | undefined][] = [];
-        const spy: EventStreams = { ...streams, publish: (stream, data, room) => published.push([stream, data, room]) };
+        const published: [string, unknown, string | undefined, boolean | undefined][] = [];
+        const spy: EventStreams = {
+            ...streams,
+            publish: (stream, data, room, own) => published.push([stream, data, room, own]),
+        };
         let emit: (event: AgentEvent) => void = () => undefined;
         const socketEvents = createSocketEventLog({ now: () => 5 });
         const stop = feedEventStreams(spy, {
@@ -80,19 +83,22 @@ describe('feedEventStreams', () => {
             ownerId: 'u2',
             ownerName: 'Ping',
             content: 'hi',
+            parentId: null,
             mention: { userIds: [], all: false },
             createdAt: 1,
         };
         emit({ seq: 1, kind: 'room', message: { ...message, kinds: ['room'] } });
         const gap = { channelId: 'r1', from: 2, to: 70, reason: 'capped' as const };
         emit({ seq: 2, kind: 'gap', gap });
+        emit({ seq: 3, kind: 'room', message: { ...message, kinds: ['room'] }, own: true });
         socketEvents.record({ kind: 'state', socket: 1, state: 'open' });
         socketEvents.record({ kind: 'in', socket: 1, type: 'chat.feed' });
         stop();
         socketEvents.record({ kind: 'in', socket: 1, type: 'chat.feed' });
         expect(published).toEqual([
-            ['rooms', { roomId: 'r1', kinds: ['room'], message }, 'r1'],
-            ['rooms', { roomId: 'r1', kind: 'gap', gap }, 'r1'],
+            ['rooms', { roomId: 'r1', kinds: ['room'], message }, 'r1', undefined],
+            ['rooms', { roomId: 'r1', kind: 'gap', gap }, 'r1', undefined],
+            ['rooms', { roomId: 'r1', kinds: ['room'], own: true, message }, 'r1', true],
             ['socket', { seq: 1, at: 5, kind: 'state', socket: 1, state: 'open' }, undefined],
             ['state', { seq: 1, at: 5, kind: 'state', socket: 1, state: 'open' }, undefined],
             ['socket', { seq: 2, at: 5, kind: 'in', socket: 1, type: 'chat.feed' }, undefined],
@@ -118,10 +124,43 @@ posix('dou/events/subscribe on the engine socket', () => {
         rmSync(profile, { recursive: true, force: true });
     });
 
+    it('sends my own messages only to a connection that asked for them', async () => {
+        const plain = client(join(profile, 'mcp.sock'));
+        const asking = client(join(profile, 'mcp.sock'));
+        await plain.call(1, EVENTS_SUBSCRIBE, { streams: ['rooms'] });
+        await asking.call(1, EVENTS_SUBSCRIBE, { streams: ['rooms'], own: true });
+        streams.publish('rooms', { roomId: 'r1', own: true }, 'r1', true);
+        streams.publish('rooms', { roomId: 'r1' }, 'r1');
+        await asking.until(() => asking.events().length >= 2);
+        await plain.until(() => plain.events().length >= 1);
+        expect(asking.events().map(event => event['seq'])).toEqual([1, 2]);
+        expect(plain.events().map(event => event['seq'])).toEqual([2]);
+    });
+
+    it('keeps own on a second subscribe that does not name it, and turns it off when told to', async () => {
+        const one = client(join(profile, 'mcp.sock'));
+        const first = await one.call(1, EVENTS_SUBSCRIBE, { streams: ['rooms'], own: true });
+        expect(first['result']).toMatchObject({ own: true });
+        const second = await one.call(2, EVENTS_SUBSCRIBE, { streams: ['socket'] });
+        expect(second['result']).toMatchObject({ streams: ['rooms', 'socket'], own: true });
+        streams.publish('rooms', { roomId: 'r1', own: true }, 'r1', true);
+        await one.until(() => one.events().length >= 1);
+        const third = await one.call(3, EVENTS_SUBSCRIBE, { streams: ['rooms'], own: false });
+        expect(third['result']).toMatchObject({ own: false });
+        streams.publish('rooms', { roomId: 'r1', own: true }, 'r1', true);
+        streams.publish('rooms', { roomId: 'r1' }, 'r1');
+        await one.until(() => one.events().length >= 2);
+        expect(one.events().map(event => event['seq'])).toEqual([1, 3]);
+    });
+
     it('pushes events after subscribing and stops after unsubscribing', async () => {
         const one = client(join(profile, 'mcp.sock'));
         const answer = await one.call(1, EVENTS_SUBSCRIBE, { streams: ['rooms'] });
-        expect(answer['result']).toEqual({ streams: ['rooms'], latest: { rooms: 0, socket: 0, state: 0 } });
+        expect(answer['result']).toEqual({
+            streams: ['rooms'],
+            latest: { rooms: 0, socket: 0, state: 0 },
+            own: false,
+        });
         streams.publish('rooms', { roomId: 'r1' }, 'r1');
         streams.publish('rooms', { roomId: 'hidden' }, 'hidden');
         streams.publish('socket', { kind: 'in' });

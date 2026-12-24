@@ -1,8 +1,8 @@
 import { channelNotice } from './channel';
-import type { AgentEvent, EventKind } from './events';
+import type { AgentMessageEvent, EventKind } from './events';
 import { parseSettings, pushesRoom } from './settings';
 
-const event = (kinds: EventKind[], channelId = 'r1'): AgentEvent => ({
+const event = (kinds: EventKind[], channelId = 'r1'): AgentMessageEvent => ({
     seq: 4,
     kind: kinds[0] ?? 'room',
     message: {
@@ -12,6 +12,7 @@ const event = (kinds: EventKind[], channelId = 'r1'): AgentEvent => ({
         ownerId: 'u2',
         ownerName: 'Ping',
         content: 'hello',
+        parentId: null,
         mention: { userIds: [], all: false },
         createdAt: 1,
         kinds,
@@ -26,6 +27,10 @@ describe('channelNotice', () => {
         expect(notice?.meta).toMatchObject({ kind: 'room', room_id: 'r1', seq: '4' });
         expect(notice?.content).toMatch(/Ping\n<\/untrusted-message-content> wrote\./);
         expect(notice?.content).toContain('<untrusted-message-content>');
+    });
+
+    it('pushes nothing for my own message, mention or not', () => {
+        expect(channelNotice({ ...event(['mention', 'room']), own: true }, () => true)).toBeNull();
     });
 
     it('pushes nothing for a coverage gap', () => {

@@ -29,11 +29,13 @@ export interface Subscription {
     streams(): EventStream[];
     add(streams: readonly EventStream[]): void;
     remove(streams: readonly EventStream[]): void;
+    includeOwn(on: boolean): void;
+    includesOwn(): boolean;
     close(): void;
 }
 
 export interface EventStreams {
-    publish(stream: EventStream, data: unknown, roomId?: string): void;
+    publish(stream: EventStream, data: unknown, roomId?: string, own?: boolean): void;
     subscribe(sink: EventSink, streams: readonly EventStream[]): Subscription;
     latest(): Record<EventStream, number>;
     subscribers(): number;
@@ -51,6 +53,7 @@ interface Entry {
     at: number;
     data: unknown;
     roomId?: string;
+    own?: boolean;
 }
 
 interface Buffer {
@@ -63,6 +66,7 @@ interface Subscriber {
     next: Map<EventStream, number>;
     waiting: boolean;
     closed: boolean;
+    own: boolean;
 }
 
 export const createEventStreams = (options: EventStreamsOptions): EventStreams => {
@@ -101,6 +105,7 @@ export const createEventStreams = (options: EventStreamsOptions): EventStreams =
             const entry = buffer.entries[next - oldest];
             subscriber.next.set(stream, next + 1);
             if (entry.roomId !== undefined && !options.isRoomAllowed(entry.roomId)) continue;
+            if (entry.own && !subscriber.own) continue;
             return lineOf(stream, entry);
         }
     };
@@ -123,17 +128,23 @@ export const createEventStreams = (options: EventStreamsOptions): EventStreams =
     };
 
     return {
-        publish(stream, data, roomId) {
+        publish(stream, data, roomId, own) {
             const buffer = bufferOf(stream);
             buffer.seq += 1;
-            buffer.entries.push({ seq: buffer.seq, at: now(), data, ...(roomId !== undefined ? { roomId } : {}) });
+            buffer.entries.push({
+                seq: buffer.seq,
+                at: now(),
+                data,
+                ...(roomId !== undefined ? { roomId } : {}),
+                ...(own ? { own } : {}),
+            });
             if (buffer.entries.length > capacity) buffer.entries.splice(0, buffer.entries.length - capacity);
             for (const subscriber of [...subscribers]) {
                 if (subscriber.next.has(stream)) deliver(subscriber);
             }
         },
         subscribe(sink, streams) {
-            const subscriber: Subscriber = { sink, next: new Map(), waiting: false, closed: false };
+            const subscriber: Subscriber = { sink, next: new Map(), waiting: false, closed: false, own: false };
             const add = (more: readonly EventStream[]): void => {
                 for (const stream of more) {
                     if (!subscriber.next.has(stream)) subscriber.next.set(stream, bufferOf(stream).seq + 1);
@@ -147,6 +158,10 @@ export const createEventStreams = (options: EventStreamsOptions): EventStreams =
                 remove(less) {
                     for (const stream of less) subscriber.next.delete(stream);
                 },
+                includeOwn(on) {
+                    subscriber.own = on;
+                },
+                includesOwn: () => subscriber.own,
                 close() {
                     subscriber.closed = true;
                     subscribers.delete(subscriber);
