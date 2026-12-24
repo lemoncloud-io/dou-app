@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { DomainMiniApp } from '@chatic/runtime-react';
+import type { SubWebViewMenuAction } from '@chatic/bridge-messages';
+import { miniAppSaveProblemOf, type DomainMiniApp } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button } from '@chatic/design-system-components-mobile';
@@ -14,10 +16,13 @@ import { ROUTES } from '../../../routes/paths';
 import { BottomNavSpacer } from '../../../ui/components/BottomNavSpacer';
 import { isDevBuild } from '../../../utils/buildEnv';
 import { MiniAppConsentDialog } from '../components/MiniAppConsentDialog';
-import { MiniAppGridTile, MiniAppIconTile } from '../components/MiniAppIconTile';
+import { MiniAppEditSheet } from '../components/MiniAppEditSheet';
+import { MiniAppGridTile, MiniAppIconTile, type MiniAppShownCard } from '../components/MiniAppIconTile';
 import { ENTER, enterDelay, PRESS } from '../components/motion';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppOpener, type MiniAppOpenOutcome } from '../hooks/useMiniAppOpener';
+
+const ICON_URL_MAX = 2048;
 
 const DOU_PAGES = IN_APP_PAGES.filter(page => page.surface === 'miniApp');
 
@@ -27,6 +32,23 @@ export const MiniAppGridPage = () => {
     const navigate = useNavigateWithTransition();
     const miniApps = useCloudMiniApps();
     const { cloudId, cloudName, isOwner, active, newestFirst, isMine } = miniApps;
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const editing = miniApps.mine.find(app => app.id === editingId) ?? null;
+
+    const removeFromMenu = async (app: DomainMiniApp) => {
+        if (cloudId === null) return;
+        try {
+            await miniApps.removeMiniApp(cloudId, app.id);
+            toast({ title: t('miniApps.sheet.removed') });
+        } catch (failure) {
+            const refused = miniAppSaveProblemOf(failure) === 'notAllowed';
+            toast({
+                title: t(refused ? 'miniApps.error.notAllowed' : 'miniApps.sheet.removeFailed'),
+                variant: 'destructive',
+            });
+        }
+    };
+
     const opener = useMiniAppOpener({
         cloudId,
         cloudName,
@@ -37,6 +59,12 @@ export const MiniAppGridPage = () => {
             if (outcome === 'outside') toast({ title: t('miniApps.openedOutside') });
         },
         onAddRequested: () => navigate(ROUTES.miniApps.register),
+        onMenuAction: (id: string, action: SubWebViewMenuAction) => {
+            const app = miniApps.mine.find(candidate => candidate.id === id);
+            if (!app) return;
+            if (action === 'edit') setEditingId(id);
+            if (action === 'delete') void removeFromMenu(app);
+        },
     });
 
     const openDouPage = async (appId: string) => {
@@ -49,8 +77,14 @@ export const MiniAppGridPage = () => {
         }
     };
 
-    const press = (app: DomainMiniApp) => {
-        if (app.status === 'active') opener.open(app);
+    const press = (app: DomainMiniApp, { name, icon }: MiniAppShownCard) => {
+        const shownIcon = icon && icon.startsWith('https://') && icon.length <= ICON_URL_MAX ? icon : undefined;
+        if (app.status === 'active')
+            {opener.open(app, {
+                name,
+                ...(shownIcon ? { icon: shownIcon } : {}),
+                ...(isMine(app) ? { mine: true } : {}),
+            });}
         else if (isMine(app)) navigate(ROUTES.miniApps.manage);
     };
 
@@ -131,7 +165,7 @@ export const MiniAppGridPage = () => {
                                     app={app}
                                     mine={isMine(app)}
                                     disabled={app.status !== 'active' && !isMine(app)}
-                                    onPress={() => press(app)}
+                                    onPress={card => press(app, card)}
                                 />
                             </li>
                         ))}
@@ -155,6 +189,14 @@ export const MiniAppGridPage = () => {
                 <BottomNavSpacer />
             </div>
 
+            {cloudId !== null && (
+                <MiniAppEditSheet
+                    editing={editing}
+                    onClose={() => setEditingId(null)}
+                    onSave={(target, patch) => miniApps.updateMiniApp(cloudId, target.id, patch)}
+                    onRemove={target => miniApps.removeMiniApp(cloudId, target.id)}
+                />
+            )}
             <MiniAppConsentDialog pending={opener.pendingConsent} onAnswer={opener.answerConsent} />
         </div>
     );

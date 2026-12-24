@@ -8,6 +8,7 @@ export const makeV2Mocks = <M extends Stub>(stub: () => M) => ({
     navigate: stub(),
     readMeta: stub(),
     readIcon: stub(),
+    closed: null as ((closed: unknown) => void) | null,
     selection: { selectedCloudId: 'c1' as string | null, selectedSiteId: 'p1' },
     owned: [] as { id: string; name?: string }[],
     invited: [] as { id: string; name?: string }[],

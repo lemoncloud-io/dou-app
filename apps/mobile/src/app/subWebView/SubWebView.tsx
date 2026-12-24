@@ -1,5 +1,5 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { AppState, Linking, Platform, StyleSheet } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import Config from 'react-native-config';
 import DeviceInfo from 'react-native-device-info';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
@@ -49,6 +49,7 @@ interface SubWebViewProps {
     onTitleChange?: (title: string) => void;
     onTitleRequest?: (title: string | undefined) => void;
     onPageUrlChange?: (url: string | null) => void;
+    onLoadStateChange?: (state: SubWebViewLoadState) => void;
     insets?: EdgeInsets;
     display?: SubWebViewDisplay;
 }
@@ -60,9 +61,17 @@ const openShareSheet = (data: { title?: string; message?: string; url?: string }
 const getDeviceId = () => DeviceInfo.getUniqueIdSync();
 const openSettings = () => deviceService.openSettings();
 
+export type SubWebViewLoadState = 'loading' | 'ready' | 'failed';
+
+export const SUB_WEBVIEW_HTTP_FAILURE_FROM = 400;
+
 export interface SubWebViewHandle {
     requestClose(trigger: SubWebViewCloseTrigger): void;
+    goBack(): void;
+    retry(): void;
 }
+
+const renderNoError = () => <View style={styles.webView} />;
 
 export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function SubWebView(
     {
@@ -77,6 +86,7 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
         onTitleChange,
         onTitleRequest,
         onPageUrlChange,
+        onLoadStateChange,
         insets,
         display = 'clean',
     },
@@ -85,6 +95,11 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
     const webViewRef = useRef<WebView>(null);
     const [canGoBack, setCanGoBack] = useState(false);
     const [pageLoad, setPageLoad] = useState(0);
+    const [attempt, setAttempt] = useState(0);
+    const settled = useRef(false);
+    const failed = useRef(false);
+    const onLoadStateChangeRef = useRef(onLoadStateChange);
+    onLoadStateChangeRef.current = onLoadStateChange;
     const backClaimed = useRef(false);
     const closeGuard = useRef(createSubWebViewCloseGuard());
     const loadCount = useRef(pageLoad);
@@ -193,8 +208,6 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
         [host, onRequestClose]
     );
 
-    useImperativeHandle(ref, () => ({ requestClose }), [requestClose]);
-
     const onBack = useCallback(() => {
         const decision = decideSubWebViewBack({ claimed: backClaimed.current, canGoBack });
         if (decision === 'page') host.pushEvent({ type: 'OnBackPressed', success: true, data: {} });
@@ -203,6 +216,29 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
     }, [host, canGoBack, requestClose]);
 
     useSubWebViewBack(onBack);
+
+    const retry = useCallback(() => {
+        settled.current = false;
+        failed.current = false;
+        setCanGoBack(false);
+        onLoadStateChangeRef.current?.('loading');
+        setAttempt(count => count + 1);
+    }, []);
+
+    useImperativeHandle(ref, () => ({ requestClose, goBack: onBack, retry }), [requestClose, onBack, retry]);
+
+    const onLoadFailed = useCallback(() => {
+        if (failed.current) return;
+        failed.current = true;
+        onLoadStateChangeRef.current?.('failed');
+    }, []);
+
+    const onHttpError = useCallback(
+        (event: { nativeEvent: { statusCode: number } }) => {
+            if (!settled.current && event.nativeEvent.statusCode >= SUB_WEBVIEW_HTTP_FAILURE_FROM) onLoadFailed();
+        },
+        [onLoadFailed]
+    );
 
     const contextScript = useMemo(() => buildSubWebViewContextScript(context, url), [context, url]);
     const insetScript = immersiveInsets ? buildSubWebViewInsetScript(immersiveInsets) : '';
@@ -299,13 +335,18 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
 
     const onLoad = useCallback(
         (event: WebViewNavigationEvent) => {
-            if (!event.nativeEvent.loading) reportCommitted(event.nativeEvent.url);
+            if (event.nativeEvent.loading) return;
+            reportCommitted(event.nativeEvent.url);
+            if (failed.current || settled.current) return;
+            settled.current = true;
+            onLoadStateChangeRef.current?.('ready');
         },
         [reportCommitted]
     );
 
     return (
         <WebView
+            key={attempt}
             ref={webViewRef}
             source={{ uri: url }}
             style={[styles.webView, { backgroundColor }]}
@@ -319,6 +360,9 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
             onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
             onNavigationStateChange={onNavigationStateChange}
             onLoad={onLoad}
+            onError={onLoadFailed}
+            onHttpError={onHttpError}
+            renderError={renderNoError}
             onContentProcessDidTerminate={onContentProcessDidTerminate}
             onRenderProcessGone={closeForProcessGone}
             setSupportMultipleWindows={false}

@@ -5,7 +5,7 @@ import type { ISubWebViewService } from '../../services';
 
 const ERROR_MESSAGES: Record<SubWebViewErrorCode, string> = {
     INVALID:
-        'An https url is required; title must be a string, params a JSON object of at most 16 KiB and appId one lower-case label.',
+        'An https url is required; title must be a string, params a JSON object of at most 16 KiB, appId one lower-case label and miniApp a name of at most 100 characters with an optional https icon and mine flag.',
     NOT_ALLOWED:
         'The url is not one a sub WebView opens: a plain https host, with no userinfo, port, IP literal, backslash, whitespace or control character.',
     ALREADY_OPEN: 'A sub WebView is already showing.',
@@ -25,6 +25,7 @@ export const createSubWebViewHandlers = (service: ISubWebViewService) => {
             title: message.data?.title,
             params: message.data?.params,
             appId: message.data?.appId,
+            miniApp: message.data?.miniApp,
         });
         if (!result.ok) return failure('OnOpenSubWebView' as const, result.code);
         return { type: 'OnOpenSubWebView' as const, success: true, data: { viewId: result.view.viewId } };
@@ -49,6 +50,7 @@ export const forwardSubWebViewClosed = (service: ISubWebViewService, bridge: IAp
                 viewId: event.viewId,
                 reason: event.reason,
                 ...(event.result !== undefined ? { result: event.result } : {}),
+                ...(event.action ? { action: event.action } : {}),
             },
         });
     });

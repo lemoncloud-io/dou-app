@@ -23,6 +23,7 @@ jest.mock('react-native', () => {
         StyleSheet: { create: (styles: unknown) => styles },
     };
 });
+jest.mock('../features/subWebView/SubWebViewLoadCover', () => ({ SubWebViewLoadCover: () => null }));
 jest.mock('react-native-safe-area-context', () => ({
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));

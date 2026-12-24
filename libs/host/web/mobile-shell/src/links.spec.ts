@@ -145,6 +145,18 @@ describe('mobileShellLinks — the phone app takes the links', () => {
         expect(bridge.request.mock.calls[1]).toHaveLength(1);
     });
 
+    it('names the mini app it opens', async () => {
+        bridge.request.mockResolvedValue({ data: { viewId: 'view-1' } });
+        const miniApp = { name: 'Lunch', mine: true };
+
+        await shell().subWebView?.open('https://a.example/', { miniApp });
+
+        expect(bridge.request).toHaveBeenCalledWith({
+            type: 'OpenSubWebView',
+            data: { url: 'https://a.example/', miniApp },
+        });
+    });
+
     it("reads the sub web view's scope from the boot handshake, null until it lands", async () => {
         const { subWebView } = shell();
         await expect(subWebView?.openScope()).resolves.toBeNull();

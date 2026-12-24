@@ -108,7 +108,7 @@ button and its rules → [feature/channels/image-send.md](../feature/channels/im
 
 ## A page on another origin: `subWebView`
 
-`openSubWebView({ url, title, params, appId })` shows a page from another origin without leaving the app, as far
+`openSubWebView({ url, title, params, appId, miniApp })` shows a page from another origin without leaving the app, as far
 as the app it runs in allows, and says where it went:
 
 | Where the page runs                           | What happens                             | Returns                         |
@@ -134,6 +134,8 @@ link or a tapped push sends this page an `OnNavigate`), or `page` (the page fini
 carries what it handed back). Handle an unknown reason too: an app released later may add one.
 `params` (JSON, at most 16 KiB) reach the page only in the sub WebView, as
 `window.ChaticSubWebView.params`; the two fallbacks cannot carry them.
+`miniApp` (`name`, `icon`, `mine`) gives a registered mini app the shell's bar and, when `mine`, its menu;
+the close then carries `action` (`edit` or `delete`) when the menu closed it. An older app ignores it.
 
 What an app opens depends on its handshake's `subWebViewOpenScope`, read through
 `useSubWebViewOpenScope()`. An app that says nothing opens only the pages under `*.apps.chatic.io`
