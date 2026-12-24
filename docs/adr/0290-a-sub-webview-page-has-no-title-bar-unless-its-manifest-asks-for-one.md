@@ -1,6 +1,6 @@
 # ADR-0290: A sub WebView page has no title bar unless its manifest asks for one
 
-> Status: Accepted · Decided: 2026-11-05 · Implemented: `feat/sub-webview-no-title-bar`
+> Status: Accepted (for a mini app registered in a cloud, the default and the missing back control amended by [ADR-0465](./0465-a-registered-mini-app-runs-under-a-bar-with-its-name-and-a-menu-for-whoever-registered-it.md)) · Decided: 2026-11-05 · Implemented: `feat/sub-webview-no-title-bar`
 > · Scope: `apps/mobile/src/app/services/subWebView/subWebViewManifest.ts`, `features/subWebView/`
 > · `libs/bridge-messages` (`SubWebViewDisplay`) · `libs/chatic-apps-sdk` (guide and README)
 > · The specification is [apps/mobile docs/webview/mini-app-protocol.md](../../apps/mobile/docs/webview/mini-app-protocol.md)

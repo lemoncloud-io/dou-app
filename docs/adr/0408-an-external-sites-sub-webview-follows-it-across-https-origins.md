@@ -1,6 +1,6 @@
 # ADR-0408: An external site's sub WebView follows it across https origins
 
-> Status: Accepted · Decided: 2026-12-08 · Implemented: `fix/sub-webview-external-navigation`
+> Status: Accepted (the host in the bar amended by [ADR-0465](./0465-a-registered-mini-app-runs-under-a-bar-with-its-name-and-a-menu-for-whoever-registered-it.md) for a mini app registered in a cloud) · Decided: 2026-12-08 · Implemented: `fix/sub-webview-external-navigation`
 > · Amends: [ADR-0297](./0297-sub-webview-opens-any-https-with-three-trust-tiers.md) "only the opened
 > origin loads in the view" for the `external` tier, and
 > [ADR-0289](./0289-a-sub-webview-page-asks-the-os-for-the-camera-and-microphone-with-no-limit-of-its-own.md)
