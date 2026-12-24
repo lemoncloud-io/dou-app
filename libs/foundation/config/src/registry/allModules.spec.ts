@@ -18,7 +18,7 @@ describe('ALL_MODULES — the full registry', () => {
     it('declares the expected number of keys', () => {
         const registry = ConfigRegistry.merge(ALL_MODULES);
 
-        expect(registry.keys()).toHaveLength(129);
+        expect(registry.keys()).toHaveLength(130);
     });
 
     it('도메인 사이에 중복 키가 없다', () => {
@@ -54,7 +54,7 @@ describe('ALL_MODULES — the full registry', () => {
             if (surface) counts[surface] = (counts[surface] ?? 0) + 1;
         }
 
-        expect(counts).toEqual({ user: 5, labs: 2, dev: 100, internal: 22 });
+        expect(counts).toEqual({ user: 5, labs: 2, dev: 101, internal: 22 });
     });
 
     it.each<[Stage, boolean]>([
@@ -107,6 +107,14 @@ describe('ALL_MODULES — the full registry', () => {
         ['PROD', true],
     ])('shows the mini app tab in %s: %s', (stage, on) => {
         expect(resolveInStage('feature.miniApp.tab', stage)).toBe(on);
+    });
+
+    it.each<[Stage, boolean]>([
+        ['LOCAL', true],
+        ['DEV', true],
+        ['PROD', false],
+    ])('draws the mini app tab as an icon grid in %s: %s', (stage, on) => {
+        expect(resolveInStage('feature.miniApp.tabV2', stage)).toBe(on);
     });
 
     it.each<[Stage, string]>([
