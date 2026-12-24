@@ -79,8 +79,12 @@ const { tools, dispose } = createAgentTools({
   never carries one, so a program that answers mentions does not answer itself. It is a choice of the reader, not a
   setting, because a setting would change what every reader of the same engine gets.
 - A message's `parentId` is the number of its thread root, as the server gives it for every reply, and `null` for a
-  message that is not a reply. A full server row with no parent has none. Whether a row first cached from a partial
-  update can lack a parent it has is not established; until it is, `null` on such a row is not told apart.
+  message that is not a reply. A full server row with no parent has none. No write into the chat
+  cache was found that makes a message row without its parent and mentions: a row sent from this device has both
+  from the start, a room list's last message makes no row, and every write merges into the row there is. That the
+  server's push carries the whole row is taken from the sync module's contract, not checked against the server.
+- A message is delivered once, as it was when its number arrived. A later edit changes the cached row and raises
+  no event, so a mention added by an edit is not delivered; a reader that needs it reads the message again.
 - Incoming events come from `chat.observeLastList`, which reports the newest message number of a room and its newest
   feed message. A thread reply moves the number but is not a feed message, so when the number moves the backend reads
   every message after the last seen number from the cache (asking the server once when the cache lacks some) and
