@@ -1,0 +1,842 @@
+screen:
+    id: web.place.detail
+    kind: route
+    route: /place/:placeId/settings/detail
+    sources:
+        - apps/web/src/app/features/place/pages/PlaceDetailPage.tsx
+        - apps/web/src/app/features/place/hooks/usePlaceOwnerProfile.ts
+        - apps/web/src/app/features/place/lib/placeActionFailure.ts
+        - apps/web/src/app/utils/resolvePlaceDisplayName.ts
+    overlays:
+        - confirm-dialog
+        - delete-dialog
+        - notice-dialog
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: boundary
+          reason: The screen is read-only, so there is no input limit.
+        - type: offline
+          reason: A dropped connection is covered by the check-your-connection toast of leave and delete.
+scenarios:
+    - id: web.place.detail.leave-place
+      title: A member leaves the place, confirms the notice and lands on DoU Home
+      type: happy
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+          - actor: member
+            do: press OK on the notice that says leaving is done
+            target: { role: button, name: 't:common.confirm' }
+      expect:
+          - actor: member
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.doneTitle' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.delete-place
+      title: The owner deletes the place, sees a toast and lands on home
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeDelete.done' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeDelete.dialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.owner-sees-delete
+      title: The owner sees "Delete place"
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:placeDetail.delete' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:placeDetail.nameLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:placeDetail.invitedNameLabel' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.member-sees-leave
+      title: A member who is not the owner sees "Leave place"
+      type: permission
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+      expect:
+          - actor: member
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:placeDetail.delete' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.guest-no-exit
+      title: A guest has neither leave nor delete
+      type: permission
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: chatting
+      given:
+          - guest is on a guest account (no verified phone) and the active place is a cloud place the guest was invited into
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: guest
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: guest
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:placeDetail.invitedNameLabel' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:placeDetail.delete' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.view-cloud-place
+      title: "A member sees the place's name, introduction, creation date and owner"
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place profile edit screen by address
+            path: /place/:placeId/settings/edit
+          - actor: owner
+            do: write an introduction for the place
+            target: { label: 't:placeEdit.descLabel' }
+            input: 'intro ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:placeDetail.invitedNameLabel' }
+            assert: { visible: true }
+          - actor: member
+            target: { text: 't:placeDetail.descLabel' }
+            assert: { visible: true }
+          - actor: member
+            target: { text: 'intro ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:placeDetail.createdAtLabel' }
+            assert: { visible: true }
+          - actor: member
+            target: { text: 't:placeDetail.ownerLabel' }
+            assert: { visible: true }
+          - actor: member
+            target: { text: 't:placeMembers.badge.owner' }
+            assert: { visible: true }
+
+    - id: web.place.detail.place-not-found
+      title: A place id that is not in the cache shows the not-found text
+      type: empty
+      priority: P1
+      status: undefined
+      note: The screen reads only the cache and shows the not-found text under the header; whether an unknown id should be asked from the server first, or sent back home, is not decided.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: open the information screen of a place id that does not exist
+            path: /place/missing-${run}/settings/detail
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeDetail.notFound' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeDetail.delete' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.leave-failed-403
+      title: 'A leave the server refuses with 403 shows the "you can''t" toast'
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The server answers 403 only to an owner leaving, and the owner never gets the leave row; needs a server failure, which the Studio tools cannot inject.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - the server refuses the leave request with status 403
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: 't:placeLeave.denied' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.dialog.title' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { visible: true }
+
+    - id: web.place.detail.leave-failed-connection
+      title: A leave that gets no answer (408 or 503) shows the check-your-connection toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: "The leave request goes over the engine's chat connection, which the Studio offline switch does not cut; it only cuts the page's own web requests."
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: cut the network
+            studio: { net: offline }
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: 't:placeSettings.networkError' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.dialog.title' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { visible: true }
+      cleanup:
+          - actor: member
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.place.detail.delete-failed
+      title: A failed delete shows the failure toast and the screen stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the delete request to fail on the server; needs a server failure, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the server fails the delete request with an error other than 403, 408 or 503
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeDelete.failed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeDelete.dialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeDetail.delete' }
+            assert: { visible: true }
+
+    - id: web.place.detail.relay-place-no-exit
+      title: "The relay's default place has neither leave nor delete"
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - "owner is signed in and the session is on the relay's default place (DoU Home), not on a cloud place"
+      steps:
+          - actor: owner
+            do: "open the information screen of the relay's default place by address"
+            path: /place/0000/settings/detail
+      expect:
+          - actor: owner
+            target: { text: 't:placeDetail.nameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:placeDetail.delete' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.owner-renames-place
+      title: When the owner renames the place the name on the screen follows
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place profile edit screen by address
+            path: /place/:placeId/settings/edit
+          - actor: owner
+            do: replace the place name
+            target: { label: 't:placeEdit.nameLabel' }
+            input: 'place ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+      expect:
+          - actor: member
+            target: { text: 'place ${run}' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: member
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+
+    - id: web.place.detail.entry-from-empty-state
+      title: The invited empty state on home opens this screen
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an invited member whose place shows no chat room on home; in the seeds the member is already in the group room.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in a cloud place they were invited into, and the home list of that place has no chat room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: press the place information link under the empty list
+            target: { role: button, name: 't:channelList.emptyInvitedPlaceInfo' }
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { visible: true }
+
+    - id: web.place.detail.no-desc-no-row
+      title: A place with no introduction has no introduction row
+      type: empty
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place profile edit screen by address
+            path: /place/:placeId/settings/edit
+          - actor: owner
+            do: write an introduction, so that the next save has something to clear
+            target: { label: 't:placeEdit.descLabel' }
+            input: 'intro ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: owner
+            do: open the place profile edit screen again by address
+            path: /place/:placeId/settings/edit
+          - actor: owner
+            do: clear the introduction
+            target: { label: 't:placeEdit.descLabel' }
+            input: ''
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+      expect:
+          - actor: owner
+            target: { text: 't:placeDetail.nameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeDetail.descLabel' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'intro ${run}' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.no-owner-no-section
+      title: A place with no owner information has no owner section
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud place whose row carries no owner id; every seeded cloud place has an owner. The relay default place is covered by its own scenario.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in a cloud place whose row arrives without an owner id
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:placeDetail.ownerLabel' }
+            assert: { count: 0 }
+          - actor: member
+            target: { text: 't:placeMembers.badge.owner' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.leave-half-finished-retry
+      title: A leave the server half finished is completed by pressing leave again
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the server to drop the membership but fail part of the room clean-up; needs a server failure, which the Studio tools cannot inject.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - the first leave request ends the membership but fails while cleaning up a room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+          - actor: member
+            do: after the failure toast, press the leave row again
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving again
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+      expect:
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.doneTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.dialog.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: member
+            do: press OK on the notice
+            target: { role: button, name: 't:common.confirm' }
+
+    - id: web.place.detail.invited-name-label
+      title: An invited person sees a different label on the name field
+      type: permission
+      priority: P2
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+      expect:
+          - actor: member
+            target: { text: 't:placeDetail.invitedNameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.place.detail.relay-place-branded
+      title: 'The relay''s default place shows as "DoU Home" with no creation date and no owner'
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - "owner is signed in and the session is on the relay's default place (DoU Home), not on a cloud place"
+      steps:
+          - actor: owner
+            do: "open the information screen of the relay's default place by address"
+            path: /place/0000/settings/detail
+      expect:
+          - actor: owner
+            target: { text: 't:placeList.defaultPlace' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeDetail.nameLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:placeDetail.createdAtLabel' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:placeDetail.ownerLabel' }
+            assert: { count: 0 }
+
+    - id: web.place.detail.direct-url-cloud-place-on-relay
+      title: "A cloud place's address opened directly during a relay session still shows that place's own name"
+      type: navigation
+      priority: P2
+      status: draft
+      note: 'The screen names the place from the address and never from the session, and a unit test covers that. Not confirmed: whether a relay session holds the row of a cloud place in its cache at all, so the address may show the not-found text at run time instead.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, owns the seeded cloud place and knows its place id
+          - "the session is on the relay's default place (DoU Home)"
+      steps:
+          - actor: owner
+            do: open the information screen of the cloud place by address, using its place id
+            path: /place/:placeId
+
+    - id: web.place.detail.two-routes-same-screen
+      title: Both addresses open the same information screen
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: open the short address of the same place
+            path: /place/:placeId
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeDetail.nameLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:placeDetail.createdAtLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeDetail.delete' }
+            assert: { visible: true }
+
+    - id: web.place.detail.row-held-under-leave-notice
+      title: After leaving, the screen keeps showing the place while the notice is up
+      type: restore
+      priority: P2
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+      expect:
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.doneTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:placeDetail.notFound' }
+            assert: { count: 0 }
+          - actor: member
+            target: { text: 't:placeDetail.invitedNameLabel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: member
+            do: press OK on the notice
+            target: { role: button, name: 't:common.confirm' }

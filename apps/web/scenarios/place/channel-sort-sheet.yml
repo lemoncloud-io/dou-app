@@ -1,0 +1,271 @@
+screen:
+    id: web.place.channel-sort-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/place/components/ChannelSortSheet.tsx
+        - apps/web/src/app/utils/sortChannels.ts
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: empty
+          reason: The two choices are fixed.
+        - type: error
+          reason: The sort is a device setting and never calls the server.
+        - type: permission
+          reason: The sort is a personal setting and does not depend on the role.
+        - type: boundary
+          reason: Nothing in the sheet has a length or count limit.
+        - type: offline
+          reason: The sheet never calls the server.
+scenarios:
+    - id: web.place.channel-sort-sheet.pick-unread-sort
+      title: Picking "Unread first" brings rooms with unread messages to the top of the home list
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs two group rooms in the place where the room with the older last message has an unread message; the seeds have one group room. The order of the rows is read by the agent from the room rows, since no assert key states an order.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the place has two group rooms; the one whose last message is older has an unread message and the newer one has none
+          - the sort is on the default, latest message first
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: go to the home screen and read the order of the room rows
+            path: /
+      expect:
+          - actor: owner
+            target: { testid: room-row }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radiogroup, name: 't:channelSort.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: go back to place settings and open the sort sheet again if it is closed
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: put the sort back to the default
+            target: { role: radio, name: 't:channelSort.recent' }
+
+    - id: web.place.channel-sort-sheet.pick-recent-sort
+      title: The sort can be put back to "Latest message"
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first, which closes the sheet
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick latest message, which closes the sheet
+            target: { role: radio, name: 't:channelSort.recent' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.recent' }
+            assert: { checked: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.unread' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: close the sheet with its close button
+            target: { role: button, name: Close }
+
+    - id: web.place.channel-sort-sheet.pinned-stays-on-top
+      title: A pinned room stays at the top when the sort changes
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs two group rooms in the place, one pinned with nothing unread and one unpinned with an unread message; the seeds have one group room. The order of the rows is read by the agent from the room rows, since no assert key states an order.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the place has two group rooms; the first has nothing unread and the second has an unread message
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: pin the room that has nothing unread
+            target: { role: button, name: 't:channelManage.pin' }
+          - actor: owner
+            do: go back to place settings
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: go to the home screen and read the order of the room rows
+            path: /
+      expect:
+          - actor: owner
+            target: { label: 't:channelList.pinned' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: room-row }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: unpin the room in chat management and put the sort back to latest message
+
+    - id: web.place.channel-sort-sheet.sort-survives-relaunch
+      title: The picked sort is still picked after the app is started again
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the sort is on the default, latest message first
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first, which closes the sheet
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: reload the app so it starts again, landing on the same place settings screen
+            path: /place/:placeId/settings
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.unread' }
+            assert: { checked: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.recent' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: put the sort back to the default
+            target: { role: radio, name: 't:channelSort.recent' }
+
+    - id: web.place.channel-sort-sheet.per-place-scope
+      title: "Changing one place's sort leaves another place's sort as it was"
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a second place in the same cloud; the seeds have one place.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud with two places, and both are on the default sort
+          - the first place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first for the first place
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: go to the home screen and switch to the second place
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.recent' }
+            assert: { checked: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.unread' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: switch back to the first place and put its sort back to latest message

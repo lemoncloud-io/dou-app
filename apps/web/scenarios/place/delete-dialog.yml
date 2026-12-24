@@ -1,0 +1,194 @@
+screen:
+    id: web.place.delete-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/place/components/PlaceDeleteDialog.tsx
+        - apps/web/src/app/features/place/components/PlaceConfirmDialog.tsx
+        - apps/web/src/app/features/place/pages/PlaceDetailPage.tsx
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: error
+          reason: A failure is reported by the toast of the information screen.
+        - type: permission
+          reason: The dialog opens only for the owner.
+        - type: offline
+          reason: A dropped connection is covered by the check-your-connection toast of the information screen.
+        - type: multi
+          reason: "Another user's action does not reach the dialog."
+        - type: restore
+          reason: The open state is not saved.
+scenarios:
+    - id: web.place.delete-dialog.confirm-delete
+      title: The owner reads the list of group rooms and confirms the delete
+      type: happy
+      priority: P0
+      status: ready
+      note: The room count line is an interpolated string and is not asserted; the card title and the member label of the one seeded group room are.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the place has the one seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: read the card that lists the group rooms and their member counts
+          - actor: owner
+            do: confirm deleting
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeDelete.done' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeDelete.dialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.delete-dialog.no-group-rooms
+      title: The delete confirm of a place with no group room is shown
+      type: empty
+      priority: P1
+      status: undefined
+      note: With no group room the code still draws the room card, with a zero count and no list; whether the card should show at all, or say something else, for such a place is not decided.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the active place is a cloud place they own that has no group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeDelete.dialog.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeDelete.rooms.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:placeDelete.rooms.members' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.place.delete-dialog.cancel-closes
+      title: Cancel closes the dialog and the place stays
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeDelete.dialog.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeDetail.delete' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:placeDelete.done' }
+            assert: { count: 0 }
+
+    - id: web.place.delete-dialog.many-rooms-listed
+      title: With many group rooms the card lists each room and its member count
+      type: boundary
+      priority: P2
+      status: undefined
+      note: The code caps the list at a fixed height and scrolls inside the card, with a room name cut at two lines; how many rooms the card should show before scrolling, and whether a very long list is summarised, is not decided. It also needs more group rooms than the seeds have.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the place has more group rooms than fit in the card without scrolling
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: scroll the room list inside the card to its end
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeDelete.dialog.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeDelete.rooms.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
