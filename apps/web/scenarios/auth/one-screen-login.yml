@@ -1,0 +1,538 @@
+screen:
+    id: web.auth.one-screen-login
+    kind: route
+    route: /mypage/login
+    sources:
+        - apps/web/src/app/features/auth/components/login/OneScreenLogin.tsx
+        - apps/web/src/app/features/mypage/pages/LoginPage.tsx
+        - apps/web/src/app/features/auth/hooks/useProviderSignIn.ts
+        - apps/web/src/app/features/auth/hooks/useLeaveLogin.ts
+    overlays:
+        - new-account-check-sheet
+        - phone-verify
+    docs: apps/web/docs/feature/auth/login-entry.md
+    not_applicable:
+        - type: boundary
+          reason: The screen has no input field; the number is typed in the phone sheet.
+        - type: offline
+          reason: There is no handling of a dropped network of its own; it ends in the failure toast.
+        - type: multi
+          reason: "Another user's action does not reach this screen."
+scenarios:
+    - id: web.auth.one-screen-login.google-sign-in
+      title: Signing in with Google returns the user to the screen they came from
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Google sign-in needs a shell with native sign-in and a real Google account.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: continue with Google and finish in the provider sheet
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.one-screen-login.phone-sign-in
+      title: A user passes the question about Google and Apple and signs in with a phone number
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The local backend does not deliver verification codes, so the phone check cannot finish.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - this device has never signed in with a phone number
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: answer that it is the first time
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: type a valid mobile number
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            input: '01012345678'
+          - actor: guest
+            do: request the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: type the six digits of the delivered code
+            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.verified' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.auth.one-screen-login.returns-to-origin
+      title: After the sign-in the user is back on the screen that sent them to login
+      type: navigation
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leaving happens only after a sign-in completes, and no sign-in method completes on the local backend (Google needs a real account, phone needs a delivered code).
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: sign in with any method the environment can complete
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.one-screen-login.apple-sign-in
+      title: Signing in with Apple leaves the login screen signed in
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Apple sign-in needs a shell that offers Apple and a real Apple account.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - the shell also offers Apple sign-in
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: continue with Apple and finish in the provider sheet
+            target: { role: button, name: 't:mypageLogin.continueWithApple' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.one-screen-login.open-qr
+      title: Signing in with another device opens the code screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - feature.auth.devicePairing is on
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to sign in with another device
+            target: { role: button, name: 't:oneScreenLogin.qr' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:pairing.code.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { count: 0 }
+
+    - id: web.auth.one-screen-login.open-help
+      title: The help link opens the help page at its top
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the help link
+            target: { role: button, name: 't:oneScreenLogin.help' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:help.sections.account.title' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.auth.one-screen-login.browser-no-social-buttons
+      title: A browser without native sign-in shows no Google or Apple button
+      type: empty
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the app runs in a plain browser with no native sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { testid: login-google }
+            assert: { count: 0 }
+          - actor: guest
+            target: { testid: login-apple }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+            assert: { visible: true }
+
+    - id: web.auth.one-screen-login.sign-in-failed-toast
+      title: A failed sign-in shows a toast and the user stays on the screen
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: It needs the shell to report a failed native sign-in.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - the shell answers the sign-in with a failure
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+            assert: { enabled: true }
+
+    - id: web.auth.one-screen-login.sign-in-cancelled-silent
+      title: Closing the Google or Apple sheet shows nothing and the buttons work again
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: It needs the native provider sheet, which only a shell with native sign-in opens.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google, then close the provider sheet without signing in
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+            assert: { enabled: true }
+
+    - id: web.auth.one-screen-login.fallback-home-on-deeplink
+      title: With nowhere to return to, the sign-in ends on home
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leaving happens only after a sign-in completes, and no sign-in method completes on the local backend (Google needs a real account, phone needs a delivered code).
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: sign in with any method the environment can complete
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:bottomNav.chat' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.one-screen-login.busy-disables-links
+      title: While a social sign-in is out every button and policy link is disabled
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google and leave the provider sheet open
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { enabled: false }
+          - actor: guest
+            target: { testid: login-terms }
+            assert: { enabled: false }
+          - actor: guest
+            target: { testid: login-privacy }
+            assert: { enabled: false }
+      cleanup:
+          - actor: guest
+            do: close the provider sheet without signing in
+
+    - id: web.auth.one-screen-login.open-terms-privacy
+      title: The terms and privacy pages open and going back shows the login screen again
+      type: happy
+      priority: P2
+      status: ready
+      note: The kept return target is router state and not visible; the body asserts the login entry is still there under each policy page.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: press the terms link in the agreement line
+            target: { testid: login-terms }
+          - actor: guest
+            do: go back from the terms
+            target: { role: button, name: 't:common.back' }
+          - actor: guest
+            do: press the privacy link in the agreement line
+            target: { testid: login-privacy }
+          - actor: guest
+            do: go back from the privacy policy
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:mypage.policy.privacy' }
+            assert: { count: 0 }
+
+    - id: web.auth.one-screen-login.sign-in-expired
+      title: A sign-in the shell refuses as expired is explained as expired
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: It needs a shell that refuses a returning sign-in whose start is gone (ten minutes or a restart).
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - the shell refuses the sign-in because its start expired
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google and come back after the start expired
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypageLogin.oauthStale' }
+            assert: { visible: true }
+
+    - id: web.auth.one-screen-login.no-device-session-403
+      title: Exchanging a relay code without a device session shows the failure toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: It needs the virtual shell sign-in through the OAuth relay and a device with no session.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - the app runs in the virtual mobile shell, whose sign-in answers with a relay code
+          - the device holds no session
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google and finish in the provider window
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypageLogin.errorDescription' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { visible: true }
+
+    - id: web.auth.one-screen-login.email-only-dev-stage
+      title: The email button shows on a developer stage where emailLogin is on
+      type: permission
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - feature.auth.emailLogin is on, which only developer stages set
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithEmail' }
+            assert: { visible: true }
+
+    - id: web.auth.one-screen-login.qr-only-with-pairing-flag
+      title: The other-device sign-in and its hint show where devicePairing is on
+      type: permission
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+          - feature.auth.devicePairing is on
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:oneScreenLogin.qr' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: 't:oneScreenLogin.qrHint' }
+            assert: { visible: true }
+
+    - id: web.auth.one-screen-login.flag-off-shows-old-login
+      title: With the flag off the route draws the earlier login screen
+      type: restore
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithPhone' }
+            assert: { visible: true }

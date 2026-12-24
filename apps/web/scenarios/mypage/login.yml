@@ -1,0 +1,737 @@
+screen:
+    id: web.mypage.login
+    kind: route
+    route: /mypage/login
+    sources:
+        - apps/web/src/app/features/mypage/pages/LoginPage.tsx
+        - apps/web/src/app/features/auth/hooks/useLeaveLogin.ts
+        - apps/web/src/app/features/auth/hooks/useProviderSignIn.ts
+        - apps/web/src/app/features/auth/components/login/OneScreenLogin.tsx
+    overlays:
+        - phone-verify-sheet
+    docs: apps/web/docs/feature/mypage/login-and-settings-notes.md
+    not_applicable:
+        - type: empty
+          reason: The screen lists no data, so there is no empty state.
+        - type: offline
+          reason: Neither the code nor the docs handle a dropped network on this screen separately.
+        - type: multi
+          reason: "Nothing on this screen reacts to another device's action."
+scenarios:
+    - id: web.mypage.login.google-sign-in
+      title: Signing in with Google returns the user to the MY tab
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Google sign-in needs a shell with native sign-in and a real Google account.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: continue with Google and finish in the provider sheet
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-google }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/oauth-login.spec.ts
+
+    - id: web.mypage.login.phone-sign-in
+      title: Continuing with a phone number opens the phone check sheet
+      type: happy
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with a phone number
+            target: { role: button, name: 't:mypageLogin.continueWithPhone' }
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.mypage.login.leave-back-to-origin
+      title: After a sign-in that started inside the app the user is one step back, on the screen they came from
+      type: navigation
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leaving happens only after a sign-in completes, and no sign-in method completes on the local backend (Google needs a real account, phone needs a delivered code).
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: sign in with any method the environment can complete
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.login.apple-sign-in
+      title: Signing in with Apple leaves the login screen
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Apple sign-in needs a shell that offers Apple and a real Apple account.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - the shell also offers Apple sign-in
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: continue with Apple and finish in the provider sheet
+            target: { role: button, name: 't:mypageLogin.continueWithApple' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-google }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.login.relay-code-exchange
+      title: A relay code from the virtual shell is exchanged and the user is signed in
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: It needs the virtual shell sign-in through the OAuth relay and a real Google account.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in the virtual mobile shell, whose sign-in answers with a relay code
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: continue with Google and finish in the provider window
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/oauth-login.spec.ts
+
+    - id: web.mypage.login.open-email-login
+      title: Continuing with email opens the email login screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - feature.auth.emailLogin is on
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with email
+            target: { role: button, name: 't:mypageLogin.continueWithEmail' }
+      expect:
+          - actor: guest
+            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.login.open-pair-login
+      title: Signing in with another device opens the code screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - feature.auth.devicePairing is on
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to sign in with another device
+            target: { role: button, name: 't:pairing.entry.login' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:pairing.code.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.login.oauth-cancelled-quiet
+      title: Closing the provider window shows nothing and the buttons work again
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: It needs the native provider sheet, which only a shell with native sign-in opens.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google, then close the provider sheet without signing in
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithPhone' }
+            assert: { enabled: true }
+      e2e:
+          - apps/web-e2e/src/specs/oauth-login.spec.ts
+
+    - id: web.mypage.login.oauth-failed-toast
+      title: A sign-in failure reported by the app shows an error toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: It needs the shell to report a failed native sign-in.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - the shell answers the sign-in with a failure
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypageLogin.errorDescription' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+            assert: { enabled: true }
+      e2e:
+          - apps/web-e2e/src/specs/oauth-login.spec.ts
+
+    - id: web.mypage.login.exchange-failed-toast
+      title: A failed code exchange or social login call shows an error toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: It needs a finished provider sign-in and then a server failure on the exchange, which no tool can cause.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - the server refuses the credential the provider returned
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google and finish in the provider sheet
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { enabled: true }
+
+    - id: web.mypage.login.browser-no-social
+      title: A browser shows no social buttons and no divider, and the notice points to the app
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a plain browser with no native sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { testid: login-google }
+            assert: { count: 0 }
+          - actor: guest
+            target: { text: 't:mypageLogin.or' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { text: 't:mypageLogin.socialFirstNoticeBrowser' }
+            assert: { visible: true }
+
+    - id: web.mypage.login.pairing-by-flag
+      title: The other-device button shows where devicePairing is on
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - feature.auth.devicePairing is on
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:pairing.entry.login' }
+            assert: { visible: true }
+
+    - id: web.mypage.login.pending-disables-all
+      title: While a sign-in is in progress every button and policy link is disabled
+      type: boundary
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google and leave the provider sheet open
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { enabled: false }
+          - actor: guest
+            target: { testid: login-terms }
+            assert: { enabled: false }
+          - actor: guest
+            target: { testid: login-privacy }
+            assert: { enabled: false }
+      cleanup:
+          - actor: guest
+            do: close the provider sheet without signing in
+
+    - id: web.mypage.login.leave-fallback-home
+      title: After a sign-in on a login screen opened by address the user lands on home
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leaving happens only after a sign-in completes, and no sign-in method completes on the local backend.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: sign in with any method the environment can complete
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:bottomNav.chat' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.login.one-screen-when-flag-on
+      title: With oneScreenLogin on the route draws the one-screen login
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:oneScreenLogin.title' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.mypage.login.help-from-login
+      title: Help opens from the one-screen login
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is on
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the help link
+            target: { role: button, name: 't:oneScreenLogin.help' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.mypage.login.guest-cloud-move-offer
+      title: After a sign-in the clouds joined without signing in are offered for linking
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs a cloud joined on this device without signing in and then a sign-in that completes; no seed has the first and the local backend cannot do the second.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - feature.auth.guestCloudSave is on
+          - guest joined a cloud on this device without signing in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: sign in with any method the environment can complete
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:linkClouds.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:linkClouds.signedIn' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.mypage.login.open-terms
+      title: The terms link opens the terms of service
+      type: happy
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the terms link in the agreement line
+            target: { testid: login-terms }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.policy.terms' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.login.open-privacy
+      title: The privacy link opens the privacy policy
+      type: happy
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the privacy link in the agreement line
+            target: { testid: login-privacy }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.policy.privacy' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.login.oauth-expired-start
+      title: A stale start is explained as an expired sign-in
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: It needs a shell that refuses a returning sign-in whose start is gone (ten minutes or a restart).
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - the shell refuses the sign-in because its start expired or was never made
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google and come back after the start expired
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypageLogin.oauthStale' }
+            assert: { visible: true }
+
+    - id: web.mypage.login.apple-by-provider
+      title: The Apple button shows only where the host offers Apple
+      type: permission
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+          - the shell does not offer Apple sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithApple' }
+            assert: { count: 0 }
+
+    - id: web.mypage.login.email-by-flag
+      title: The email button shows on a developer stage where emailLogin is on
+      type: permission
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - feature.auth.emailLogin is on, which only developer stages set
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithEmail' }
+            assert: { visible: true }
+
+    - id: web.mypage.login.installed-app-signs-in
+      title: An installed app that still uses the earlier declaration signs in through the app
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: It needs an installed app shell with the earlier capability declaration and a real Google account.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in an installed app that declares its capabilities the earlier way
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google and finish in the provider sheet
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+      expect:
+          - actor: guest
+            target: { testid: login-google }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypageLogin.error' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/installed-app-declaration.spec.ts
+
+    - id: web.mypage.login.signed-in-direct-url
+      title: A signed-in user opens the login address directly
+      type: permission
+      priority: P2
+      status: undefined
+      note: 'Not decided: the route has no guard, so a signed-in user sees the login screen; whether it should redirect is not written anywhere.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the login screen by address
+            path: /mypage/login
+
+    - id: web.mypage.login.policy-back-keeps-return
+      title: Going back from the terms shows the login screen again
+      type: navigation
+      priority: P2
+      status: ready
+      note: The kept return target is router state and not visible; the body asserts the login entry is still there under the policy page.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+      steps:
+          - actor: guest
+            do: open the MY tab
+            path: /mypage
+          - actor: guest
+            do: go to the login screen from the sign-in entry of the MY tab
+          - actor: guest
+            do: press the terms link in the agreement line
+            target: { testid: login-terms }
+          - actor: guest
+            do: go back from the terms
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:mypageLogin.continueWithPhone' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:mypage.policy.terms' }
+            assert: { count: 0 }
+
+    - id: web.mypage.login.reload-mid-sign-in
+      title: The page is reloaded while a sign-in is in progress
+      type: restore
+      priority: P2
+      status: undefined
+      note: 'Not decided: the pending state lives in the screen only and is lost on reload; what should happen to a credential that arrives afterwards is not written anywhere.'
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
+          - guest is a device guest, not signed in to an account
+          - the app runs in a shell that offers native Google sign-in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: continue with Google
+            target: { role: button, name: 't:mypageLogin.continueWithGoogle' }
+          - actor: guest
+            do: reload the page
+            path: /mypage/login

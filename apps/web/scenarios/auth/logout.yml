@@ -1,0 +1,213 @@
+screen:
+    id: web.auth.logout
+    kind: route
+    route: /auth/logout
+    sources:
+        - apps/web/src/app/features/auth/pages/LogoutPage.tsx
+    docs: apps/web/docs/feature/auth/README.md
+    not_applicable:
+        - type: empty
+          reason: The screen shows no list of data.
+        - type: boundary
+          reason: There is no limit of length or count on this screen.
+        - type: multi
+          reason: "Another user's action does not reach this screen."
+scenarios:
+    - id: web.auth.logout.logout-and-toast
+      title: The user is logged out and the done toast shows
+      type: happy
+      priority: P0
+      status: ready
+      note: The run leaves owner signed out, and signing back in needs a method the local backend can complete.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the logout address
+            path: /auth/logout
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.done' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: sign owner back in so later scenarios start signed in
+
+    - id: web.auth.logout.guest-signed-back-in
+      title: After the logout the device is signed in again as its own guest
+      type: permission
+      priority: P0
+      status: ready
+      note: The run leaves owner signed out, and signing back in needs a method the local backend can complete.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the logout address
+            path: /auth/logout
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.profile.signedOut' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: sign owner back in so later scenarios start signed in
+
+    - id: web.auth.logout.device-clouds-stay
+      title: Clouds joined without signing in are still listed after the logout
+      type: restore
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: It needs a signed-in account whose device also holds a cloud joined without signing in; no seed has one. The run leaves owner signed out, and signing back in needs a method the local backend can complete.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - feature.auth.guestCloudSave is on
+          - owner is signed in and the device holds a cloud joined without signing in
+      steps:
+          - actor: owner
+            do: open the logout address
+            path: /auth/logout
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: device-only-clouds }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: sign owner back in so later scenarios start signed in
+
+    - id: web.auth.logout.runs-once
+      title: The logout runs once even when the screen draws again
+      type: navigation
+      priority: P1
+      status: ready
+      note: The run leaves owner signed out, and signing back in needs a method the local backend can complete.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the logout address
+            path: /auth/logout
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.done' }
+            assert: { count: 1 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: sign owner back in so later scenarios start signed in
+
+    - id: web.auth.logout.teardown-rejected-spinner
+      title: The logout teardown fails and the spinner stays
+      type: error
+      priority: P2
+      status: undefined
+      note: 'Not decided: the docs only say a rejected teardown is logged because the spinner would otherwise turn forever; what the user should see is not written.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+          - the local teardown of the session is rejected
+      steps:
+          - actor: owner
+            do: open the logout address
+            path: /auth/logout
+
+    - id: web.auth.logout.socket-logout-best-effort
+      title: The session on the device is cleared even when the socket logout cannot be sent
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: "Studio's net.offline cuts only the page's own requests, not the socket the logout is sent on. The run leaves owner signed out, and signing back in needs a method the local backend can complete."
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: open the logout address
+            path: /auth/logout
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.done' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+          - actor: owner
+            do: sign owner back in so later scenarios start signed in
+
+    - id: web.auth.logout.caches-not-cleared
+      title: The repository caches are not cleared by a logout
+      type: restore
+      priority: P2
+      status: undefined
+      note: 'Not decided: nothing calls the cache clearing hook, and what of the previous account may stay on screen after a logout is not written anywhere.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the logout address
+            path: /auth/logout
+          - actor: owner
+            do: open home
+            path: /

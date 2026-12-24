@@ -1,0 +1,120 @@
+screen:
+    id: web.pairing.camera-refused-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/pairing/pages/PairingApprovePage.tsx
+        - libs/design-system/patterns/mobile/src/overlay/AlertDialog.tsx
+    docs: apps/web/docs/feature/pairing/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog holds a sentence and two buttons, no list data.
+        - type: error
+          reason: The dialog calls no server and takes no input that could fail.
+        - type: permission
+          reason: It opens only after the camera was refused, for whoever is on the approval screen.
+        - type: boundary
+          reason: The dialog takes no input and has no count or size limit.
+        - type: offline
+          reason: The dialog calls no server.
+        - type: multi
+          reason: Nothing another device does reaches the dialog.
+        - type: restore
+          reason: The dialog leaves no state on the screen apart from the note its navigation scenario covers.
+scenarios:
+    - id: web.pairing.camera-refused-dialog.open-settings
+      title: Open Settings closes the dialog and hands over to the device settings
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the OS camera prompt of the app shell to be refused; Studio has no camera, and the tools cannot answer an OS prompt. The settings screen itself belongs to the OS and is not part of the page.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: refuse the camera permission prompt
+          - actor: owner
+            do: press open settings
+            target: { role: button, name: 't:pairing.approve.cameraRefused.settings' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.camera-refused-dialog.cancel
+      title: Cancel closes the dialog
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the OS camera prompt of the app shell to be refused; Studio has no camera, and the tools cannot answer an OS prompt.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: refuse the camera permission prompt
+          - actor: owner
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            assert: { visible: true }
+
+    - id: web.pairing.camera-refused-dialog.note-stays-after-close
+      title: After the dialog is closed the note about allowing the camera or typing the number stays on the screen
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the OS camera prompt of the app shell to be refused; Studio has no camera, and the tools cannot answer an OS prompt.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - owner runs in the phone app shell, where the page can open the back camera
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: refuse the camera permission prompt
+          - actor: owner
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.approve.scanDenied' }
+            assert: { visible: true }

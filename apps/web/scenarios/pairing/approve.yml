@@ -1,0 +1,1437 @@
+screen:
+    id: web.pairing.approve
+    kind: route
+    route: /mypage/pairing/approve
+    sources:
+        - apps/web/src/app/features/pairing/pages/PairingApprovePage.tsx
+        - apps/web/src/app/features/pairing/components/PairingInfoTip.tsx
+        - apps/web/src/app/features/pairing/hooks/usePairingApproval.ts
+    overlays:
+        - pick-clouds-sheet
+        - qr-scanner-sheet
+        - camera-refused-dialog
+    docs: apps/web/docs/feature/pairing/README.md
+scenarios:
+    - id: web.pairing.approve.approve-by-code
+      title: Typing the eight digits and pressing sign in approves the account and every cloud
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.approved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { count: 0 }
+          - actor: second-device
+            target: { testid: pairing-done }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.deny
+      title: Pressing decline sends one refusal and leaves the screen
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: decline the request
+            target: { role: button, name: 't:pairing.approve.deny' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.denied' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { count: 0 }
+          - actor: second-device
+            target: { text: 't:pairing.code.denied' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.already-used
+      title: A QR that was already handled says so and asks for a new one
+      type: error
+      priority: P0
+      status: draft
+      note: The relay answers 409 when another approver handled the request between this lookup and the tap. Typing an already approved number again may be refused at the lookup with another sentence; which one was not confirmed, and a second approving account is outside the seeds.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the approval screen again
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the same eight digits again
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.errors.alreadyHandled' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.guest-redirected
+      title: A device with no account is sent back to My page
+      type: permission
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is a device that is not signed in to an account
+      steps:
+          - actor: guest
+            do: open the approval screen by address
+            path: /mypage/pairing/approve
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: pairing-approve-input }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.secondary-redirected
+      title: A device that was itself signed in through a QR is sent back to My page
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is a phone in the app shell that is not signed in
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: second-device
+            do: leave the done screen
+            target: { testid: pairing-done-start }
+          - actor: second-device
+            do: open the approval screen by address
+            path: /mypage/pairing/approve
+      expect:
+          - actor: second-device
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { testid: pairing-approve-input }
+            assert: { count: 0 }
+          - actor: second-device
+            target: { testid: mypage-secondary-device }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.approve.non-approving-host-redirected
+      title: A host that does not approve pairings, a browser, is sent back to My page
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs the owner signed in to the account in a plain browser tab; Studio shows the web inside an app shell, and whether it can stand in for a browser host was not confirmed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in a plain browser, a host whose sign-in port does not approve pairings
+      steps:
+          - actor: owner
+            do: open the approval screen by address
+            path: /mypage/pairing/approve
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-input }
+            assert: { count: 0 }
+
+    - id: web.pairing.approve.debug-purpose-needs-tick
+      title: A developer tool request shows a warning and sign in stays off until the box is ticked
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a pending request made with purpose debug by a developer tool; the code screen only makes web requests. Before the tick the sign-in button is disabled.
+      actors: [owner, dev-tool]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - dev-tool is a developer tool that asks for a sign-in code with purpose debug
+      steps:
+          - actor: dev-tool
+            do: ask for a sign-in code and show its eight digits
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits the developer tool shows
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: tick the box saying the tool is your own
+            target: { role: checkbox, name: 't:pairing.approve.debugConfirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.debugWarning' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: 't:pairing.approve.debugConfirm' }
+            assert: { checked: true }
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.signIn' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.expires-on-confirm
+      title: A request that runs out on the confirm step says it expired and turns sign in and decline off
+      type: boundary
+      priority: P0
+      status: ready
+      note: The request lives three minutes, so the wait is a step.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: stay on the confirm step until the countdown under the device runs out, up to three minutes
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.errors.expired' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.signIn' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.deny' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:common.close' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.requester-signed-in
+      title: After the approval the requesting device is signed in and shows the done screen
+      type: multi
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+      expect:
+          - actor: second-device
+            target: { testid: pairing-done }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { text: 't:pairing.done.badge' }
+            assert: { visible: true }
+          - actor: second-device
+            target: { testid: pairing-code-screen }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing.spec.ts
+
+    - id: web.pairing.approve.approve-by-qr
+      title: Scanning the QR fills the code and the approval goes through
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a live camera pointed at the second device (app-shell camera) and the OS camera prompt, which the tools cannot drive.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: hold the camera on the second device's QR until the confirm step opens
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.approved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { testid: pairing-done }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.confirm-card
+      title: The confirm step shows the kind of the requesting device and that it just showed a QR
+      type: happy
+      priority: P1
+      status: ready
+      note: The kind in the card follows the host of the second device (web for a browser, phone for an app), so only the card itself is asserted.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:pairing.approve.question' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-client }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:pairing.approve.justShown' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.scope-line
+      title: What the device can use lists DoU Home and the number of created and joined clouds
+      type: happy
+      priority: P1
+      status: ready
+      note: The cloud line uses interpolated copy (pairing.approve.clouds with cloudsOwned and cloudsJoined), so the runner reads it inside pairing-approve-scope; with the base seed it counts one cloud, created.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-scope }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.approve.home' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: pairing-approve-clouds-loading }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.approved-toast-and-leave
+      title: An approval shows a toast and returns to the screen the approval was opened from
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - feature.auth.accountScreens is off, so My page names its rows with the pairing.entry copy
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open My page
+            path: /mypage
+          - actor: owner
+            do: open the approval screen from its row
+            target: { role: button, name: 't:pairing.entry.approve' }
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.approved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.approve.not-found
+      title: A number nobody is showing says it could not be found
+      type: error
+      priority: P1
+      status: ready
+      note: Assumes no pending request holds the typed number.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type eight digits no device is showing
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            input: '00000000'
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.errors.notFound' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.expired-code
+      title: An expired code asks for a new one from the other device
+      type: error
+      priority: P1
+      status: ready
+      note: The request lives three minutes, so the wait is a step. Whether the local backend answers an old number as expired or as not found was not confirmed.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: second-device
+            do: note the eight digits, then go back so the number is not replaced
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: wait until the request is more than three minutes old
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits the second device showed
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.errors.expired' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.eight-digits-auto-lookup
+      title: The eighth digit starts the lookup with no button pressed
+      type: boundary
+      priority: P1
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:pairing.approve.question' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.invited-clouds-included
+      title: The approval carries the clouds the owner was invited to as well
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner that has also joined a cloud by invite; the base seed has a created cloud only.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner has joined at least one cloud by invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+      expect:
+          - actor: second-device
+            target: { testid: pairing-done-clouds }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { text: 't:pairing.done.joined' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.left-cloud-not-sent
+      title: A cloud the owner already left is not sent when the server has the joined list
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner that left a joined cloud which this device's invited cache still holds, with feature.auth.guestCloudSave on.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - feature.auth.guestCloudSave is on
+          - owner left a joined cloud that this device's cache still lists
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.approved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-error }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.approve.from-my-page
+      title: The row on My page opens the approval screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - feature.auth.accountScreens is off, so My page names its rows with the pairing.entry copy
+      steps:
+          - actor: owner
+            do: open My page
+            path: /mypage
+          - actor: owner
+            do: open the approval screen from its row
+            target: { role: button, name: 't:pairing.entry.approve' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.approve.instruction' }
+            assert: { visible: true }
+
+    - id: web.pairing.approve.close-on-confirm
+      title: Close on the confirm step leaves with nothing decided
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - feature.auth.accountScreens is off, so My page names its rows with the pairing.entry copy
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open My page
+            path: /mypage
+          - actor: owner
+            do: open the approval screen from its row
+            target: { role: button, name: 't:pairing.entry.approve' }
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { count: 0 }
+          - actor: second-device
+            target: { testid: pairing-code }
+            assert: { visible: true }
+          - actor: second-device
+            target: { testid: pairing-outcome }
+            assert: { count: 0 }
+
+    - id: web.pairing.approve.shared-tip
+      title: Pressing the info button opens the sentence about picking clouds for a shared device
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: press the info button beside the shared-device label
+            target: { role: button, name: 't:pairing.approve.sharedWhy' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.sharedTip' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.sharedWhy' }
+            assert: { expanded: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.paste-formatted-code
+      title: A pasted code written with a dash keeps its digits only and is looked up
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a clipboard paste into the field; the tools have no clipboard.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: paste the eight digits written as two halves joined by a dash
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.no-clouds-no-link
+      title: An account with no cloud gets no pick-clouds link and no info button
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner account with no created and no joined cloud; the base seed gives the owner one.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner has no created cloud and has joined none
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-one-cloud }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: pairing-approve-shared }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.signIn' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.zero-count-left-out
+      title: A created or joined count of zero is left out of the cloud line
+      type: empty
+      priority: P2
+      status: ready
+      note: The cloud line uses interpolated copy (pairing.approve.clouds with cloudsOwned and cloudsJoined), so the runner reads it inside pairing-approve-scope and checks that it names the created count alone, with no invited part and no separator.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner has one created cloud and has joined none
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-scope }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-clouds-loading }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.refused-without-cloud
+      title: A refusal that names no cloud shows one error line
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the relay to refuse the approval with a 403 that names no cloud; the tools cannot inject a server refusal.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - the relay refuses the approval without naming a cloud
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.errors.targetRefused' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.scan-not-ours
+      title: A photo of a QR that is not a DoU sign-in QR says so
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the app-shell camera capture and a QR in front of the camera; the tools cannot take or feed a photo.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - the page cannot open a live camera stream, so scanning takes a photo
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: photograph a QR that holds something other than eight digits
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.scanNotOurs' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.scan-old-app
+      title: An app that returns the photo without its data says to update the app
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs an older app shell whose camera capture answers without base64 data; the tools cannot take a photo either.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - the app shell is a build that drops the capture options
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: take the photo
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.scanOldApp' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.approve.scan-no-qr
+      title: A photo with no QR in it, or no camera at all, says no QR could be read
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a camera photo without a QR; the tools cannot take or feed a photo.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: press the scan button
+            target: { role: button, name: 't:pairing.approve.scan' }
+          - actor: owner
+            do: photograph something that holds no QR
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.scanNoQr' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.pairing.approve.joined-list-failed
+      title: A joined-cloud list that fails to load is said under the scope
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the joined-cloud read to fail; the tools cannot inject a server failure.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - feature.auth.guestCloudSave is on and the joined-cloud list fails to load
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-joined-failed }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.approve.joinedFailed' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.phone-requester-icon
+      title: A requesting phone is shown with the phone icon and called a phone
+      type: permission
+      priority: P2
+      status: ready
+      note: The icon is decorative and has no accessible name (PairingApprovePage.tsx, the Smartphone and Monitor icons), so only the kind text is asserted.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is a phone in the app shell that is not signed in
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-client }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.devices.kind.phone' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.same-code-not-looked-up-twice
+      title: The same eight digits are not looked up twice in a row
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The outcome is the number of lookups sent, which the page tools cannot read; the screen looks the same either way.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type eight digits no device is showing
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            input: '00000000'
+          - actor: owner
+            do: select the whole field and type the same digits over it
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            input: '00000000'
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.errors.notFound' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.pairing.approve.edited-code-drops-late-answer
+      title: An answer that arrives after the code was edited is dropped
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the lookup answer held back while the field is edited; the Studio latency setting does not reach the engine connection the lookup travels on.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: slow the network down
+            studio: { latency_ms: 5000 }
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: delete the last digit before the answer arrives
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: pairing-approve-input }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: restore the network speed
+            studio: { latency_ms: 0 }
+
+    - id: web.pairing.approve.more-than-19-clouds
+      title: Past nineteen clouds the line counts the nineteen that are sent and says how many are left out
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner in more than nineteen clouds. The left-out line uses interpolated copy (pairing.approve.cloudsLeft), so it is found by its test id.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner is in more than nineteen clouds
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-clouds-left }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.waits-for-cloud-lists
+      title: Sign in stays off with a spinner on the cloud line until every cloud list is read
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the cloud list reads held back; the Studio latency setting does not reach the engine connection, so the loading line passes too quickly to judge.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - the cloud catalog, the invited cache or the joined list has not been read yet
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-clouds-loading }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.signIn' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { testid: pairing-approve-one-cloud }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.approve.lookup-network-retry
+      title: A lookup that fails with no reason from the relay offers a retry
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's own requests; the lookup travels on the engine connection and still gets its answer.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: type eight digits
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            input: '00000000'
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.errors.unknown' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:pairing.code.retry' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.pairing.approve.leave-fallback-my-page
+      title: With nothing behind it the screen leaves to My page after a decision
+      type: navigation
+      priority: P2
+      status: ready
+      note: The fallback only runs when the app has no earlier screen, so the approval screen has to be the first address the tab opens.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - the approval screen is the first screen the owner opened, so the app has nothing to go back to
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: decline the request
+            target: { role: button, name: 't:pairing.approve.deny' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { count: 0 }
+
+    - id: web.pairing.approve.buttons-busy-until-leave
+      title: After a decision the buttons stay busy until the screen has gone
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The busy state lasts from the answer to the navigation, too short for the page tools to catch without holding the answer back.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.deny' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { testid: pairing-approve-submit }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.approve.reload-clears-code
+      title: A reload empties the code field
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+      steps:
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type four digits, too few for a lookup
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            input: '1234'
+          - actor: owner
+            do: reload the page
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+            assert: { value: '' }
+            within_ms: 5000
+
+    - id: web.pairing.approve.another-code-same-digits
+      title: After asking for another code the same digits are looked up again
+      type: restore
+      priority: P2
+      status: draft
+      note: 'The approval screen of this app has no another-code control: the confirm step offers close, sign in, the pick link and decline only. The rule is in the module doc; where it applies on this screen could not be confirmed.'
+      actors: [owner]
+      seed: base

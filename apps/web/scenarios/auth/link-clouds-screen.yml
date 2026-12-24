@@ -1,0 +1,494 @@
+screen:
+    id: web.auth.link-clouds-screen
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/auth/components/LinkCloudsScreen.tsx
+        - apps/web/src/app/features/invite/components/GuestCloudSaveRunner.tsx
+        - apps/web/src/app/features/invite/components/GuestCloudSaveRow.tsx
+    docs: apps/web/docs/feature/auth/login-entry.md
+    not_applicable:
+        - type: multi
+          reason: "Another user's action does not reach this screen."
+scenarios:
+    - id: web.auth.link-clouds-screen.link-all
+      title: Linking every checked cloud closes the screen
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them. The link button is named by an interpolated key (linkClouds.move with a count) and has no testid, so its step has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and two clouds joined on this device without signing in are still not linked
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: press the main button that links the checked clouds
+      expect:
+          - actor: owner
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: device-only-move-row }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.auth.link-clouds-screen.owned-cloud-never-candidate
+      title: A cloud the user owns is never offered for linking
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and the only cloud on the device is the one owner made
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: device-only-move-row }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+
+    - id: web.auth.link-clouds-screen.paired-cloud-never-candidate
+      title: A cloud opened through QR sign-in is never offered for linking
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: It needs a second device that signed in through QR pairing and opened a cloud that way; no seed has a paired device.
+      actors: [second-device]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - second-device signed in through QR pairing and opened a cloud with it
+      steps:
+          - actor: second-device
+            do: open the MY tab
+            path: /mypage
+      expect:
+          - actor: second-device
+            target: { testid: mypage-secondary-device }
+            assert: { visible: true }
+          - actor: second-device
+            target: { testid: device-only-move-row }
+            assert: { count: 0 }
+          - actor: second-device
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+
+    - id: web.auth.link-clouds-screen.uncheck-some
+      title: Unchecking a cloud lowers the count on the link button
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them. The count is part of an interpolated button name (linkClouds.move) and each checkbox is named by linkClouds.rowLabel with the cloud name, so only the checkbox state is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and two clouds joined on this device without signing in are still not linked
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: uncheck the first cloud in the list
+            target: { role: checkbox }
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 2 }
+          - actor: owner
+            target: { testid: link-clouds-list }
+            assert: { visible: true }
+
+    - id: web.auth.link-clouds-screen.later
+      title: Closing with Later leaves the row on the MY tab that opens the screen again
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and two clouds joined on this device without signing in are still not linked
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: close the screen with the later button
+            target: { role: button, name: 't:linkClouds.later' }
+      expect:
+          - actor: owner
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: device-only-move-row }
+            assert: { visible: true }
+
+    - id: web.auth.link-clouds-screen.no-candidates-no-screen
+      title: With no cloud to link the screen does not open and the MY tab has no row for it
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and joined no cloud on this device without signing in
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: device-only-move-row }
+            assert: { count: 0 }
+
+    - id: web.auth.link-clouds-screen.none-checked-disabled
+      title: With nothing checked the link button is disabled
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them. The link button is named by an interpolated key (linkClouds.move with a count) and has no testid, so its step has no target. The disabled button cannot be targeted for the same reason, so the body asserts the screen stays open.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and two clouds joined on this device without signing in are still not linked
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: uncheck every cloud in the list
+            target: { role: checkbox }
+          - actor: owner
+            do: press the main button that links the checked clouds
+      expect:
+          - actor: owner
+            target: { testid: link-clouds-screen }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:linkClouds.later' }
+            assert: { enabled: true }
+
+    - id: web.auth.link-clouds-screen.row-blocked-reason
+      title: A cloud that cannot be linked shows the reason on its own row
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs a device-only cloud that the signed-in account already belongs to, so the link is refused; no seed has it.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and holds one device-only cloud that the account is already a member of
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: press the main button that links the checked clouds
+      expect:
+          - actor: owner
+            target: { text: 't:linkClouds.blockedReason' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:common.close' }
+            assert: { visible: true }
+
+    - id: web.auth.link-clouds-screen.partial-result
+      title: When only some clouds link, the title counts how many of them linked
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs two device-only clouds of which the account already belongs to one; no seed has them. The title comes from an interpolated key (linkClouds.partial), so the row states are asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and holds two device-only clouds, one of which the account is already a member of
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: press the main button that links the checked clouds
+      expect:
+          - actor: owner
+            target: { text: 't:linkClouds.row.moved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:linkClouds.blockedReason' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:linkClouds.title' }
+            assert: { count: 0 }
+
+    - id: web.auth.link-clouds-screen.dropped-rows-retry
+      title: Only the rows whose connection dropped are sent again by the retry button
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: "Studio's net.offline does not cut the connection the link call uses, so no row ends as dropped; it also needs device-only clouds no seed has. The retry button is named by an interpolated key (linkClouds.retry)."
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and two clouds joined on this device without signing in are still not linked
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: press the main button that links the checked clouds
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+          - actor: owner
+            do: press the button that retries the dropped clouds
+      expect:
+          - actor: owner
+            target: { text: 't:linkClouds.row.retry' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-move.spec.ts
+
+    - id: web.auth.link-clouds-screen.back-button-closes
+      title: "The app's back button closes only this screen and the page underneath does not move"
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them. The back press reaches the screen as an Escape key.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and two clouds joined on this device without signing in are still not linked
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: "press the app's back button"
+      expect:
+          - actor: owner
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: device-only-move-row }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.auth.link-clouds-screen.unknown-cloud-drops
+      title: A cloud the server has no record of drops out of the list
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: It needs two device-only clouds, one of which the server no longer knows; no seed has them.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and holds two device-only clouds, one of which the server has no record of
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: press the main button that links the checked clouds
+      expect:
+          - actor: owner
+            target: { role: listitem }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:linkClouds.row.moved' }
+            assert: { visible: true }
+
+    - id: web.auth.link-clouds-screen.link-409-other-cloud-links
+      title: One cloud refused with a conflict does not stop the other cloud from linking
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: It needs two device-only clouds of which one answers the link with a conflict; no seed has them.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and holds two device-only clouds, one of which is already linked to another account
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: open the link screen from the row for clouds that are only on this phone
+            target: { testid: device-only-move-row }
+          - actor: owner
+            do: press the main button that links the checked clouds
+      expect:
+          - actor: owner
+            target: { text: 't:linkClouds.row.moved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:linkClouds.blockedReason' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/cloud-move.spec.ts
+
+    - id: web.auth.link-clouds-screen.signed-in-within-ten-minutes
+      title: Only a sign-in that ends within ten minutes of its start opens the screen
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: It needs the clock moved more than ten minutes between opening the login screen and the sign-in landing, and a sign-in that completes; the tools can do neither.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - guest joined a cloud on this device without signing in
+          - guest opened the login screen more than ten minutes before the sign-in ends
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: wait more than ten minutes, then finish a sign-in
+      expect:
+          - actor: guest
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.auth.link-clouds-screen.waits-for-invite-confirm
+      title: The screen does not open until the invite confirm screen is left
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: It needs a sign-in that lands while an invite confirm screen is open and another device-only cloud left to link; no seed has them and no sign-in completes locally.
+      actors: [guest]
+      seed: invite-waiting
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - guest joined a cloud on this device without signing in
+          - guest signs in from the confirm screen of another invite
+      steps:
+          - actor: guest
+            do: open the seeded invite, sign in from its confirm screen and stay on that screen
+      expect:
+          - actor: guest
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+
+    - id: web.auth.link-clouds-screen.restored-session-no-screen
+      title: A session restored when the app starts does not open the screen
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.guestCloudSave and feature.auth.accountScreens are on
+          - owner is signed in and two clouds joined on this device without signing in are still not linked
+      steps:
+          - actor: owner
+            do: restart the app and open the MY tab
+            path: /mypage
+      expect:
+          - actor: owner
+            target: { testid: link-clouds-screen }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: device-only-move-row }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-move.spec.ts

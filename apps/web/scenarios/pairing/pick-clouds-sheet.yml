@@ -1,0 +1,794 @@
+screen:
+    id: web.pairing.pick-clouds-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/pairing/pages/PairingApprovePage.tsx
+        - libs/design-system/patterns/mobile/src/overlay/BottomSheet.tsx
+        - libs/features/pairing/src/everyCloudTargets.ts
+    docs: apps/web/docs/feature/pairing/README.md
+    not_applicable:
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network in the sheet.
+scenarios:
+    - id: web.pairing.pick-clouds-sheet.link-one-cloud
+      title: Checking one cloud links it through a button that names that cloud
+      type: happy
+      priority: P0
+      status: ready
+      note: The button label uses interpolated copy (pairing.approve.pickSubmitOne with the cloud name), so it is found by its test id. With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: make sure the one cloud row is checked
+            target: { role: checkbox }
+          - actor: owner
+            do: press the link button of the sheet
+            target: { testid: pairing-approve-pick-submit }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.approved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { testid: pairing-done }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { text: 't:pairing.done.cloudBody' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.pick-clouds-sheet.link-several-clouds
+      title: Checking several clouds links them through a button that counts them
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner in at least two clouds. The button label uses interpolated copy (pairing.approve.pickSubmitMany), so it is found by its test id.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner is in at least two clouds
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: select every cloud
+            target: { role: button, name: 't:pairing.approve.pickSelectAll' }
+          - actor: owner
+            do: press the link button of the sheet
+            target: { testid: pairing-approve-pick-submit }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.approved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { testid: pairing-done }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { text: 't:pairing.done.home' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.pick-clouds-sheet.account-not-a-row
+      title: The account is not a row; only clouds can be picked
+      type: permission
+      priority: P0
+      status: ready
+      note: The base seed has one cloud, so exactly one checkbox row means there is no row for the account.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:pairing.approve.pickTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 1 }
+          - actor: owner
+            target: { testid: pairing-approve-cloud-list }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.requester-stays-relay-guest
+      title: A device that got clouds only uses those clouds without an account
+      type: multi
+      priority: P0
+      status: ready
+      note: The sign-in row of My page stands for no account; with feature.auth.accountScreens on that row has another name.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - feature.auth.accountScreens is off
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: make sure the one cloud row is checked
+            target: { role: checkbox }
+          - actor: owner
+            do: press the link button of the sheet
+            target: { testid: pairing-approve-pick-submit }
+          - actor: second-device
+            do: press the start button
+            target: { role: button, name: 't:pairing.done.start' }
+          - actor: second-device
+            do: open My page
+            path: /mypage
+      expect:
+          - actor: second-device
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { role: button, name: 't:mypage.loginPrompt' }
+            assert: { visible: true }
+          - actor: second-device
+            target: { testid: mypage-secondary-device }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.pick-clouds-sheet.select-all-toggle
+      title: One button selects every cloud and then clears them all
+      type: happy
+      priority: P1
+      status: ready
+      note: With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: uncheck the cloud row if it is checked
+            target: { role: checkbox }
+          - actor: owner
+            do: press select all
+            target: { role: button, name: 't:pairing.approve.pickSelectAll' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.pickClearAll' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.pickSelectAll' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.active-cloud-prechecked
+      title: Only the cloud the owner is in starts checked, at the top of the list
+      type: happy
+      priority: P1
+      status: ready
+      note: With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id. Its place at the top can only be judged with a second cloud.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - the seeded cloud is the active cloud of the owner, not DoU Home
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:pairing.approve.pickTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: true }
+          - actor: owner
+            target: { testid: pairing-approve-pick-submit }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.none-checked-disables
+      title: With nothing checked the button reads link and is off
+      type: empty
+      priority: P1
+      status: ready
+      note: With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: uncheck the cloud row if it is checked
+            target: { role: checkbox }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.pickSubmitNone' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: pairing-approve-pick-submit }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.refused-cloud-left-out
+      title: A refused cloud turns off, loses its check and says it cannot be linked right now
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the relay to refuse the approval with a 403 that names the cloud; the tools cannot inject a server refusal.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - the relay refuses the approval and names the picked cloud as not available
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: make sure the one cloud row is checked
+            target: { role: checkbox }
+          - actor: owner
+            do: press the link button of the sheet
+            target: { testid: pairing-approve-pick-submit }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:pairing.approve.pickTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-pick-refused }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.approve.pickRefused' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: checkbox }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.pick-clouds-sheet.close-keeps-confirm
+      title: Closing the sheet leaves the confirm step as it was
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:pairing.approve.pickTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: pairing-approve-confirm }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:pairing.approve.signIn' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.second-tap-sends-rest
+      title: A second tap approves the remaining clouds without a new lookup
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the relay to refuse one of at least two picked clouds by name; the tools cannot inject a server refusal, and the seed has one cloud.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner is in at least two clouds
+          - the relay refuses one of the picked clouds by name on the first approval
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: select every cloud
+            target: { role: button, name: 't:pairing.approve.pickSelectAll' }
+          - actor: owner
+            do: press the link button of the sheet
+            target: { testid: pairing-approve-pick-submit }
+          - actor: owner
+            do: press the link button again once the refused row is off
+            target: { testid: pairing-approve-pick-submit }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.approve.approved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { testid: pairing-done }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+      e2e:
+          - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+
+    - id: web.pairing.pick-clouds-sheet.owned-joined-labels
+      title: Each row says whether it is my cloud or an invited cloud
+      type: permission
+      priority: P2
+      status: ready
+      note: The base seed gives a created cloud only, so the invited mark (pairing.done.joined) is not seen in this run.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:pairing.approve.pickTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.done.owned' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.max-20-picked
+      title: With twenty checked the other rows turn off and the count reads twenty of twenty
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner in more than twenty clouds. The count line uses interpolated copy (pairing.approve.pickCount), so it is found by its test id.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner is in more than twenty clouds
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: select every cloud
+            target: { role: button, name: 't:pairing.approve.pickSelectAll' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-pick-count }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: pairing-approve-pick-submit }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.order-owned-first
+      title: Created clouds come first and invited clouds after them
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner with both a created and an invited cloud; the order is read from the rows inside pairing-approve-cloud-list.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner has a created cloud and has joined another by invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-cloud-list }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.done.owned' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:pairing.done.joined' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.first-target-entered-first
+      title: Of the checked clouds the active one is the cloud the requesting device enters first
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner in at least two clouds with one of them active. The line naming the first cloud uses interpolated copy (pairing.done.cloudsBody), so the runner reads the done screen.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - owner is in at least two clouds and one of them is the active cloud
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: select every cloud
+            target: { role: button, name: 't:pairing.approve.pickSelectAll' }
+          - actor: owner
+            do: press the link button of the sheet
+            target: { testid: pairing-approve-pick-submit }
+      expect:
+          - actor: second-device
+            target: { testid: pairing-done }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { testid: pairing-done-title }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: press sign out on the row that says it signed in with another device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.pairing.pick-clouds-sheet.expired-disables-submit
+      title: Once the request has expired the button of the sheet is off too
+      type: navigation
+      priority: P2
+      status: ready
+      note: The request lives three minutes, so the wait is a step. With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: make sure the one cloud row is checked
+            target: { role: checkbox }
+          - actor: owner
+            do: keep the sheet open until the request is more than three minutes old
+      expect:
+          - actor: owner
+            target: { testid: pairing-approve-pick-submit }
+            assert: { enabled: false }
+            within_ms: 30000
+          - actor: owner
+            target: { role: dialog, name: 't:pairing.approve.pickTitle' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.pairing.pick-clouds-sheet.reopen-resets-picks
+      title: Opening the sheet again puts the checks back to the active cloud alone
+      type: restore
+      priority: P2
+      status: ready
+      note: With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
+          - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - the seeded cloud is the active cloud of the owner, not DoU Home
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second device's screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: open the pick-clouds sheet
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: uncheck the cloud row if it is checked
+            target: { role: checkbox }
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: open the pick-clouds sheet again
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:pairing.approve.pickTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: close the confirm step without deciding
+            target: { role: button, name: 't:common.close' }
