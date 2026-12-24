@@ -47,6 +47,11 @@
             "import": "./src/api/boot.ts",
             "default": "./src/api/boot.ts"
         },
+        "./api/domain": {
+            "types": "./src/api/domain.ts",
+            "import": "./src/api/domain.ts",
+            "default": "./src/api/domain.ts"
+        },
         "./api/facade": {
             "types": "./src/api/facade.ts",
             "import": "./src/api/facade.ts",

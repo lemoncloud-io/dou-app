@@ -330,6 +330,7 @@ describe('@chatic/runtime-react public surface', () => {
             expect(api[name as keyof typeof api]).toBe(headless[name as keyof typeof headless]);
         }
         expect(api.runtime).not.toBe(headless.runtime);
+        expect(Object.keys(api.runtime).sort()).toEqual(Object.keys(headless.runtime).sort());
     });
 
     it.each(Object.keys(GROUPS))('runtime.%s is the headless group with the same values, plus hooks only', group => {
