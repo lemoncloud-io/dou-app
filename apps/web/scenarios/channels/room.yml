@@ -1,0 +1,233 @@
+screen:
+    id: web.channels.room
+    kind: route
+    route: /channels/:channelId/room
+    sources:
+        - apps/web/src/app/features/channels/pages/ChannelRoomPage.tsx
+    overlays:
+        - message-context-menu
+        - emoji-picker-sheet
+        - reaction-detail-sheet
+        - message-detail-dialog
+        - member-profile-dialog
+        - room-search-mode
+        - attach-panel
+        - media-viewer
+    docs: apps/web/docs/feature/channels/README.md
+scenarios:
+    - id: web.channels.room.send-text
+      title: A sent text message stacks in at the bottom of the feed
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'hello ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'hello ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-send }
+            assert: { enabled: false }
+      e2e:
+          - apps/web-e2e/src/specs/chat-stack-in.spec.ts
+
+    - id: web.channels.room.receive-stack-in
+      title: Another member's message stacks in at the bottom of the feed
+      type: multi
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: No signed-in member role exists yet; the member's phone verification cannot finish on the local backend.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room and both have it open
+      steps:
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'from member ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'from member ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/chat-receive-stack-in.spec.ts
+
+    - id: web.channels.room.offline-send
+      title: A message sent while offline keeps its outcome on its own row
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio's net.offline cuts the page's own requests but the message is still delivered, so no failed row appears; it needs a switch that also cuts the chat connection.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'offline ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'offline ${run}' }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.room.failed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.retry' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+          - actor: owner
+            do: delete the failed row so the next run starts clean
+            target: { role: button, name: 't:chat.room.delete' }
+      e2e:
+          - apps/web-e2e/src/specs/chaos/offline-send.spec.ts
+
+    - id: web.channels.room.channel-load-error
+      title: A room that cannot be loaded shows an error and a way back
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A channel id that does not exist is refused and the room leaves for home; this view needs a server failure on the channel read, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the channel read fails with a server error, not a refusal
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list while its channel read is failing
+            target: { role: button, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.goBack' }
+            assert: { visible: true }
+
+    - id: web.channels.room.jump-not-found
+      title: A jump to a message that cannot be found shows a notice
+      type: error
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the same room again by address, asking for a message number that does not exist
+            path: /channels/:channelId/room?chatNo=999999
+      expect:
+          - actor: owner
+            target: { text: 't:search.messageJumpFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+
+    - id: web.channels.room.back-to-home
+      title: Back returns from the room to home
+      type: navigation
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the back button in the room header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/back-navigation.spec.ts
+
+    - id: web.channels.room.empty-self
+      title: An empty self chat shows the memo hint
+      type: empty
+      status: draft
+
+    - id: web.channels.room.input-locked
+      title: A locked room turns off typing, sending and attaching
+      type: permission
+      status: draft
+
+    - id: web.channels.room.input-5000
+      title: Text longer than 5000 characters is cut at 5000 when sent
+      type: boundary
+      status: draft
+
+    - id: web.channels.room.draft-survives-restart
+      title: An unsent draft stays in its room after a restart
+      type: restore
+      status: draft

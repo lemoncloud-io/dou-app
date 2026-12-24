@@ -463,6 +463,9 @@ a new file goes, and which direction an import may point — and the index of ev
 | [docs/bridge/](./docs/bridge/README.md)               | The single seam to the native shell — `appBridge`, push-tap routing, device token registration                                                |
 | [docs/observability/](./docs/observability/README.md) | The logger hub and the upload queue, and the debug panel's side of the bridge                                                                 |
 
+The scenario book is not under `docs/`: [`scenarios/`](./scenarios/README.md) holds one YAML file per screen,
+listing the cases an agent runs in DoU Studio with the `page_*` tools. A change to a screen changes its file.
+
 ## How to verify
 
 ```bash
