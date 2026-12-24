@@ -79,7 +79,8 @@
     const pin = () =>
         svg(['M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z', 'M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], 13);
 
-    const cloudName = cloud => (cloud.kind === 'relay' ? t().mySpace : cloud.name || cloud.id);
+    const statusName = cloud => (cloud.id === P.state?.cloud ? P.state.engine?.cloudName : null);
+    const cloudName = cloud => (cloud.kind === 'relay' ? t().mySpace : cloud.name || statusName(cloud) || cloud.id);
     const activeCloud = () => P.clouds?.find(cloud => cloud.id === P.active) || null;
     const activeSite = () => P.sites?.sites.find(site => site.id === P.sites.active) || null;
     const initial = name =>
@@ -126,6 +127,7 @@
     };
 
     const sync = state => {
+        const nameBefore = P.state?.engine?.cloudName;
         P.state = state;
         const key = state?.signedIn && state.connected ? `${state.cloud}|${state.site}|${state.engine?.me}` : '';
         if (key !== P.key) {
@@ -136,6 +138,8 @@
                 P.sites = null;
                 paint();
             }
+        } else if (state?.engine?.cloudName !== nameBefore) {
+            paint();
         }
     };
 
