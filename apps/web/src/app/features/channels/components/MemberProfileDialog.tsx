@@ -8,9 +8,11 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { ProfileAvatar } from '@chatic/design-system-components-mobile';
-import { ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
+import { ListRow, MenuCard, ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import { IconCheck } from '@chatic/design-system-assets/icons';
 
+import { CopyEmailRow } from '../../../ui/components/CopyEmailRow';
+import { useMemberWorkEmail } from '../hooks/useMemberWorkEmail';
 import { ConfirmDialog } from './ConfirmDialog';
 import { RemoveMemberScopeSheet, type RemoveMemberScope } from './RemoveMemberScopeSheet';
 
@@ -63,6 +65,7 @@ export const MemberProfileDialog = ({
     ];
     const canRemove = scopes.length > 0;
     const memberName = member?.name ?? '';
+    const workEmail = useMemberWorkEmail(open && !isSelf ? (member?.id ?? null) : null);
 
     const handleChooseScope = (scope: RemoveMemberScope) => {
         setScopeSheetOpen(false);
@@ -118,6 +121,12 @@ export const MemberProfileDialog = ({
                                 {member?.name}
                             </span>
                         </div>
+
+                        {workEmail && (
+                            <MenuCard className="mx-4 mt-6">
+                                <CopyEmailRow label={t('workEmail.label')} email={workEmail} />
+                            </MenuCard>
+                        )}
 
                         {rows.length > 0 && (
                             <div data-testid="member-profile-actions" className="mt-6 flex flex-col">

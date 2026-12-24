@@ -330,6 +330,8 @@ export const SUB_WEB_VIEW_REPOSITORY_WHITELIST = {
             refreshList: deny('cacheWrite'),
             syncChannelUsers: deny('cacheWrite'),
             updateProfile: deny('write'),
+            getMyWorkEmail: deny('account'),
+            updateMyWorkEmail: deny('write'),
             requestInvite: deny('write'),
             requestInviteBatch: deny('write'),
             unlinkDevice: deny('device'),

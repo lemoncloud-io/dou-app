@@ -1,4 +1,5 @@
 export * from './RouteFallback';
+export * from './CopyStatus';
 export * from './ProfileCard';
 export * from './ProfilePanel';
 export * from './PanelResizeHandle';

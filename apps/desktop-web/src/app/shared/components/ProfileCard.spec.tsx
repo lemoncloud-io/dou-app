@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let canStartDm = true;
 let isStarting = false;
-let user: { channelIds?: string[] } | null = null;
+let user: { channelIds?: string[]; email?: string } | null = null;
 let canOpenSelf = true;
 const startDm = vi.fn();
 const openSelf = vi.fn();
@@ -115,6 +115,28 @@ describe('ProfileCardContent shared channels', () => {
         render(<ProfileCardContent userId="me-cloud" fallbackName="Me" />);
 
         expect(screen.queryByText(/in common/)).toBeNull();
+    });
+});
+
+describe('ProfileCardContent work email', () => {
+    beforeEach(() => {
+        user = { email: 'lee@company.com' };
+    });
+
+    it('offers the address the person registered', () => {
+        render(<ProfileCardContent userId="u-1" fallbackName="Aiden" />);
+        expect(screen.getByRole('button', { name: 'Copy work email: lee@company.com' })).toBeTruthy();
+    });
+
+    it('is absent when none is registered', () => {
+        user = { email: '' };
+        render(<ProfileCardContent userId="u-1" fallbackName="Aiden" />);
+        expect(screen.queryByRole('button', { name: /Copy work email/ })).toBeNull();
+    });
+
+    it.each(['me-cloud', 'me-account'])('is absent on my own card, under my id %s', userId => {
+        render(<ProfileCardContent userId={userId} fallbackName="Me" />);
+        expect(screen.queryByRole('button', { name: /Copy work email/ })).toBeNull();
     });
 });
 

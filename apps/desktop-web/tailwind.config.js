@@ -1,5 +1,5 @@
 const { join } = require('path');
-const { desktopColors, radius } = require('../../libs/design-system/tokens/desktop/src/tailwind.cjs');
+const { desktopColors, radius, motion } = require('../../libs/design-system/tokens/desktop/src/tailwind.cjs');
 
 const { createGlobPatternsForDependencies } = require('@nx/react/tailwind');
 
@@ -25,6 +25,8 @@ module.exports = {
             },
         },
         extend: {
+            transitionDuration: motion.transitionDuration,
+            transitionTimingFunction: motion.transitionTimingFunction,
             zIndex: {
                 raised: '10',
                 float: '20',

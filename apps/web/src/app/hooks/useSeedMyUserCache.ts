@@ -15,7 +15,9 @@ export const useSeedMyUserCache = (): void => {
         void (async () => {
             const existing = await user.cacheRead(userId);
             if (cancelled || existing) return;
-            await user.cacheWrite({ id: userId, ...(sessionUser as object) } as Parameters<typeof user.cacheWrite>[0]);
+            const seed = { id: userId, ...(sessionUser as object) } as Parameters<typeof user.cacheWrite>[0];
+            delete seed.email;
+            await user.cacheWrite(seed);
         })();
 
         return () => {

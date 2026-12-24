@@ -249,6 +249,10 @@ Rows depend on the viewer's role and on the target:
 | room owner and/or place owner → another member | (`1:1 대화하기`) · remove                   |
 | anyone else → another member                   | (`1:1 대화하기`), or no action list at all  |
 
+Another member's **work email** sits above those rows as a card with a copy button, for every viewer, when the
+member's cached row carries one (`useMemberWorkEmail`). It is not drawn on my own profile: my row is not a source
+for my work email, and my profile page shows it instead ([place](../place/README.md)).
+
 `1:1 대화하기` leads the rows only where a cloud 1:1 can open from here: the host passes `onStartDm`
 when `canStartDmFromProfile` holds — a cloud group room in the session's cloud and place, another
 member — and the dialog drops it on my own profile regardless. The rule is

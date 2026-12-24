@@ -38,7 +38,10 @@ export type CloudSocketDomainGateway = Pick<CloudGateway, 'update' | 'get'>;
 export type CloudMembershipSocketDomainGateway = Pick<CloudGateway, 'leave' | 'rejoin' | 'listLeave'>;
 export type ProfileSocketDomainGateway = Pick<ProfileGateway, 'get' | 'getMine' | 'set' | 'sync'>;
 export type UserSocketDomainGateway = Pick<ChannelGateway, 'listUser' | 'syncUsers'> &
-    Pick<UserGateway, 'update' | 'profile' | 'invite' | 'inviteBatch' | 'listDevice' | 'unlinkDevice'> & {
+    Pick<
+        UserGateway,
+        'update' | 'profile' | 'updateProfile' | 'getProfile' | 'invite' | 'inviteBatch' | 'listDevice' | 'unlinkDevice'
+    > & {
         listPlaceUser: PlaceGateway['listUser'];
     };
 export type InviteSocketDomainGateway = Pick<InviteGateway, 'create' | 'get' | 'list' | 'accept' | 'cancel' | 'reject'>;

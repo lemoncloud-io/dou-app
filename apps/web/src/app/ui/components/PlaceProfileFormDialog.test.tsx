@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { prepareImage } from '@chatic/host-web-browser';
 
+import { PlaceProfileForm } from './PlaceProfileForm';
 import { PlaceProfileFormDialog, type PlaceProfileFormDialogProps } from './PlaceProfileFormDialog';
 
 jest.mock('@chatic/logger', () => ({
@@ -205,5 +206,60 @@ describe('PlaceProfileFormDialog', () => {
 
         await waitFor(() => expect(document.querySelector('img')).not.toBeNull());
         expect(document.querySelector('img')).toHaveAttribute('src', 'data:image/png;base64,abc');
+    });
+});
+
+describe('PlaceProfileForm — an extra field saved on its own', () => {
+    const extraOf = (over = {}) => ({
+        field: (saving: boolean) => <span>{saving ? 'extra-locked' : 'extra-field'}</span>,
+        dirty: true,
+        valid: true,
+        save: jest.fn().mockResolvedValue(undefined),
+        ...over,
+    });
+
+    it('saves only the extra when the profile did not change, even without a name', async () => {
+        const onSubmit = jest.fn();
+        const extra = extraOf();
+        render(<PlaceProfileForm {...baseProps({ onSubmit })} extra={extra} />);
+        expect(screen.getByText('extra-field')).toBeInTheDocument();
+        fireEvent.click(submitBtn());
+
+        expect(await screen.findByText('saved-ok')).toBeInTheDocument();
+        expect(extra.save).toHaveBeenCalledTimes(1);
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('does not send a name nobody touched when a newer one arrives while the form is open', async () => {
+        const onSubmit = jest.fn();
+        const extra = extraOf();
+        const { rerender } = render(
+            <PlaceProfileForm {...baseProps({ onSubmit, initialNick: 'Old' })} extra={extra} />
+        );
+        rerender(<PlaceProfileForm {...baseProps({ onSubmit, initialNick: 'New' })} extra={extra} />);
+        fireEvent.click(submitBtn());
+
+        expect(await screen.findByText('saved-ok')).toBeInTheDocument();
+        expect(screen.getByText('extra-locked')).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('saves the extra before the profile, and stops there when the extra fails', async () => {
+        const onSubmit = jest.fn();
+        const extra = extraOf({
+            save: jest.fn().mockRejectedValue(Object.assign(new Error('x'), { userMessage: 'extra-failed' })),
+        });
+        render(<PlaceProfileForm {...baseProps({ onSubmit })} extra={extra} />);
+        fireEvent.change(textbox(), { target: { value: 'sunny' } });
+        fireEvent.click(submitBtn());
+
+        expect(await screen.findByText('extra-failed')).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('cannot be submitted while the extra is invalid', () => {
+        render(<PlaceProfileForm {...baseProps()} extra={extraOf({ valid: false })} />);
+        fireEvent.change(textbox(), { target: { value: 'sunny' } });
+        expect(submitBtn()).toBeDisabled();
     });
 });

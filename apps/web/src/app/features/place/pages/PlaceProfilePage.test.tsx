@@ -2,97 +2,62 @@ import '@testing-library/jest-dom';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import type { DomainProfile } from '@chatic/runtime-react';
-
 const navigate = jest.fn();
-const setMyPlaceProfile = jest.fn();
-let mockProfile: Partial<DomainProfile> | null = null;
-let mockAbsent: boolean | undefined = false;
+let mockProfile: { nick?: string; thumbnail?: string } | null = null;
+let mockAccount: { name?: string; email?: string } | null = null;
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+jest.mock('react-router-dom', () => ({ useParams: () => ({ placeId: 'p1' }) }));
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
 jest.mock('../../../hooks', () => ({
+    useActivePlaceName: () => 'Design team',
     useMyProfile: () => ({ profile: mockProfile }),
-    usePlaceProfileAbsent: () => ({ absent: mockAbsent, markPresent: jest.fn() }),
-    useSetMyPlaceProfile: () => setMyPlaceProfile,
+    useMyUser: () => mockAccount,
+    usePlaceProfileAbsent: () => ({ absent: !mockProfile }),
 }));
-jest.mock('../../../ui', () => ({ PageHeader: ({ title }: { title: string }) => <div>header:{title}</div> }));
-jest.mock('../../../ui/components/PlaceProfileForm', () => ({
-    PlaceProfileForm: ({
-        initialNick,
-        initialThumbnail,
-        onSubmit,
-    }: {
-        initialNick: string;
-        initialThumbnail: string;
-        onSubmit: (value: { nick: string }) => Promise<void>;
-    }) => (
-        <div>
-            <span>form</span>
-            <button type="button" onClick={() => void onSubmit({ nick: 'Raine' })}>
-                submit
-            </button>
-            <span>seeded-nick:{initialNick}</span>
-            <span>seeded-thumb:{initialThumbnail}</span>
-        </div>
-    ),
+jest.mock('../../../ui', () => ({
+    PageHeader: ({ rightAction }: { rightAction: React.ReactNode }) => <header>{rightAction}</header>,
+}));
+jest.mock('../../../ui/components/SafeAreaBottomSpacer', () => ({ SafeAreaBottomSpacer: () => null }));
+jest.mock('../components/WorkEmailSection', () => ({
+    WorkEmailSection: ({ onRegister }: { onRegister: () => void }) => <button onClick={onRegister}>register</button>,
 }));
 
 import { PlaceProfilePage } from './PlaceProfilePage';
 
 beforeEach(() => {
     jest.clearAllMocks();
-    mockProfile = null;
-    mockAbsent = false;
+    mockProfile = { nick: 'Kim' };
+    mockAccount = { name: 'Account Kim', email: 'signup@home.com' };
 });
 
-const headerOnly = () => {
-    expect(screen.getByText('header:placeProfileEdit.header')).toBeInTheDocument();
-    expect(screen.queryByText('form')).not.toBeInTheDocument();
-};
-
-describe('PlaceProfilePage — 렌더 게이트', () => {
-    it('판정이 아직 안 났으면 헤더만 보여준다', () => {
-        mockAbsent = undefined;
+describe('PlaceProfilePage', () => {
+    it('shows the place profile and the sign-up email with who can see it', () => {
         render(<PlaceProfilePage />);
 
-        headerOnly();
+        expect(screen.getByText('Kim')).toBeInTheDocument();
+        expect(screen.getByText('Design team')).toBeInTheDocument();
+        expect(screen.getByText('signup@home.com')).toBeInTheDocument();
+        expect(screen.getByText('workEmail.signupHint')).toBeInTheDocument();
     });
 
-    it('프로필이 있다고 판정됐지만 아직 도착하지 않았으면 폼을 올리지 않는다', () => {
-        mockAbsent = false;
+    it('falls back to the account name without a place profile, and drops the account card without an email', () => {
         mockProfile = null;
+        mockAccount = { name: 'Account Kim' };
         render(<PlaceProfilePage />);
 
-        headerOnly();
+        expect(screen.getByText('Account Kim')).toBeInTheDocument();
+        expect(screen.queryByText('workEmail.sectionAccount')).not.toBeInTheDocument();
     });
 
-    it('프로필이 도착하면 그 값으로 seed한다', () => {
-        mockAbsent = false;
-        mockProfile = { nick: '기존이름', thumbnail: 'data:image/png;base64,AAA' };
+    it('opens the edit page, on the email field from the register row', () => {
         render(<PlaceProfilePage />);
 
-        expect(screen.getByText('seeded-nick:기존이름')).toBeInTheDocument();
-        expect(screen.getByText('seeded-thumb:data:image/png;base64,AAA')).toBeInTheDocument();
-    });
-
-    it('프로필이 없다고 확정되면 행이 없어도 빈 폼을 올린다', () => {
-        mockAbsent = true;
-        mockProfile = null;
-        render(<PlaceProfilePage />);
-
-        expect(screen.getByText('form')).toBeInTheDocument();
-        expect(screen.getByText('seeded-nick:')).toBeInTheDocument();
-    });
-});
-
-describe('PlaceProfilePage — save', () => {
-    it('saves through the shared active-place profile write, not a write of its own', () => {
-        mockAbsent = true;
-        render(<PlaceProfilePage />);
-
-        fireEvent.click(screen.getByRole('button', { name: 'submit' }));
-
-        expect(setMyPlaceProfile).toHaveBeenCalledWith({ nick: 'Raine' });
+        fireEvent.click(screen.getByText('workEmail.edit'));
+        expect(navigate).toHaveBeenLastCalledWith('/place/p1/settings/profile/edit', undefined);
+        fireEvent.click(screen.getByText('register'));
+        expect(navigate).toHaveBeenLastCalledWith('/place/p1/settings/profile/edit', {
+            state: { focus: 'workEmail' },
+        });
     });
 });

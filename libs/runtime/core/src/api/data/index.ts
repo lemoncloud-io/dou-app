@@ -14,5 +14,6 @@ export type { StateOutboxSample } from '../../engine';
 export { createChatOutbox } from '../../engine';
 export type { ChatOutbox, ChatOutboxOptions, OutboxEntry, OutboxEnqueueInput } from '../../engine';
 export { policyEditionQuery } from './policyEditions';
+export { isValidWorkEmail } from './workEmail';
 export type { PolicyDocument, PolicyEdition, PolicyLanguage, PolicyTextSection } from './policyEditions';
 export { messageGroupTime } from './messageGroupTime';

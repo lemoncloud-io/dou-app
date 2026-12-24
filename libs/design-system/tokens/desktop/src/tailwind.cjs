@@ -1,4 +1,4 @@
-const { hsl, commonColors, radius } = require('../../src/tailwind.cjs');
+const { hsl, commonColors, motion, radius } = require('../../src/tailwind.cjs');
 
 const desktopColors = {
     ...commonColors,
@@ -39,4 +39,4 @@ const desktopColors = {
     elevated: hsl('elevated'),
 };
 
-module.exports = { desktopColors, radius };
+module.exports = { desktopColors, radius, motion };

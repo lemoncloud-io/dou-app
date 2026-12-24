@@ -79,6 +79,7 @@ describe('ROUTES — 파라미터 빌더', () => {
         expect(ROUTES.place.settingsDetail('p42')).toBe('/place/p42/settings/detail');
         expect(ROUTES.place.settingsEdit('p42')).toBe('/place/p42/settings/edit');
         expect(ROUTES.place.settingsProfile('p42')).toBe('/place/p42/settings/profile');
+        expect(ROUTES.place.settingsProfileEdit('p42')).toBe('/place/p42/settings/profile/edit');
         expect(ROUTES.place.settingsChannels('p42')).toBe('/place/p42/settings/channels');
         expect(ROUTES.place.settingsMembers('p42')).toBe('/place/p42/settings/members');
     });

@@ -92,6 +92,8 @@ export const createSocketDataSources = (socketClient: ScopedSocketClient = getSo
         user: {
             update: userGateway.update,
             profile: userGateway.profile,
+            updateProfile: userGateway.updateProfile,
+            getProfile: userGateway.getProfile,
             listUser: channelGateway.listUser,
             listPlaceUser: placeGateway.listUser,
             invite: userGateway.invite,

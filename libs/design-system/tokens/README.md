@@ -23,7 +23,7 @@ src/dark.css             common .dark
 src/blockKit.css         the Block Kit card group, --bk-*, imported by every app
 src/fontStack.css        --font-ui, the UI font stack, imported by both entries
 src/pretendard/          the Pretendard 1.3.9 files, unmodified: the full variable file and its 92 parts
-src/motion.css           the motion durations and easings, --motion-*, imported by the mobile entry
+src/motion.css           the motion durations and easings, --motion-*, imported by both entries
 src/tailwind.cjs         hsl(), blockKitColors, commonColors, radius, motionDurationMs, motionEasing, motion
 mobile/src/light.css     mobile :root: the eighteen theme knobs, the derived tokens, the host's --bk-* greys
 mobile/src/dark.css      mobile .dark, the same names

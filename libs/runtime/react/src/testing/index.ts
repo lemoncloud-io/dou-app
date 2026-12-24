@@ -9,6 +9,7 @@ import { createSwitchGuardHook } from '../data/hooks/useSwitchGuard';
 import { createCloudCatalogRelayResyncHook } from '../data/hooks/useCloudCatalogRelayResync';
 import { createCloudSessionCatalogHook } from '../data/hooks/useCloudSessionCatalog';
 import { createMyProfileHook } from '../data/hooks/useMyProfile';
+import { createMyWorkEmailHook } from '../data/hooks/useMyWorkEmail';
 import { createSaveMyProfileHook } from '../data/hooks/useSaveMyProfile';
 import { createStartDmHook } from '../data/hooks/useStartDm';
 import type { RuntimeGroups } from '../data/hooks/runtimeGroups';
@@ -52,6 +53,7 @@ export const fakeRuntime = (overrides: RuntimeOverrides = {}): Runtime => {
             useSwitchGuard: createSwitchGuardHook(sessionOf),
             useChannelMutations: createChannelMutationsHook(channelSourcesOf),
             useMyProfile: createMyProfileHook(groupsOf),
+            useMyWorkEmail: createMyWorkEmailHook(groupsOf),
             useSaveMyProfile: createSaveMyProfileHook(groupsOf),
             useCloudSessionCatalog: createCloudSessionCatalogHook(groupsOf),
             useCloudCatalogRelayResync: createCloudCatalogRelayResyncHook(groupsOf),

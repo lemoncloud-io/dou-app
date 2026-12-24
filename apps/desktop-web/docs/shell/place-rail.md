@@ -142,7 +142,7 @@ always has someone to read it.
 
 Once the session is inside the new place, the dialog closes and the home page opens the place
 profile dialog (`EditPlaceProfileDialog`) for it — the name and photo the person goes by in that
-place. It opens only after the switch has landed, because a place profile is written into the place
+place, and the work email people in their rooms see. It opens only after the switch has landed, because a place profile is written into the place
 the session is in; opened earlier it would have edited the profile of the place being left. Unlike
 the mobile app, which holds the person on that step, it is the ordinary edit dialog and can be
 closed to keep the account profile.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { logger } from '@chatic/logger';
 
@@ -36,6 +36,13 @@ export interface ProfileSaveFailure extends Error {
     userMessage?: string;
 }
 
+export interface PlaceProfileExtra {
+    field: (saving: boolean) => ReactNode;
+    dirty: boolean;
+    valid: boolean;
+    save: () => Promise<void>;
+}
+
 export interface PlaceProfileFormProps {
     container?: PlaceProfileFormContainer;
     open: boolean;
@@ -56,6 +63,7 @@ export interface PlaceProfileFormProps {
     closeLabel: string;
     dismissible?: boolean;
     exit?: PlaceProfileExitCopy;
+    extra?: PlaceProfileExtra;
     onSubmit: (value: { nick: string; thumbnail?: string }) => Promise<void>;
     onDone: () => void;
     onExit: () => void;
@@ -81,6 +89,7 @@ export const PlaceProfileForm = ({
     closeLabel,
     dismissible = true,
     exit,
+    extra,
     onSubmit,
     onDone,
     onExit,
@@ -90,6 +99,7 @@ export const PlaceProfileForm = ({
 
     const [name, setName] = useState(initialNick);
     const [thumbnail, setThumbnail] = useState(initialThumbnail);
+    const [seed, setSeed] = useState({ name: initialNick, thumbnail: initialThumbnail });
     const [submitting, setSubmitting] = useState(false);
     const [alertOpen, setAlertOpen] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -99,6 +109,7 @@ export const PlaceProfileForm = ({
             seededRef.current = true;
             setName(initialNick);
             setThumbnail(initialThumbnail);
+            setSeed({ name: initialNick, thumbnail: initialThumbnail });
             setSubmitting(false);
             setAlertOpen(false);
             setNotice(null);
@@ -112,8 +123,9 @@ export const PlaceProfileForm = ({
     const trimmed = name.trim();
     const isOverLimit = name.length > NAME_MAX;
     const isValidName = trimmed.length >= 1 && !isOverLimit;
-    const isDirty = name !== initialNick || thumbnail !== initialThumbnail;
-    const canSubmit = isValidName && isDirty && !submitting;
+    const profileDirty = name !== seed.name || thumbnail !== seed.thumbnail;
+    const isDirty = profileDirty || !!extra?.dirty;
+    const canSubmit = (isValidName || !profileDirty) && (!extra?.dirty || extra.valid) && isDirty && !submitting;
 
     const { open: handleImageClick, inputProps: imageInputProps } = usePickImage({
         onPicked: base64 => {
@@ -134,7 +146,8 @@ export const PlaceProfileForm = ({
         setSubmitting(true);
         setNotice(null);
         try {
-            await onSubmit({ nick: trimmed, thumbnail: thumbnail || undefined });
+            if (extra?.dirty) await extra.save();
+            if (profileDirty) await onSubmit({ nick: trimmed, thumbnail: thumbnail || undefined });
             setNotice({ variant: 'positive', message: successToast });
             closeTimer.current = setTimeout(onDone, SUCCESS_CLOSE_DELAY);
         } catch (error) {
@@ -187,6 +200,8 @@ export const PlaceProfileForm = ({
                     description={nameHint}
                     error={isOverLimit ? nameHint : undefined}
                 />
+
+                {extra?.field(submitting)}
             </div>
 
             <input {...imageInputProps} />

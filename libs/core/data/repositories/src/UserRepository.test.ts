@@ -10,6 +10,8 @@ describe('UserRepository', () => {
             fetchUsers: jest.fn(),
             getMyProfile: jest.fn(),
             updateProfile: jest.fn(),
+            getMyWorkEmail: jest.fn(),
+            updateMyWorkEmail: jest.fn(),
             requestInvite: jest.fn(),
             inviteBatch: jest.fn(),
             syncChannelUsers: jest.fn(),
@@ -198,6 +200,81 @@ describe('UserRepository', () => {
             sid: 'site-1',
             uid: 'me',
         });
+    });
+
+    it('keeps the sign-up email of user.profile and user.update out of the user cache', async () => {
+        const { repository, userSocketDataSource, userLocalDataSource } = createRepository();
+        const account = { id: 'me', cid: 'cloud-a', name: 'Kim', email: 'signup@home.com' };
+        const change = { userId: 'me', name: 'Kim', email: 'x@y.z' };
+        userSocketDataSource.getMyProfile.mockResolvedValue({ user: account, site: null });
+        userSocketDataSource.updateProfile.mockResolvedValue(account);
+
+        await expect(repository.getMyProfile()).resolves.toEqual(account);
+        await expect(repository.updateProfile(change)).resolves.toEqual(account);
+
+        expect(userLocalDataSource.cacheWrite).toHaveBeenCalledTimes(3);
+        for (const [written] of userLocalDataSource.cacheWrite.mock.calls) {
+            expect(written).toMatchObject({ id: 'me', name: 'Kim' });
+            expect(written).not.toHaveProperty('email');
+        }
+    });
+
+    it("keeps a member's work email in the user cache", async () => {
+        const { repository, userSocketDataSource, userLocalDataSource } = createRepository();
+        const member = { id: 'u1', cid: 'cloud-a', email: 'lee@company.com' };
+        userSocketDataSource.syncChannelUsers.mockResolvedValue({ users: [member], joins: [], ids: [], syncedAt: 1 });
+
+        await repository.syncChannelUsers({ channelId: 'ch-1' });
+
+        expect(userLocalDataSource.cacheWriteMany).toHaveBeenCalledWith([member], expect.anything());
+    });
+
+    it('reads my work email without touching the cache, and as empty when none is registered', async () => {
+        const { repository, userSocketDataSource, userLocalDataSource } = createRepository();
+        userSocketDataSource.getMyWorkEmail.mockResolvedValueOnce('kim@company.com').mockResolvedValueOnce(undefined);
+
+        await expect(repository.getMyWorkEmail()).resolves.toBe('kim@company.com');
+        await expect(repository.getMyWorkEmail()).resolves.toBe('');
+        expect(userLocalDataSource.cacheWrite).not.toHaveBeenCalled();
+    });
+
+    it('saves my work email trimmed and treats a delete answered without the field as done', async () => {
+        const { repository, userSocketDataSource } = createRepository();
+        userSocketDataSource.updateMyWorkEmail
+            .mockResolvedValueOnce('kim@company.com')
+            .mockResolvedValueOnce('')
+            .mockResolvedValueOnce(undefined);
+
+        await expect(repository.updateMyWorkEmail(' kim@company.com ')).resolves.toBe('kim@company.com');
+        expect(userSocketDataSource.updateMyWorkEmail).toHaveBeenCalledWith('kim@company.com');
+        await expect(repository.updateMyWorkEmail('')).resolves.toBe('');
+        await expect(repository.updateMyWorkEmail('')).resolves.toBe('');
+    });
+
+    it('accepts an address the server stored in lower case', async () => {
+        const { repository, userSocketDataSource } = createRepository();
+        userSocketDataSource.updateMyWorkEmail.mockResolvedValue('kim@company.com');
+
+        await expect(repository.updateMyWorkEmail('Kim@Company.com')).resolves.toBe('kim@company.com');
+    });
+
+    it('fails a save the server dropped without an error', async () => {
+        const { repository, userSocketDataSource } = createRepository();
+        userSocketDataSource.updateMyWorkEmail.mockResolvedValue(undefined);
+
+        await expect(repository.updateMyWorkEmail('kim@company.com')).rejects.toThrow('did not store');
+    });
+
+    it('asks nothing about my work email while the socket is on another cloud', async () => {
+        const { repository, userSocketDataSource } = createRepository(undefined, {
+            cid: 'cloud-b',
+            socketCid: 'cloud-a',
+        });
+
+        await expect(repository.getMyWorkEmail()).rejects.toThrow('another cloud');
+        await expect(repository.updateMyWorkEmail('kim@company.com')).rejects.toThrow('another cloud');
+        expect(userSocketDataSource.getMyWorkEmail).not.toHaveBeenCalled();
+        expect(userSocketDataSource.updateMyWorkEmail).not.toHaveBeenCalled();
     });
 
     it('rolls back an optimistic profile patch when updateProfile fails', async () => {
