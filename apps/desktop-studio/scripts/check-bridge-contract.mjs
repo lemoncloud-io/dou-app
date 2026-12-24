@@ -107,6 +107,7 @@ export const NOT_ANSWERED = {
     SaveTestRecord: PHONE_ONLY,
     SaveAllTestRecords: PHONE_ONLY,
     ClearTestRecords: PHONE_ONLY,
+    GetPermissionStatus: PHONE_ONLY,
     GetContacts: PHONE_ONLY,
     OpenCamera: PHONE_ONLY,
     OpenPhotoLibrary: PHONE_ONLY,
