@@ -12,7 +12,7 @@ import { useImageAddressRefresh } from '../hooks/useImageAddressRefresh';
 import { useImageExports, type ExportableMedia } from '../hooks/useImageExports';
 import { useInView } from '../hooks/useInView';
 import { useVideoFrames } from '../hooks/useVideoFrames';
-import { imageCacheKey, type ImageVariant } from '../lib/imageCache';
+import { imageCacheKey, type ImageVariant } from '@chatic/host-web-browser';
 
 import { DocumentPreview, type DocumentPreviewTarget } from './DocumentPreview';
 import { MessageAudioBubble, type AudioMessageContext } from './MessageAudioBubble';

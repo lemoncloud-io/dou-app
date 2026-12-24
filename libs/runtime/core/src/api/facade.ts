@@ -4,6 +4,7 @@ export * as connection from './connection';
 export * as data from './data';
 export * as sync from './sync';
 export * as push from './push';
+export * as avatar from './avatar';
 export * as report from './report';
 export * as settings from './settings';
 

@@ -22,13 +22,13 @@ exist.
 | `'setup'`   | neither                                 | the fallback that fires |
 
 **Home never supplies the account tier.** `HomePage` calls the resolver with `siteName` and
-`siteImageUrl` only, so on home the resolver has exactly two outcomes: the place profile, or the
+`siteAvatar` only, so on home the resolver has exactly two outcomes: the place profile, or the
 setup prompt. The account tier exists in the function for other callers; reading the resolver alone
 would suggest home falls back to the account name, and it does not.
 
 That refusal is the point. The account record's `name` is `***<last 4 digits>` for a phone signup
 and a raw UUID otherwise — never something to print where a person's name belongs. The avatar
-follows the same rule: `displayImageUrl` is `myProfile?.thumbnail` with no account-photo fallback,
+follows the same rule: `avatar` is the place profile's image with no account-photo fallback,
 and `ProfileAvatar` draws its own default glyph when that is empty.
 
 ## The nudge — where a missing profile is announced

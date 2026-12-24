@@ -44,6 +44,6 @@ describe('my avatar right after sign-in', () => {
             useSiteProfiles();
             return useDisplayProfile('me', 'Me', undefined);
         });
-        await waitFor(() => expect(result.current.thumbnail).toBe('place.png'));
+        await waitFor(() => expect(result.current.avatar).toEqual({ kind: 'inline', src: 'place.png' }));
     });
 });

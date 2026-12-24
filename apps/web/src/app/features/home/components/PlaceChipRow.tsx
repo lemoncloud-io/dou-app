@@ -1,7 +1,7 @@
 import { type TransitionEvent, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { runtime, type DomainPlace } from '@chatic/runtime-react';
+import { recordAvatar, runtime, type DomainPlace } from '@chatic/runtime-react';
 
 import { ImageAvatar, PlaceChip } from '@chatic/design-system-components-mobile';
 import { prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
@@ -25,21 +25,25 @@ const PlaceChipItem = ({ place, isSelected, isSwitching, unreadCount, onSelectPl
     const name = resolvePlaceDisplayName(place, { isDefaultCloud: false }, t) ?? '';
     const unread = unreadCount ?? 0;
     return (
-        <PlaceChip
-            name={name}
-            avatar={place.thumbnail ? <ImageAvatar src={place.thumbnail} alt="" size={24} /> : undefined}
-            unread={unread}
-            unreadLabel={t('bottomNav.unread', { count: unread })}
-            selected={isSelected}
-            onClick={
-                isSwitching
-                    ? undefined
-                    : () => {
-                          if (!isSelected) haptics.play('selection');
-                          onSelectPlace(place.id);
-                      }
-            }
-        />
+        <runtime.avatar.AvatarSource avatar={recordAvatar(place)}>
+            {src => (
+                <PlaceChip
+                    name={name}
+                    avatar={src ? <ImageAvatar src={src} alt="" size={24} /> : undefined}
+                    unread={unread}
+                    unreadLabel={t('bottomNav.unread', { count: unread })}
+                    selected={isSelected}
+                    onClick={
+                        isSwitching
+                            ? undefined
+                            : () => {
+                                  if (!isSelected) haptics.play('selection');
+                                  onSelectPlace(place.id);
+                              }
+                    }
+                />
+            )}
+        </runtime.avatar.AvatarSource>
     );
 };
 

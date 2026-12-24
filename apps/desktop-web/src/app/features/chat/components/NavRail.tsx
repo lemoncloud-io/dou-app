@@ -3,6 +3,7 @@ import { Bell, Hash, House, MessageCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { recordAvatar, runtime, type DomainPlace } from '@chatic/runtime-react';
 import { RailTile } from '@chatic/design-system-components-desktop';
 
 import { type NavDestination, useNavStore } from '../../../shared';
@@ -18,7 +19,7 @@ const ICONS: Record<NavDestination, LucideIcon> = {
 interface NavRailProps {
     items: NavDestination[];
     unread?: Partial<Record<NavDestination, boolean>>;
-    place?: { thumbnail?: string };
+    place?: DomainPlace;
     extra?: ReactNode;
 }
 
@@ -44,11 +45,15 @@ export const NavRail = ({ items, unread = {}, place, extra }: NavRailProps) => {
                             dot={hasUnread}
                             onClick={() => go(destination)}
                         >
-                            {destination === 'home' && place?.thumbnail ? (
-                                <img src={place.thumbnail} alt="" className="h-7 w-7 rounded-lg object-cover" />
-                            ) : (
-                                <Icon size={20} strokeWidth={isActive ? 2.25 : 2} aria-hidden />
-                            )}
+                            <runtime.avatar.AvatarSource avatar={destination === 'home' ? recordAvatar(place) : null}>
+                                {src =>
+                                    src ? (
+                                        <img src={src} alt="" className="h-7 w-7 rounded-lg object-cover" />
+                                    ) : (
+                                        <Icon size={20} strokeWidth={isActive ? 2.25 : 2} aria-hidden />
+                                    )
+                                }
+                            </runtime.avatar.AvatarSource>
                         </RailTile>
                     );
                 })}

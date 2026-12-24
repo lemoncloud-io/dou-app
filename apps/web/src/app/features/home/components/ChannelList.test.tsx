@@ -2,6 +2,8 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
+import type { AvatarRef } from '@chatic/runtime-react';
+
 import { useComposerDraftStore } from '../../channels/stores/useComposerDraftStore';
 import { ChannelList } from './ChannelList';
 import { useNotificationStore } from '../../../stores/useNotificationStore';
@@ -54,7 +56,7 @@ jest.mock('../../../hooks', () => ({
     useBlurLastMessage: () => ({ blurLastMessage: false }),
 }));
 
-const mockDmPeers = new Map<string, { id: string; profileNick?: string; cloudName?: string; thumbnail?: string }>();
+const mockDmPeers = new Map<string, { id: string; profileNick?: string; cloudName?: string; avatar?: AvatarRef }>();
 const mockUpdateJoin = jest.fn().mockResolvedValue({ delivered: Promise.resolve() });
 const mockLeaveChannel = jest.fn().mockResolvedValue(undefined);
 const mockDeleteChannel = jest.fn().mockResolvedValue(undefined);
@@ -578,7 +580,7 @@ describe('ChannelList — 1:1(DM) 행', () => {
     });
 
     it('아바타로 상대 thumbnail을 쓴다 (채널 thumbnail은 무시)', () => {
-        mockDmPeers.set('dm1', { id: 'peer', profileNick: '토끼', thumbnail: 'peer.png' });
+        mockDmPeers.set('dm1', { id: 'peer', profileNick: '토끼', avatar: { kind: 'inline', src: 'peer.png' } });
 
         render(<ChannelList sid="s1" channels={[dmChannel({ thumbnail: 'channel.png' })]} isLoading={false} />);
 

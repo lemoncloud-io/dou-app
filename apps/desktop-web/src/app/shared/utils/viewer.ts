@@ -1,4 +1,4 @@
-import { isWebhookChat } from '@chatic/runtime-react';
+import { isWebhookChat, type AvatarRef } from '@chatic/runtime-react';
 
 import type { PlaceProfileEntry } from '../stores/useSiteProfilesStore';
 
@@ -6,7 +6,7 @@ export interface MessageViewer {
     uid: string | null;
     name: string;
     cloudUid?: string | null;
-    photo?: string;
+    avatar?: AvatarRef;
 }
 
 export const isViewerId = (userId: string | undefined, viewer: MessageViewer): boolean =>

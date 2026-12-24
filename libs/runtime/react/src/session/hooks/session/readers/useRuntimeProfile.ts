@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { accountAvatar, avatarOf, firstAvatar, recordAvatar, type AvatarRef } from '@chatic/data-model';
 import type { DomainUser } from '@chatic/runtime/api';
 import { getActiveSessionUser } from '@chatic/runtime/api';
 import { useGlobalSession } from './useGlobalSession';
 
 import { useRuntimeRepositories } from '../../../../data/hooks/useRuntimeRepositories';
 
-type SessionUserView = DomainUser & { userRole?: string; userStatus?: string; photo?: string };
+type SessionUserView = DomainUser & { userRole?: string; userStatus?: string; photo?: string; uploadId?: string };
 
 export interface SessionProfile {
     userRole: string | null;
@@ -14,7 +15,14 @@ export interface SessionProfile {
     isCloudActive: boolean;
     userName: string;
     photo?: string;
+    avatar: AvatarRef;
 }
+
+const seedAvatar = (cloudId: string | null, user: SessionUserView | null): AvatarRef =>
+    cloudId ? avatarOf({ cid: cloudId, uploadId: user?.uploadId, legacy: user?.photo }) : accountAvatar(user);
+
+const cachedAvatar = (cloudId: string | null, user: SessionUserView | null): AvatarRef =>
+    user?.cid ? recordAvatar(user) : seedAvatar(cloudId, user);
 
 export const useRuntimeProfile = (): SessionProfile => {
     const { user } = useRuntimeRepositories();
@@ -40,6 +48,7 @@ export const useRuntimeProfile = (): SessionProfile => {
     return useMemo(() => {
         const cached = cachedUser;
         const seed = getActiveSessionUser() as SessionUserView | null;
+        const seedCloudId = isCloudActive ? session.cloud.cloudId : null;
         const userRole = cached?.userRole ?? seed?.userRole ?? null;
         return {
             userRole,
@@ -47,6 +56,7 @@ export const useRuntimeProfile = (): SessionProfile => {
             isCloudActive,
             userName: cached?.name || seed?.name || 'Unknown',
             photo: cached?.photo ?? seed?.photo,
+            avatar: firstAvatar(cachedAvatar(seedCloudId, cached), seedAvatar(seedCloudId, seed)),
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cachedUser, session]);

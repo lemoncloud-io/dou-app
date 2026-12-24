@@ -35,6 +35,7 @@ describe('ChatRepository', () => {
         const uploadSocketDataSource = {
             start: jest.fn(),
             complete: jest.fn(),
+            read: jest.fn(),
         };
 
         return {
@@ -647,7 +648,7 @@ describe('ChatRepository', () => {
                     chatSocketDataSource as any,
                     chatLocalDataSource as any,
                     contextProvider as any,
-                    { start: jest.fn(), complete: jest.fn() }
+                    { start: jest.fn(), complete: jest.fn(), read: jest.fn() }
                 ),
                 chatSocketDataSource,
                 chatLocalDataSource,
@@ -730,6 +731,19 @@ describe('ChatRepository', () => {
             expect(chatLocalDataSource.cacheWrite).not.toHaveBeenCalled();
         });
 
+        it('reads one upload, says it can, and caches neither answer', async () => {
+            const { repository, uploadSocketDataSource, chatLocalDataSource } = createRepository();
+            const upload = { id: 'up-1', status: 'stored', url: 'https://s3/r' };
+            uploadSocketDataSource.read.mockResolvedValue(upload);
+
+            await expect(repository.canReadUploads()).resolves.toBe(true);
+            expect(uploadSocketDataSource.read).not.toHaveBeenCalled();
+            await expect(repository.readUpload({ id: 'up-1' })).resolves.toBe(upload);
+
+            expect(uploadSocketDataSource.read).toHaveBeenCalledWith({ id: 'up-1' });
+            expect(chatLocalDataSource.cacheWrite).not.toHaveBeenCalled();
+        });
+
         it('lets a rejected upload operation reach the caller', async () => {
             const { repository, uploadSocketDataSource } = createRepository();
             uploadSocketDataSource.start.mockRejectedValue(new Error('socket down'));
@@ -760,7 +774,7 @@ describe('ChatRepository', () => {
                 chatSocketDataSource as any,
                 chatLocalDataSource,
                 contextProvider as any,
-                { start: jest.fn(), complete: jest.fn() }
+                { start: jest.fn(), complete: jest.fn(), read: jest.fn() }
             );
             return { repository, chatSocketDataSource, chatLocalDataSource };
         };
@@ -1135,7 +1149,7 @@ describe('ChatRepository', () => {
                     chatSocketDataSource as any,
                     chatLocalDataSource,
                     contextProvider as any,
-                    { start: jest.fn(), complete: jest.fn() }
+                    { start: jest.fn(), complete: jest.fn(), read: jest.fn() }
                 );
                 const switchTo = (cid: string) => {
                     context = { ...context, cid };

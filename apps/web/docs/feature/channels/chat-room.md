@@ -24,9 +24,9 @@ one component, three variants, one call site.
 The header takes its `kind` from the channel's stereo, which picks the fallback glyph; its title from
 `useChannelTitle` (with my join nick, the peer's profile nick and, for a cloud 1:1, their cloud-profile
 name as overrides); and its avatar from
-`resolveChannelAvatar` — the room's own `channel.thumbnail` in a self chat, else my place-profile
+`resolveChannelAvatar` — the room's own image in a self chat, else my place-profile
 photo; the peer's in a DM; and
-`channel.thumbnail` otherwise.
+the room's image otherwise.
 
 The ⋯ button opens the room's settings directly (`onMore`, labelled "room settings"), with
 `state: { roomDistance: 1 }`, in every kind of room — self, 1:1 and group. There is no dropdown:
@@ -45,7 +45,7 @@ then active members, capped at five. Each photo is the site profile's (default a
 the name used as alt text still falls back to the member's user row. The count beside it is the full
 `memberCount`, not the five.
 
-Self and DM headers stay single-line: no `meta`. Neither reads `channel.thumbnail`, because neither
+Self and DM headers stay single-line: no `meta`. Neither reads the room's image, because neither
 room has a photo of its own and the row stands for a person.
 
 **Tapping the header.** In a 1:1 the avatar and title are one button that opens the peer's profile

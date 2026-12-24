@@ -46,7 +46,7 @@ const meta = (over: Partial<ThreadMeta> = {}): ThreadMeta => ({
     count: 2,
     lastReplyAt: 1,
     lastReplyNo: 7,
-    repliers: [{ id: 'ada', thumbnail: 'https://embed/ada.png' }],
+    repliers: [{ id: 'ada', avatar: { kind: 'inline', src: 'https://embed/ada.png' } }],
     entries: [
         { chatNo: 6, ownerId: 'ada' },
         { chatNo: 7, ownerId: 'bob' },
@@ -93,7 +93,7 @@ describe('ThreadFooter — 스레드 루트의 답글 푸터', () => {
     it('shows two replier faces and no counter, however many replied', () => {
         const repliers = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({
             id,
-            thumbnail: `https://embed/${id}.png`,
+            avatar: { kind: 'inline' as const, src: `https://embed/${id}.png` },
         }));
         render(<ThreadFooter {...baseProps} meta={meta({ repliers, count: 7 })} />);
 
@@ -143,13 +143,15 @@ describe('ThreadFooter — 스레드 루트의 답글 푸터', () => {
 
     describe('아바타 해석 우선순위', () => {
         it('avatarOf가 임베드 owner$ 썸네일을 이긴다', () => {
-            render(<ThreadFooter {...baseProps} avatarOf={() => 'https://profile/ada.png'} />);
+            render(
+                <ThreadFooter {...baseProps} avatarOf={() => ({ kind: 'inline', src: 'https://profile/ada.png' })} />
+            );
 
             expect(screen.getByTestId('image-avatar')).toHaveAttribute('src', 'https://profile/ada.png');
         });
 
         it('avatarOf가 못 찾으면 임베드 값으로 폴백한다', () => {
-            render(<ThreadFooter {...baseProps} avatarOf={() => undefined} />);
+            render(<ThreadFooter {...baseProps} avatarOf={() => ({ kind: 'none' })} />);
 
             expect(screen.getByTestId('image-avatar')).toHaveAttribute('src', 'https://embed/ada.png');
         });
@@ -158,8 +160,8 @@ describe('ThreadFooter — 스레드 루트의 답글 푸터', () => {
             render(
                 <ThreadFooter
                     {...baseProps}
-                    meta={meta({ repliers: [{ id: 'ada' }] })}
-                    avatarOf={() => 'https://profile/ada.png'}
+                    meta={meta({ repliers: [{ id: 'ada', avatar: { kind: 'none' } }] })}
+                    avatarOf={() => ({ kind: 'inline', src: 'https://profile/ada.png' })}
                 />
             );
 
@@ -167,7 +169,9 @@ describe('ThreadFooter — 스레드 루트의 답글 푸터', () => {
         });
 
         it('둘 다 없으면 기본 아바타를 쓴다', () => {
-            render(<ThreadFooter {...baseProps} meta={meta({ repliers: [{ id: 'ada' }] })} />);
+            render(
+                <ThreadFooter {...baseProps} meta={meta({ repliers: [{ id: 'ada', avatar: { kind: 'none' } }] })} />
+            );
 
             expect(screen.getByTestId('default-avatar')).toBeInTheDocument();
         });

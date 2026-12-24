@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { LinkedAccountsView } from '@lemoncloud/chatic-backend-api';
 
-import { runtime } from '@chatic/runtime-react';
+import { RELAY_CLOUD_ID, runtime } from '@chatic/runtime-react';
+
+import type { AvatarChange } from '../utils/prepareAvatar';
 
 export interface RelayAccount {
     name?: string;
     photo?: string;
+    uploadId?: string;
     email?: string;
     userRole?: string;
     link$?: LinkedAccountsView;
@@ -14,7 +17,7 @@ export interface RelayAccount {
 
 export interface RelayAccountUpdate {
     name: string;
-    photo?: string;
+    avatar?: AvatarChange;
 }
 
 export const isRelayGuest = (): boolean => {
@@ -41,6 +44,7 @@ export const useRelayAccount = () => {
                 const patch: Record<string, unknown> = {};
                 if (typeof view.name === 'string') patch.name = view.name;
                 if (typeof view.photo === 'string') patch.photo = view.photo;
+                if (typeof view.uploadId === 'string') patch.uploadId = view.uploadId;
                 if (typeof view.email === 'string') patch.email = view.email;
                 if (view.link$ && typeof view.link$ === 'object') patch.link$ = view.link$;
                 if (Object.keys(patch).length) runtime.session.patchRelaySessionUser(patch);
@@ -54,13 +58,18 @@ export const useRelayAccount = () => {
         };
     }, [isRelayVerified]);
 
-    const updateAccount = useCallback(async (data: RelayAccountUpdate): Promise<unknown> => {
+    const updateAccount = useCallback(async ({ name, avatar }: RelayAccountUpdate): Promise<unknown> => {
         setIsMutating(true);
         try {
-            const updated = (await runtime.session.updateAccountProfile(data)) as unknown as Record<string, unknown>;
+            const image = await runtime.avatar.avatarFieldsOf(avatar, { cid: RELAY_CLOUD_ID, field: 'photo' });
+            const updated = (await runtime.session.updateAccountProfile({ name, ...image })) as unknown as Record<
+                string,
+                unknown
+            >;
             runtime.session.patchRelaySessionUser({
-                name: (updated.name as string | undefined) ?? data.name,
-                ...(data.photo !== undefined ? { photo: (updated.photo as string | undefined) ?? data.photo } : {}),
+                name: (updated.name as string | undefined) ?? name,
+                ...image,
+                ...(image?.photo && typeof updated.photo === 'string' ? { photo: updated.photo } : {}),
             });
             return updated;
         } finally {

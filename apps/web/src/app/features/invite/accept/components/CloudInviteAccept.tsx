@@ -10,7 +10,7 @@ import { InviteAcceptScreen } from './InviteAcceptScreen';
 import { VerifiedInviteAcceptScreen } from './VerifiedInviteAcceptScreen';
 import { useInviteAcceptPhoneVerifyEnabled } from '../../../../hooks/useCloudAccess';
 import { PlaceProfileCreateDialog } from '../../../../ui/components/PlaceProfileCreateDialog';
-import { useActivePlaceName, useSetMyPlaceProfile } from '../../../../hooks';
+import { useActivePlaceName, useSetMyPlaceProfile, type MyPlaceProfileInput } from '../../../../hooks';
 import { useSessionLogout } from '../../../../runtime/useSessionLogout';
 import { resolveInviteErrorKey, useInviteAccept } from '../hooks';
 import { resolveCloudInviteTargetKind } from '../lib/resolveCloudInviteTargetKind';
@@ -46,7 +46,7 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
     const setMyPlaceProfile = useSetMyPlaceProfile();
     const activePlaceName = useActivePlaceName();
     const [profileSaveFailed, setProfileSaveFailed] = useState(false);
-    const submitProfile = async (value: { nick: string; thumbnail?: string }) => {
+    const submitProfile = async (value: MyPlaceProfileInput) => {
         try {
             await setMyPlaceProfile(value);
         } catch (error) {

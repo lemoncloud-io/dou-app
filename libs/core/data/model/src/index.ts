@@ -18,4 +18,5 @@ export * from './chatNotificationEntries';
 export * from './webhook';
 export * from './miniApp';
 export * from './uploads';
+export * from './avatar';
 export * from './context';

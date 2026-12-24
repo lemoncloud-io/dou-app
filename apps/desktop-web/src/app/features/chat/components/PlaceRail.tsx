@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { Home, MailPlus, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 
-import type { DomainPlace } from '@chatic/runtime-react';
+import { hasAvatar, recordAvatar, runtime, type AvatarRef, type DomainPlace } from '@chatic/runtime-react';
 import {
     cn,
     ContextMenu,
@@ -98,7 +98,7 @@ const PlaceTileMenu = ({
 interface PlaceTileProps {
     id: string;
     name: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
     glyph?: ReactNode;
     isActive: boolean;
     unread: number;
@@ -111,7 +111,7 @@ interface PlaceTileProps {
 const PlaceTile = ({
     id,
     name,
-    thumbnail,
+    avatar,
     glyph,
     isActive,
     unread,
@@ -120,7 +120,7 @@ const PlaceTile = ({
     onSelect,
     menu,
 }: PlaceTileProps) => {
-    const ringed = isActive && !!thumbnail;
+    const ringed = isActive && hasAvatar(avatar);
     const tile = (
         <Hint label={name}>
             <button
@@ -135,22 +135,28 @@ const PlaceTile = ({
                 )}
             >
                 <span className="relative">
-                    <span
-                        className={cn(
-                            'flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl font-bold text-rail-foreground transition-colors duration-150 ease-tactile tactile',
-                            Array.from(tileInitial(name)).length > 1 ? 'text-lead' : 'text-headline',
-                            isActive ? 'bg-primary text-primary-foreground' : 'bg-transparent group-hover:bg-border',
-                            ringed && 'ring-2 ring-primary ring-offset-2 ring-offset-rail'
+                    <runtime.avatar.AvatarSource avatar={avatar}>
+                        {src => (
+                            <span
+                                className={cn(
+                                    'flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl font-bold text-rail-foreground transition-colors duration-150 ease-tactile tactile',
+                                    Array.from(tileInitial(name)).length > 1 ? 'text-lead' : 'text-headline',
+                                    isActive
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'bg-transparent group-hover:bg-border',
+                                    ringed && 'ring-2 ring-primary ring-offset-2 ring-offset-rail'
+                                )}
+                            >
+                                {src ? (
+                                    <img src={src} alt="" className="h-full w-full object-cover" />
+                                ) : glyph ? (
+                                    glyph
+                                ) : (
+                                    tileInitial(name)
+                                )}
+                            </span>
                         )}
-                    >
-                        {thumbnail ? (
-                            <img src={thumbnail} alt="" className="h-full w-full object-cover" />
-                        ) : glyph ? (
-                            glyph
-                        ) : (
-                            tileInitial(name)
-                        )}
-                    </span>
+                    </runtime.avatar.AvatarSource>
                     {unread > 0 && (
                         <span
                             className={cn(
@@ -285,7 +291,7 @@ export const PlaceRail = ({
                                             <PlaceTile
                                                 id={place.id}
                                                 name={place.name ?? place.id}
-                                                thumbnail={place.thumbnail}
+                                                avatar={recordAvatar(place)}
                                                 isActive={place.id === selectedPlaceId}
                                                 unread={unreadByPlace[place.id] ?? 0}
                                                 unreadLabel={t('rail.placeUnread', { name: place.name ?? place.id })}

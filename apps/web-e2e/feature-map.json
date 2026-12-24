@@ -58,6 +58,7 @@
         "mypage": [
             "account-screens.spec.ts",
             "account-sign-in-method.spec.ts",
+            "avatar-upload.spec.ts",
             "cloud-access.spec.ts",
             "cloud-usage.spec.ts",
             "font-setting.spec.ts",

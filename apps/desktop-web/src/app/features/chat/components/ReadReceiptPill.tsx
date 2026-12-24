@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
+import { type AvatarRef } from '@chatic/runtime-react';
+
 import {
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     Popover,
     PopoverContent,
     PopoverTrigger,
@@ -13,12 +12,12 @@ import {
     TabsTrigger,
 } from '@chatic/design-system-primitives';
 
-import { avatarStyle } from '../../../shared';
+import { RecordAvatar } from '../../../shared';
 
 export interface ReadPerson {
     id: string;
     name: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
 }
 
 export interface ReadMarker {
@@ -32,12 +31,9 @@ const TAB_TRIGGER =
     '-mb-px rounded-none border-b-2 border-transparent px-0 py-2.5 data-[state=active]:border-foreground data-[state=active]:shadow-none';
 
 const Face = ({ person, className }: { person: ReadPerson; className: string }) => (
-    <Avatar className={className}>
-        {person.thumbnail && <AvatarImage src={person.thumbnail} alt="" />}
-        <AvatarFallback className="font-semibold" style={avatarStyle(person.id)}>
-            {person.name.charAt(0).toUpperCase() || '?'}
-        </AvatarFallback>
-    </Avatar>
+    <RecordAvatar avatar={person.avatar} className={className} fallbackClassName="font-semibold" colorSeed={person.id}>
+        {person.name.charAt(0).toUpperCase() || '?'}
+    </RecordAvatar>
 );
 
 const PersonList = ({ people, empty }: { people: ReadPerson[]; empty: string }) =>
@@ -75,11 +71,9 @@ export const ReadReceiptPill = ({ faces, readers, nonReaders }: ReadMarker) => {
                         {stacked.length > 0 && (
                             <span aria-hidden className="flex items-center -space-x-1.5">
                                 {stacked.map(person => (
-                                    <Face
-                                        key={person.id}
-                                        person={person}
-                                        className="h-5 w-5 text-nano ring-2 ring-muted"
-                                    />
+                                    <span key={person.id} className="flex">
+                                        <Face person={person} className="h-5 w-5 text-nano ring-2 ring-muted" />
+                                    </span>
                                 ))}
                                 {more > 0 && (
                                     <span className="relative flex h-5 min-w-5 items-center justify-center rounded-full bg-background px-1 text-nano font-semibold ring-2 ring-muted">

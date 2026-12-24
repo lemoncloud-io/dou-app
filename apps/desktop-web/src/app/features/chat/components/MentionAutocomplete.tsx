@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { type AvatarRef } from '@chatic/runtime-react';
+
 import { Users } from 'lucide-react';
 
-import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
+import { cn } from '@chatic/design-system-primitives';
 
-import { avatarStyle } from '../../../shared';
+import { RecordAvatar } from '../../../shared';
 
 export const EVERYONE_MENTION_ID = '@everyone';
 
 export interface Mentionable {
     id: string;
     name: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
     subName?: string;
     everyone?: true;
     keywords?: string[];
@@ -81,15 +83,15 @@ export const MentionAutocomplete = ({ items, activeIndex, onSelect, listId, belo
                                 </>
                             ) : (
                                 <>
-                                    <Avatar className="h-5 w-5">
-                                        {item.thumbnail && <AvatarImage src={item.thumbnail} alt={item.name} />}
-                                        <AvatarFallback
-                                            className="text-nano font-semibold"
-                                            style={avatarStyle(item.id)}
-                                        >
-                                            {item.name.charAt(0).toUpperCase() || '?'}
-                                        </AvatarFallback>
-                                    </Avatar>
+                                    <RecordAvatar
+                                        avatar={item.avatar}
+                                        alt={item.name}
+                                        className="h-5 w-5"
+                                        fallbackClassName="text-nano font-semibold"
+                                        colorSeed={item.id}
+                                    >
+                                        {item.name.charAt(0).toUpperCase() || '?'}
+                                    </RecordAvatar>
                                     <span className="flex min-w-0 flex-col">
                                         <span className="truncate">{item.name}</span>
                                         {item.subName && (nameCounts.get(item.name) ?? 0) > 1 && (

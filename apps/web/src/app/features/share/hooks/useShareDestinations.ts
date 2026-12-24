@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { runtime, RELAY_CLOUD_ID, type DomainChannel } from '@chatic/runtime-react';
+import { recordAvatar, runtime, RELAY_CLOUD_ID, type AvatarRef, type DomainChannel } from '@chatic/runtime-react';
 
 import { useActiveCloudData, useActiveCloudPlaces, useHomeChannels, useMyProfile } from '../../../hooks';
 import { useCloudSelfChannels, useDmPeers } from '../../channels/hooks';
@@ -13,7 +13,7 @@ export interface ShareDestination {
     cid: string;
     kind: 'self' | 'dm' | 'group';
     title: string;
-    avatarSrc?: string;
+    avatar?: AvatarRef;
     channel: DomainChannel;
 }
 
@@ -60,11 +60,11 @@ export const useShareDestinations = (
                     unnamedLabel: t('channelList.unnamedChannel'),
                     dmUnnamedLabel: t('chat.dm.unnamedPeer'),
                 }),
-                avatarSrc: resolveChannelAvatar({
+                avatar: resolveChannelAvatar({
                     channel,
-                    myThumbnail: myProfile?.thumbnail,
-                    peerThumbnail: peer?.thumbnail,
-                }).src,
+                    myAvatar: recordAvatar(myProfile),
+                    peerAvatar: peer?.avatar,
+                }).avatar,
                 channel,
             };
         });

@@ -1,4 +1,4 @@
-import { isMentioningViewer, type DomainChat } from '@chatic/runtime-react';
+import { isMentioningViewer, type AvatarRef, type DomainChat } from '@chatic/runtime-react';
 
 import { escapeRegExp, EVERYONE_ALIASES } from './mentionInput';
 
@@ -45,7 +45,7 @@ interface MentionViewerSources {
 export interface MentionPerson {
     id: string;
     name: string;
-    avatar?: string;
+    avatar?: AvatarRef;
 }
 
 export const mentionViewerOf = ({

@@ -3,9 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { runtime } from '@chatic/runtime-react';
 
+import type { AvatarChange } from '../utils/prepareAvatar';
+
 export interface MyPlaceProfileInput {
     nick: string;
-    thumbnail?: string;
+    avatar?: AvatarChange;
 }
 
 export const useSetMyPlaceProfile = (): ((value: MyPlaceProfileInput) => Promise<void>) => {
@@ -14,12 +16,13 @@ export const useSetMyPlaceProfile = (): ((value: MyPlaceProfileInput) => Promise
     const queryClient = useQueryClient();
 
     return useCallback(
-        async ({ nick, thumbnail }: MyPlaceProfileInput) => {
+        async ({ nick, avatar }: MyPlaceProfileInput) => {
             if (!selectedSiteId) throw new Error('[useSetMyPlaceProfile] no active place');
             if (queryClient.isMutating({ mutationKey: runtime.session.SWITCH_SITE_MUTATION_KEY }) > 0) {
                 throw new Error('[useSetMyPlaceProfile] a place switch is in flight');
             }
-            await profileRepository.setMyProfile({ nick, thumbnail }, selectedSiteId);
+            const image = await runtime.avatar.selectedCloudAvatar(avatar);
+            await profileRepository.setMyProfile({ nick, ...image }, selectedSiteId);
         },
         [profileRepository, selectedSiteId, queryClient]
     );

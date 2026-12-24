@@ -4,13 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ImagePlus } from 'lucide-react';
 
 import { logger } from '@chatic/logger';
-import type { DomainPlace } from '@chatic/runtime-react';
-import { runtime } from '@chatic/runtime-react';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
+import { draftAvatar, hasAvatar, recordAvatar, runtime, type DomainPlace } from '@chatic/runtime-react';
 import {
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     Button,
     Dialog,
     DialogContent,
@@ -22,7 +17,7 @@ import {
     toast,
 } from '@chatic/design-system-primitives';
 
-import { toastFailure } from '../../../shared';
+import { toastFailure, RecordAvatar, prepareAvatar, type AvatarChange } from '../../../shared';
 import { useEditPlaceDialogStore } from '../stores';
 import { PLACE_DESC_MAX, PLACE_IMAGE_MAX_BYTES, PLACE_NAME_MAX, placeFailure, type PlaceFailure } from '../utils';
 
@@ -51,7 +46,9 @@ export const EditPlaceDialog = ({ places }: EditPlaceDialogProps) => {
     const isOpen = !!place;
 
     const [name, setName] = useState('');
-    const [thumbnail, setThumbnail] = useState<string | undefined>(undefined);
+    const [avatar, setAvatar] = useState<AvatarChange>(undefined);
+    const current = recordAvatar(place);
+    const shown = draftAvatar(avatar, current);
     const [desc, setDesc] = useState('');
     const fileRef = useRef<HTMLInputElement>(null);
     const [encoding, setEncoding] = useState(false);
@@ -68,7 +65,7 @@ export const EditPlaceDialog = ({ places }: EditPlaceDialogProps) => {
         session.current += 1;
         setName(place?.name ?? '');
         setDesc(place?.desc ?? '');
-        setThumbnail(place?.thumbnail || undefined);
+        setAvatar(undefined);
         setEncoding(false);
         setSubmitting(false);
         setFailure(null);
@@ -76,7 +73,7 @@ export const EditPlaceDialog = ({ places }: EditPlaceDialogProps) => {
 
     const trimmed = name.trim();
     const nameChanged = !!place && trimmed !== (place.name ?? '').trim();
-    const photoChanged = !!place && thumbnail !== (place.thumbnail || undefined);
+    const photoChanged = avatar !== undefined;
     const descChanged = !!place && desc.trim() !== (place.desc ?? '').trim();
     const canSave = !!trimmed && (nameChanged || photoChanged || descChanged) && !submitting && !encoding;
 
@@ -97,9 +94,8 @@ export const EditPlaceDialog = ({ places }: EditPlaceDialogProps) => {
         const startedIn = session.current;
         setEncoding(true);
         try {
-            const { avatar } = await prepareImage(file, AVATAR_IMAGE);
-            if (!avatar) throw new Error('Failed to prepare place image');
-            if (session.current === startedIn) setThumbnail(avatar);
+            const picked = await prepareAvatar(file);
+            if (session.current === startedIn) setAvatar(picked);
         } catch (error) {
             logger.warn('PLACE', '[EditPlace] image failed', { error });
             if (session.current === startedIn) setFailure('imageFailed');
@@ -118,7 +114,7 @@ export const EditPlaceDialog = ({ places }: EditPlaceDialogProps) => {
             await updatePlace({
                 id: place.id,
                 ...(nameChanged && { name: trimmed }),
-                ...(photoChanged && { thumbnail: thumbnail ?? '' }),
+                ...(photoChanged && { avatar }),
                 ...(descChanged && { desc: desc.trim() }),
             });
         } catch (error) {
@@ -141,12 +137,14 @@ export const EditPlaceDialog = ({ places }: EditPlaceDialogProps) => {
                 <DialogDescription>{t('place.edit.description')}</DialogDescription>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-2">
                     <div className="flex items-center gap-3">
-                        <Avatar className="h-14 w-14 rounded-xl">
-                            {thumbnail && <AvatarImage src={thumbnail} alt={trimmed} />}
-                            <AvatarFallback className="rounded-xl bg-muted text-muted-foreground">
-                                <ImagePlus className="h-5 w-5" aria-hidden />
-                            </AvatarFallback>
-                        </Avatar>
+                        <RecordAvatar
+                            avatar={shown}
+                            alt={trimmed}
+                            className="h-14 w-14 rounded-xl"
+                            fallbackClassName="rounded-xl bg-muted text-muted-foreground"
+                        >
+                            <ImagePlus className="h-5 w-5" aria-hidden />
+                        </RecordAvatar>
                         <div className="flex gap-2">
                             <Button
                                 type="button"
@@ -155,15 +153,15 @@ export const EditPlaceDialog = ({ places }: EditPlaceDialogProps) => {
                                 disabled={submitting || encoding}
                                 onClick={() => fileRef.current?.click()}
                             >
-                                {t(thumbnail ? 'place.create.changePhoto' : 'place.create.photo')}
+                                {t(hasAvatar(shown) ? 'place.create.changePhoto' : 'place.create.photo')}
                             </Button>
-                            {thumbnail && (
+                            {hasAvatar(shown) && (
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="sm"
                                     disabled={submitting || encoding}
-                                    onClick={() => setThumbnail(undefined)}
+                                    onClick={() => setAvatar(hasAvatar(current) ? null : undefined)}
                                 >
                                     {t('place.create.removePhoto')}
                                 </Button>

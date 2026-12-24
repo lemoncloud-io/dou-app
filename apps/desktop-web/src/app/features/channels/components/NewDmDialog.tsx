@@ -3,26 +3,17 @@ import { useTranslation } from 'react-i18next';
 
 import { Search } from 'lucide-react';
 
-import {
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-    Input,
-} from '@chatic/design-system-primitives';
-import { runtime } from '@chatic/runtime-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, Input } from '@chatic/design-system-primitives';
+import { runtime, recordAvatar } from '@chatic/runtime-react';
 
 import {
-    avatarStyle,
     displayName,
     resolveDisplay,
     useSiteProfileMap,
     useStartDm,
     useUser,
     type ResolvedDisplay,
+    RecordAvatar,
 } from '../../../shared';
 import { useInviteCandidates, type InviteCandidate } from '../hooks';
 import { AvatarRowsSkeleton } from './AvatarRowsSkeleton';
@@ -40,13 +31,17 @@ export const NewDmDialog = ({ open, onOpenChange }: NewDmDialogProps) => {
     const placeProfiles = useSiteProfileMap();
     const myUid = runtime.session.useUidInCloud(runtime.session.useGlobalSession().cloud.cloudId ?? '') ?? '';
     const me = useUser(myUid || null);
-    const myDisplay = resolveDisplay(placeProfiles[myUid], me ? displayName(me) : t('dm.you'), me?.thumbnail);
+    const myDisplay = resolveDisplay(placeProfiles[myUid], me ? displayName(me) : t('dm.you'), recordAvatar(me));
 
     const peers = useMemo(
         () =>
             candidates.map(candidate => ({
                 candidate,
-                display: resolveDisplay(placeProfiles[candidate.id ?? ''], displayName(candidate), candidate.thumbnail),
+                display: resolveDisplay(
+                    placeProfiles[candidate.id ?? ''],
+                    displayName(candidate),
+                    recordAvatar(candidate)
+                ),
             })),
         [candidates, placeProfiles]
     );
@@ -183,7 +178,7 @@ interface PeerRowProps {
 }
 
 const PeerRow = ({ seed, display, tag, detail, onPick, disabled }: PeerRowProps) => {
-    const { name, thumbnail } = display;
+    const { name, avatar } = display;
     const initial = name.charAt(0).toUpperCase() || '?';
 
     return (
@@ -193,12 +188,15 @@ const PeerRow = ({ seed, display, tag, detail, onPick, disabled }: PeerRowProps)
             disabled={disabled}
             className="focus-ring flex min-h-11 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent disabled:opacity-60"
         >
-            <Avatar className="size-8 shrink-0">
-                {thumbnail && <AvatarImage src={thumbnail} alt={name} />}
-                <AvatarFallback className="text-micro font-semibold" style={avatarStyle(seed)}>
-                    {initial}
-                </AvatarFallback>
-            </Avatar>
+            <RecordAvatar
+                avatar={avatar}
+                alt={name}
+                className="size-8 shrink-0"
+                fallbackClassName="text-micro font-semibold"
+                colorSeed={seed}
+            >
+                {initial}
+            </RecordAvatar>
             <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-callout text-foreground">{name}</span>

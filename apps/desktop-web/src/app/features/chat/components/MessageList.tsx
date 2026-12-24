@@ -304,8 +304,8 @@ export const MessageList = ({
             const mine = isViewerId(userId, viewer);
             const place = mine ? viewerPlaceProfile(viewer, placeProfiles) : placeProfiles[userId];
             const fallbackName = mine ? viewer.name : (names?.get(userId) ?? roster.get(userId)?.name ?? '');
-            const display = resolveDisplay(place, fallbackName, roster.get(userId)?.thumbnail);
-            return { id: userId, name: display.name || t('profile.unknown'), thumbnail: display.thumbnail };
+            const display = resolveDisplay(place, fallbackName, roster.get(userId)?.avatar);
+            return { id: userId, name: display.name || t('profile.unknown'), avatar: display.avatar };
         };
     }, [mentionables, names, placeProfiles, viewer, t]);
 
@@ -328,11 +328,11 @@ export const MessageList = ({
                 const isMine = isViewerId(replier.id, viewer);
                 const place = isMine ? viewerPlaceProfile(viewer, placeProfiles) : placeProfiles[replier.id];
                 const fallbackName = isMine ? viewer.name : (names?.get(replier.id) ?? '');
-                const display = resolveDisplay(place, fallbackName, replier.thumbnail);
+                const display = resolveDisplay(place, fallbackName, replier.avatar);
                 return {
                     key: replier.id,
                     name: display.name,
-                    thumbnail: display.thumbnail,
+                    avatar: display.avatar,
                     colorSeed: isMine ? viewer.cloudUid || viewer.uid || replier.id : replier.id,
                 };
             });

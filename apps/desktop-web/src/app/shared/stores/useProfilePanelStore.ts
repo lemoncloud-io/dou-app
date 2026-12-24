@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 
+import type { AvatarRef } from '@chatic/runtime-react';
+
 export interface ProfilePanelTarget {
     userId: string;
     fallbackName?: string;
-    fallbackThumbnail?: string;
+    fallbackAvatar?: AvatarRef;
     colorSeed?: string;
     isOwner?: boolean;
     isMe?: boolean;

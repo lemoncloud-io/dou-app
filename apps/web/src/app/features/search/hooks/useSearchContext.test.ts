@@ -103,7 +103,7 @@ describe('useSearchContext', () => {
             channelId: 'ch-1',
             name: 'Lounge',
             memberNo: 4,
-            thumbnail: 'data:image/png;base64,AAA',
+            avatar: { kind: 'inline', src: 'data:image/png;base64,AAA' },
             placeName: 'Lemon HQ',
             lastMessage: 'see you',
             lastMessageAt: 1700,
@@ -173,7 +173,7 @@ describe('useSearchContext', () => {
         const { result } = renderHook(() => useSearchContext(input));
 
         await waitFor(() => expect(result.current.chats[0].senderName).toBe('Bora'));
-        expect(result.current.chats[0].senderThumbnail).toBe('data:image/png;base64,BBB');
+        expect(result.current.chats[0].senderAvatar).toEqual({ kind: 'inline', src: 'data:image/png;base64,BBB' });
     });
 
     it('asks for the author profile by (owning channel sid, message ownerId)', async () => {
@@ -229,7 +229,7 @@ describe('useSearchContext', () => {
 
         await waitFor(() => expect(result.current.chats[0].channelName).toBe('Bistro'));
         expect(result.current.chats[0].senderName).toBeUndefined();
-        expect(result.current.chats[0].senderThumbnail).toBeUndefined();
+        expect(result.current.chats[0].senderAvatar).toEqual({ kind: 'none' });
     });
 
     it('omits fields the cache could not resolve instead of inventing them', async () => {

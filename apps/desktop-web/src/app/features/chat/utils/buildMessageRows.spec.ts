@@ -68,12 +68,12 @@ describe('buildMessageRows — author avatar', () => {
                 chat({ id: 'C1:1', chatNo: 1, ownerId: 'me-cloud', content: 'mine' }),
                 chat({ id: 'C1:2', chatNo: 2, ownerId: 'ada', content: 'theirs' }),
             ],
-            { ...VIEWER, photo: 'data:me' }
+            { ...VIEWER, avatar: { kind: 'inline', src: 'data:me' } }
         );
 
         const groups = rows.flatMap(row => (row.kind === 'group' ? [row.group] : []));
-        expect(groups[0]).toMatchObject({ isMine: true, avatar: 'data:me' });
-        expect(groups[1]).toMatchObject({ isMine: false, avatar: undefined });
+        expect(groups[0]).toMatchObject({ isMine: true, avatar: { kind: 'inline', src: 'data:me' } });
+        expect(groups[1]).toMatchObject({ isMine: false, avatar: { kind: 'none' } });
     });
 });
 
@@ -168,13 +168,13 @@ describe('buildMessageRows — webhook sender', () => {
                 chat({ id: 'C1:1', chatNo: 1, ownerId: 'me', content: 'read' }),
                 webhook({ id: 'C1:2', chatNo: 2, ownerId: 'me-cloud', content: 'card' }),
             ],
-            { ...VIEWER, photo: 'data:me' },
+            { ...VIEWER, avatar: { kind: 'inline', src: 'data:me' } },
             undefined,
             1
         );
 
         expect(kinds(rows)).toEqual(['date', 'group', 'unread', 'group']);
-        expect(groupsOf(rows)[1]).toMatchObject({ isWebhook: true, isMine: false, avatar: undefined });
+        expect(groupsOf(rows)[1]).toMatchObject({ isWebhook: true, isMine: false, avatar: { kind: 'none' } });
     });
 
     it('still merges consecutive webhook messages from one sender', () => {

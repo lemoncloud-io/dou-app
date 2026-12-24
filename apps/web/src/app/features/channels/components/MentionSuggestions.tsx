@@ -1,8 +1,9 @@
 import type { MouseEvent, PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import { DefaultAvatar } from '@chatic/design-system-components-mobile';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import type { MentionCandidate } from '../utils/mentionInput';
 
 const AVATAR_SIZE = 32;
@@ -40,10 +41,8 @@ export const MentionSuggestions = ({ candidates, onPick }: MentionSuggestionsPro
                 >
                     {candidate.everyone ? (
                         <DefaultAvatar size={AVATAR_SIZE} variant="group" />
-                    ) : candidate.thumbnail ? (
-                        <ImageAvatar src={candidate.thumbnail} size={AVATAR_SIZE} />
                     ) : (
-                        <DefaultAvatar size={AVATAR_SIZE} />
+                        <RecordAvatar avatar={candidate.avatar} size={AVATAR_SIZE} />
                     )}
                     <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] leading-[1.4] text-foreground">

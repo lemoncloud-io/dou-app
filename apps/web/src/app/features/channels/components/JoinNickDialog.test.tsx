@@ -48,8 +48,8 @@ describe('JoinNickDialog', () => {
 
     const doneButton = (copy = 'selfChat') => screen.getByText(`${copy}.name.done`).closest('button')!;
     const pickPhoto = (base64: string) => {
-        mockPrepareImage.mockResolvedValue({ avatar: base64 });
         const file = new File(['x'], 'photo.png', { type: 'image/png' });
+        mockPrepareImage.mockResolvedValue({ avatar: base64, file: { file, width: 150, height: 150 } });
         fireEvent.change(screen.getByTestId('self-chat-photo-input'), { target: { files: [file] } });
     };
 
@@ -107,7 +107,10 @@ describe('JoinNickDialog', () => {
             fireEvent.click(doneButton());
 
             await waitFor(() =>
-                expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', thumbnail: 'data:image/png;base64,AAA' })
+                expect(updateChannel).toHaveBeenCalledWith(
+                    { channelId: 'c1' },
+                    expect.objectContaining({ dataUrl: 'data:image/png;base64,AAA' })
+                )
             );
             expect(updateJoin).not.toHaveBeenCalled();
             expect(mockToast).toHaveBeenCalledWith({ title: 'selfChat.name.infoSuccess' });
@@ -118,6 +121,7 @@ describe('JoinNickDialog', () => {
             render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
 
             pickPhoto('data:image/png;base64,BBB');
+            await waitFor(() => expect(document.querySelector('img[src$="BBB"]')).not.toBeNull());
             fireEvent.change(screen.getByRole('textbox'), { target: { value: '새이름' } });
             await waitFor(() => expect(doneButton()).toBeEnabled());
             fireEvent.click(doneButton());
@@ -125,7 +129,10 @@ describe('JoinNickDialog', () => {
             await waitFor(() =>
                 expect(updateJoin).toHaveBeenCalledWith({ channelId: 'c1', userId: 'me-join', nick: '새이름' })
             );
-            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', thumbnail: 'data:image/png;base64,BBB' });
+            expect(updateChannel).toHaveBeenCalledWith(
+                { channelId: 'c1' },
+                expect.objectContaining({ dataUrl: 'data:image/png;base64,BBB' })
+            );
             expect(mockToast).toHaveBeenCalledWith({ title: 'selfChat.name.infoSuccess' });
         });
 
@@ -135,6 +142,7 @@ describe('JoinNickDialog', () => {
             render(<JoinNickDialog open onOpenChange={onOpenChange} channelId="c1" />);
 
             pickPhoto('data:image/png;base64,CCC');
+            await waitFor(() => expect(document.querySelector('img[src$="CCC"]')).not.toBeNull());
             fireEvent.change(screen.getByRole('textbox'), { target: { value: '새이름' } });
             await waitFor(() => expect(doneButton()).toBeEnabled());
             fireEvent.click(doneButton());

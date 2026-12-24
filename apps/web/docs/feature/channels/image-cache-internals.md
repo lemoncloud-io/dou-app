@@ -3,8 +3,9 @@
 What the cache is for, its keys, budgets and the failure fallbacks are in
 [image-send.md § The image cache](./image-send.md#the-image-cache). This page holds the mechanics
 underneath: how concurrent loads share work, when a download is cancelled, and how the persistent
-store is laid out. The code is `lib/imageCache.ts` (the logic, with no browser API of its own) and
-`lib/imageCacheStore.ts` (the IndexedDB implementation of its `ImageCacheStore` port).
+store is laid out. The code is in `@chatic/host-web-browser`, `src/media/image/`: `imageCache.ts` (the logic,
+with no browser API of its own), `imageCacheStore.ts` (the IndexedDB implementation of its
+`ImageCacheStore` port) and `sharedImageCache.ts` (the one instance a page uses).
 
 ## Loading, sharing and cancelling
 

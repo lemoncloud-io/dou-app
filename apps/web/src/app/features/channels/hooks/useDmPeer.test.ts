@@ -39,7 +39,11 @@ describe('useDmPeer', () => {
                 'me'
             )
         );
-        expect(result.current).toMatchObject({ id: 'peer', profileNick: 'Profile Nick', thumbnail: 'profile.png' });
+        expect(result.current).toMatchObject({
+            id: 'peer',
+            profileNick: 'Profile Nick',
+            avatar: { kind: 'inline', src: 'profile.png' },
+        });
     });
 
     it('leaves profileNick undefined when no profile is cached', () => {
@@ -84,7 +88,7 @@ describe('useDmPeer', () => {
         expect(notLoaded.result.current?.cloudName).toBeUndefined();
     });
 
-    it('leaves thumbnail undefined when no profile photo is cached', () => {
+    it('leaves the avatar empty when no profile photo is cached', () => {
         const { result } = renderHook(() =>
             useDmPeer(
                 channel({ stereo: 'dm', memberIds: ['me', 'peer'] }),
@@ -93,7 +97,7 @@ describe('useDmPeer', () => {
                 'me'
             )
         );
-        expect(result.current?.thumbnail).toBeUndefined();
+        expect(result.current?.avatar).toEqual({ kind: 'none' });
     });
 
     it('resolves the peer from the member list when the roster is empty', () => {

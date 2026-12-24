@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AtSign } from 'lucide-react';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import {
     runtime,
@@ -10,11 +11,13 @@ import {
     type DomainChannel,
     type DomainChat,
     type DomainJoin,
+    recordAvatar,
+    type AvatarRef,
 } from '@chatic/runtime-react';
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { ActivityCountBadge, Badge, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import { ActivityCountBadge, Badge } from '@chatic/design-system-components-mobile';
 import {
     CollapsibleSection,
     ListRow,
@@ -83,7 +86,7 @@ const ChannelItem = ({
     channel,
     unread,
     myNick,
-    myThumbnail,
+    myAvatar,
     joinNick,
     uid,
     dmPeer,
@@ -99,7 +102,7 @@ const ChannelItem = ({
     channel: DomainChannel;
     unread: number;
     myNick?: string;
-    myThumbnail?: string;
+    myAvatar?: AvatarRef;
     joinNick?: string;
     uid?: string;
     dmPeer?: DmPeer;
@@ -162,12 +165,8 @@ const ChannelItem = ({
             : (draftFiles?.[0]?.source.name ?? ''));
     const line = draftPreview || preview;
 
-    const { src: avatarSrc, glyph } = resolveChannelAvatar({ channel, myThumbnail, peerThumbnail: dmPeer?.thumbnail });
-    const leading = avatarSrc ? (
-        <ImageAvatar src={avatarSrc} alt="" size={42} />
-    ) : (
-        <DefaultAvatar size={42} variant={glyph} />
-    );
+    const { avatar, glyph } = resolveChannelAvatar({ channel, myAvatar, peerAvatar: dmPeer?.avatar });
+    const leading = <RecordAvatar avatar={avatar} size={42} variant={glyph} />;
 
     return (
         <ListRow
@@ -325,7 +324,7 @@ export const ChannelList = ({
     const { t } = useTranslation();
     const { profile: myProfile } = useMyProfile();
     const myNick = myProfile?.nick;
-    const myThumbnail = myProfile?.thumbnail;
+    const myAvatar = recordAvatar(myProfile);
     const { userId: uid } = runtime.session.useSessionIdentity();
     const { byChannel: unreadByChannel } = useChannelUnreads(channels, joinByChannel);
     const checkedRef = useRef(false);
@@ -502,7 +501,7 @@ export const ChannelList = ({
                                         channel={channel}
                                         unread={unreadByChannel[channel.id] ?? 0}
                                         myNick={myNick}
-                                        myThumbnail={myThumbnail}
+                                        myAvatar={myAvatar}
                                         joinNick={join?.nick}
                                         uid={uid ?? undefined}
                                         dmPeer={dmPeers.get(channel.id)}

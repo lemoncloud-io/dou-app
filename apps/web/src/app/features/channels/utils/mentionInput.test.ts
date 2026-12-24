@@ -199,7 +199,7 @@ describe('buildMentionCandidates', () => {
             memberIds,
             me: 'me',
             nameOf: id => names[id] ?? 'unknown',
-            avatarOf: id => (id === 'u2' ? 'https://example.test/u2.png' : undefined),
+            avatarOf: id => (id === 'u2' ? { kind: 'inline', src: 'https://example.test/u2.png' } : { kind: 'none' }),
             unknownLabel: 'unknown',
             everyoneKeyword: '모두에게',
             everyoneLabel: '전체',
@@ -214,7 +214,11 @@ describe('buildMentionCandidates', () => {
     });
 
     it('labels a member by their name and carries their photo', () => {
-        expect(build(['u2'])[1]).toEqual({ id: 'u2', label: 'Minsu', thumbnail: 'https://example.test/u2.png' });
+        expect(build(['u2'])[1]).toEqual({
+            id: 'u2',
+            label: 'Minsu',
+            avatar: { kind: 'inline', src: 'https://example.test/u2.png' },
+        });
     });
 
     it('leaves out a member with no name yet', () => {

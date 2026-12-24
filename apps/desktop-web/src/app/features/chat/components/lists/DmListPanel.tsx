@@ -6,9 +6,8 @@ import { MessageCircle } from 'lucide-react';
 import type { DomainChannel, DomainChat } from '@chatic/runtime-react';
 import { runtime } from '@chatic/runtime-react';
 import { placeScopeKey } from '../../../../shared/preferences';
-import { Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
 
-import { avatarStyle, isOwnChat, isSelfChannel, messagePreview, type ResolvedDisplay } from '../../../../shared';
+import { isOwnChat, isSelfChannel, messagePreview, type ResolvedDisplay, RecordAvatar } from '../../../../shared';
 import { useDmIdentities, useLastChats, type DmPeerRef } from '../../hooks';
 import { isDmBucket, sortByRecency } from '../../utils';
 import {
@@ -31,12 +30,14 @@ interface DmListPanelProps {
 const NO_MEMBERS: DmPeerRef[] = [];
 
 const PersonAvatar = ({ seed, display }: { seed: string; display: ResolvedDisplay }) => (
-    <Avatar className="h-9 w-9 shrink-0">
-        {display.thumbnail && <AvatarImage src={display.thumbnail} alt="" />}
-        <AvatarFallback className="text-caption font-semibold" style={avatarStyle(seed || display.name)}>
-            {display.name.charAt(0).toUpperCase() || '?'}
-        </AvatarFallback>
-    </Avatar>
+    <RecordAvatar
+        avatar={display.avatar}
+        className="h-9 w-9 shrink-0"
+        fallbackClassName="text-caption font-semibold"
+        colorSeed={seed || display.name}
+    >
+        {display.name.charAt(0).toUpperCase() || '?'}
+    </RecordAvatar>
 );
 
 export const DmListPanel = ({

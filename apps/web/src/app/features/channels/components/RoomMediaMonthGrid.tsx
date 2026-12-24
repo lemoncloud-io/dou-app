@@ -6,7 +6,7 @@ import { RoomMediaGrid, type RoomMediaGridProps } from '@chatic/design-system-pa
 import { useCachedImages, type CachedImage, type CachedImageRequest } from '../hooks/useCachedImages';
 import { useImageAddressRefresh } from '../hooks/useImageAddressRefresh';
 import { useInView } from '../hooks/useInView';
-import { imageCacheKey } from '../lib/imageCache';
+import { imageCacheKey } from '@chatic/host-web-browser';
 import type { RoomFileEntry } from '../utils/roomFiles';
 
 type RoomMediaSize = 'thumb' | 'original';

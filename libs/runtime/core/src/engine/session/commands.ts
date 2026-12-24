@@ -61,7 +61,7 @@ export interface SessionCommands {
 
     patchRelayUser(patch: Record<string, unknown>): Promise<void>;
     fetchAccountProfile(): Promise<UserProfile$>;
-    updateAccountProfile(patch: { name?: string; photo?: string }): Promise<UserView>;
+    updateAccountProfile(patch: { name?: string; photo?: string; uploadId?: string }): Promise<UserView>;
 
     claimPairing(pairingId: string): Promise<PairingClaimAnswer>;
     applyPairingSession(sessionHandle: string): Promise<void>;

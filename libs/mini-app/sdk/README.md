@@ -272,6 +272,10 @@ over time: a field is there only when the server or the app filled it, so read e
 
 `CloudList<Row>` is `{ list, meta: { total, limit?, page?, cursorNo?, readNo?, source? } }`.
 
+A room, a place, a place profile and a place member also carry `uploadId`. When it has a value, the picture
+was set by upload and `thumbnail` may be empty or an older picture; a page cannot open an upload by its id yet, so draw `thumbnail`
+when it has a value and the name's initial otherwise.
+
 ### What each permission hands over
 
 The app does not filter a row for pages: what DoU's screens read, your page reads. That includes

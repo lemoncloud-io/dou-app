@@ -1,13 +1,16 @@
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { DefaultAvatar, ImageAvatar, StatusBadge } from '@chatic/design-system-components-mobile';
+import { StatusBadge } from '@chatic/design-system-components-mobile';
 import { ListRow } from '@chatic/design-system-patterns-mobile';
+import type { AvatarRef } from '@chatic/runtime-react';
+
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 
 interface Member {
     id: string;
     name: string;
-    avatar?: string | null;
+    avatar?: AvatarRef;
 }
 
 interface MemberListItemProps {
@@ -43,10 +46,13 @@ export const MemberListItem = ({
 
     const isDimmed = isPendingInvite || hasLeft;
 
-    const avatar = member.avatar ? (
-        <ImageAvatar src={member.avatar} alt={member.name} size={AVATAR_SIZE} />
-    ) : (
-        <DefaultAvatar size={AVATAR_SIZE} className={isDimmed ? 'opacity-50' : undefined} />
+    const avatar = (
+        <RecordAvatar
+            avatar={member.avatar}
+            alt={member.name}
+            size={AVATAR_SIZE}
+            defaultClassName={isDimmed ? 'opacity-50' : undefined}
+        />
     );
 
     return (

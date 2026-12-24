@@ -10,6 +10,7 @@ import {
 import { ProfileAvatar } from '@chatic/design-system-components-mobile';
 import { ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import { IconCheck } from '@chatic/design-system-assets/icons';
+import { runtime, type AvatarRef } from '@chatic/runtime-react';
 
 import { ConfirmDialog } from './ConfirmDialog';
 import { RemoveMemberScopeSheet, type RemoveMemberScope } from './RemoveMemberScopeSheet';
@@ -17,7 +18,7 @@ import { RemoveMemberScopeSheet, type RemoveMemberScope } from './RemoveMemberSc
 interface ProfileMember {
     id: string;
     name: string;
-    avatar?: string | null;
+    avatar?: AvatarRef;
 }
 
 interface MemberProfileDialogProps {
@@ -107,7 +108,9 @@ export const MemberProfileDialog = ({
 
                         <div className="flex flex-col items-center gap-3 pt-6">
                             <div className="relative">
-                                <ProfileAvatar src={member?.avatar ?? undefined} alt={member?.name ?? ''} size={86} />
+                                <runtime.avatar.AvatarSource avatar={member?.avatar}>
+                                    {src => <ProfileAvatar src={src} alt={member?.name ?? ''} size={86} />}
+                                </runtime.avatar.AvatarSource>
                                 {memberIsOwner && (
                                     <span className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full bg-main-accent shadow-[0px_1px_3px_0px_rgba(0,0,0,0.16)]">
                                         <IconCheck className="size-4 text-white" strokeWidth={3} />

@@ -35,6 +35,8 @@ const typeName = (value: string) => fireEvent.change(nameField(), { target: { va
 const isOpen = () => useCreatePlaceDialogStore.getState().isOpen;
 
 const PHOTO = 'data:image/jpeg;base64,AAAA';
+const PREPARED = new File(['x'], 'ready.jpg', { type: 'image/jpeg' });
+const ENCODED = { avatar: PHOTO, file: { file: PREPARED, width: 150, height: 150 } };
 const pickPhoto = (file: File) =>
     fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
 const photoOf = (bytes: number) => {
@@ -55,7 +57,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     createPlace.mockResolvedValue({ id: 'place-9', name: 'Design' });
     onEnter.mockResolvedValue(undefined);
-    prepareImage.mockResolvedValue({ avatar: PHOTO });
+    prepareImage.mockResolvedValue(ENCODED);
     useCreatePlaceDialogStore.setState({ isOpen: true });
 });
 
@@ -208,7 +210,7 @@ describe('CreatePlaceDialog', () => {
         expect(screen.queryByRole('alert')).toBeNull();
     });
 
-    it('sends the picked photo as the thumbnail of the place', async () => {
+    it('sends the picked photo with the place', async () => {
         render(<CreatePlaceDialog onEnter={onEnter} />);
         typeName('Design');
         pickPhoto(photoOf(1024));
@@ -216,7 +218,7 @@ describe('CreatePlaceDialog', () => {
         fireEvent.click(submitButton());
 
         await waitFor(() => expect(isOpen()).toBe(false));
-        expect(createPlace).toHaveBeenCalledWith({ name: 'Design', thumbnail: PHOTO });
+        expect(createPlace).toHaveBeenCalledWith({ name: 'Design', avatar: { file: PREPARED, dataUrl: PHOTO } });
     });
 
     it('makes the place without a photo once the picked one is removed', async () => {
@@ -228,7 +230,7 @@ describe('CreatePlaceDialog', () => {
         fireEvent.click(submitButton());
 
         await waitFor(() => expect(isOpen()).toBe(false));
-        expect(createPlace.mock.calls[0][0].thumbnail).toBeUndefined();
+        expect(createPlace.mock.calls[0][0].avatar).toBeUndefined();
     });
 
     it('refuses a photo over the size cap without trying to encode it', async () => {
@@ -255,7 +257,7 @@ describe('CreatePlaceDialog', () => {
     });
 
     it('holds the submit until the picked photo is ready', async () => {
-        const encoding = deferred<{ avatar: string }>();
+        const encoding = deferred<typeof ENCODED>();
         prepareImage.mockReturnValueOnce(encoding.promise);
         render(<CreatePlaceDialog onEnter={onEnter} />);
         typeName('Design');
@@ -266,13 +268,13 @@ describe('CreatePlaceDialog', () => {
         expect(createPlace).not.toHaveBeenCalled();
 
         await act(async () => {
-            encoding.resolve({ avatar: PHOTO });
+            encoding.resolve(ENCODED);
             await encoding.promise;
         });
         fireEvent.click(submitButton());
 
         await waitFor(() => expect(isOpen()).toBe(false));
-        expect(createPlace).toHaveBeenCalledWith({ name: 'Design', thumbnail: PHOTO });
+        expect(createPlace).toHaveBeenCalledWith({ name: 'Design', avatar: { file: PREPARED, dataUrl: PHOTO } });
     });
 
     it('keeps the photo picked before when the next one cannot be used', async () => {
@@ -286,7 +288,7 @@ describe('CreatePlaceDialog', () => {
         fireEvent.click(submitButton());
 
         await waitFor(() => expect(isOpen()).toBe(false));
-        expect(createPlace).toHaveBeenCalledWith({ name: 'Design', thumbnail: PHOTO });
+        expect(createPlace).toHaveBeenCalledWith({ name: 'Design', avatar: { file: PREPARED, dataUrl: PHOTO } });
     });
 
     it('reports the place as entered only after the switch into it resolved', async () => {

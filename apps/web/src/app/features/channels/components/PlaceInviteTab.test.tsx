@@ -36,6 +36,12 @@ jest.mock('@chatic/runtime-react', () =>
         data: {
             useRuntimeRepositories: () => repositories,
         },
+        avatar: {
+            useAvatarImages: (avatars: { kind: string; src?: string }[]) => ({
+                srcs: avatars.map(avatar => avatar?.src),
+                reject: () => undefined,
+            }),
+        },
     })
 );
 jest.mock('../hooks', () => ({

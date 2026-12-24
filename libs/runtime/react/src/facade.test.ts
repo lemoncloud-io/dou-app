@@ -23,6 +23,7 @@ const BARRELS = [
     'data/index.ts',
     'socket/sync/index.ts',
     'push/index.ts',
+    'avatar/index.ts',
     'reactUtils/index.ts',
 ];
 

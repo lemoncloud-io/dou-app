@@ -1,5 +1,5 @@
 import { logger } from '@chatic/logger';
-import type { UploadCompleteInput, UploadStartInput } from '@lemoncloud/chatic-sockets-lib';
+import type { UploadStartInput } from '@lemoncloud/chatic-sockets-lib';
 import type {
     ChatAttachmentSource,
     PreparedImageMirror,
@@ -11,13 +11,19 @@ import type {
 } from '@chatic/data-model';
 import { UploadResponseShapeError } from '@chatic/data-model';
 
+import {
+    defaultWait,
+    describePutResult,
+    errorName,
+    isPutSuccess,
+    putFailureOf,
+    putUpload,
+    type UploadFailure,
+} from './putUpload';
+
 export const IMAGE_MESSAGE_SLOT_MAX = 10;
 
 const PUT_CONCURRENCY = 3;
-
-const NETWORK_RETRY_DELAYS_MS: readonly number[] = [1000, 3000];
-
-type UploadFailure = NonNullable<UploadCompleteInput['list'][number]['failure']>;
 
 export type SendImageResult =
     | { status: 'sent'; uploadIds: string[]; failedIndexes: number[] }
@@ -42,34 +48,7 @@ interface Slot<S extends ChatAttachmentSource = ChatAttachmentSource> {
     rejectedAtStart: boolean;
 }
 
-const defaultWait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-
 const defaultLog = (message: string, data?: Record<string, unknown>) => logger.info('UPLOAD', message, data);
-
-const isSuccess = (result: PutResult) =>
-    result.kind === 'responded' && ((result.httpStatus >= 200 && result.httpStatus < 300) || result.httpStatus === 412);
-
-const STORAGE_CODE_BY_STATUS: Record<number, UploadFailure['code']> = {
-    400: 'invalid',
-    403: 'expired',
-    404: 'not-found',
-    409: 'conflict',
-    413: 'too-large',
-    415: 'unsupported',
-};
-
-const toFailure = (result: PutResult): UploadFailure =>
-    result.kind === 'responded'
-        ? {
-              source: 'storage',
-              code: STORAGE_CODE_BY_STATUS[result.httpStatus] ?? 'unknown',
-              status: result.httpStatus,
-              ...(result.providerCode ? { reason: result.providerCode } : {}),
-          }
-        : { source: 'client', code: result.reason === 'network' ? 'network' : 'unknown', reason: result.reason };
-
-const describeResult = (result: PutResult) =>
-    result.kind === 'responded' ? { httpStatus: result.httpStatus } : { noResponse: result.reason };
 
 const toIntent = (
     prepared: PreparedImageMirror<ChatAttachmentSource>,
@@ -154,24 +133,15 @@ export const sendImageMessage = async <S extends ChatAttachmentSource = File>(
             onSent: PutProgress
         ): Promise<PutResult | null> => {
             const label = `slot-${slot.index}/${payload}`;
-            let networkRetries = 0;
-            for (;;) {
-                const target = payload === 'original' ? slot.transfer : slot.thumbnailTransfer;
-                if (!target) return null;
-                onSent(0);
-                const result = await safePut(ports, target, file, label, onSent);
-                if (isSuccess(result)) return result;
-                if (result.kind === 'responded' && result.httpStatus === 403 && (await reissue(slot))) continue;
-                if (
-                    result.kind === 'no-response' &&
-                    result.reason === 'network' &&
-                    networkRetries < NETWORK_RETRY_DELAYS_MS.length
-                ) {
-                    await wait(NETWORK_RETRY_DELAYS_MS[networkRetries++]);
-                    continue;
-                }
-                return result;
-            }
+            return putUpload({
+                target: () => (payload === 'original' ? slot.transfer : slot.thumbnailTransfer),
+                put: target => {
+                    onSent(0);
+                    return ports.put(target, file, label, onSent);
+                },
+                reissue: () => reissue(slot),
+                wait,
+            });
         };
 
         await runPool(
@@ -209,13 +179,11 @@ export const sendImageMessage = async <S extends ChatAttachmentSource = File>(
                         prepared.original.file,
                         counter(originalSize, sent => (originalSent = sent))
                     );
-                    if (!result || !isSuccess(result)) {
-                        slot.failure = result
-                            ? toFailure(result)
-                            : { source: 'api', code: 'unknown', message: 'no transfer issued' };
+                    if (!result || !isPutSuccess(result)) {
+                        slot.failure = putFailureOf(result);
                         log('image message: slot failed', {
                             slot: slot.index,
-                            ...(result ? describeResult(result) : { noTransfer: true }),
+                            ...(result ? describePutResult(result) : { noTransfer: true }),
                         });
                     }
                 }
@@ -235,7 +203,7 @@ export const sendImageMessage = async <S extends ChatAttachmentSource = File>(
                     );
                     log('image message: thumbnail', {
                         slot: slot.index,
-                        ...(result ? describeResult(result) : { noTransfer: true }),
+                        ...(result ? describePutResult(result) : { noTransfer: true }),
                     });
                 }
                 thumbnailSent = thumbnailSize;
@@ -285,19 +253,3 @@ const applyTicket = (slot: Slot, ticket: PresignedUploadTicket) => {
     slot.thumbnailTransfer = ticket.thumbnailTransfer;
     slot.originalDone = upload.status === 'stored';
 };
-
-const safePut = async <S extends ChatAttachmentSource>(
-    ports: SendImagePorts<S>,
-    target: UploadPutTarget,
-    file: S,
-    label: string,
-    onProgress: PutProgress
-) => {
-    try {
-        return await ports.put(target, file, label, onProgress);
-    } catch {
-        return { kind: 'no-response', reason: 'system' } as const;
-    }
-};
-
-const errorName = (error: unknown) => (error instanceof Error ? error.name : typeof error);

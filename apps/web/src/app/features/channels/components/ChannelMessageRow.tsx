@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar, MessageBubble } from '@chatic/design-system-components-mobile';
+import { MessageBubble } from '@chatic/design-system-components-mobile';
 import { MessageRow, ReadReceipt } from '@chatic/design-system-chat-mobile';
 import {
     BlockKitMessage,
@@ -19,8 +19,16 @@ import {
     takeSourceLink,
 } from '@chatic/design-system-chat-core';
 import { cn } from '@chatic/design-system-primitives';
-import { chatMediaItems, extractFirstUrl, isMessageEdited, isWebhookChat } from '@chatic/runtime-react';
+import {
+    chatMediaItems,
+    extractFirstUrl,
+    isMessageEdited,
+    isWebhookChat,
+    sameAvatar,
+    type AvatarRef,
+} from '@chatic/runtime-react';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { hiddenPartsOf } from '../lib/localMediaPrefs';
 import type { ClientChatView } from '../types';
 import type { RoomMotionGate } from '../hooks/useRoomMotion';
@@ -55,7 +63,7 @@ export interface ChannelMessageRowProps {
     showProfileAndName: boolean;
     showTimeAndStatus: boolean;
     ownerDisplayName: string;
-    ownerAvatar?: string;
+    ownerAvatar?: AvatarRef;
     time: string;
     read: MessageReadInfo;
     onLongPress: () => void;
@@ -68,7 +76,7 @@ export interface ChannelMessageRowProps {
     nameOf?: (userId: string) => string;
     onAddReaction?: () => void;
     onShowReactors?: (key: string) => void;
-    avatarOf?: (userId: string) => string | undefined;
+    avatarOf?: (userId: string) => AvatarRef;
     threadMeta?: ThreadMeta;
     threadSearchMatch?: ThreadSearchMatch;
     unseenReplyCount?: number;
@@ -86,7 +94,7 @@ export interface ChannelMessageRowProps {
 export interface MessageSender {
     id: string;
     name: string;
-    avatar?: string | null;
+    avatar?: AvatarRef;
 }
 
 export const ChannelMessageRow = ({
@@ -228,11 +236,7 @@ export const ChannelMessageRow = ({
         onContextMenu: handleContextMenu,
     };
 
-    const avatarImage = ownerAvatar ? (
-        <ImageAvatar src={ownerAvatar} alt={ownerDisplayName} size={32} />
-    ) : (
-        <DefaultAvatar size={32} />
-    );
+    const avatarImage = <RecordAvatar avatar={ownerAvatar} alt={ownerDisplayName} size={32} />;
     const openProfile =
         onOpenProfile && !mine && showProfileAndName && message.ownerId && !isWebhookChat(message)
             ? () => onOpenProfile({ id: message.ownerId as string, name: ownerDisplayName, avatar: ownerAvatar })
@@ -317,14 +321,9 @@ export const ChannelMessageRow = ({
                     mode="readers"
                     readCount={read.readCount}
                     unreadCount={read.unreadCount}
-                    readers={(read.readers ?? []).map(id => {
-                        const src = avatarOf?.(id);
-                        return src ? (
-                            <ImageAvatar key={id} src={src} alt="" size={20} className="ring-1 ring-background" />
-                        ) : (
-                            <DefaultAvatar key={id} size={20} className="ring-1 ring-background" />
-                        );
-                    })}
+                    readers={(read.readers ?? []).map(id => (
+                        <RecordAvatar key={id} avatar={avatarOf?.(id)} size={20} className="ring-1 ring-background" />
+                    ))}
                     readLabel={t('chat.room.receipt.read')}
                     unreadLabel={t('chat.room.receipt.unconfirmed')}
                     allReadLabel={t('chat.room.receipt.allRead')}
@@ -543,6 +542,8 @@ export const sameRowData = (prev: ChannelMessageRowProps, next: ChannelMessageRo
         const after = next[key];
         if (key === 'read') {
             if (!sameRead(before as MessageReadInfo, after as MessageReadInfo)) return false;
+        } else if (key === 'ownerAvatar') {
+            if (!sameAvatar(before as AvatarRef | undefined, after as AvatarRef | undefined)) return false;
         } else if (isRowAction(key)) {
             if (typeof before !== typeof after) return false;
         } else if (!Object.is(before, after)) {

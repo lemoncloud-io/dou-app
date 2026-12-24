@@ -47,7 +47,7 @@ describe('PlaceInviteLinkPage', () => {
         expect(view).toMatchObject({
             inviteLink: 'https://dou.link/abc',
             name: '레몬',
-            avatarSrc: 'https://img/p.png',
+            avatar: { kind: 'inline', src: 'https://img/p.png' },
         });
     });
 

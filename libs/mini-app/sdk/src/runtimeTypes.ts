@@ -134,6 +134,8 @@ export interface CloudChannelView {
     cid?: string;
     name?: string;
     thumbnail?: string;
+    /** The upload id of its picture, when it was set by upload; `thumbnail` may then be empty. */
+    uploadId?: string;
     desc?: string;
     inviteRule?: '' | 'owner' | 'all';
     memberIds?: string[];
@@ -165,6 +167,8 @@ export interface CloudChatView {
     parentId?: string;
     channelId?: string;
     ownerId?: string;
+    /** The webhook that posted it. */
+    webhookId?: string;
     uploadIds?: string[];
     ns?: string;
     type?: 'channel' | 'chat' | 'join';
@@ -279,6 +283,8 @@ export interface CloudUpload {
     name?: string;
     url?: string;
     thumbnail?: CloudUploadResource;
+    /** Whether people other than its uploader may read it. */
+    isPublic?: boolean;
     orgUrl?: string;
     thumbUrl?: string;
 }
@@ -323,6 +329,8 @@ export interface CloudChannel {
     desc?: string;
     inviteRule?: '' | 'owner' | 'all';
     thumbnail?: string;
+    /** The upload id of its picture, when it was set by upload; `thumbnail` may then be empty. */
+    uploadId?: string;
     memberNo?: number;
     memberIds?: string[];
     /** The room's latest message number. */
@@ -409,6 +417,8 @@ export interface CloudChat {
     memberNo?: number;
     metaNo?: number;
     ownerId?: string;
+    /** The webhook that posted it. */
+    webhookId?: string;
     readCount?: number;
     editedAt?: number;
     parentId?: string;
@@ -461,6 +471,8 @@ export interface CloudPlace {
     order: number;
     ownerId?: string;
     thumbnail?: string;
+    /** The upload id of its picture, when it was set by upload; `thumbnail` may then be empty. */
+    uploadId?: string;
     desc?: string;
     isOwner?: boolean;
     /** Service detail: the place's server endpoints. */
@@ -528,6 +540,8 @@ export interface CloudAccountUserView {
     _id?: string;
     nick?: string;
     photo?: string;
+    /** The upload id of `photo`, when it was set by upload; `photo` may then be empty. */
+    uploadId?: string;
     /** Contact detail. */
     phone?: string;
     text?: string;
@@ -684,6 +698,8 @@ export interface CloudProfile {
     $?: CloudCores;
     stereo?: string;
     thumbnail?: string;
+    /** The upload id of its picture, when it was set by upload; `thumbnail` may then be empty. */
+    uploadId?: string;
     nick?: string;
     siteId?: string;
     ns?: string;
@@ -703,6 +719,8 @@ export interface CloudPlaceMember {
     name?: string;
     nick?: string;
     thumbnail?: string;
+    /** The upload id of its picture, when it was set by upload; `thumbnail` may then be empty. */
+    uploadId?: string;
     /** Owns this place. */
     isOwner?: boolean;
     /** Set only for someone no longer in the cloud: `leaved` left on their own, `banned` removed by the cloud's owner. */

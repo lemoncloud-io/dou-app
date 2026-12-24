@@ -19,7 +19,7 @@ vi.mock('@chatic/runtime-react', async () =>
         },
         session: {
             useSessionIdentity: () => ({ userId: 'me' }),
-            useRuntimeProfile: () => ({ userName: 'Me', photo: '' }),
+            useRuntimeProfile: () => ({ userName: 'Me', photo: '', avatar: { kind: 'none' } }),
         },
     })
 );

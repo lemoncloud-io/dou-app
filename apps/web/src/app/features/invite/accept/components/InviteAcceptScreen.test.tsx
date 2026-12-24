@@ -58,6 +58,14 @@ describe('InviteAcceptScreen — group / 1:1 variants', () => {
         expect(screen.getByText('그룹 대화')).toBeTruthy();
     });
 
+    it('draws the place image from the address the invite carries, before any sign-in', () => {
+        const { container } = setup({ placeName: '레몬클라우드', placeThumbnail: 'https://img.test/place.png' });
+
+        expect(container.querySelector('[data-testid="invite-place-card"] img')?.getAttribute('src')).toBe(
+            'https://img.test/place.png'
+        );
+    });
+
     it('treats an omitted targetKind as a group invite', () => {
         setup({ placeName: '레몬클라우드' });
 

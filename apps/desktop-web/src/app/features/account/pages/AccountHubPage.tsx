@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { accountAvatar } from '@chatic/runtime-react';
 import { useNavigate } from 'react-router-dom';
 
-import { Button, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
+import { Button } from '@chatic/design-system-primitives';
 import { SettingsNavRow, SettingsRowGroup } from '@chatic/design-system-components-desktop';
 
-import { isPlaceholderName, PageShell, useRelayAccount } from '../../../shared';
+import { isPlaceholderName, PageShell, useRelayAccount, RecordAvatar } from '../../../shared';
 import { isPhoneLoginEnabled, isSocialLoginEnabled } from '../../auth';
 import { useJoinDialogStore } from '../../auth/stores/useJoinDialogStore';
 import { isDevicePairingEnabled } from '../../pairing/utils/devicePairing';
@@ -32,12 +34,9 @@ export const AccountHubPage = () => {
             <section className="flex flex-col gap-4">
                 {profile && !isGuest ? (
                     <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-5">
-                        <Avatar className="h-14 w-14">
-                            <AvatarImage src={profile.photo || undefined} alt="" />
-                            <AvatarFallback>
-                                {(profile.name ?? '?').trim().charAt(0).toUpperCase() || '?'}
-                            </AvatarFallback>
-                        </Avatar>
+                        <RecordAvatar avatar={accountAvatar(profile)} className="h-14 w-14">
+                            {(profile.name ?? '?').trim().charAt(0).toUpperCase() || '?'}
+                        </RecordAvatar>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="truncate text-heading text-foreground">
                                 {profile.name || t('account.unnamed')}

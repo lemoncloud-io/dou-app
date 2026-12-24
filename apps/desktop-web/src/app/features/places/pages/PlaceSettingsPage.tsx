@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, MapPin } from 'lucide-react';
 
-import { Button, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
+import { Button } from '@chatic/design-system-primitives';
 
 import { PageSkeleton } from '@chatic/design-system-patterns-desktop';
 
-import { NotifyLevelSection, useAuthorNames, usePlaceNotify, usePlaces } from '../../../shared';
-import { runtime } from '@chatic/runtime-react';
+import { NotifyLevelSection, useAuthorNames, usePlaceNotify, usePlaces, RecordAvatar } from '../../../shared';
+import { runtime, recordAvatar } from '@chatic/runtime-react';
 import { EditPlaceDialog } from '../../chat/components/EditPlaceDialog';
 import { useEditPlaceDialogStore } from '../../chat/stores/useEditPlaceDialogStore';
 import { EditPlaceProfileDialog } from '../../profile/components/EditPlaceProfileDialog';
@@ -56,12 +56,9 @@ export const PlaceSettingsPage = () => {
             <div className="scrollbar-thin mx-auto w-full max-w-2xl flex-1 overflow-y-auto p-8">
                 <section className="flex flex-col gap-4">
                     <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-5">
-                        <Avatar className="h-14 w-14">
-                            <AvatarImage src={place.thumbnail || undefined} alt="" />
-                            <AvatarFallback>
-                                <MapPin size={22} aria-hidden />
-                            </AvatarFallback>
-                        </Avatar>
+                        <RecordAvatar avatar={recordAvatar(place)} className="h-14 w-14">
+                            <MapPin size={22} aria-hidden />
+                        </RecordAvatar>
                         <div className="flex min-w-0 flex-col gap-0.5">
                             <h2 className="truncate text-heading text-foreground">{place.name ?? place.id}</h2>
                             {place.desc ? (

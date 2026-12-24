@@ -1,22 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { type AvatarRef } from '@chatic/runtime-react';
+
 import { ChevronLeft, ChevronRight, Download, FoldVertical, Minus, Plus, RotateCw, X } from 'lucide-react';
 
-import {
-    cn,
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
-    Button,
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@chatic/design-system-primitives';
+import { cn, Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/design-system-primitives';
 import { Hint } from '@chatic/design-system-components-desktop';
 
-import { avatarStyle } from '../../../../shared';
+import { RecordAvatar } from '../../../../shared';
 import type { ChatImage } from '../../utils';
 import { ImageActions } from './ImageActions';
 import {
@@ -37,7 +29,7 @@ import {
 
 export interface ImageAuthor {
     name: string;
-    avatar?: string;
+    avatar?: AvatarRef;
     colorSeed: string;
     time: string;
 }
@@ -579,10 +571,13 @@ export const ImageSetMeta = ({ count, onDownloadAll }: ImageSetMetaProps) => {
 };
 
 export const AuthorAvatar = ({ author }: { author: ImageAuthor }) => (
-    <Avatar className="h-9 w-9 shrink-0">
-        {author.avatar && <AvatarImage src={author.avatar} alt={author.name} />}
-        <AvatarFallback className="text-caption font-semibold" style={avatarStyle(author.colorSeed)}>
-            {author.name.charAt(0).toUpperCase() || '?'}
-        </AvatarFallback>
-    </Avatar>
+    <RecordAvatar
+        avatar={author.avatar}
+        alt={author.name}
+        className="h-9 w-9 shrink-0"
+        fallbackClassName="text-caption font-semibold"
+        colorSeed={author.colorSeed}
+    >
+        {author.name.charAt(0).toUpperCase() || '?'}
+    </RecordAvatar>
 );

@@ -5,12 +5,15 @@ import type {
     UploadStartResult,
     UploadStatus,
     UploadTicket,
+    UploadView,
 } from '@lemoncloud/chatic-socials-api';
 import type { UploadCompleteInput, UploadStartInput } from '@lemoncloud/chatic-sockets-lib';
 
 type Upload = UploadTicket['upload'];
 
-export type CheckedUpload = Pick<Upload, 'id' | 'status' | 'error'>;
+export type CheckedUpload = Pick<Upload, 'id' | 'status' | 'error'> & Pick<UploadView, 'isPublic'>;
+
+export type ReadableUpload = CheckedUpload & Pick<UploadView, 'url'>;
 
 const UPLOAD_STATUSES: Record<UploadStatus, true> = { pending: true, stored: true, failed: true };
 
@@ -29,8 +32,10 @@ export interface CheckedUploadCompleteResult extends UploadCompleteResult {
 
 export type { PutPort, PutProgress, PutResult, ShellFilePutPort, ShellFileRef, UploadPutTarget } from '@chatic/ports';
 
+type UploadOperation = 'start' | 'complete' | 'read';
+
 export class UploadResponseShapeError extends Error {
-    constructor(operation: 'start' | 'complete', path: string) {
+    constructor(operation: UploadOperation, path: string) {
         super(`upload.${operation} answered with an unexpected shape at ${path}`);
         this.name = 'UploadResponseShapeError';
     }
@@ -42,9 +47,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isUploadStatus = (value: unknown): value is UploadStatus =>
     typeof value === 'string' && Object.prototype.hasOwnProperty.call(UPLOAD_STATUSES, value);
 
-const readUpload = (value: unknown, operation: 'start' | 'complete', path: string): CheckedUpload => {
+const readUpload = (value: unknown, operation: UploadOperation, path: string): CheckedUpload => {
     if (!isRecord(value)) throw new UploadResponseShapeError(operation, path);
-    const { id, status, error } = value;
+    const { id, status, error, isPublic } = value;
     if (!isUploadStatus(status)) throw new UploadResponseShapeError(operation, `${path}.status`);
     if (id !== undefined && typeof id !== 'string') throw new UploadResponseShapeError(operation, `${path}.id`);
     if (status !== 'failed' && !id) throw new UploadResponseShapeError(operation, `${path}.id`);
@@ -52,6 +57,7 @@ const readUpload = (value: unknown, operation: 'start' | 'complete', path: strin
         ...(id ? { id } : {}),
         status,
         ...(typeof error === 'string' ? { error } : {}),
+        ...(typeof isPublic === 'boolean' ? { isPublic } : {}),
     };
 };
 
@@ -106,6 +112,12 @@ export const parseUploadCompleteResult = (value: unknown): CheckedUploadComplete
         return upload;
     }),
 });
+
+export const parseUploadReadResult = (value: unknown): ReadableUpload => {
+    const upload = readUpload(value, 'read', 'upload');
+    const url = (value as { url?: unknown }).url;
+    return { ...upload, ...(typeof url === 'string' && url ? { url } : {}) };
+};
 
 export type ChatAttachmentSource = File | ShellFileRef;
 

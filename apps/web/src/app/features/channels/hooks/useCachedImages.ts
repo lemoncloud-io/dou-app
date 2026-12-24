@@ -1,9 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react';
 
-import { perfNow } from '@chatic/perf';
-
-import { ImageCache, type ImageLoadReport, type ImageVariant } from '../lib/imageCache';
-import { IndexedDbImageCacheStore } from '../lib/imageCacheStore';
+import { getImageCache, type ImageVariant } from '@chatic/host-web-browser';
 
 export interface CachedImageRequest {
     key: string;
@@ -12,33 +9,6 @@ export interface CachedImageRequest {
 }
 
 export type CachedImage = { status: 'pending' } | { status: 'cached'; src: string } | { status: 'direct'; src: string };
-
-let shared: ImageCache | null = null;
-export type { ImageLoadReport };
-
-export type ImageLoadObserver = () => ((report: ImageLoadReport) => void) | undefined;
-
-let loadObserver: ImageLoadObserver | undefined;
-
-export const setImageLoadObserver = (observer: ImageLoadObserver | undefined): void => {
-    loadObserver = observer;
-};
-
-const createCache = (): ImageCache =>
-    new ImageCache({
-        store: typeof indexedDB === 'undefined' ? null : new IndexedDbImageCacheStore(indexedDB),
-        fetch: (url, signal) => fetch(url, { mode: 'cors', credentials: 'omit', signal }),
-        createObjectURL: blob => URL.createObjectURL(blob),
-        revokeObjectURL: url => URL.revokeObjectURL(url),
-        observe: () => loadObserver?.(),
-        elapsed: perfNow,
-    });
-
-export const getImageCache = (): ImageCache => (shared ??= createCache());
-
-export const setImageCacheForTest = (cache: ImageCache | null): void => {
-    shared = cache;
-};
 
 const idOf = (request: CachedImageRequest) => `${request.key}\u0000${request.url}`;
 

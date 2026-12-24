@@ -4,7 +4,6 @@ import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
 import { cn } from '@chatic/design-system-primitives';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
@@ -14,9 +13,10 @@ import { AlertDialog } from '@chatic/design-system-patterns-mobile';
 import { PageHeader } from '../../../ui';
 import { useKeyboardOpen } from '../../../ui/hooks';
 import { KeyboardAwareLayout, fixedViewportScreen } from '../../../ui/layouts';
+import { prepareAvatar, type AvatarChange } from '../../../utils/prepareAvatar';
 
 import type { MySiteView } from '@lemoncloud/chatic-backend-api';
-import { runtime } from '@chatic/runtime-react';
+import { draftAvatar, recordAvatar, runtime } from '@chatic/runtime-react';
 
 const MAX_NAME_LENGTH = 20;
 const MAX_DESC_LENGTH = 100;
@@ -39,13 +39,12 @@ export const PlaceEditPage = () => {
     const [place, setPlace] = useState<MySiteView | null>(null);
     const [name, setName] = useState('');
     const [desc, setDesc] = useState('');
-    const [imageUrl, setImageUrl] = useState('');
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [imageSizeError, setImageSizeError] = useState(false);
     const [isExitGuardOpen, setIsExitGuardOpen] = useState(false);
 
     const initialName = place?.name ?? '';
     const initialDesc = place?.desc ?? '';
-    const initialThumbnail = place?.thumbnail ?? '';
 
     useEffect(() => {
         if (!placeId) {
@@ -67,13 +66,13 @@ export const PlaceEditPage = () => {
             seededPlaceIdRef.current = placeId ?? null;
             setName(place.name ?? '');
             setDesc(place.desc ?? '');
-            setImageUrl(place.thumbnail ?? '');
+            setAvatar(undefined);
         }
     }, [place, placeId]);
 
     const isNameDirty = name !== initialName;
     const isDescDirty = desc !== initialDesc;
-    const isImageDirty = imageUrl !== initialThumbnail;
+    const isImageDirty = avatar !== undefined;
     const isDirty = isNameDirty || isDescDirty || isImageDirty;
     const isNameValid = name.length > 0 && name.length <= MAX_NAME_LENGTH;
     const canSubmit = isDirty && isNameValid && !isPending;
@@ -92,9 +91,7 @@ export const PlaceEditPage = () => {
         setImageSizeError(false);
 
         try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setImageUrl(base64);
+            setAvatar(await prepareAvatar(file));
         } catch (error) {
             logger.warn('PLACE', 'place image encoding failed', {
                 error,
@@ -116,7 +113,7 @@ export const PlaceEditPage = () => {
                 id: placeId,
                 name,
                 ...(isDescDirty && { desc }),
-                ...(isImageDirty && { thumbnail: imageUrl }),
+                ...(isImageDirty && { avatar }),
             });
             navigate(-1);
         } catch (error) {
@@ -172,12 +169,16 @@ export const PlaceEditPage = () => {
                         isTyping ? 'gap-0' : 'gap-4'
                     )}
                 >
-                    <ProfileAvatar
-                        src={imageUrl || undefined}
-                        glyph="place"
-                        onSelect={handleImageClick}
-                        selectLabel={t('placeEdit.changeImage')}
-                    />
+                    <runtime.avatar.AvatarSource avatar={draftAvatar(avatar, recordAvatar(place))}>
+                        {src => (
+                            <ProfileAvatar
+                                src={src}
+                                glyph="place"
+                                onSelect={handleImageClick}
+                                selectLabel={t('placeEdit.changeImage')}
+                            />
+                        )}
+                    </runtime.avatar.AvatarSource>
                     <div
                         className={cn(
                             'grid transition-[grid-template-rows,opacity]',

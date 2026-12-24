@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { runtime } from '@chatic/runtime-react';
+import { firstAvatar, recordAvatar, runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { DefaultAvatar, ImageAvatar, SearchInput, Text } from '@chatic/design-system-components-mobile';
+import { SearchInput, Text } from '@chatic/design-system-components-mobile';
 import { ListRow } from '@chatic/design-system-patterns-mobile';
 
 import { useSelectedCloudId } from '../../../hooks';
 import { ROUTES } from '../../../routes/paths';
-import { PageHeader } from '../../../ui/components';
+import { PageHeader, RecordAvatar } from '../../../ui/components';
 import { usePlaceMembers } from '../../place/hooks/usePlaceMembers';
 import { useChannelProfiles, useStartDm } from '../hooks';
 import { type DisplayNameSources, resolveUserName } from '../utils/displayName';
@@ -55,7 +55,7 @@ export const CloudDmPickerPage = () => {
             peers.map(member => ({
                 id: member.id,
                 name: resolveUserName(member.id, nameSources),
-                avatarSrc: profileMap.get(member.id)?.thumbnail || member.thumbnail || undefined,
+                avatar: firstAvatar(recordAvatar(profileMap.get(member.id)), recordAvatar(member)),
             })),
         [peers, nameSources, profileMap]
     );
@@ -99,13 +99,7 @@ export const CloudDmPickerPage = () => {
         return visible.map(candidate => (
             <ListRow
                 key={candidate.id}
-                leading={
-                    candidate.avatarSrc ? (
-                        <ImageAvatar src={candidate.avatarSrc} size={AVATAR_SIZE} alt="" />
-                    ) : (
-                        <DefaultAvatar size={AVATAR_SIZE} />
-                    )
-                }
+                leading={<RecordAvatar avatar={candidate.avatar} size={AVATAR_SIZE} />}
                 title={candidate.name}
                 disabled={isStarting}
                 onClick={() => void startDm(candidate.id, { replace: true })}

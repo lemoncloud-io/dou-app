@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { logger } from '@chatic/logger';
+import { draftAvatar, NO_AVATAR, runtime, type AvatarRef } from '@chatic/runtime-react';
 
 import { FloatingButton, ProfileAvatar, Text, TextField, Toast } from '@chatic/design-system-components-mobile';
 import { AlertDialog, ModalTopBar } from '@chatic/design-system-patterns-mobile';
@@ -14,6 +15,7 @@ import {
 import { PageHeader } from './PageHeader';
 import { KeyboardSafeAreaSpacer } from '../layouts/KeyboardSafeAreaSpacer';
 import { usePickImage } from '../../hooks/usePickImage';
+import type { AvatarChange } from '../../utils/prepareAvatar';
 
 const NAME_MAX = 20;
 const SUCCESS_CLOSE_DELAY = 1300;
@@ -43,7 +45,7 @@ export interface PlaceProfileFormProps {
     header?: string;
     subtitle?: string;
     initialNick?: string;
-    initialThumbnail?: string;
+    initialAvatar?: AvatarRef;
     submitLabel: string;
     successToast: string;
     saveError: string;
@@ -56,7 +58,7 @@ export interface PlaceProfileFormProps {
     closeLabel: string;
     dismissible?: boolean;
     exit?: PlaceProfileExitCopy;
-    onSubmit: (value: { nick: string; thumbnail?: string }) => Promise<void>;
+    onSubmit: (value: { nick: string; avatar?: AvatarChange }) => Promise<void>;
     onDone: () => void;
     onExit: () => void;
 }
@@ -68,7 +70,7 @@ export const PlaceProfileForm = ({
     header,
     subtitle,
     initialNick = '',
-    initialThumbnail = '',
+    initialAvatar = NO_AVATAR,
     submitLabel,
     successToast,
     saveError,
@@ -89,7 +91,7 @@ export const PlaceProfileForm = ({
     const seededRef = useRef(false);
 
     const [name, setName] = useState(initialNick);
-    const [thumbnail, setThumbnail] = useState(initialThumbnail);
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [submitting, setSubmitting] = useState(false);
     const [alertOpen, setAlertOpen] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -98,26 +100,26 @@ export const PlaceProfileForm = ({
         if (open && !seededRef.current) {
             seededRef.current = true;
             setName(initialNick);
-            setThumbnail(initialThumbnail);
+            setAvatar(undefined);
             setSubmitting(false);
             setAlertOpen(false);
             setNotice(null);
         } else if (!open) {
             seededRef.current = false;
         }
-    }, [open, initialNick, initialThumbnail]);
+    }, [open, initialNick]);
 
     useEffect(() => () => clearTimeout(closeTimer.current ?? undefined), []);
 
     const trimmed = name.trim();
     const isOverLimit = name.length > NAME_MAX;
     const isValidName = trimmed.length >= 1 && !isOverLimit;
-    const isDirty = name !== initialNick || thumbnail !== initialThumbnail;
+    const isDirty = name !== initialNick || avatar !== undefined;
     const canSubmit = isValidName && isDirty && !submitting;
 
     const { open: handleImageClick, inputProps: imageInputProps } = usePickImage({
-        onPicked: base64 => {
-            setThumbnail(base64);
+        onPicked: picked => {
+            setAvatar(picked);
             setNotice(null);
         },
         onError: () => setNotice({ variant: 'error', message: imageSizeError }),
@@ -134,7 +136,7 @@ export const PlaceProfileForm = ({
         setSubmitting(true);
         setNotice(null);
         try {
-            await onSubmit({ nick: trimmed, thumbnail: thumbnail || undefined });
+            await onSubmit({ nick: trimmed, ...(avatar !== undefined && { avatar }) });
             setNotice({ variant: 'positive', message: successToast });
             closeTimer.current = setTimeout(onDone, SUCCESS_CLOSE_DELAY);
         } catch (error) {
@@ -165,7 +167,9 @@ export const PlaceProfileForm = ({
 
             <div className="flex flex-col gap-8 py-10">
                 <div className="flex flex-col items-center gap-4 px-[18px]">
-                    <ProfileAvatar src={thumbnail || undefined} onSelect={handleImageClick} selectLabel={photoLabel} />
+                    <runtime.avatar.AvatarSource avatar={draftAvatar(avatar, initialAvatar)}>
+                        {src => <ProfileAvatar src={src} onSelect={handleImageClick} selectLabel={photoLabel} />}
+                    </runtime.avatar.AvatarSource>
                     <div className="flex flex-col items-center gap-0.5">
                         <Text variant="label" className="text-label">
                             {photoLabel}

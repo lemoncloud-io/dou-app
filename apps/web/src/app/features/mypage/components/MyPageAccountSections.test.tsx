@@ -17,7 +17,9 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
 jest.mock('@chatic/runtime-react', () => ({
+    accountAvatar: () => ({ kind: 'none' }),
     runtime: {
+        avatar: { AvatarSource: ({ children }: any) => children(undefined) },
         session: { useSessionSignInMethod: () => mockSignInMethod },
         get signIn() {
             return {

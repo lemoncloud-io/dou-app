@@ -86,7 +86,7 @@ jest.mock('../components/ChatImageAttach', () => ({
 }));
 jest.mock('../lib', () => ({
     ...jest.requireActual('../lib/channelStereoPolicy'),
-    resolveChannelAvatar: () => ({ src: undefined }),
+    resolveChannelAvatar: () => ({ avatar: { kind: 'none' } }),
 }));
 jest.mock('../stores/useRecentEmojiStore', () => ({ useRecentEmojiStore: () => jest.fn() }));
 jest.mock('../../../ui/hooks/useChromeInsets', () => ({
@@ -162,7 +162,11 @@ describe('ThreadPage — opening a person', () => {
         fireEvent.click(screen.getByRole('button', { name: 'chat.room.openProfile' }));
 
         expect(screen.getByTestId('profile-dialog')).toBeInTheDocument();
-        expect(mockDialogProps.member).toEqual({ id: 'owner', name: 'owner nick', avatar: 'https://x/owner.png' });
+        expect(mockDialogProps.member).toEqual({
+            id: 'owner',
+            name: 'owner nick',
+            avatar: { kind: 'inline', src: 'https://x/owner.png' },
+        });
         expect(mockDialogProps.memberIsOwner).toBe(true);
         expect(mockDialogProps.canKick).toBe(false);
     });
