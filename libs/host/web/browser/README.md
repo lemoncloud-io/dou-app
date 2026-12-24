@@ -36,8 +36,10 @@ export const {
 });
 ```
 
-Checkout is not here: a browser's checkout is the website's (`checkout/web`, still the app's own
-`webCheckout`).
+`webCheckout()` is a browser's checkout: `{ kind: 'web', open }`, where `open` is `leaveForWeb` — the page
+leaves for the website (`location.assign`, or `location.replace` with `{ replace: true }`) and the purchase
+completes there. It stays out of `@chatic/checkout-web`, whose main entry the web loads as a lazy chunk only
+where it sells, because a declaration needs this one at start.
 
 ## Images — `media.images`
 
