@@ -11,8 +11,8 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ROUTES } from '../../../routes/paths';
 import { useChannelMutations, useCreateChannel } from '../../channels/hooks';
-import { PhotoField } from '../../onboarding/components/PhotoField';
-import { StepFlowDialog, type StepFlowNotice, type StepFlowStep } from '../../onboarding/components/StepFlowDialog';
+import { PhotoField } from '../../../ui/components/PhotoField';
+import { StepFlowDialog, type StepFlowNotice, type StepFlowStep } from '../../../ui/components/StepFlowDialog';
 import { useNewRoomFriends } from '../../onboarding/hooks/useNewRoomFriends';
 
 const NAME_MAX = 20;

@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StepFlowDialog, type StepFlowDialogProps, type StepFlowStep } from './StepFlowDialog';
 
 let mockKeyboardOpen = false;
-jest.mock('../../../ui/hooks/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboardOpen }));
+jest.mock('../hooks/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboardOpen }));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (k: string, o?: { step?: number; total?: number }) => (o?.total ? `${o.step}/${o.total}` : k),

@@ -210,7 +210,7 @@ finishes it.
 
 `PlaceEditPage` holds name, introduction and image in local state, seeds them once per place id, and
 sends only what changed. Its chrome is the shared edit frame
-([onboarding § Shared create and edit frames](../onboarding/README.md#shared-create-and-edit-frames)):
+([shell/create-and-edit-frames.md](../../shell/create-and-edit-frames.md)):
 `EditScreen` as a page — back on the left, the save as a text button on the right of the top bar, a
 leave guard when something changed — and `PhotoField` for the photo sheet (album, camera, remove). A
 save toasts and goes back.

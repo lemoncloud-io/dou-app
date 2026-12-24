@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { StepFlowDialog, type StepFlowStep } from '../../features/onboarding/components/StepFlowDialog';
+import { StepFlowDialog, type StepFlowStep } from './StepFlowDialog';
 import { usePlaceProfileStep } from './PlaceProfileStep';
 
 import type { PlaceProfileExitCopy } from './PlaceProfileForm';

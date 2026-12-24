@@ -7,7 +7,7 @@ import { ProfileAvatar, type ProfileAvatarProps } from '@chatic/design-system-co
 import { BottomSheet, SheetAction } from '@chatic/design-system-patterns-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { type CameraBlockReason, usePickImage } from '../../../hooks/usePickImage';
+import { type CameraBlockReason, usePickImage } from '../../hooks/usePickImage';
 
 export interface PhotoFieldProps {
     value: string;

@@ -10,8 +10,8 @@ import { Text, TextField } from '@chatic/design-system-components-mobile';
 import { useUpdateProfile } from '../hooks';
 import { useMyUser } from '../../../hooks';
 import { haptics } from '../../../bridge/haptics';
-import { EditScreen } from '../../onboarding/components/EditScreen';
-import { PhotoField } from '../../onboarding/components/PhotoField';
+import { EditScreen } from '../../../ui/components/EditScreen';
+import { PhotoField } from '../../../ui/components/PhotoField';
 
 const MAX_NAME_LENGTH = 30;
 

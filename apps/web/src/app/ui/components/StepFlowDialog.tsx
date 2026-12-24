@@ -12,12 +12,8 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 
-import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
-import {
-    CTA_BASE_PADDING,
-    KeyboardSafeAreaSpacer,
-    keyboardSafeBottom,
-} from '../../../ui/layouts/KeyboardSafeAreaSpacer';
+import { useKeyboardOpen } from '../hooks/useKeyboardOpen';
+import { CTA_BASE_PADDING, KeyboardSafeAreaSpacer, keyboardSafeBottom } from '../layouts/KeyboardSafeAreaSpacer';
 import { WizardProgress } from './WizardProgress';
 
 export interface StepFlowAction {

@@ -12,8 +12,8 @@ import { Text, TextField, Textarea } from '@chatic/design-system-components-mobi
 import { PageHeader } from '../../../ui';
 import { useKeyboardOpen } from '../../../ui/hooks';
 import { KeyboardAwareLayout, fixedViewportScreen } from '../../../ui/layouts';
-import { EditScreen } from '../../onboarding/components/EditScreen';
-import { PhotoField } from '../../onboarding/components/PhotoField';
+import { EditScreen } from '../../../ui/components/EditScreen';
+import { PhotoField } from '../../../ui/components/PhotoField';
 
 import type { MySiteView } from '@lemoncloud/chatic-backend-api';
 import { runtime } from '@chatic/runtime-react';

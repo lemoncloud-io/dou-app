@@ -4,8 +4,8 @@ import { logger } from '@chatic/logger';
 import { Text, TextField } from '@chatic/design-system-components-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { EditScreen } from '../../features/onboarding/components/EditScreen';
-import { PhotoField } from '../../features/onboarding/components/PhotoField';
+import { EditScreen } from './EditScreen';
+import { PhotoField } from './PhotoField';
 
 const NAME_MAX = 20;
 

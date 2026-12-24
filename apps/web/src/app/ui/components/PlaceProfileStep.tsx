@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { logger } from '@chatic/logger';
 import { Text, TextField } from '@chatic/design-system-components-mobile';
 
-import { PhotoField } from '../../features/onboarding/components/PhotoField';
+import { PhotoField } from './PhotoField';
 
-import type { StepFlowNotice, StepFlowStep } from '../../features/onboarding/components/StepFlowDialog';
+import type { StepFlowNotice, StepFlowStep } from './StepFlowDialog';
 import type { ProfileSaveFailure } from './PlaceProfileForm';
 
 const NAME_MAX = 20;

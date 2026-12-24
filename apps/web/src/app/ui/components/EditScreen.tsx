@@ -11,8 +11,8 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 
-import { KeyboardAwareLayout, fixedViewportScreen } from '../../../ui/layouts/KeyboardAwareLayout';
-import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
+import { KeyboardAwareLayout, fixedViewportScreen } from '../layouts/KeyboardAwareLayout';
+import { KeyboardSafeAreaSpacer } from '../layouts/KeyboardSafeAreaSpacer';
 
 export interface EditScreenExitCopy {
     title: string;

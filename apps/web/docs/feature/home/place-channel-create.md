@@ -90,7 +90,7 @@ and an overlay left open would sit on top of them.
 
 Both live in `features/home/components/` and hold their own stage and submit state; the frame, the
 photo control and the friends list are shared pieces under `features/onboarding/`
-([onboarding § Shared create and edit frames](../onboarding/README.md#shared-create-and-edit-frames)).
+([shell/create-and-edit-frames.md](../../shell/create-and-edit-frames.md)).
 
 | Overlay               | Steps                                                               | Request                                                           |
 | --------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |

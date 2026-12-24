@@ -8,8 +8,8 @@ import { Text, TextField, Textarea } from '@chatic/design-system-components-mobi
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 import { useSetMyPlaceProfile } from '../../../hooks';
 import { usePlaceProfileStep } from '../../../ui/components/PlaceProfileStep';
-import { PhotoField } from '../../onboarding/components/PhotoField';
-import { StepFlowDialog, type StepFlowNotice, type StepFlowStep } from '../../onboarding/components/StepFlowDialog';
+import { PhotoField } from '../../../ui/components/PhotoField';
+import { StepFlowDialog, type StepFlowNotice, type StepFlowStep } from '../../../ui/components/StepFlowDialog';
 import { CreateChannelDialog } from './CreateChannelDialog';
 
 const NAME_MAX = 20;

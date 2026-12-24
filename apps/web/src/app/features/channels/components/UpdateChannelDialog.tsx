@@ -7,8 +7,8 @@ import { Text, TextField, Textarea } from '@chatic/design-system-components-mobi
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
-import { EditScreen } from '../../onboarding/components/EditScreen';
-import { PhotoField } from '../../onboarding/components/PhotoField';
+import { EditScreen } from '../../../ui/components/EditScreen';
+import { PhotoField } from '../../../ui/components/PhotoField';
 import { useChannel, useChannelMutations } from '../hooks';
 
 interface UpdateChannelDialogProps {
