@@ -131,6 +131,13 @@ to the website — are handed in by the app, so the checkout adapters are built 
 only when chosen; a store's rules can forbid sending a buyer to the website, so `checkout.web` needs the
 host to offer it (`offeredCheckoutMethods`).
 
+`hybridWebCheckout({ page, productionBuild, web })` is the website checkout of a page that may run in the
+virtual shell: in a dev or local build (`productionBuild: false`, which the app reads from its own build
+values) it reads the shell's `CHATIC_SHELL_HARNESS` from `page` (`readShellHarness`) and, when there is one,
+returns `shellWebCheckout(harness, web)` — `web` with the shell's `sandbox` on the port and every hand-off sent
+through `shellCheckoutUrl` (to a local website when the shell named one, with `?sandbox=1`). Otherwise it
+returns `web` as given.
+
 A web app's declaration with all of it — close to what apps/web declares for a page inside a shell
 (`apps/web/src/config/webHybrid.ts`):
 

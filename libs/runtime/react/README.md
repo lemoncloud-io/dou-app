@@ -24,7 +24,9 @@ The React half of the runtime: the hooks (`hooks/` under each group), the connec
 the rules a hook caches by come from the headless package, so a hook here only binds them to React. Each
 group barrel re-exports the headless group through its subpath (`export * from '@chatic/runtime/api/session'`)
 and adds its hooks, and the facade takes `report` and the host ports from `@chatic/runtime/api/facade`
-unchanged — so every headless name is the very same value here.
+unchanged — so every headless name is the very same value here. `src/index.ts` and `src/facade.ts` name what
+they publish: each group and port by name, and the domain's names through `@chatic/runtime/api/domain`, which
+is itself a list. Neither has a star export that another name shadows; `src/facade.test.ts` keeps it so.
 [`src/public-surface.test.ts`](./src/public-surface.test.ts) holds both: the list of every group's names, and
 each headless name equal to the headless one. How the pieces work is
 documented with the headless package, in [`libs/runtime/core/docs/`](../core/docs/).

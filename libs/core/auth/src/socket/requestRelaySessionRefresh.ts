@@ -13,6 +13,7 @@ export const RELAY_HANDSHAKE_WAIT_MS = 10_000;
 const coalescer = new Coalescer<boolean>({ memoMs: RESULT_MEMO_MS });
 
 let lastVerdictHandshaking = false;
+let resetCount = 0;
 
 const SETTLED_WITHOUT_VERIFY: ReadonlySet<string> = new Set(['failed', 'disconnected']);
 
@@ -27,10 +28,13 @@ export interface RequestRelaySessionRefreshDeps {
 
 export const resetRelayRefreshCoalescing = (): void => {
     coalescer.reset();
+    resetCount += 1;
     lastVerdictHandshaking = false;
 };
 
 class RelayRefreshAttempt {
+    private readonly startedAfterResets = resetCount;
+
     constructor(private readonly deps: RequestRelaySessionRefreshDeps) {}
 
     async run(): Promise<boolean> {
@@ -41,7 +45,7 @@ class RelayRefreshAttempt {
             await manager.waitUntilSlotVerified(RELAY_SLOT, RELAY_HANDSHAKE_WAIT_MS);
             snapshot = getAuthSnapshot(RELAY_SLOT, { manager });
         }
-        lastVerdictHandshaking = snapshot.status === 'handshaking';
+        if (this.startedAfterResets === resetCount) lastVerdictHandshaking = snapshot.status === 'handshaking';
         if (!canRefreshThroughSocket(snapshot.status)) {
             logger.warn('SOCKET', '[requestRelaySessionRefresh] relay cannot carry a refresh right now', {
                 data: {

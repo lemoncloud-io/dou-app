@@ -1,6 +1,8 @@
 import { pageStorageAreas, startRuntime, tabStorageStores, webLocalCachePorts } from '@chatic/runtime-hybrid-web';
 import type { HostPorts, StartRuntimeOptions } from '@chatic/runtime-hybrid-web';
 
+import { runHostPortsContract } from '@chatic/runtime-react/testing';
+
 import { webBrowser } from './webBrowser';
 
 jest.mock('./viteEnv', () => ({ readBuildValue: () => undefined, sessionMirrorDisabled: () => false }));
@@ -140,5 +142,12 @@ describe('web-browser declaration', () => {
             diagnostics: { kind: 'browser' },
             push: { kind: 'browser' },
         });
+    });
+
+    it('meets the host ports contract', async () => {
+        const { publishHost } = await start();
+
+        const { expected, actual } = runHostPortsContract(publishHost.mock.calls[0][0]);
+        expect(actual).toEqual(expected);
     });
 });

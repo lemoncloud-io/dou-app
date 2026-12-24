@@ -1,3 +1,5 @@
+import type { WebCheckout } from '@chatic/runtime/api';
+
 export const SHELL_HARNESS_GLOBAL = 'CHATIC_SHELL_HARNESS';
 
 export interface ShellHarness {
@@ -36,4 +38,27 @@ export const shellCheckoutUrl = (url: string, harness: ShellHarness): string => 
         : target;
     if (harness.sandbox) moved.searchParams.set('sandbox', '1');
     return moved.toString();
+};
+
+interface HarnessedWebCheckout extends WebCheckout {
+    readonly sandbox: boolean;
+}
+
+export const shellWebCheckout = (harness: ShellHarness, web: WebCheckout): HarnessedWebCheckout => ({
+    kind: 'web',
+    sandbox: harness.sandbox,
+    open: (url, { replace = false } = {}) => web.open(shellCheckoutUrl(url, harness), { replace }),
+});
+
+export const hybridWebCheckout = ({
+    page,
+    productionBuild,
+    web,
+}: {
+    page: object | undefined;
+    productionBuild: boolean;
+    web: WebCheckout;
+}): WebCheckout => {
+    const harness = readShellHarness(page, { productionBuild });
+    return harness ? shellWebCheckout(harness, web) : web;
 };

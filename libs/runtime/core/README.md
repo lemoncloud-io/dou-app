@@ -79,7 +79,7 @@ bridge. Before the hand-in `reportIssue` rejects, naming the missed step, and `p
 transport port's device.
 
 `@chatic/runtime-react` re-exports each group through this package's subpaths (`@chatic/runtime/api/session`,
-`/api/boot`, `/api/connection`, `/api/data`, `/api/sync`, `/api/push`, `/api/settings`, `/api/facade`) and adds its
+`/api/boot`, `/api/connection`, `/api/domain`, `/api/data`, `/api/sync`, `/api/push`, `/api/settings`, `/api/facade`) and adds its
 hooks beside them, so a name keeps one symbol in both packages. Those subpaths and `/api/platform` are for
 runtime-react and the adapters; an app's lint refuses `@chatic/runtime` and every subpath.
 
@@ -110,6 +110,13 @@ imports:
   `browserDiagnostics()` and `browserPush()` are a browser tab's value of each port that carries members
   — what the page does on its own, every app-only member `null` — for a test that lays the members it
   watches on top of one.
+- `runHostPortsContract(ports)` checks a whole set of host ports the way `startRuntime` publishes it and
+  returns `{ expected, actual }`: every port in `HOST_PORT_NAMES` and no other; every member a browser
+  tab's ports carry also there; no member `undefined` at any depth (absent is `null`); every port but
+  checkout answering a `HostKind`, with an `os` only behind `'shell'`; and a known checkout kind. It runs on
+  the test host here, on the node host, on `apps/web`'s web-hybrid declaration with every port on the
+  shell and every port on the page, on its web-browser declaration, and on `apps/desktop-web` in a tab and
+  behind the desktop shell.
 
 ```ts
 jest.mock('@chatic/runtime-react', () =>

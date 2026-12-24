@@ -1,4 +1,4 @@
-import type { WebCheckout } from '@chatic/runtime-hybrid-web';
+import type { WebCheckout } from '@chatic/ports';
 
 export const leaveForWeb = (url: string, { replace = false }: { replace?: boolean } = {}): void => {
     if (replace) window.location.replace(url);
