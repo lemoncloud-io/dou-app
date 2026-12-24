@@ -6,7 +6,7 @@ import type { Boot, Booted } from './boot';
 import { awsCredentialCommand } from './commands/awsCredential';
 import { cloudsCommand } from './commands/clouds';
 import { connectCommand } from './commands/connect';
-import { eventsCommand } from './commands/events';
+import { eventsCommand, roomStartOf } from './commands/events';
 import { loginCommand } from './commands/login';
 import { mcpPipe } from './commands/mcp';
 import { miniAppCommand } from './commands/miniApp';
@@ -99,7 +99,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--own] [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]|mini-app pack <site folder>|mini-app deploy <site folder> --project <name> --aws-profile <profile>|aws-credential --cloud <id> --grant <id>>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--own] [--follow room[@n]]... [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]|mini-app pack <site folder>|mini-app deploy <site folder> --project <name> --aws-profile <profile>|aws-credential --cloud <id> --grant <id>>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -187,11 +187,19 @@ export const runCli = async (
             parsed.values['log-file'] !== undefined ||
             parsed.values['parent-pipe']
         ) {
-            io.err(`events takes only --profile <dir>, --dev, --rooms, --socket, --state, --own and --json\n${USAGE}`);
+            io.err(
+                `events takes only --profile <dir>, --dev, --rooms, --socket, --state, --own, --follow <room>[@<number>] and --json\n${USAGE}`
+            );
             return 2;
         }
         const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
         const flagged = EVENT_STREAMS.filter(stream => parsed.values[stream] === true);
+        const asked = (parsed.values.follow ?? []).map(roomStartOf);
+        const follow = asked.filter(start => start !== null);
+        if (follow.length !== asked.length) {
+            io.err(`--follow takes <room> or <room>@<number>, the last message number already handled\n${USAGE}`);
+            return 2;
+        }
         return eventsCommand({
             io,
             host: service,
@@ -201,6 +209,7 @@ export const runCli = async (
             streams: flagged.length > 0 ? flagged : [...EVENT_STREAMS],
             json: parsed.values.json === true,
             ...(parsed.values.own === true ? { own: true } : {}),
+            ...(follow.length > 0 ? { follow } : {}),
             ...(signal ? { signal } : {}),
         });
     }
@@ -389,6 +398,7 @@ const parse = (argv: string[]) =>
             socket: { type: 'boolean' },
             state: { type: 'boolean' },
             own: { type: 'boolean' },
+            follow: { type: 'string', multiple: true },
             help: { type: 'boolean', short: 'h' },
         },
     });

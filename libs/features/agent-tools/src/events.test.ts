@@ -220,6 +220,52 @@ describe('events', () => {
         dispose();
     });
 
+    it('says the current state on every page, whatever the cursor', async () => {
+        const { backend, call } = setup();
+        const scope = { cloudId: 'c1', userId: 'u1' };
+        expect(await call('events_list')).not.toHaveProperty('status');
+        backend.emitStatus({ state: 'ready', scope });
+        backend.emitStatus({ state: 'invalidated', scope, reason: 'room-left', channelId: 'r1' });
+        expect(await call('events_list', { since: 2 })).toMatchObject({
+            events: [],
+            status: { state: 'ready', scope },
+        });
+        expect(await call('events_wait', { since: 2, timeoutMs: 0 })).toMatchObject({ status: { state: 'ready' } });
+    });
+
+    it('replays a room for one reader without putting anything in the log', async () => {
+        const base = fakeBackend();
+        const gap = { channelId: 'r1', from: 2, to: 9, reason: 'capped' as const };
+        const replayable = (channelId: string) => ({
+            head: 12,
+            messages: [
+                incoming(`${channelId}:11`, channelId),
+                { ...incoming(`${channelId}:12`, channelId, { ownerId: 'u1' }), isOwn: true },
+            ],
+            gaps: [gap],
+        });
+        const backend = {
+            ...base,
+            subscribe: (...args: Parameters<typeof base.subscribe>) =>
+                Object.assign(base.subscribe(...args), { replay: async (channelId: string) => replayable(channelId) }),
+        };
+        const agent = createAgentTools({ backend, getSettings: () => config });
+        const replayed = await agent.replay('r1', 1);
+        expect(replayed.head).toBe(12);
+        expect(replayed.events.map(event => [event.kind, 'own' in event && event.own === true])).toEqual([
+            ['gap', false],
+            ['room', false],
+            ['room', true],
+        ]);
+        expect(await agent.replay('hidden', 1)).toEqual({ head: null, reason: 'not-readable', events: [] });
+        const off = createAgentTools({ backend, getSettings: () => ({ ...config, tier: 'off' }) });
+        expect(await off.replay('r1', 1)).toEqual({ head: null, reason: 'not-readable', events: [] });
+        off.dispose();
+        const listed = (await findTool(agent.tools, 'events_list').handler({})) as { events: unknown[] };
+        expect(listed.events).toEqual([]);
+        agent.dispose();
+    });
+
     it('wakes a wait on a status change and counts an evicted one as lost', async () => {
         const { backend, call } = setup();
         const scope = { cloudId: 'c1', userId: 'u1' };
