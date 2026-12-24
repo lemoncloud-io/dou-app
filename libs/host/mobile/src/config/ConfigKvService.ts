@@ -1,14 +1,14 @@
 import type { IKeyValueStorage } from '@chatic/storage-mmkv';
-import type { ILogService } from '../log';
+import type { Logger } from '@chatic/logger';
 import type { IConfigKvService } from './types';
 
 export class ConfigKvService implements IConfigKvService {
     private static readonly KEY_PREFIX = 'config:';
 
-    private readonly logService: ILogService;
+    private readonly logService: Logger;
     private readonly storage: IKeyValueStorage;
 
-    constructor(logService: ILogService, storage: IKeyValueStorage) {
+    constructor(logService: Logger, storage: IKeyValueStorage) {
         this.logService = logService;
         this.storage = storage;
     }

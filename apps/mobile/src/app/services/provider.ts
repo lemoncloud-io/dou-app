@@ -12,25 +12,31 @@ import { attachNativeLoggerBridge } from './log/native/nativeLoggerBridge';
 import { attachNativeLogContext, readNativeLogContext, setLogSessionOwnerSource } from './log/native/nativeLogContext';
 import { launchSessionOwner, settledSessionOwner } from './runtime/launchSessionOwner';
 import type {
+    IBootSplashService,
     IClipboardService,
+    IConfigKvService,
     IDeeplinkService,
     IDeviceService,
     IDynamicAppIconService,
     IPendingReportQueueService,
     IPermissionService,
+    IPreferenceService,
     ISmsService,
     IUnfurlService,
     IVersionService,
     RejectionTrackingConfig,
 } from '@chatic/host-mobile';
 import {
+    BootSplashService,
     ClipboardService,
+    ConfigKvService,
     DeepLinkManager,
     DeeplinkService,
     DeviceService,
     DynamicAppIconService,
     PendingReportQueueService,
     PermissionService,
+    PreferenceService,
     SmsService,
     UnfurlService,
     VersionService,
@@ -42,8 +48,6 @@ import type { INotificationService, IPushEventManager } from '@chatic/push-mobil
 import { NotificationService, PushEventManager } from '@chatic/push-mobile';
 import type { IOAuthService } from '@chatic/host-mobile/signIn';
 import { OAuthService } from '@chatic/host-mobile/signIn';
-import type { IBootSplashService } from './bootSplash';
-import { BootSplashService } from './bootSplash';
 import { BootSplashBridge } from '../bridge/BootSplashBridge';
 import { AppIconBridge } from '../bridge/AppIconBridge';
 import type { IFirebaseCrashlyticsService, IFirebaseInstallationService } from './firebase';
@@ -51,10 +55,6 @@ import { FirebaseCrashlyticsService, FirebaseInstallationService, FirebasePerfTr
 import type { ISubscriptionIapService } from '@chatic/checkout-store';
 import { SubscriptionIapService } from '@chatic/checkout-store';
 import { pushBadgeMirror, pushCopy, signInOptions, storeCheckout } from '../../config/families';
-import type { IConfigKvService } from './config';
-import { ConfigKvService } from './config';
-import type { IPreferenceService } from './preference';
-import { PreferenceService } from './preference';
 import type { IBootMetricsService } from './perf';
 import { BootMetricsService, createNativeTelemetryRecorder } from './perf';
 import type { ISubWebViewService, SubWebViewManifestStore } from './subWebView';
