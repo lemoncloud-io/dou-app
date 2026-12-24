@@ -99,6 +99,16 @@ uses.
 Back from the details returns to the link. Back from the link asks before leaving once something
 was typed. On the Default Cloud the address returns to the tab.
 
+### Motion
+
+`components/motion.ts` holds the class strings the three screens share, all from `tailwindcss-animate`, none
+driven by script. Grid tiles and the rows of the registered list fade and rise in one after another, 35ms
+apart and capped at the twelfth so a long list does not wait. Tiles, the banner and the entry button shrink
+slightly while pressed. A badge pops in after its tile. In registration a bar fills from half to full, the
+second step slides in from the right, and the note under the link fades in. Every one of these is switched
+off under `prefers-reduced-motion`. Entrances fill backwards only, so the pressed scale still applies once
+an entrance has ended.
+
 ### The mini apps I registered — `/miniapps/manage`
 
 Every member may open it; it lists only the ones whose `addedBy` is mine, the cloud's owner included.

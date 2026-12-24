@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
+import { cn } from '@chatic/design-system-primitives';
 import { Button } from '@chatic/design-system-components-mobile';
 import { MenuCard } from '@chatic/design-system-patterns-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
@@ -12,6 +13,7 @@ import { PageHeader } from '../../../ui/components/PageHeader';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { MiniAppEditSheet } from '../components/MiniAppEditSheet';
 import { MiniAppStatusChip, hostOf } from '../components/MiniAppParts';
+import { ENTER, enterDelay } from '../components/motion';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 
 export const MyMiniAppsPage = () => {
@@ -44,7 +46,7 @@ export const MyMiniAppsPage = () => {
                         </Button>
                     </div>
                 ) : mine.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2.5 pt-5 text-center">
+                    <div className={cn('flex flex-col items-center gap-2.5 pt-5 text-center', ENTER)}>
                         <span className="text-[16px] text-foreground">{t('miniApps.mine.empty')}</span>
                         <Button type="button" size="sm" onClick={() => navigate(ROUTES.miniApps.register)}>
                             {t('miniApps.banner.title')}
@@ -52,13 +54,17 @@ export const MyMiniAppsPage = () => {
                     </div>
                 ) : (
                     <MenuCard>
-                        {mine.map(app => (
+                        {mine.map((app, index) => (
                             <button
                                 key={app.id}
                                 type="button"
                                 data-mini-app-id={app.id}
                                 onClick={() => setEditingId(app.id)}
-                                className="flex min-h-[60px] w-full items-center gap-2.5 px-4 text-left active:bg-muted/50"
+                                style={enterDelay(index)}
+                                className={cn(
+                                    'group flex min-h-[60px] w-full items-center gap-2.5 px-4 text-left transition-colors duration-150 active:bg-muted/50 motion-reduce:transition-none',
+                                    ENTER
+                                )}
                             >
                                 <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
                                     <span className="flex min-w-0 items-center gap-1.5">
@@ -67,7 +73,7 @@ export const MyMiniAppsPage = () => {
                                     </span>
                                     <span className="truncate text-[13px] text-description">{hostOf(app.url)}</span>
                                 </span>
-                                <IconChevronRight className="size-[18px] shrink-0 text-description" />
+                                <IconChevronRight className="size-[18px] shrink-0 text-description transition-transform duration-200 ease-out group-active:translate-x-0.5 motion-reduce:transition-none" />
                             </button>
                         ))}
                     </MenuCard>

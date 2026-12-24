@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
 import { MINI_APP_LINK_NAME_MAX } from '@chatic/mini-app-protocol';
+import { cn } from '@chatic/design-system-primitives';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button, TextField } from '@chatic/design-system-components-mobile';
 import { AlertDialog } from '@chatic/design-system-patterns-mobile';
@@ -12,6 +13,7 @@ import { ROUTES } from '../../../routes/paths';
 import { PageHeader } from '../../../ui/components/PageHeader';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { MiniAppTile } from '../components/MiniAppParts';
+import { NOTE_IN, POP } from '../components/motion';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppRegister } from '../hooks/useMiniAppRegister';
 
@@ -55,12 +57,25 @@ export const MiniAppRegisterPage = () => {
                 }}
             >
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6 pt-3">
-                    <p className="px-4 text-[13px] font-semibold text-description">
-                        {t('miniApps.register.step', { step: form.step })}
-                    </p>
+                    <div className="flex flex-col gap-2 px-4">
+                        <p className="text-[13px] font-semibold text-description">
+                            {t('miniApps.register.step', { step: form.step })}
+                        </p>
+                        <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
+                            <div
+                                className={cn(
+                                    'h-full rounded-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none',
+                                    form.step === 1 ? 'w-1/2' : 'w-full'
+                                )}
+                            />
+                        </div>
+                    </div>
 
                     {form.step === 1 ? (
-                        <>
+                        <div
+                            key="link"
+                            className="flex flex-col gap-4 duration-300 ease-out animate-in fade-in-0 motion-reduce:animate-none"
+                        >
                             <div className="flex flex-col gap-1.5 px-4">
                                 <h2 className="text-[20px] font-bold text-foreground">
                                     {t('miniApps.register.linkHeading')}
@@ -82,18 +97,27 @@ export const MiniAppRegisterPage = () => {
                                 error={messageFor('url')}
                             />
                             {form.reading && (
-                                <p role="status" className={`${NOTE} bg-muted text-description`}>
+                                <p
+                                    role="status"
+                                    className={cn(
+                                        NOTE,
+                                        'animate-pulse bg-muted text-description motion-reduce:animate-none'
+                                    )}
+                                >
                                     {t('miniApps.register.reading')}
                                 </p>
                             )}
                             {form.readFailed && (
-                                <p role="status" className={`${NOTE} bg-muted text-foreground`}>
+                                <p role="status" className={cn(NOTE, NOTE_IN, 'bg-muted text-foreground')}>
                                     {t('miniApps.register.readFailed')}
                                 </p>
                             )}
-                        </>
+                        </div>
                     ) : (
-                        <>
+                        <div
+                            key="details"
+                            className="flex flex-col gap-4 duration-300 ease-out animate-in fade-in-0 slide-in-from-right-4 motion-reduce:animate-none"
+                        >
                             {form.preview && (
                                 <>
                                     <p role="note" className={`${NOTE} bg-muted text-description`}>
@@ -105,12 +129,15 @@ export const MiniAppRegisterPage = () => {
                                                 src={form.preview.iconSource}
                                                 alt=""
                                                 aria-hidden="true"
-                                                className="size-16 shrink-0 rounded-[18px] bg-muted object-cover"
+                                                className={cn(
+                                                    'size-16 shrink-0 rounded-[18px] bg-muted object-cover shadow-sm',
+                                                    POP
+                                                )}
                                             />
                                         ) : (
                                             <MiniAppTile
                                                 app={{ id: form.url, name: form.name || form.url }}
-                                                className="size-16 rounded-[18px] text-[24px]"
+                                                className={cn('size-16 rounded-[18px] text-[24px] shadow-sm', POP)}
                                             />
                                         )}
                                         {form.preview.description && (
@@ -138,7 +165,7 @@ export const MiniAppRegisterPage = () => {
                                 readOnly
                                 error={messageFor('url')}
                             />
-                        </>
+                        </div>
                     )}
                 </div>
 

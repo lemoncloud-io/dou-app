@@ -6,6 +6,7 @@ import { cn } from '@chatic/design-system-primitives';
 
 import { useMiniAppCard } from '../hooks/useMiniAppCard';
 import { MiniAppStatusChip, MiniAppTile } from './MiniAppParts';
+import { POP, PRESS } from './motion';
 
 export type MiniAppBadge = 'dou' | 'mine';
 
@@ -29,7 +30,10 @@ export const MiniAppGridTile = ({ tileId, name, iconSource, badge, status, disab
             onClick={onPress}
             disabled={disabled}
             data-mini-app-id={tileId}
-            className="flex w-full min-w-0 flex-col items-center gap-2 rounded-[16px] px-1 py-2 active:bg-muted/50 disabled:active:bg-transparent"
+            className={cn(
+                'group flex w-full min-w-0 flex-col items-center gap-2 rounded-[16px] px-1 py-2 disabled:active:scale-100',
+                PRESS
+            )}
         >
             {iconSource && failed !== iconSource ? (
                 <img
@@ -38,12 +42,15 @@ export const MiniAppGridTile = ({ tileId, name, iconSource, badge, status, disab
                     aria-hidden="true"
                     decoding="async"
                     onError={() => setFailed(iconSource)}
-                    className={cn('size-16 shrink-0 rounded-[18px] bg-muted object-cover', dimmed && 'opacity-50')}
+                    className={cn(
+                        'size-16 shrink-0 rounded-[18px] bg-muted object-cover shadow-sm duration-300 animate-in fade-in-0 motion-reduce:animate-none',
+                        dimmed && 'opacity-50'
+                    )}
                 />
             ) : (
                 <MiniAppTile
                     app={{ id: tileId, name }}
-                    className={cn('size-16 rounded-[18px] text-[24px]', dimmed && 'opacity-50')}
+                    className={cn('size-16 rounded-[18px] text-[24px] shadow-sm', dimmed && 'opacity-50')}
                 />
             )}
             <span className="flex w-full min-w-0 items-center justify-center gap-1">
@@ -54,7 +61,8 @@ export const MiniAppGridTile = ({ tileId, name, iconSource, badge, status, disab
                     <span
                         data-testid="mini-app-badge"
                         className={cn(
-                            'inline-flex h-[18px] shrink-0 items-center rounded px-1 text-[10px] font-semibold',
+                            'inline-flex h-[18px] shrink-0 items-center rounded px-1 text-[10px] font-semibold delay-150',
+                            POP,
                             badge === 'dou' ? 'bg-brand-ink text-white' : 'bg-primary/15 text-primary'
                         )}
                     >

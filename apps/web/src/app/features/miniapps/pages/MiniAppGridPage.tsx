@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { DomainMiniApp } from '@chatic/runtime-react';
+import { cn } from '@chatic/design-system-primitives';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button } from '@chatic/design-system-components-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
@@ -14,6 +15,7 @@ import { BottomNavSpacer } from '../../../ui/components/BottomNavSpacer';
 import { isDevBuild } from '../../../utils/buildEnv';
 import { MiniAppConsentDialog } from '../components/MiniAppConsentDialog';
 import { MiniAppGridTile, MiniAppIconTile } from '../components/MiniAppIconTile';
+import { ENTER, enterDelay, PRESS } from '../components/motion';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppOpener, type MiniAppOpenOutcome } from '../hooks/useMiniAppOpener';
 
@@ -62,7 +64,10 @@ export const MiniAppGridPage = () => {
                     <button
                         type="button"
                         onClick={() => navigate(ROUTES.miniApps.manage)}
-                        className="flex h-9 items-center rounded-full border border-border px-3 text-[14px] text-foreground"
+                        className={cn(
+                            'flex h-9 items-center rounded-full border border-border px-3 text-[14px] text-foreground',
+                            PRESS
+                        )}
                     >
                         {t('miniApps.mine.entry')}
                     </button>
@@ -74,7 +79,12 @@ export const MiniAppGridPage = () => {
                     <button
                         type="button"
                         onClick={() => navigate(ROUTES.miniApps.register)}
-                        className="mx-4 mb-2 mt-1 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[16px] bg-primary/10 px-4 py-3.5 text-left active:bg-primary/15"
+                        className={cn(
+                            'group mx-4 mb-2 mt-1 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[16px] bg-primary/10 px-4 py-3.5 text-left active:bg-primary/15',
+                            PRESS,
+                            ENTER,
+                            'active:scale-[0.98]'
+                        )}
                     >
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="text-[16px] font-semibold text-foreground">
@@ -84,7 +94,7 @@ export const MiniAppGridPage = () => {
                                 {t('miniApps.banner.description')}
                             </span>
                         </span>
-                        <IconChevronRight className="size-[18px] shrink-0 text-description" />
+                        <IconChevronRight className="size-[18px] shrink-0 text-description transition-transform duration-200 ease-out group-active:translate-x-0.5 motion-reduce:transition-none" />
                     </button>
                 )}
 
@@ -97,8 +107,8 @@ export const MiniAppGridPage = () => {
                     aria-busy={miniApps.isLoading || undefined}
                     aria-label={miniApps.isLoading ? t('miniApps.state.loading') : t('miniApps.all')}
                 >
-                    {DOU_PAGES.map(page => (
-                        <li key={page.appId} className="min-w-0">
+                    {DOU_PAGES.map((page, index) => (
+                        <li key={page.appId} className={cn('min-w-0', ENTER)} style={enterDelay(index)}>
                             <MiniAppGridTile
                                 tileId={page.appId}
                                 name={t(page.titleKey)}
@@ -110,8 +120,12 @@ export const MiniAppGridPage = () => {
                     {cloudId !== null &&
                         !miniApps.isLoading &&
                         !miniApps.isError &&
-                        newestFirst.map(app => (
-                            <li key={app.id} className="min-w-0">
+                        newestFirst.map((app, index) => (
+                            <li
+                                key={app.id}
+                                className={cn('min-w-0', ENTER)}
+                                style={enterDelay(DOU_PAGES.length + index)}
+                            >
                                 <MiniAppIconTile
                                     cloudId={cloudId}
                                     app={app}
@@ -131,7 +145,7 @@ export const MiniAppGridPage = () => {
                 </ul>
 
                 {miniApps.isError && (
-                    <div className="flex flex-col items-center gap-2.5 px-4 py-5 text-center">
+                    <div className={cn('flex flex-col items-center gap-2.5 px-4 py-5 text-center', ENTER)}>
                         <span className="text-[15px] text-description">{t('miniApps.state.loadFailed')}</span>
                         <Button type="button" variant="outline" size="sm" onClick={miniApps.retry}>
                             {t('miniApps.state.retry')}
