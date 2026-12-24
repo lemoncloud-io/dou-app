@@ -60,8 +60,17 @@ const { tools, dispose } = createAgentTools({
   listing can come from a cache that was just cleared, so neither reports a room as left nor stops the watch on
   one. An empty listing is answered by the fallback, so leaving the last room is not reported, and a room still
   being created (`optimistic-…`) is not listed. A return is not announced.
-- Only changes of state are reported. A reader that attaches later is not told the current one, and an engine that
-  starts signed out says nothing until someone signs in.
+- Only changes of state are reported as events. The current one is `AgentTools.status()`, on every `events_list` and
+  `events_wait` page as `status`, and in the answer to `dou/events/subscribe`; an engine that starts signed out has
+  none until someone signs in.
+- A reader can continue a room from a message number. The subscription `backend.subscribe` returns has
+  `replay(channelId, after)`: it takes the room's head, the number live delivery continues from, and returns the
+  messages above `after` up to it under the gap rule (the newest 50, the rest as gaps). It waits up to 10 seconds
+  for the rooms of the current scope to be listed and the room's head to be known. `head: null` comes with a
+  `reason`: `not-ready` (not listed in time, or the scope changed while it read) or `not-watched`.
+  `AgentTools.replay` adds the read permission (`not-readable` when the settings do not allow the room or the tier
+  is `off`) and the event kinds, and puts nothing in the log: a replay is for the one reader that asked. The
+  engine keeps no reader position.
 - Whose message it is follows the scope: the event log asks who is signed in when a message arrives, the room-join
   ids are kept per scope, and the room sync's cursor is kept per cloud and person.
 - Own messages are recorded and hidden. `subscribe(listener, { includeOwn: true })` delivers them with `isOwn`, the
