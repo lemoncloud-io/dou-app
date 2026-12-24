@@ -1,5 +1,5 @@
 import type { ClientChatView } from '../types';
-import { receiptRowOf, STUCK_TEXT_MS } from './receiptRow';
+import { isStuckText, receiptRowOf, STUCK_TEXT_MS } from './receiptRow';
 
 const NOW = 1_000_000;
 const row = (over: Partial<ClientChatView>) =>
@@ -8,6 +8,19 @@ const sent = (chatNo: number, over: Partial<ClientChatView> = {}) => row({ id: `
 const pending = (over: Partial<ClientChatView> = {}) =>
     row({ id: 't', tempId: 't', chatNo: 0, isPending: true, ...over });
 const idOf = (messages: ClientChatView[]) => receiptRowOf(messages, NOW)?.id;
+
+describe('isStuckText', () => {
+    const old = NOW - STUCK_TEXT_MS - 1;
+
+    it('is a text still pending after a minute, never a sent, fresh or uploading one', () => {
+        expect(isStuckText(pending({ createdAtMs: old }), NOW)).toBe(true);
+        expect(isStuckText(pending(), NOW)).toBe(false);
+        expect(isStuckText(sent(1, { createdAtMs: old }), NOW)).toBe(false);
+        expect(
+            isStuckText(pending({ createdAtMs: old, upload$$: [{ localStatus: 'sending', localThumbUrl: '' }] }), NOW)
+        ).toBe(false);
+    });
+});
 
 describe('receiptRowOf', () => {
     it('is my newest message, a pending one included', () => {
