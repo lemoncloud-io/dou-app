@@ -122,6 +122,7 @@ import { ROUTES } from '../../../routes/paths';
 import { RoomMiniPlayer } from '../components/RoomMiniPlayer';
 import { useRoomAudioSurface } from '../hooks/useRoomAudioSurface';
 import { useCalmFeed } from '../hooks/useCalmFeed';
+import { useStuckTextNow } from '../hooks/useStuckTextNow';
 import { useStackInArrivals, type FeedRow } from '../hooks/useStackInArrivals';
 import { readCursorOf, readPositionOf, unreadOf } from '../../../utils/countUnread';
 import { isStuckText, receiptRowOf } from '../utils/receiptRow';
@@ -922,17 +923,23 @@ export const ChannelRoomPage = () => {
         pickEmoji: (emoji: string) => handlePickEmoji(emoji),
     });
 
-    const isSameGroup = useCallback((msg1: ClientChatView, msg2: ClientChatView) => {
-        if (!msg1 || !msg2 || msg1.isSystem || msg2.isSystem) return false;
+    const stuckNow = useStuckTextNow(messages);
 
-        const sameOwner = msg1.ownerId === msg2.ownerId;
-        const minuteOf = (message: ClientChatView) => Math.floor(runtime.data.messageGroupTime(message) / 60_000);
-        const sameTime = minuteOf(msg1) === minuteOf(msg2);
+    const isSameGroup = useCallback(
+        (msg1: ClientChatView, msg2: ClientChatView) => {
+            if (!msg1 || !msg2 || msg1.isSystem || msg2.isSystem) return false;
 
-        const sameState = !!msg1.isFailed === !!msg2.isFailed && isStuckText(msg1) === isStuckText(msg2);
+            const sameOwner = msg1.ownerId === msg2.ownerId;
+            const minuteOf = (message: ClientChatView) => Math.floor(runtime.data.messageGroupTime(message) / 60_000);
+            const sameTime = minuteOf(msg1) === minuteOf(msg2);
 
-        return sameOwner && sameTime && sameState;
-    }, []);
+            const sameState =
+                !!msg1.isFailed === !!msg2.isFailed && isStuckText(msg1, stuckNow) === isStuckText(msg2, stuckNow);
+
+            return sameOwner && sameTime && sameState;
+        },
+        [stuckNow]
+    );
 
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -965,9 +972,9 @@ export const ChannelRoomPage = () => {
     };
 
     const lastMineKey = useMemo(() => {
-        const row = receiptRowOf(messages);
+        const row = receiptRowOf(messages, stuckNow);
         return row && messageRowKey(row);
-    }, [messages]);
+    }, [messages, stuckNow]);
 
     const groupReadOf = useCallback(
         (message: ClientChatView): MessageReadInfo => {
@@ -1322,7 +1329,9 @@ export const ChannelRoomPage = () => {
 
                                                     const showProfileAndName = !isSameAsPrev;
                                                     const showTimeAndStatus =
-                                                        !isSameAsNext || !!message.isFailed || isStuckText(message);
+                                                        !isSameAsNext ||
+                                                        !!message.isFailed ||
+                                                        isStuckText(message, stuckNow);
 
                                                     const ownerProfile = message.ownerId
                                                         ? profileMap.get(message.ownerId)

@@ -72,7 +72,8 @@ still pending and how many have read it are left out deliberately: both change m
 and a group that split or merged with them moved the whole feed by a meta line each time. So a
 group's time, "Sending…" and a 1:1's unread number show on its newest row only, and speak for that
 row. A failed or stuck row always shows its own line: of several left behind, all but the last would
-otherwise read as sent.
+otherwise read as sent. `useStuckTextNow` redraws the room the moment a text turns stuck, so an open
+room with nothing else arriving shows it too.
 
 In a room with several members the readers line hangs under my newest message, a pending one included.
 A pending row draws "Sending…" in that line's place, at the same height, so the answer changes what
