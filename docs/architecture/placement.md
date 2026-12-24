@@ -51,7 +51,10 @@ and never another app.
 A port is a type in [`@chatic/ports`](../../libs/contracts/ports/README.md); its implementations are a family
 of packages, one per platform ([ADR-0375](../adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
 Where a family has a contract suite, a new package in it runs the suite in its own tests; the table says where
-each suite runs today.
+each suite runs today. [`port-family-matrix.test.js`](../../scripts/__tests__/port-family-matrix.test.js) holds
+that rule: it fails a package of a family with a suite when no test runs the suite on it, an adapter outside every
+family, and a family this table does not list. A gap that is meant to stay is named, with its reason, in
+[`port-family-matrix-allowlist.json`](../../scripts/port-family-matrix-allowlist.json), and that list may only shrink.
 
 | Port                                                                                            | Contract                                                         | Family                                                            | Contract suite                                                                                            |
 | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
