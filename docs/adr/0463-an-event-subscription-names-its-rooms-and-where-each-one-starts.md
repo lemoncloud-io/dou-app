@@ -51,7 +51,8 @@ The engine answers with what came after it, under the gap rule, and then continu
 - **The engine stores no position.** A reader that wants to continue keeps the highest message number it
   handled per room and sends it again: after a restart, and after a status line that ends the scope
   (`invalidated` with no room), since the source starts the next scope at its newest numbers.
-- **`dou events --follow <room>[@<number>]`**, repeatable, is the same from the command line. Against an
+- **`dou events --follow <room>[=<number>]`**, repeatable, is the same from the command line. The number is
+  set off with `=` because the id of a 1:1 room is two user ids joined by `@`. Against an
   engine that does not know `follow` it stops instead of printing every room.
 
 ## Consequences
