@@ -13,6 +13,7 @@ import { ActiveCloudDataProvider, OtherCloudUnreadProvider } from '../hooks';
 import { useAutoScrollOnFocus, useDismissKeyboardOnTap, useReturnKeyFlow } from '../ui/hooks';
 import { DebugObservationReporter } from '../features/debug';
 import { CloudActivatedRunner, CloudPushMarkRunner, UnreadBadgeRunner } from '../features/home';
+import { PermissionGuideHost } from '../features/permissions';
 import { NotificationsRunner } from '../features/notifications';
 import { BackgroundCloudsRunner } from './BackgroundCloudsRunner';
 import { BackgroundSyncRunner } from './BackgroundSyncRunner';
@@ -74,6 +75,7 @@ export const AppRuntime = () => {
                         onDismiss={dismissUpdate}
                     />
                     <Router />
+                    <PermissionGuideHost />
                     <GlobalLoaderHost />
                     <SonnerToaster offset={SONNER_SAFE_OFFSET} mobileOffset={SONNER_SAFE_OFFSET} />
                     <Toaster label={t('common.toastRegion')} closeLabel={t('common.close')} />

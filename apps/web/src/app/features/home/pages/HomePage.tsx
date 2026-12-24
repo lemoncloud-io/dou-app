@@ -45,6 +45,7 @@ import { ROUTES } from '../../../routes/paths';
 import { MAX_CHANNELS_PER_PLACE, MAX_PLACES } from '../../../utils';
 import { isDevBuild } from '../../../utils/buildEnv';
 import { OnboardingModal } from '../../onboarding';
+import { useNotificationReason } from '../../permissions';
 import {
     ChannelCreateMenu,
     ChannelList,
@@ -231,6 +232,7 @@ export const HomePage = () => {
     const [isPlaceLimitOpen, setIsPlaceLimitOpen] = useState(false);
 
     const { isFirstRun, completeOnboarding } = useOnboarding();
+    useNotificationReason(isAuthenticated && !isFirstRun);
     const placeScope = placeScopeKey(selectedCloudId, selectedSiteId);
     const { channelSort: channelSortMap } = useChannelSort();
     const channelSortMethod = (placeScope && channelSortMap[placeScope]) || DEFAULT_CHANNEL_SORT;

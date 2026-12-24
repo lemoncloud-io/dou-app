@@ -5,6 +5,7 @@ import { hostProfile } from '@chatic/bridge-client';
 import { logger } from '@chatic/logger';
 
 import { appBridge } from './appBridge';
+import { permissionGrants } from './permissionGrants';
 
 const APPLICATION = 'chatic';
 const RECORD_PREFERENCE_KEY = 'pushRegistration' as const;
@@ -52,6 +53,10 @@ export const useDeviceTokenRegistration = (): void => {
             platform,
             application: APPLICATION,
             nativeRecordMirror,
+            subscribeTokenChange: onChange =>
+                permissionGrants.subscribe(kind => {
+                    if (kind === 'NOTIFICATIONS') onChange();
+                }),
         };
     }, []);
 

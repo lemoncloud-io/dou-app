@@ -24,6 +24,7 @@ import {
     TermsPage,
 } from '../pages';
 import { FeedbackPage } from '../../feedback';
+import { AppPermissionsPage } from '../../permissions';
 
 export const MyPageRoutes = () => {
     return (
@@ -44,6 +45,7 @@ export const MyPageRoutes = () => {
             <Route path="login/email" element={<EmailLoginPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="settings/notifications" element={<NotificationSettingsPage />} />
+            <Route path="settings/permissions" element={<AppPermissionsPage />} />
             <Route path="settings/lab" element={<LabPage />} />
             <Route path="policy" element={<PolicyListPage />} />
             <Route path="policy/terms" element={<TermsPage />} />

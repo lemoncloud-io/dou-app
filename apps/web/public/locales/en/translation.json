@@ -183,7 +183,8 @@
                 "app": "App Settings",
                 "support": "Support & Info"
             },
-            "help": "Help"
+            "help": "Help",
+            "appPermissions": "App permissions"
         },
         "lab": {
             "title": "Lab",
@@ -1635,15 +1636,6 @@
                 "limit": "You can send up to {{max}} at a time",
                 "empty": "Empty files cannot be sent"
             },
-            "permission": {
-                "cameraTitle": "No access to the camera",
-                "photosTitle": "No access to your photos",
-                "description": "You can change this in Settings",
-                "cancel": "Cancel",
-                "settings": "Open Settings",
-                "microphoneTitle": "No access to the microphone",
-                "microphoneDescription": "Allow the microphone in Settings"
-            },
             "preview": "Photo",
             "previewCount": "{{count}} photos",
             "previewVideo": "Video",
@@ -1791,6 +1783,11 @@
                 "again": "Ready to share. Tap again",
                 "failed": "Couldn’t share the file",
                 "saveFailed": "Couldn’t save the file"
+            },
+            "off": "Off",
+            "photosOff": {
+                "hint": "Turn it on to see recent photos here",
+                "turnOn": "Turn on"
             }
         },
         "preview": {
@@ -2260,10 +2257,9 @@
             "title": "Invite friends with an invite link",
             "description": "Enter a name and phone number to generate an invite link. Share the link to invite friends to the conversation."
         },
-        "permissionDenied": {
-            "title": "Contacts access is turned off",
-            "description": "To find friends quickly and start a conversation, DoU needs access to your contacts. Contact info is used only for picking friends and sending invites, and is kept secure.",
-            "action": "Allow contacts in Settings"
+        "loadFailed": {
+            "title": "Couldn't load your contacts",
+            "retry": "Try again"
         }
     },
     "inviteLink": {
@@ -2899,14 +2895,9 @@
             "codeLabel": "Sign-in number",
             "scan": "Scan QR",
             "scanHint": "Hold the QR on the other device's screen inside the square",
-            "scanDenied": "Camera access is off. Allow it in Settings, or enter the number.",
-            "cameraRefused": {
-                "title": "No access to the camera",
-                "description": "Allow the camera in Settings to scan QR codes.",
-                "settings": "Open Settings"
-            },
             "scanOldApp": "Update the app to scan QR codes. For now, enter the number.",
             "scanNotOurs": "This isn't a DoU sign-in QR",
+            "scanBlocked": "The camera didn't open. Enter the number instead.",
             "scanNoQr": "Couldn't read a QR. Try again or enter the number.",
             "question": "Sign in this device?",
             "justShown": "The device that just showed a QR",
@@ -3477,6 +3468,81 @@
                 "q": "What if I don't have a phone?",
                 "a": "A signed-in desktop app can approve too. In the desktop app, open Settings › Approve web sign-in and enter the 8-digit number shown on screen."
             }
+        }
+    },
+    "permissions": {
+        "actions": {
+            "continue": "Continue",
+            "allow": "Allow",
+            "openSettings": "Open Settings"
+        },
+        "steps": {
+            "openApp": "1. Open DoU in Settings",
+            "turnOn": "2. Turn on {{name}}"
+        },
+        "status": {
+            "granted": "Allowed",
+            "limited": "Limited",
+            "off": "Off",
+            "notAsked": "Not asked yet",
+            "unavailable": "Not available"
+        },
+        "sample": {
+            "sender": "Design team",
+            "message": "The files are up"
+        },
+        "alternatives": {
+            "album": "Choose from album",
+            "files": "Choose from files",
+            "enterCode": "Enter the number",
+            "close": "Close",
+            "later": "Later",
+            "phone": "Invite by number"
+        },
+        "page": {
+            "title": "App permissions"
+        },
+        "notifications": {
+            "name": "Notifications",
+            "use": "New messages · Mentions · Cloud news",
+            "offTitle": "Notifications are off",
+            "reason": "For now, you see new messages only when you open the app.",
+            "headline": "Turn on notifications to know about new messages right away",
+            "granted": "Notifications are on",
+            "firstTitle": "We'll let you know when a message arrives",
+            "firstReason": "DoU sends notifications for room messages, mentions of you and when your cloud is ready."
+        },
+        "camera": {
+            "name": "Camera",
+            "use": "Taking photos · QR sign-in",
+            "offTitle": "The camera is off",
+            "reason": "DoU needs the camera to take photos you send and to sign in with a QR code.",
+            "headline": "Turn on the camera to take and send photos right away",
+            "granted": "The camera is on"
+        },
+        "microphone": {
+            "name": "Microphone",
+            "use": "Recording voice messages",
+            "offTitle": "The microphone is off",
+            "reason": "DoU needs the microphone to record voice messages.",
+            "headline": "Turn on the microphone to send voice messages",
+            "granted": "The microphone is on"
+        },
+        "photos": {
+            "name": "Photos",
+            "use": "Sending from your album · Saving photos",
+            "offTitle": "Photo access is off",
+            "reason": "DoU needs photo access so you can pick photos and videos to send.",
+            "headline": "Turn on photo access to pick from your album",
+            "granted": "Photo access is on"
+        },
+        "contacts": {
+            "name": "Contacts",
+            "use": "Inviting friends",
+            "offTitle": "Contacts access is off",
+            "reason": "DoU needs contacts access so you can choose friends to invite.",
+            "headline": "Turn on contacts access to choose friends to invite",
+            "granted": "Contacts access is on"
         }
     }
 }
