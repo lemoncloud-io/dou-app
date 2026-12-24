@@ -1,0 +1,324 @@
+screen:
+    id: web.share.scope-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/share/components/ShareScopeSheet.tsx
+    docs: apps/web/docs/feature/share/README.md
+    not_applicable:
+        - type: boundary
+          reason: The sheet takes no input.
+        - type: offline
+          reason: The sheet has no handling of its own for a dropped network.
+        - type: multi
+          reason: Another user's action does not reach this sheet.
+        - type: restore
+          reason: The sheet is gone once it is closed.
+scenarios:
+    - id: web.share.scope-sheet.switch-place-closes
+      title: Picking a place switches to it and closes the sheet
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs a second place in the cloud, which none of the seeds has (seed); its row is named by seed data. The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the cloud has a second place
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+          - actor: owner
+            do: choose the second place in the places list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.scope.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+
+    - id: web.share.scope-sheet.switch-cloud-stays-open
+      title: Picking a cloud switches to it and the sheet stays open on its places
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs a second joined cloud with a place, which none of the seeds has (seed); its row is named by seed data. The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the owner has joined a second cloud that has a place
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+          - actor: owner
+            do: choose the second cloud in the clouds list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.scope.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: radiogroup, name: 't:share.scope.places' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: radio, name: 't:cloudSessionSheet.douHome' }
+            assert: { checked: false }
+
+    - id: web.share.scope-sheet.to-dou-home
+      title: Picking DoU Home leaves the cloud session and closes the sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the session is in the seeded cloud
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+          - actor: owner
+            do: choose DoU Home in the clouds list
+            target: { role: radio, name: 't:cloudSessionSheet.douHome' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.scope.title' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+
+    - id: web.share.scope-sheet.current-marked
+      title: The current cloud and place carry a check mark
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The current cloud and place rows are named by seed data, so the agent reads which radios are checked; only the DoU Home row is asserted by target. The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the session is in the seeded cloud and its place
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: 't:share.scope.clouds' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radiogroup, name: 't:share.scope.places' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: radio, name: 't:cloudSessionSheet.douHome' }
+            assert: { checked: false }
+
+    - id: web.share.scope-sheet.no-places-on-home
+      title: On DoU Home no places list shows
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the session is on DoU Home, not in a cloud
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: 't:share.scope.clouds' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:cloudSessionSheet.douHome' }
+            assert: { checked: true }
+          - actor: owner
+            target: { role: radiogroup, name: 't:share.scope.places' }
+            assert: { count: 0 }
+
+    - id: web.share.scope-sheet.switch-failed
+      title: A failed switch shows a notice and the sheet stays open
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Studio tools cannot inject a server failure either (tool). It also needs a second place to switch to (seed). The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the cloud has a second place and the switch to it is refused by the server
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+          - actor: owner
+            do: choose the second place in the places list
+      expect:
+          - actor: owner
+            target: { text: 't:share.scope.switchFailed' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: dialog, name: 't:share.scope.title' }
+            assert: { visible: true }
+
+    - id: web.share.scope-sheet.joined-and-paired-clouds
+      title: Only DoU Home and the joined and paired clouds are listed
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Showing what is left out also needs a cloud named other-cloud that the owner neither joined nor paired, which none of the seeds has (seed). The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - a cloud named other-cloud exists that the owner neither joined nor paired
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:cloudSessionSheet.douHome' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radiogroup, name: 't:share.scope.clouds' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: radio, name: other-cloud }
+            assert: { count: 0 }
+
+    - id: web.share.scope-sheet.same-place-closes
+      title: Pressing the current place again closes the sheet without a switch
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The current place row is named by seed data, so that step has no target. The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the session is in the seeded cloud and its place
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+          - actor: owner
+            do: press the place that is already checked in the places list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.scope.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:share.scope.switchFailed' }
+            assert: { count: 0 }
+
+    - id: web.share.scope-sheet.button-off-while-sending
+      title: The button that opens the sheet is off while a send is under way
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The sending state lasts only while photos are read, too short to hold open (tool). The button that opens this sheet is named with the cloud and place names (share.scope.change is interpolated), so that step has no target. The close button, which is off for the same reason, stands in for it in the assertions. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with ten large photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+          - actor: owner
+            do: press the cloud and place button under the sheet title while the photos are read
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.scope.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:share.close' }
+            assert: { enabled: false }

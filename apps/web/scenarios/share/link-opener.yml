@@ -1,0 +1,84 @@
+screen:
+    id: web.share.link-opener
+    kind: route
+    route: /share
+    sources:
+        - apps/web/src/app/features/share/routes/index.tsx
+    overlays:
+        - share-in-sheet
+    docs: apps/web/docs/feature/share/README.md
+    not_applicable:
+        - type: empty
+          reason: The route draws no screen of its own.
+        - type: error
+          reason: The share-in sheet judges the share, not this route.
+        - type: permission
+          reason: There is no difference between roles here.
+        - type: boundary
+          reason: The route takes no input.
+        - type: offline
+          reason: The route does not call the server.
+        - type: multi
+          reason: Another user's action does not reach this route.
+        - type: restore
+          reason: The route draws no screen of its own.
+scenarios:
+    - id: web.share.link-opener.opens-sheet-over-home
+      title: A share address opened directly brings the share sheet up over home
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The linked spec drives the same sheet through a fake shell navigation rather than a loaded address.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/share-sheet.spec.ts
+
+    - id: web.share.link-opener.gives-way-to-home
+      title: The address becomes home and no share entry stays in the history
+      type: navigation
+      priority: P1
+      status: ready
+      note: 'The address and the history depth are read by the agent from the page; page_expect has no assertion for them. The id is one the app does not hold, so the sheet leaves at once with its notice.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home is on screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open a share address with an id the app does not hold
+            path: /share?id=gone-${run}
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000

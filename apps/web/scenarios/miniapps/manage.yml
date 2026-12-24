@@ -1,0 +1,621 @@
+screen:
+    id: web.miniapps.manage
+    kind: route
+    route: /miniapps/manage
+    sources:
+        - apps/web/src/app/features/miniapps/pages/MiniAppManagePage.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppParts.tsx
+    overlays:
+        - app-sheet
+    docs: apps/web/docs/feature/miniapps/README.md
+    not_applicable:
+        - type: offline
+          reason: The screen has no handling of its own for a dropped network.
+        - type: restore
+          reason: The screen holds no state of its own to restore.
+scenarios:
+    - id: web.miniapps.manage.toggle-visibility
+      title: The owner changes whether members see a mini app with its switch
+      type: happy
+      priority: P0
+      status: ready
+      note: "The row switch's name carries the mini app's name inside a translated sentence, which a target cannot express; with one mini app in the list it is the only switch on the screen."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: turn the row switch off
+            target: { role: switch }
+      expect:
+          - actor: owner
+            target: { role: switch }
+            assert: { checked: false }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.chip.inactive' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.manage.non-owner-redirect
+      title: Someone who is not the owner is sent back to the mini app tab
+      type: permission
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in and the cloud they were invited to is the open cloud
+      steps:
+          - actor: member
+            do: open the management screen
+            path: /miniapps/manage
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:miniApps.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: heading, name: 't:miniApps.manage' }
+            assert: { count: 0 }
+
+    - id: web.miniapps.manage.open-edit-sheet
+      title: Pressing a row opens its edit sheet
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: press the row
+            target: { text: 'Scenario app ${run}' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.editTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            assert: { value: 'Scenario app ${run}' }
+          - actor: owner
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.manage.open-add-sheet
+      title: Pressing the add row opens the add sheet
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            assert: { value: '' }
+          - actor: owner
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.manage.empty-list-add-row
+      title: With no mini apps only 0 / 10 and the add row show
+      type: empty
+      priority: P1
+      status: ready
+      note: The count is a translated pattern with the numbers put in; it reads the same in every language, so it is written as text.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+      expect:
+          - actor: owner
+            target: { text: '0 / 10' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.add' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: switch }
+            assert: { count: 0 }
+
+    - id: web.miniapps.manage.toggle-refused
+      title: A refused switch change falls back and shows a toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The Studio tools cannot inject a server failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the server refuses the change
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: turn the row switch off
+            target: { role: switch }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.toggleFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: switch }
+            assert: { checked: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.manage.load-failed-line
+      title: A list that cannot be read shows a notice line and no add row
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The Studio tools cannot inject a server failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud is the open cloud
+          - the mini app list read fails
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.state.loadFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.add' }
+            assert: { count: 0 }
+
+    - id: web.miniapps.manage.held-switch-locked
+      title: The switch of a mini app an admin put on hold is off and locked
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: "Needs a mini app an admin holds; the owner cannot put one on hold from the app. The locked switch's name is also a translated sentence with the mini app's name in it, so it is found as the only switch."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud is the open cloud
+          - the cloud has exactly one mini app, and an admin holds it
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.chip.held' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: switch }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: switch }
+            assert: { checked: false }
+
+    - id: web.miniapps.manage.no-add-at-ten
+      title: With ten mini apps the add row is not shown
+      type: boundary
+      priority: P1
+      status: ready
+      note: The owner fills the list inside the scenario, ten adds through the sheet; the count is written as text because it reads the same in every language.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'add ten mini apps one after another through the add row, named Ten 1 ${run} to Ten 10 ${run}, each with the same https address'
+      expect:
+          - actor: owner
+            target: { text: '10 / 10' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.add' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: open each of the ten rows in turn and delete it, until the list is empty
+
+    - id: web.miniapps.manage.back
+      title: Back returns the owner to the mini app tab
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the manage button in the header
+            target: { role: button, name: 't:miniApps.manage' }
+          - actor: owner
+            do: press back
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.manage' }
+            assert: { count: 0 }
+
+    - id: web.miniapps.manage.waits-for-catalog
+      title: "The screen waits for the cloud catalog's answer instead of sending the owner away"
+      type: permission
+      priority: P2
+      status: ready
+      note: The blank wait itself is too short to assert; the scenario checks that an owner who lands here on a fresh load is not bounced to the tab.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen by address on a fresh load
+            path: /miniapps/manage
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.manage' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:miniApps.add' }
+            assert: { visible: true }
+
+    - id: web.miniapps.manage.count-of-ten
+      title: The header shows n / 10
+      type: boundary
+      priority: P2
+      status: ready
+      note: The count is a translated pattern with the numbers put in; it reads the same in every language, so it is written as text.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+      expect:
+          - actor: owner
+            target: { text: '1 / 10' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.manage.hub-add-ignored-at-ten
+      title: "With ten mini apps the hub's add request opens no sheet"
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: "Leans on the app shell's sub web view, which does not work in the local environment. The list is filled by the owner inside the scenario."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which already has ten mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the hub row
+            target: { text: 't:miniApps.hub.title' }
+          - actor: owner
+            do: ask to add a mini app inside the hub, which closes the hub
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.manage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { count: 0 }
+
+    - id: web.miniapps.manage.no-second-press-while-sending
+      title: The switch takes no second press while a change is being sent
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: "Needs the change's reply held so a second press lands while it is out; the Studio tools cannot hold a reply."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the reply to the change is slow
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: turn the row switch off
+            target: { role: switch }
+          - actor: owner
+            do: press the row switch again before the reply arrives
+            target: { role: switch }
+      expect:
+          - actor: owner
+            target: { role: switch }
+            assert: { checked: false }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.chip.inactive' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.manage.write-beats-inflight-read
+      title: A list read still in flight does not overwrite a finished write
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the list read held until after a write has answered; the Studio tools cannot hold or order replies.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the reply to the list read is slow
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: add a mini app through the add row before the list read has answered
+      expect:
+          - actor: owner
+            target: { text: 'Scenario app ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: '1 / 10' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.manage.hub-add-opens-sheet
+      title: "Arriving from the hub's add request opens the add sheet at once"
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: "Leans on the app shell's sub web view, which does not work in the local environment."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press the hub row
+            target: { text: 't:miniApps.hub.title' }
+          - actor: owner
+            do: ask to add a mini app inside the hub, which closes the hub
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.manage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            assert: { value: '' }
+      cleanup:
+          - actor: owner
+            do: close the add sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.manage.add-state-consumed
+      title: Coming back to the screen does not open the add sheet again
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: "Leans on the app shell's sub web view, which does not work in the local environment."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - "owner arrived from the hub's add request and the add sheet is open"
+      steps:
+          - actor: owner
+            do: close the add sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: go back in history to the management screen
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.manage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { count: 0 }

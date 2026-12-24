@@ -1,0 +1,1570 @@
+screen:
+    id: web.share.share-in-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/share/pages/SharePage.tsx
+        - apps/web/src/app/features/share/components/ShareSheetHost.tsx
+        - apps/web/src/app/features/share/components/ShareSheetFrame.tsx
+        - apps/web/src/app/features/share/components/ShareSheetFooter.tsx
+        - apps/web/src/app/features/share/components/DestinationPicker.tsx
+    overlays:
+        - scope-sheet
+    docs: apps/web/docs/feature/share/README.md
+scenarios:
+    - id: web.share.share-in-sheet.send-files-with-caption
+      title: The user picks a room and sends the files with the message and the shared text as the caption
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send also uploads files, which does not work locally. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with two documents and a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the message field
+            target: { label: 't:share.messagePlaceholder' }
+            input: 'caption ${run}'
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'caption ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.send-text-only
+      title: With no files the message and the shared text go as a plain message
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the message field
+            target: { label: 't:share.messagePlaceholder' }
+            input: 'plain ${run}'
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { text: 'plain ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.send-one-opens-room
+      title: Sending to one room opens that room
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.send-many-toast
+      title: Sending to several rooms closes the sheet and shows a notice with the count and a View action
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target. The notice title carries the count (share.sentMany is interpolated), so only its View action is asserted.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: pick the seeded group room in the room list
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:share.view' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/share-sheet.spec.ts
+
+    - id: web.share.share-in-sheet.list-items-and-text
+      title: The names of the shared items and the shared text show at the bottom
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The item names and the shared text come from the share itself, so the agent reads them inside the items group.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with one document and a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:share.messagePlaceholder' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.remove-item
+      title: The user takes an item out before sending
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The remove button's name carries the file name (chat.attach.removeFile is interpolated), so that step has no target."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with one document and a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the remove button on the document in the items strip
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.search-room
+      title: The user finds a room by its name
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The seeded group room's name is seed data, so what is typed is described rather than written."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: type part of the seeded group room's name into the search field
+            target: { label: 't:share.searchPlaceholder' }
+      expect:
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:share.groupChannels' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:share.noResults' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.list-order
+      title: Rooms are listed as self chat, direct messages, then channels, and the count picked shows
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The order inside the list is read by the agent from the page; page_expect cannot assert order.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { text: 't:share.groupPeople' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:share.groupChannels' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '0/5' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.picked-chips
+      title: A picked room shows as a chip and can be taken out from the chip
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The chip's remove button is named by a label joined with the room title in code, so that step has no target."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the remove button on the self chat's chip above the list
+      expect:
+          - actor: owner
+            target: { text: '0/5' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { checked: false }
+
+    - id: web.share.share-in-sheet.open-scope-sheet
+      title: The cloud and place button under the title opens the switch sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The button's name carries the cloud and place names (share.scope.change is interpolated), so that step has no target."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.scope.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radiogroup, name: 't:share.scope.clouds' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.handoff-note-and-picks
+      title: The reason the share sheet handed over shows and the rooms left start picked
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The address also needs the ids of two seeded rooms in its hints.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+          - the share address says the reason is partial, lists the seeded group room as left to send and the self chat as already sent
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the held share, the partial reason, the group room as left and the self chat as sent
+            path: /share
+      expect:
+          - actor: owner
+            target: { text: 't:share.handoff.partial' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { checked: false }
+          - actor: owner
+            target: { text: 't:share.alreadySent' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '1/5' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/share-sheet.spec.ts
+
+    - id: web.share.share-in-sheet.rooms-while-preparing
+      title: Rooms can be picked while the items are prepared and Send waits for them
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The preparing state lasts only while the shell is still copying, for example a large video on Android.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share whose items it is still copying
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: owner
+            target: { text: 't:share.preparing' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '1/5' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:share.messagePlaceholder' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.no-id-goes-home
+      title: An address with no id goes home without a word
+      type: empty
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home is on screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with no id
+            path: /share
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:share.nothingToShare' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.share-gone-notice
+      title: A share the app no longer holds goes home with a notice
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home is on screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open a share address with an id the app does not hold
+            path: /share?id=gone-${run}
+      expect:
+          - actor: owner
+            target: { text: 't:share.nothingToShare' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.share.share-in-sheet.no-destinations
+      title: With no room to send to the list shows an empty notice
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs a session whose place lists no room at all, not even a self chat, which none of the seeds has (seed).'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the session lists no room
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { text: 't:share.noDestinations' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:share.send' }
+            assert: { enabled: false }
+
+    - id: web.share.share-in-sheet.no-search-results
+      title: A search with no match shows a no-results notice
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: type a name no room has into the search field
+            target: { label: 't:share.searchPlaceholder' }
+            input: 'zzz-${run}'
+      expect:
+          - actor: owner
+            target: { text: 't:share.noResults' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.load-failed-retry
+      title: A failed read of the items shows a retry button
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The failure is the shell timing out or the bridge dropping, which the Studio tools cannot cause either (tool).'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell fails to answer for the share with a transient error
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { text: 't:share.loadFailed' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 't:share.retry' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.refused-items-named
+      title: Items the app did not copy and items the server does not take are named
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The line that names them carries the names (share.notSent is interpolated), so the agent reads it under the items group.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with one document, one item it refused to copy and one file of a format the server does not take
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:share.messagePlaceholder' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.photo-read-failed-stays
+      title: A photo read that fails outright sends nothing and the sheet stays
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The read failure happens inside the shell and cannot be caused from the page (tool). The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with photos and fails the whole read at the send
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { text: 't:share.sendFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:share.close' }
+            assert: { enabled: true }
+
+    - id: web.share.share-in-sheet.unreadable-photo-left-out
+      title: A photo that cannot be read is named and left out
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The notice carries the photo's name (share.notSent is interpolated), so only the opened room is asserted. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with two photos, one of which it cannot read
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.room-failed-notice
+      title: One room failing shows a notice with the room name and a View action
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Studio tools cannot inject a server failure either (tool). The notice title carries the room name (share.sendFailedIn is interpolated), so only its View action is asserted.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+          - the send to the seeded group room is refused by the server
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: pick the seeded group room in the room list
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:share.view' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.several-failed-one-notice
+      title: Two or more rooms failing are folded into one notice
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Studio tools cannot inject a server failure either (tool).'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+          - the send to both picked rooms is refused by the server
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: pick the seeded group room in the room list
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { text: 't:share.sendFailedSome' }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:share.view' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.sender-missing-stays
+      title: When a picked room's send is not ready nothing is sent and the sheet stays
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The state is a race between picking a room and its send mounting; no tool can hold it open (tool). The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with one document
+          - the picked room's attachment send has not mounted yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { text: 't:share.sendFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.unknown-handoff-ignored
+      title: An unknown reason and a room id that is not in the list are ignored
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+          - the share address carries a reason the app does not know and a room id no listed room has
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the held share, an unknown reason and an unknown room id as left to send
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '0/5' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:share.handoff.partial' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:share.handoff.auth' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:share.handoff.video' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.session-place-rooms-only
+      title: Only rooms of the session's cloud and place are listed
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Showing what is left out also needs a second place that holds a room named other-place-room, which none of the seeds has (seed).'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - another place of the cloud holds a room named other-place-room
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: other-place-room }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.sent-rooms-not-pickable
+      title: A room already sent to is marked as sent and cannot be picked
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The address also needs the self chat's id in its sent hint."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+          - the share address lists the self chat as already sent
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the held share and the self chat as already sent
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { enabled: false }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:share.alreadySent' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '0/5' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.five-rooms-max
+      title: Picking a sixth room shakes its row and shows the limit notice
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs six rooms in the session place; the seed has two, the rest can be created from home first. The limit notice carries the number (share.limit is interpolated) and the shake is motion, so the count is what is asserted.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the session place lists at least six rooms
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick five rooms in the room list
+          - actor: owner
+            do: press a sixth room in the room list
+      expect:
+          - actor: owner
+            target: { text: '5/5' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '6/5' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.ten-files-per-message
+      title: Up to ten files are sent and the rest are named
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The line that names the rest carries the names (share.notSent is interpolated), so the agent counts the items in the group and reads the line.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with twelve documents
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:share.messagePlaceholder' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.kind-size-limits
+      title: A file over its kind's size or format limit is not sent
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The name of the refused file shows in a line that carries it (share.notSent is interpolated).'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with one file over its kind's size limit and no text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: group, name: 't:share.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:share.send' }
+            assert: { enabled: false }
+
+    - id: web.share.share-in-sheet.handoff-lists-stop-at-ten
+      title: A handed-over room list is read only up to ten rooms
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs eleven rooms in the session place to name in the sent hint, which none of the seeds has (seed).'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the session place lists at least eleven rooms
+          - the app shell holds a received share that is only a shared text
+          - the share address lists eleven listed rooms as already sent
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the held share and eleven room ids as already sent
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:share.alreadySent' }
+            assert: { count: 10 }
+
+    - id: web.share.share-in-sheet.send-needs-room-and-content
+      title: Send turns on only with a room and something to send
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Once a room is picked the button reads as a count (share.sendTo is interpolated), so only the state with no room is asserted by target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:share.send' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:share.send' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { text: '0/5' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.preparing-up-to-ten-min
+      title: Preparing can show for up to ten minutes while the shell copies
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. One expectation waits 30 seconds at most, so the ten-minute hold itself cannot be watched to its end (tool).'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share whose items it is still copying
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { text: 't:share.preparing' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:share.loadFailed' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.rooms-from-cache
+      title: The room list comes from the rooms stored on the device
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Studio's net.offline cuts only the page's own requests, not the engine connection (tool)."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:share.noDestinations' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.share.share-in-sheet.send-continues-after-leave
+      title: An upload that started carries on after the sheet is left
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send uploads a file, which does not work locally, and no tool slows only the upload (tool). The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with one large document
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+          - actor: owner
+            do: leave the opened room for home while the upload is still running
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.room.failed' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.another-share-replaces
+      title: Another share arriving brings up a fresh sheet and the earlier share is discarded
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It needs two received shares held at once.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds two received shares, each only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the first held share
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: have the shell hand over the second share while the first sheet is open
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '0/5' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '1/5' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.push-open-closes-sheet
+      title: Opening a notification closes the sheet and goes to its room
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs a push notification opened through the shell, which is not sent locally.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: open a notification for the seeded group room through the shell while the sheet is up
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/share-sheet.spec.ts
+
+    - id: web.share.share-in-sheet.picks-drop-on-place-switch
+      title: Switching the place drops the picks that belong to the other place
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs a second place in the cloud, which none of the seeds has (seed). The place row is named by seed data, so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the cloud has a second place
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the seeded group room in the room list
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+          - actor: owner
+            do: choose the second place in the places list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.scope.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '0/5' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.share.share-in-sheet.over-current-screen
+      title: The sheet comes up over the screen that was open and closing it leaves that screen as it was
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The share has to arrive as a shell navigation; loading the address reloads the page and lands on home instead.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: have the shell hand over the share while the room is open
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:share.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/share-sheet.spec.ts
+
+    - id: web.share.share-in-sheet.close-discards
+      title: Leaving with the close button discards the share
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:share.close' }
+          - actor: owner
+            do: open the same share address again
+            path: /share
+      expect:
+          - actor: owner
+            target: { text: 't:share.nothingToShare' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.system-back-discards
+      title: Leaving with the system back also discards the share
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The system back key belongs to the shell and has no Studio tool (tool).'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the system back key
+          - actor: owner
+            do: open the same share address again
+            path: /share
+      expect:
+          - actor: owner
+            target: { text: 't:share.nothingToShare' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.close-disabled-while-sending
+      title: Close and dragging down are blocked while the photos are being read
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Dragging the sheet down is a touch-only gesture, and the read is too short to hold open (tool). The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with ten large photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+          - actor: owner
+            do: drag the sheet down by its handle while the photos are read
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:share.close' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.sent-room-already-open
+      title: A room that is already the screen underneath is not opened again
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The share has to arrive as a shell navigation over the open room. The history depth is read by the agent from the page. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: have the shell hand over the share while the room is open
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the message field
+            target: { label: 't:share.messagePlaceholder' }
+            input: 'same room ${run}'
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'same room ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+
+    - id: web.share.share-in-sheet.sign-out-clears
+      title: After a sign-out the share that was open does not come back at the next sign-in
+      type: restore
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Signing in again also leans on a verification code being delivered.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: end the session while the sheet is open, by signing out of the account
+          - actor: owner
+            do: sign in again as the same owner
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.cloud-switch-keeps-share
+      title: Switching the cloud remounts the shell without discarding the share
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs a second cloud the owner has joined, which none of the seeds has (seed). The cloud row is named by seed data, so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the owner has joined a second cloud
+          - the app shell holds a received share with one document
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: press the cloud and place button under the sheet title
+          - actor: owner
+            do: choose the second cloud in the clouds list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: group, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { text: 't:share.nothingToShare' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.no-refetch-on-focus
+      title: Coming back to the app does not ask for the items again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Sending the app to the background and back has no Studio tool (tool), and the missing second request is seen only on the shell side.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share with one document
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: send the app to the background and bring it back
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:share.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:share.preparing' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:share.loadFailed' }
+            assert: { count: 0 }
+
+    - id: web.share.share-in-sheet.second-tap-sends-once
+      title: Pressing Send twice sends only once
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the app shell holds a received share that is only a shared text
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the share address with the id of the share the shell holds
+            path: /share
+          - actor: owner
+            do: pick the self chat in the room list
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the message field
+            target: { label: 't:share.messagePlaceholder' }
+            input: 'once ${run}'
+          - actor: owner
+            do: press the send button, which now names the number of rooms picked
+          - actor: owner
+            do: press the send button a second time before the sheet has closed
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'once ${run}' }
+            assert: { count: 1 }
+            within_ms: 5000

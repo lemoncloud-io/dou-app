@@ -1,0 +1,775 @@
+screen:
+    id: web.miniapps.app-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/miniapps/components/MiniAppSheet.tsx
+    docs: apps/web/docs/feature/miniapps/README.md
+    not_applicable:
+        - type: empty
+          reason: The sheet is a form and has no list that could be empty.
+        - type: offline
+          reason: The sheet has no handling of its own for a dropped network.
+scenarios:
+    - id: web.miniapps.app-sheet.add
+      title: The owner adds a mini app by entering a name and an address
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: add it
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.sheet.added' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'Scenario app ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'scenario-book.example' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.app-sheet.remove-without-asking
+      title: Delete removes the mini app at once, without asking, and closes the sheet
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the row
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press delete
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.sheet.removed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.editTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'Scenario app ${run}' }
+            assert: { count: 0 }
+
+    - id: web.miniapps.app-sheet.owner-only
+      title: The sheet does not open for someone who is not the owner
+      type: permission
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in and the cloud they were invited to is the open cloud
+          - the cloud has no mini apps
+      steps:
+          - actor: member
+            do: open the mini app tab
+            path: /miniapps
+          - actor: member
+            do: open the management screen
+            path: /miniapps/manage
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:miniApps.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:miniApps.add' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { count: 0 }
+          - actor: member
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.miniapps.app-sheet.edit-only-changed
+      title: Saving an edit sends only the fields that changed
+      type: happy
+      priority: P1
+      status: ready
+      note: What the save sends cannot be seen from the page; the scenario checks that the changed name shows and the untouched address and switch stay as they were.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the row
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: replace the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Renamed ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:miniApps.sheet.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.sheet.saved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'Renamed ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'scenario-book.example' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: switch }
+            assert: { checked: true }
+      cleanup:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Renamed ${run} if it is still there'
+            target: { text: 'Renamed ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.app-sheet.name-missing
+      title: An empty name shows a notice under the name field
+      type: error
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type only the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: submit
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.error.nameMissing' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.app-sheet.invalid-url
+      title: An address that is not https, or has a port or sign-in details, is refused
+      type: error
+      priority: P1
+      status: ready
+      note: The steps use an http address; an https address with a port or with sign-in details fails the same rule and shows the same notice.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'http://scenario-book.example/'
+          - actor: owner
+            do: submit
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.error.invalidUrl' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.app-sheet.not-allowed
+      title: A mini app someone else added shows a notice that it cannot be changed
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a mini app that another person added to the cloud, and an owner who is not an admin on the cloud server; the seeds have neither and the owner cannot create them from the app.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud is the open cloud
+          - the cloud has one mini app that another person added
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: open the row of that mini app
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: replace the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Renamed ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:miniApps.sheet.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.error.notAllowed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.editTitle' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.app-sheet.save-failed-general
+      title: Any other failure shows a general notice under the address field
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The Studio tools cannot inject a server failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the server fails the save for a reason of its own
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: submit
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.error.failed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.app-sheet.remove-failed
+      title: A failed delete shows a failure toast and the sheet stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The Studio tools cannot inject a server failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the server fails the delete
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the row
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press delete
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.sheet.removeFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.editTitle' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.app-sheet.held-notice
+      title: The sheet of a mini app on hold shows the admin hold notice at the top
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a mini app an admin holds; the owner cannot put one on hold from the app.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud is the open cloud
+          - the cloud has one mini app, and an admin holds it
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: open the row of the held mini app
+            target: { text: 't:miniApps.chip.held' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.sheet.heldNotice' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: switch, name: 't:miniApps.sheet.visible' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: switch, name: 't:miniApps.sheet.visible' }
+            assert: { checked: false }
+          - actor: owner
+            target: { text: 't:miniApps.sheet.visibleHintHeld' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.app-sheet.close
+      title: The owner closes the sheet with the close button
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type a name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: press close
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'Scenario app ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: '0 / 10' }
+            assert: { visible: true }
+
+    - id: web.miniapps.app-sheet.opens-from-target
+      title: "Each opening starts from that mini app's values, or from a blank add form"
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: 'add it and wait for the row Scenario app ${run} in the list'
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the row
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: change the name without saving
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Unsaved ${run}'
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: open the row again and read the name
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            assert: { value: '' }
+          - actor: owner
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            assert: { value: '' }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.app-sheet.hub-url
+      title: The mini app home address shows a notice that it cannot be entered
+      type: error
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://apps.chatic.io/'
+          - actor: owner
+            do: submit
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.error.hubUrl' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.app-sheet.name-too-long
+      title: A name over 30 characters shows a notice
+      type: boundary
+      priority: P2
+      status: ready
+      note: The notice is a translated sentence with the limit put in, which a target cannot express; the scenario asserts that the 31-character name is not added and the sheet stays open.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario name that is too long!'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: submit
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            assert: { value: 'Scenario name that is too long!' }
+          - actor: owner
+            target: { text: 't:miniApps.sheet.added' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.app-sheet.too-many
+      title: "More than ten in the cloud shows the server's refusal notice"
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The add row is gone at ten, so the refusal only arrives when the list fills from another device while the sheet is open; the Studio tools cannot inject that refusal. The notice is also a translated sentence with the limit put in, which a target cannot express.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the cloud reaches ten mini apps from another device while the add sheet is open
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: submit
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.sheet.added' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.miniapps.app-sheet.trims-input
+      title: Spaces around the name and the address are cut before sending
+      type: boundary
+      priority: P2
+      status: ready
+      note: What is sent cannot be seen from the page; the scenario reads the stored values back in the edit sheet.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: type the name with spaces around it
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            input: '  Scenario app ${run}  '
+          - actor: owner
+            do: type the address with spaces around it
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            input: '  https://scenario-book.example/  '
+          - actor: owner
+            do: add it
+            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+          - actor: owner
+            do: open the new row
+            target: { text: 'Scenario app ${run}' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.editTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:miniApps.sheet.nameLabel' }
+            assert: { value: 'Scenario app ${run}' }
+          - actor: owner
+            target: { label: 't:miniApps.sheet.urlLabel' }
+            assert: { value: 'https://scenario-book.example/' }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: delete it
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+
+    - id: web.miniapps.app-sheet.closes-on-cloud-switch
+      title: Switching clouds closes an open sheet
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a second cloud the same account can switch to. The sheet is modal, so the switch under it also has to come from outside the page, which the Studio tools cannot do.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has two clouds
+      steps:
+          - actor: owner
+            do: open the management screen
+            path: /miniapps/manage
+          - actor: owner
+            do: press the add row
+            target: { text: 't:miniApps.add' }
+          - actor: owner
+            do: switch to the other cloud while the sheet is open
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
