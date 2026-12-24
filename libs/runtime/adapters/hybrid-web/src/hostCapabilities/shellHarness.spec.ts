@@ -1,4 +1,10 @@
-import { readShellHarness, SHELL_HARNESS_GLOBAL, shellCheckoutUrl } from './shellHarness';
+import {
+    hybridWebCheckout,
+    readShellHarness,
+    SHELL_HARNESS_GLOBAL,
+    shellCheckoutUrl,
+    shellWebCheckout,
+} from './shellHarness';
 
 const page = (value: unknown) => ({ [SHELL_HARNESS_GLOBAL]: value });
 
@@ -50,5 +56,46 @@ describe('shellCheckoutUrl', () => {
                 subscriptionWeb: 'http://localhost:5004',
             })
         ).toBe('http://localhost:5004/subscription/plans?from=app&sandbox=1');
+    });
+});
+
+describe('hybridWebCheckout', () => {
+    const web = () => ({ kind: 'web' as const, open: jest.fn() });
+
+    it('hands back the given web checkout in a production build, even with harness values', () => {
+        const given = web();
+        expect(
+            hybridWebCheckout({ page: page({ version: 1, sandbox: true }), productionBuild: true, web: given })
+        ).toBe(given);
+    });
+
+    it('hands back the given web checkout when the host injected no harness values, as the mobile app', () => {
+        const given = web();
+        expect(hybridWebCheckout({ page: {}, productionBuild: false, web: given })).toBe(given);
+    });
+
+    it('carries the shell sandbox when the virtual shell injected one', () => {
+        const checkout = hybridWebCheckout({
+            page: page({ version: 1, sandbox: true }),
+            productionBuild: false,
+            web: web(),
+        });
+        expect(checkout).toMatchObject({ kind: 'web', sandbox: true });
+    });
+});
+
+describe('shellWebCheckout', () => {
+    it('carries the shell sandbox for the in-app checkout', () => {
+        const web = { kind: 'web' as const, open: jest.fn() };
+        expect(shellWebCheckout({ version: 1, sandbox: true }, web).sandbox).toBe(true);
+        expect(shellWebCheckout({ version: 1, sandbox: false }, web).sandbox).toBe(false);
+    });
+
+    it('leaves for the local subscription website with the sandbox, for what stays there', () => {
+        const web = { kind: 'web' as const, open: jest.fn() };
+        shellWebCheckout({ version: 1, sandbox: true, subscriptionWeb: 'http://localhost:5004' }, web).open(
+            'https://app-dev.chatic.io/subscription'
+        );
+        expect(web.open).toHaveBeenCalledWith('http://localhost:5004/subscription?sandbox=1', { replace: false });
     });
 });

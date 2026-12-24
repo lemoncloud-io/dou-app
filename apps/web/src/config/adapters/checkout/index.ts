@@ -1,12 +1,11 @@
+import { webCheckout } from '@chatic/host-web-browser';
 import { checkoutFromHost } from '@chatic/runtime-hybrid-web';
 
-import { hybridWebCheckout } from './shellWebCheckout';
+import { hybridWebCheckout } from './hybridWebCheckout';
 import { storeCheckout } from './storeCheckout';
-import { webCheckout } from './webCheckout';
 
-export { hybridWebCheckout } from './shellWebCheckout';
+export { hybridWebCheckout } from './hybridWebCheckout';
 export { storeCheckout } from './storeCheckout';
-export { webCheckout } from './webCheckout';
 
 export const checkoutAsDeclared = checkoutFromHost({ store: storeCheckout, web: webCheckout });
 
