@@ -145,7 +145,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleKeepLibraryVideo,
     } = usePhotoLibraryHandler();
 
-    const { handleRequestPermission } = usePermissionHandler();
+    const { handleGetPermissionStatus, handleRequestPermission } = usePermissionHandler();
     const { handleOAuthLogin, handleOAuthLogout } = useOAuthHandler();
     const { handleCheckAppUpdate, handleOpenStore } = useAppUpdateHandler();
     const { handleFetchAppIcon, handleFetchAppIconList, handleChangeAppIcon } = useAppIconHandler();
@@ -221,6 +221,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleGetContacts,
         handleOpenCamera,
         handleOpenPhotoLibrary,
+        handleGetPermissionStatus,
         handleRequestPermission,
         handleOAuthLogin,
         handleOAuthLogout,
@@ -327,6 +328,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             handleGetContacts,
             handleOpenCamera,
             handleOpenPhotoLibrary,
+            handleGetPermissionStatus,
             handleRequestPermission,
             handleOAuthLogin,
             handleOAuthLogout,
@@ -439,6 +441,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             GetContacts: message => handlersRef.current.handleGetContacts(message),
             OpenCamera: message => handlersRef.current.handleOpenCamera(message),
             OpenPhotoLibrary: message => handlersRef.current.handleOpenPhotoLibrary(message),
+            GetPermissionStatus: message => handlersRef.current.handleGetPermissionStatus(message),
             RequestPermission: message => handlersRef.current.handleRequestPermission(message),
             OAuthLogin: message => handlersRef.current.handleOAuthLogin(message),
             OAuthLogout: message => handlersRef.current.handleOAuthLogout(message),

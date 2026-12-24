@@ -7,6 +7,8 @@ export interface INotificationService {
 
     requestPermission(): Promise<boolean>;
 
+    isPermitted(): Promise<boolean>;
+
     getAPNSToken(): Promise<string | null>;
 
     getToken(): Promise<string | null>;

@@ -25,12 +25,12 @@ Native autolinks them. The mobile app's options are in `apps/mobile/src/config/f
 works end to end (the native receivers, the localized keys, the bridge relay) is in
 [`apps/mobile/docs/push/`](../../../apps/mobile/docs/push/README.md).
 
-| Export                                            | Does                                                                                               |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `NotificationService(logger, options)`            | permission, token, APNs registration, channels, badge, FCM and APNs listeners                      |
-| `PushEventManager(logger)`                        | in-memory broker that hands a foreground push to every listener, one failure not stopping the rest |
-| `acquirePushToken(notifications, os)`             | asks permission, then returns the APNs token on iOS and the FCM token elsewhere; throws if none    |
-| `foregroundAPNsCopy(data, title, body, localize)` | the title and body of an iOS foreground push, built from its `loc_key`s                            |
+| Export                                            | Does                                                                                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `NotificationService(logger, options)`            | permission, token, APNs registration, channels, badge, FCM and APNs listeners                                                         |
+| `PushEventManager(logger)`                        | in-memory broker that hands a foreground push to every listener, one failure not stopping the rest                                    |
+| `acquirePushToken(notifications, os, options)`    | asks permission (with `prompt: false` only checks it), then returns the APNs token on iOS and the FCM token elsewhere; throws if none |
+| `foregroundAPNsCopy(data, title, body, localize)` | the title and body of an iOS foreground push, built from its `loc_key`s                                                               |
 
 ## Options
 

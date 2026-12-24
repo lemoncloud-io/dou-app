@@ -7,9 +7,11 @@ import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { WebMessageData } from '@chatic/bridge-messages';
 
 export const useFcmHandler = (bridge: IAppBridgeHost) => {
-    const fetchFcmToken = useCallback(async (_message: WebMessageData<'FetchFcmToken'>) => {
+    const fetchFcmToken = useCallback(async (message: WebMessageData<'FetchFcmToken'>) => {
         try {
-            const token = await acquirePushToken(notificationService, Platform.OS);
+            const token = await acquirePushToken(notificationService, Platform.OS, {
+                prompt: message.data?.prompt !== false,
+            });
             logger.info('NOTIFICATION', 'push token acquired', { platform: Platform.OS });
             return { type: 'OnFetchFcmToken' as const, success: true, data: { token } };
         } catch (e: any) {
