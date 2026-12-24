@@ -34,7 +34,7 @@ export const WelcomePage = ({
     onLater,
 }: WelcomePageProps) => {
     const { t } = useTranslation();
-    const { steps, done } = welcomeProgress(signals);
+    const { steps, done } = welcomeProgress(signals, !!onCreateChannel);
     const actionOf: Record<WelcomeStepKey, (() => void) | undefined> = {
         channel: onCreateChannel,
         invite: onInvite,

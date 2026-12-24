@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { act, cleanup, render } from '@testing-library/react';
@@ -16,6 +16,10 @@ const {
     verifyGate,
     stableClose,
     cloudSwitchCalls,
+    cloudState,
+    openCreateChannel,
+    closeCreateChannel,
+    drawn,
 } = vi.hoisted(() => ({
     switchCalls: [] as string[],
     sessionState: { selectedSiteId: null as string | null },
@@ -26,6 +30,10 @@ const {
     verifyGate: { hold: false, waiters: [] as Array<() => void> },
     stableClose: () => undefined,
     cloudSwitchCalls: [] as string[],
+    cloudState: { id: 'cloud-1', kind: 'owned', userRole: 'user' },
+    openCreateChannel: () => undefined,
+    closeCreateChannel: vi.fn(),
+    drawn: {} as Record<string, Record<string, unknown> | undefined>,
 }));
 
 vi.mock('@chatic/runtime-react', async () => {
@@ -61,7 +69,7 @@ vi.mock('@chatic/runtime-react', async () => {
         session: {
             useSiteSwitch,
             useSessionSelection: () => ({ selectedSiteId: sessionState.selectedSiteId }),
-            useRuntimeProfile: () => ({ isGuest: false, isCloudActive: true }),
+            useRuntimeProfile: () => ({ isGuest: false, isCloudActive: true, userRole: cloudState.userRole }),
             useSessionIdentity: () => ({ userId: 'u1' }),
         },
         connection: {
@@ -96,7 +104,8 @@ vi.mock('../../channels', () => ({
     isChannelOwner: () => false,
     useChannelSettingsStore: (select: (s: { close: () => void; channelId: null }) => unknown) =>
         select({ close: stableClose, channelId: null }),
-    useCreateChannelDialogStore: (select: (s: { open: () => void }) => unknown) => select({ open: vi.fn() }),
+    useCreateChannelDialogStore: (select: (s: { open: () => void; close: () => void }) => unknown) =>
+        select({ open: openCreateChannel, close: closeCreateChannel }),
     useSendInviteStore: (select: (s: { openPlace: () => void }) => unknown) => select({ openPlace: vi.fn() }),
 }));
 
@@ -108,25 +117,39 @@ vi.mock('../../profile', () => ({
 
 vi.mock('../components', () => {
     const Null = () => null;
+    const draw = (name: string) => (props: Record<string, unknown>) => {
+        drawn[name] = props;
+        return null;
+    };
     return {
-        ChannelList: Null,
-        ChatPane: Null,
+        ChannelList: draw('ChannelList'),
+        ChatPane: draw('ChatPane'),
         CloudSwitcher: Null,
         CreatePlaceDialog: Null,
-        DesktopLayout: Null,
+        DesktopLayout: ({ sidebar, main }: { sidebar: ReactNode; main: ReactNode }) => (
+            <>
+                {sidebar}
+                {main}
+            </>
+        ),
         EditPlaceDialog: Null,
         ForwardFileHost: Null,
         OnboardingDialog: Null,
         NavRail: Null,
-        NavSidebar: Null,
+        NavSidebar: ({ home, channels }: { home: ReactNode; channels: ReactNode }) => (
+            <>
+                {home}
+                {channels}
+            </>
+        ),
         PlaceRail: Null,
         SidebarHeader: Null,
         SavedPage: Null,
         NotificationsPanel: Null,
-        ChannelListPanel: Null,
+        ChannelListPanel: draw('ChannelListPanel'),
         DmListPanel: Null,
         ThreadPanel: Null,
-        WelcomePage: Null,
+        WelcomePage: draw('WelcomePage'),
     };
 });
 
@@ -143,8 +166,8 @@ vi.mock('../../../shared', async importOriginal => ({
     ...(await importOriginal<typeof Shared>()),
     ProfilePanel: () => null,
     useClouds: () => ({
-        clouds: [{ id: 'cloud-1' }],
-        activeCloudId: 'cloud-1',
+        clouds: [{ id: cloudState.id, kind: cloudState.kind }],
+        activeCloudId: cloudState.id,
         isCloudsError: false,
         isFetchingClouds: false,
         refetchClouds: vi.fn(),
@@ -171,7 +194,7 @@ vi.mock('../../../shared', async importOriginal => ({
     canCreatePlace: () => false,
 }));
 
-import { usePendingOpenStore, useSelectedChannelStore } from '../../../shared';
+import { usePendingOpenStore, useSelectedChannelStore, useWelcomeStore, welcomeKey } from '../../../shared';
 import { useThreadStore } from '../stores';
 import { HomePage } from './HomePage';
 
@@ -372,5 +395,78 @@ describe('HomePage place auto-select', () => {
         await releaseHandshake();
 
         expect(switchCalls).toEqual([]);
+    });
+});
+
+describe('HomePage channel creation', () => {
+    const drawHome = async (cloud: { kind: string; userRole: string }, { welcome }: { welcome: boolean }) => {
+        Object.assign(cloudState, cloud);
+        useWelcomeStore.setState({ dismissed: welcome ? {} : { [welcomeKey('u1', 'place-1')]: true }, invited: {} });
+        render(<HomePage />);
+        await settle();
+    };
+
+    const entries = () => ({
+        sidebar: drawn.ChannelList?.onCreateChannel,
+        panel: drawn.ChannelListPanel?.onCreateChannel,
+        welcome: drawn.WelcomePage?.onCreateChannel,
+        empty: drawn.ChatPane?.emptyState,
+    });
+
+    beforeEach(() => {
+        for (const name of Object.keys(drawn)) delete drawn[name];
+        sessionState.selectedSiteId = 'place-1';
+        channelsState.isLoading = false;
+        channelsState.list = [];
+        verifyGate.hold = false;
+        usePendingOpenStore.getState().clear();
+        useSelectedChannelStore.getState().selectChannel(null);
+    });
+    afterEach(() => {
+        cleanup();
+        Object.assign(cloudState, { id: 'cloud-1', kind: 'owned', userRole: 'user' });
+        useWelcomeStore.setState({ dismissed: {}, invited: {} });
+    });
+
+    it.each([
+        ['the catalog lists the cloud as mine', { kind: 'owned', userRole: 'user' }],
+        ['the session is the owner of a cloud drawn as invited', { kind: 'invited', userRole: 'owner' }],
+    ])('is offered in the lists, the welcome page and the empty room when %s', async (_, cloud) => {
+        await drawHome(cloud, { welcome: true });
+        expect(entries()).toMatchObject({
+            sidebar: openCreateChannel,
+            panel: openCreateChannel,
+            welcome: openCreateChannel,
+        });
+
+        cleanup();
+        await drawHome(cloud, { welcome: false });
+        expect(entries().empty).toEqual({ mode: 'create', onAction: openCreateChannel });
+    });
+
+    it('is offered nowhere to someone who joined the cloud by invite', async () => {
+        const cloud = { kind: 'invited', userRole: 'user' };
+        await drawHome(cloud, { welcome: true });
+        expect(drawn.WelcomePage).toBeDefined();
+        expect(entries()).toMatchObject({ sidebar: undefined, panel: undefined, welcome: undefined });
+
+        cleanup();
+        await drawHome(cloud, { welcome: false });
+        expect(entries().empty).toEqual({ mode: 'invited' });
+    });
+
+    it('closes the open dialog when the cloud changes under it', async () => {
+        const { rerender } = render(<HomePage />);
+        await settle();
+        closeCreateChannel.mockClear();
+
+        rerender(<HomePage />);
+        await settle();
+        expect(closeCreateChannel).not.toHaveBeenCalled();
+
+        Object.assign(cloudState, { id: 'cloud-2', kind: 'invited' });
+        rerender(<HomePage />);
+        await settle();
+        expect(closeCreateChannel).toHaveBeenCalledTimes(1);
     });
 });

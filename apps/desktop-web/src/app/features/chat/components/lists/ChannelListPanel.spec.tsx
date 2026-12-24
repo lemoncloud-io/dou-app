@@ -231,6 +231,7 @@ describe('ChannelListPanel', () => {
         renderPanel([], { onCreateChannel: undefined });
 
         expect(screen.getByText('No channels yet')).toBeTruthy();
+        expect(screen.getByText('Channels you are invited to will appear here.')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Create channel' })).toBeNull();
     });
 

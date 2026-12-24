@@ -26,10 +26,12 @@ import {
     useChannels,
     useDebugModeStore,
     useCloudPushBadgeStore,
+    canCreateChannel,
     canCreatePlace,
     readPlaceManageAccess,
     useClouds,
     useCloudSwitchFlow,
+    useIsActiveCloudOwner,
     useMessageJumpStore,
     useOpenAtBottomStore,
     usePendingOpenStore,
@@ -171,7 +173,6 @@ export const HomePage = () => {
     const selectChannel = useSelectedChannelStore(s => s.selectChannel);
     const requestMessageJump = useMessageJumpStore(s => s.request);
     const setJumpOrigin = useMessageJumpStore(s => s.setOrigin);
-    const openCreateChannel = useCreateChannelDialogStore(s => s.open);
     const setCreatePlaceOpen = useCreatePlaceDialogStore(s => s.setOpen);
     const { isGuest, isCloudActive } = runtime.session.useRuntimeProfile();
     const mayManagePlaces = readPlaceManageAccess();
@@ -180,7 +181,16 @@ export const HomePage = () => {
         isCloudActive,
         canManage: mayManagePlaces,
     });
-    useEffect(() => setCreatePlaceOpen(false), [activeCloudId, setCreatePlaceOpen]);
+    const openCreateChannelDialog = useCreateChannelDialogStore(s => s.open);
+    const closeCreateChannelDialog = useCreateChannelDialogStore(s => s.close);
+    useEffect(() => {
+        setCreatePlaceOpen(false);
+        closeCreateChannelDialog();
+    }, [activeCloudId, setCreatePlaceOpen, closeCreateChannelDialog]);
+    const isCloudOwner = useIsActiveCloudOwner();
+    const openCreateChannel = canCreateChannel(clouds, activeCloudId, isCloudOwner)
+        ? openCreateChannelDialog
+        : undefined;
     const openEditPlace = useEditPlaceDialogStore(s => s.open);
     const { deletePlace } = useDeletePlace();
     const [isNewDmOpen, setIsNewDmOpen] = useState(false);
@@ -654,7 +664,9 @@ export const HomePage = () => {
                     ? isGuest
                         ? ({ mode: 'join', onAction: openJoinDialog } as const)
                         : ({ mode: 'pick' } as const)
-                    : ({ mode: 'create', onAction: openCreateChannel } as const),
+                    : openCreateChannel
+                      ? ({ mode: 'create', onAction: openCreateChannel } as const)
+                      : ({ mode: 'invited' } as const),
         [navActive, isLoading, channels.length, isDefaultMode, isGuest, openJoinDialog, openCreateChannel]
     );
 
@@ -831,7 +843,7 @@ export const HomePage = () => {
                                 channels={channels}
                                 selectedChannelId={selectedChannelId}
                                 onSelect={selectFromList}
-                                onCreateChannel={isDefaultMode ? undefined : openCreateChannel}
+                                onCreateChannel={openCreateChannel}
                                 isLoading={isLoading}
                             />
                         }
@@ -949,7 +961,7 @@ export const HomePage = () => {
                     ) : undefined
                 }
             />
-            <CreateChannelDialog onCreated={openCreatedChannel} />
+            <CreateChannelDialog key={activeCloudId} onCreated={openCreatedChannel} />
             <CreatePlaceDialog onEnter={enterPlace} onEntered={openEditPlaceProfile} />
             <EditPlaceDialog places={places} />
             {isNewDmOpen && <NewDmDialog open onOpenChange={setIsNewDmOpen} />}

@@ -11,9 +11,9 @@ export interface WelcomeSignals {
 
 export type WelcomeStepKey = 'channel' | 'invite' | 'dm' | 'profile';
 
-export const welcomeProgress = (signals: WelcomeSignals) => {
+export const welcomeProgress = (signals: WelcomeSignals, canCreateChannel: boolean) => {
     const steps: { key: WelcomeStepKey; done: boolean }[] = [
-        { key: 'channel', done: signals.ownsChannel },
+        ...(canCreateChannel ? [{ key: 'channel' as const, done: signals.ownsChannel }] : []),
         { key: 'invite', done: signals.invited },
         { key: 'dm', done: signals.hasDm },
         { key: 'profile', done: signals.hasProfile },
