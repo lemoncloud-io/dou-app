@@ -35,10 +35,10 @@ describe('mobileShellPush — the phone app', () => {
         expect(events['OnReceiveNotification']).toBeUndefined();
     });
 
-    it('reads the push token from the app, null when it answers without one', async () => {
+    it('reads the push token from the app without raising the OS prompt, null when it answers without one', async () => {
         bridge.request.mockResolvedValueOnce({ data: { token: 'tok-1' } });
         await expect(phone().deviceToken?.fetch()).resolves.toBe('tok-1');
-        expect(bridge.request).toHaveBeenCalledWith({ type: 'FetchFcmToken', data: {} });
+        expect(bridge.request).toHaveBeenCalledWith({ type: 'FetchFcmToken', data: { prompt: false } });
         expect(bridge.request.mock.calls[0]).toHaveLength(1);
 
         bridge.request.mockResolvedValueOnce({ data: {} });

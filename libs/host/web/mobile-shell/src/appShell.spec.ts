@@ -1,6 +1,6 @@
 import type { HostOs } from '@chatic/ports';
 
-import { mobileShellAppShell } from './appShell';
+import { mobileShellAppShell, PERMISSION_REQUEST_TIMEOUT_MS } from './appShell';
 import type { ShellBridge } from './bridge';
 
 const bridge = { post: jest.fn(), request: jest.fn(), onEvent: jest.fn(() => () => undefined) };
@@ -101,6 +101,12 @@ describe('mobileShellAppShell — the phone app', () => {
 
         expect(bridge.post).toHaveBeenCalledTimes(1);
         expect(bridge.post).toHaveBeenCalledWith({ type: 'OpenSettings', data: {} });
+    });
+
+    it('names the notification page when that is the one to open', () => {
+        phone().systemSettings?.open('notifications');
+
+        expect(bridge.post).toHaveBeenCalledWith({ type: 'OpenSettings', data: { target: 'notifications' } });
     });
 });
 
@@ -203,5 +209,47 @@ describe('mobileShellAppShell — writing the icon badge', () => {
 
         expect(bridge.post).toHaveBeenCalledWith({ type: 'SetBadgeCount', data: { count: 5 } });
         expect(bridge.request).not.toHaveBeenCalled();
+    });
+});
+
+describe('mobileShellAppShell — device permissions', () => {
+    it('reads a status without asking the OS', async () => {
+        bridge.request.mockResolvedValueOnce({ data: { permission: 'PHOTO_LIBRARY', status: 'LIMITED' } });
+
+        await expect(phone().permissions?.status('PHOTO_LIBRARY')).resolves.toBe('LIMITED');
+
+        expect(bridge.request).toHaveBeenCalledTimes(1);
+        expect(bridge.request).toHaveBeenCalledWith({
+            type: 'GetPermissionStatus',
+            data: { permission: 'PHOTO_LIBRARY' },
+        });
+    });
+
+    it('answers null, and never asks instead, when an older app does not know the message', async () => {
+        bridge.request.mockRejectedValueOnce(Object.assign(new Error('no handler'), { code: 'NOT_FOUND' }));
+
+        await expect(phone().permissions?.status('CAMERA')).resolves.toBeNull();
+        expect(bridge.request).toHaveBeenCalledTimes(1);
+    });
+
+    it('says an iPhone asks only once', () => {
+        expect(phone('ios').permissions?.asksOnce).toBe(true);
+        expect(phone('android').permissions?.asksOnce).toBe(false);
+    });
+
+    it('asks the OS and answers its status, or null when the app names none', async () => {
+        bridge.request.mockResolvedValueOnce({ data: { permission: 'CAMERA', status: 'BLOCKED' } });
+        await expect(phone().permissions?.request('CAMERA')).resolves.toBe('BLOCKED');
+        expect(bridge.request).toHaveBeenCalledWith(
+            { type: 'RequestPermission', data: { permission: 'CAMERA' } },
+            { timeoutMs: PERMISSION_REQUEST_TIMEOUT_MS }
+        );
+
+        bridge.request.mockResolvedValueOnce({});
+        await expect(phone().permissions?.request('CAMERA')).resolves.toBeNull();
+
+        const timeout = Object.assign(new Error('slow'), { code: 'TIMEOUT' });
+        bridge.request.mockRejectedValueOnce(timeout);
+        await expect(phone().permissions?.request('CAMERA')).rejects.toBe(timeout);
     });
 });

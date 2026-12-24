@@ -1,3 +1,4 @@
+import type { PermissionStatus } from './media';
 import type { HostKind, HostOs, ShellOrBrowser } from './ports';
 
 export type HapticKind = 'selection' | 'impact' | 'success' | 'warning' | 'error';
@@ -9,6 +10,12 @@ export type PreferenceKey =
     | 'debugSettings'
     | 'blurLastMessage'
     | 'pushRegistration';
+
+export type DevicePermissionKind = 'NOTIFICATIONS' | 'MICROPHONE' | 'CAMERA' | 'PHOTO_LIBRARY' | 'CONTACTS';
+
+export type DevicePermissionStatus = PermissionStatus | 'LIMITED';
+
+export type SettingsTarget = 'app' | 'notifications';
 
 export type AppIconOption = {
     id: string | null;
@@ -36,6 +43,7 @@ export interface AppShellPort {
     readonly storeUpdate: StoreUpdate | null;
     readonly selfUpdate: SelfUpdate | null;
     readonly systemSettings: SystemSettingsPage | null;
+    readonly permissions: DevicePermissions | null;
 }
 
 export interface AppShellHaptics {
@@ -73,7 +81,13 @@ export interface StoreUpdate {
 }
 
 export interface SystemSettingsPage {
-    open(): void;
+    open(target?: SettingsTarget): void;
+}
+
+export interface DevicePermissions {
+    readonly asksOnce: boolean;
+    status(kind: DevicePermissionKind): Promise<DevicePermissionStatus | null>;
+    request(kind: DevicePermissionKind): Promise<PermissionStatus | null>;
 }
 
 export interface SelfUpdate {

@@ -24,6 +24,7 @@ export const browserAppShell = (base: Pick<AppShellPort, 'kind' | 'os'>): AppShe
     storeUpdate: null,
     selfUpdate: null,
     systemSettings: null,
+    permissions: null,
 });
 
 export const browserDiagnostics = (base: Pick<DiagnosticsPort, 'kind'>): DiagnosticsPort => ({
@@ -54,7 +55,6 @@ export const browserMedia = (base: Pick<MediaPort, 'kind'>): MediaPort => ({
     picker: null,
     photoLibrary: null,
     videoConverter: null,
-    cameraPermission: null,
     camera: null,
     images: browserImages,
 });
