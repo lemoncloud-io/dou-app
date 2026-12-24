@@ -1,55 +1,78 @@
 import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router-dom';
 
+import { ProfileAvatar } from '@chatic/design-system-components-mobile';
+import { MenuCard } from '@chatic/design-system-patterns-mobile';
+
+import { useActivePlaceName, useMyProfile, useMyUser, usePlaceProfileAbsent } from '../../../hooks';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-
-import { PlaceProfileForm } from '../../../ui/components/PlaceProfileForm';
-import { useMyProfile, usePlaceProfileAbsent, useSetMyPlaceProfile } from '../../../hooks';
+import { ROUTES } from '../../../routes/paths';
 import { PageHeader } from '../../../ui';
+import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
+import { WorkEmailSection } from '../components/WorkEmailSection';
 
 export const PlaceProfilePage = () => {
     const { t } = useTranslation();
     const navigate = useNavigateWithTransition();
-    const setMyPlaceProfile = useSetMyPlaceProfile();
-    const { profile: myProfile } = useMyProfile();
+    const { placeId = '' } = useParams<{ placeId: string }>();
+    const { profile } = useMyProfile();
     const { absent } = usePlaceProfileAbsent();
+    const placeName = useActivePlaceName();
+    const account = useMyUser();
 
-    const close = () => navigate(-1);
-    const title = t('placeProfileEdit.header');
+    const settled = !!profile || absent === true;
+    const name = profile?.nick?.trim() || (settled ? account?.name?.trim() : '') || '';
+    const photo = profile?.thumbnail || (settled ? account?.photo || account?.thumbnail : undefined);
 
-    if (absent === undefined || (absent === false && !myProfile)) {
-        return (
-            <div className="flex h-full flex-col bg-background">
-                <PageHeader title={title} onBack={close} />
-            </div>
-        );
-    }
+    const openEdit = (focus?: 'workEmail') =>
+        navigate(ROUTES.place.settingsProfileEdit(placeId), focus ? { state: { focus } } : undefined);
 
     return (
-        <PlaceProfileForm
-            container="page"
-            open
-            title={title}
-            initialNick={myProfile?.nick ?? ''}
-            initialThumbnail={myProfile?.thumbnail ?? ''}
-            submitLabel={t('placeProfileEdit.done')}
-            successToast={t('placeProfileEdit.successToast')}
-            saveError={t('placeProfileEdit.saveError')}
-            imageSizeError={t('placeProfileEdit.imageSizeError')}
-            nameLabel={t('placeProfileEdit.nameLabel')}
-            nameHint={t('placeProfileEdit.nameHint')}
-            namePlaceholder={t('placeProfileEdit.namePlaceholder')}
-            photoLabel={t('placeProfileEdit.photoLabel')}
-            photoOptional={t('placeProfileEdit.photoOptional')}
-            closeLabel={t('placeProfileEdit.close')}
-            exit={{
-                title: t('placeProfileEdit.exitTitle'),
-                description: t('placeProfileEdit.exitDescription'),
-                leaveLabel: t('placeProfileEdit.exitLeave'),
-                continueLabel: t('placeProfileEdit.exitContinue'),
-            }}
-            onSubmit={setMyPlaceProfile}
-            onDone={close}
-            onExit={close}
-        />
+        <div className="flex h-full flex-col bg-background">
+            <PageHeader
+                title={t('placeProfileEdit.header')}
+                rightAction={
+                    <button
+                        type="button"
+                        onClick={() => openEdit()}
+                        className="p-2 text-[15px] font-semibold text-foreground"
+                    >
+                        {t('workEmail.edit')}
+                    </button>
+                }
+            />
+            <div className="flex flex-1 flex-col gap-[18px] overflow-y-auto px-4 pb-6">
+                <div className="flex flex-col items-center gap-3 py-6">
+                    <ProfileAvatar src={photo || undefined} alt={name} size={86} />
+                    <span className="min-h-[25px] max-w-full truncate text-[18px] font-semibold leading-[1.4] tracking-[-0.18px] text-foreground">
+                        {name}
+                    </span>
+                    {placeName && (
+                        <span className="max-w-full truncate rounded-full bg-muted px-3 py-1 text-[13px] leading-[1.4] text-description">
+                            {placeName}
+                        </span>
+                    )}
+                </div>
+
+                <WorkEmailSection onRegister={() => openEdit('workEmail')} />
+
+                {account?.email && (
+                    <MenuCard title={t('workEmail.sectionAccount')}>
+                        <div className="flex flex-col gap-0.5 px-4 py-3">
+                            <span className="text-[13px] leading-[1.4] text-description">
+                                {t('workEmail.signupLabel')}
+                            </span>
+                            <span className="select-text break-all text-[16px] font-medium leading-[1.4] tracking-[-0.08px] text-foreground">
+                                {account.email}
+                            </span>
+                            <span className="break-keep text-[13px] leading-[1.4] text-description">
+                                {t('workEmail.signupHint')}
+                            </span>
+                        </div>
+                    </MenuCard>
+                )}
+                <SafeAreaBottomSpacer />
+            </div>
+        </div>
     );
 };

@@ -2088,6 +2088,28 @@
         "exitLeave": "중단",
         "exitContinue": "계속 설정"
     },
+    "workEmail": {
+        "sectionContact": "연락처",
+        "sectionAccount": "계정",
+        "label": "업무용 이메일",
+        "fieldLabel": "업무용 이메일 (선택)",
+        "register": "업무용 이메일 등록",
+        "audience": "같은 대화방 친구에게 보여요",
+        "fieldHint": "같은 대화방 친구에게 보여요. 가입 이메일은 바뀌지 않아요.",
+        "scopeNote": "사진과 이름은 이 플레이스에서만, 업무용 이메일은 이 클라우드의 모든 플레이스에서 같이 쓰여요.",
+        "invalid": "이메일 형식을 확인해 주세요.",
+        "clear": "업무용 이메일 지우기",
+        "copy": "업무용 이메일 복사",
+        "copied": "복사했어요",
+        "loading": "업무용 이메일을 불러오는 중",
+        "loadError": "불러오지 못했어요",
+        "retry": "다시 시도",
+        "saveError": "업무용 이메일을 저장하지 못했어요. 다시 시도해 주세요.",
+        "edit": "수정",
+        "editTitle": "프로필 수정",
+        "signupLabel": "가입 이메일",
+        "signupHint": "로그인에만 써요. 다른 사람에게 보이지 않아요."
+    },
     "profileEdit": {
         "title": "프로필 수정",
         "description1": "DoU에서 사용할 이름과",

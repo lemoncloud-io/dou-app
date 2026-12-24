@@ -12,10 +12,10 @@ place from the URL rather than from the active session.
 
 ## Layout
 
-Six screens; six components — the channel-sort bottom sheet, `PlaceMemberRow`, the place confirm
+Seven screens; eight components — the channel-sort bottom sheet, `PlaceMemberRow`, the place confirm
 `PlaceConfirmDialog` (leave, remove) and the delete confirm built on it, `PlaceDeleteDialog`, the
-one-button `PlaceNoticeDialog`, and `PlaceDeletedNotice`, which the private shell mounts above every
-screen; two hooks (`usePlaceOwnerProfile`, `usePlaceMembers`) and a `lib/` of two pure functions:
+one-button `PlaceNoticeDialog`, `PlaceDeletedNotice`, which the private shell mounts above every
+screen, and `WorkEmailSection` and `WorkEmailField`, the work email read and edited; two hooks (`usePlaceOwnerProfile`, `usePlaceMembers`) and a `lib/` of two pure functions:
 `orderPlaceMembers` (the member screen's order) and `placeActionFailure` (which sentence a failed
 leave, delete or removal gets). The dialogs set Korean so a line wraps between words, never inside
 one, and keep the line breaks the copy carries (`PLACE_DIALOG_TEXT`). There is no `types/`: the edit path reuses `runtime.data.useUpdatePlace`, the profile form is the shared
@@ -41,15 +41,16 @@ is why several rows simply do not exist on the relay's default place.
 `edit` writes and `detail` reads — apart from its one action row at the foot, below. The word `info` is not used anywhere — in a file name, a route, or
 an i18n key — because it reads as both.
 
-| Page                     | Route (`ROUTES.place.*`)            | Who can open it                  |
-| ------------------------ | ----------------------------------- | -------------------------------- |
-| `PlaceSettingsHubPage`   | `/place/:placeId/settings`          | Anyone in the place              |
-| `PlaceDetailPage`        | `/place/:placeId/settings/detail`   | Anyone — leave / delete at foot  |
-| `PlaceDetailPage`        | `/place/:placeId`                   | Same page, `ROUTES.place.detail` |
-| `PlaceEditPage`          | `/place/:placeId/settings/edit`     | Owner only                       |
-| `PlaceProfilePage`       | `/place/:placeId/settings/profile`  | Anyone — edits their own nick    |
-| `PlaceChannelManagePage` | `/place/:placeId/settings/channels` | Anyone in the place              |
-| `PlaceMembersPage`       | `/place/:placeId/settings/members`  | Anyone in the place              |
+| Page                     | Route (`ROUTES.place.*`)                | Who can open it                  |
+| ------------------------ | --------------------------------------- | -------------------------------- |
+| `PlaceSettingsHubPage`   | `/place/:placeId/settings`              | Anyone in the place              |
+| `PlaceDetailPage`        | `/place/:placeId/settings/detail`       | Anyone — leave / delete at foot  |
+| `PlaceDetailPage`        | `/place/:placeId`                       | Same page, `ROUTES.place.detail` |
+| `PlaceEditPage`          | `/place/:placeId/settings/edit`         | Owner only                       |
+| `PlaceProfilePage`       | `/place/:placeId/settings/profile`      | Anyone — reads their own profile |
+| `PlaceProfileEditPage`   | `/place/:placeId/settings/profile/edit` | Anyone — nick, photo, work email |
+| `PlaceChannelManagePage` | `/place/:placeId/settings/channels`     | Anyone in the place              |
+| `PlaceMembersPage`       | `/place/:placeId/settings/members`      | Anyone in the place              |
 
 The hub holds two cards — **Settings** (my profile, place profile, place information, members) and
 **Chats** (sort, manage). The design also draws a place-notifications switch; place push has no
@@ -94,6 +95,20 @@ active place and refuses while a site switch is in flight: the switch pre-applie
 before `auth.switch` commits, so in that window the selection names a place the session is not on
 yet. `setMyProfile` still names its site, and uses it to check the answer — see
 [`@chatic/data-*`](../../../../../libs/core/data/docs/repositories/domains.md).
+
+**My profile page shows two emails and never mixes them.** The work email is what people in my rooms
+see; it belongs to the cloud, not to one place, and comes from `runtime.data.useMyWorkEmail`. The
+sign-up email comes from the account and only I see it. My own row in the user cache is no source for
+either ([ADR-0464](../../../../../docs/adr/0464-the-work-email-is-read-on-its-own-and-never-from-my-cached-row.md)).
+Where the server has no work email the section and the field are absent.
+
+**The edit page sends only what changed, the email first.** `PlaceProfileForm` takes the email as its
+`extra` part. When the email is stored and the profile then fails, the page stays open and the retry
+sends the profile alone. A malformed address blocks saving at once, but its message waits until the
+field is left.
+
+**The register row turns into the address after the way back.** `WorkEmailSection` keeps showing what
+it last showed until the page transition is over, then swaps the two rows with `CollapsePresence`.
 
 ### What the server actually sends
 
@@ -251,7 +266,7 @@ sends only what changed:
   are invited that way; a custom cloud invites through the cloud invite flow. The gate is on rendering,
   not on the fetch. They are outside the selection: an invite id is not a channel id and the delete-or-leave
   branch does not apply; tapping one goes to the waiting screen, which owns cancel and reissue.
-- **`PlaceProfilePage` waits for what it seeds from.** The shared form seeds its fields exactly once, so the
+- **`PlaceProfileEditPage` waits for what it seeds from.** The shared form seeds its fields exactly once, so the
   page renders the form only when the read has settled (`usePlaceProfileAbsent` is not `undefined`) and,
   when a profile exists, when its row has arrived. The absent flag resolves from a direct read while the row
   comes through the observer, whose re-emit after the cache write is debounced, so on a cold row the flag
@@ -293,7 +308,7 @@ screens. `/place/:placeId` reaches the detail screen directly.
 
 The dropdown entry is disabled when no place is active, because every route here is keyed by a place
 id. The per-place profile has two front doors and one implementation: this group's
-`PlaceProfilePage` renders `ui/components/PlaceProfileForm` with `container="page"`, and channel
+`PlaceProfileEditPage` renders `ui/components/PlaceProfileForm` with `container="page"`, and channel
 settings renders the same form as a dialog. State and validation live in the form and both callers
 save through `useSetMyPlaceProfile`, so only the chrome differs.
 

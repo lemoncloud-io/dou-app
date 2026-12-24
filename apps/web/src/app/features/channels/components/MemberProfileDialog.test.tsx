@@ -15,6 +15,7 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ModalTopBar: ({ title }: { title?: string }) => <div>{title}</div>,
+    MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     ListRow: ({ title, onClick, ...rest }: { title: React.ReactNode; onClick?: () => void; role?: string }) => (
         <button onClick={onClick} role={rest.role} aria-checked={(rest as any)['aria-checked']}>
             {title}
@@ -28,6 +29,11 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
             </div>
         ) : null,
 }));
+jest.mock('../../../ui/components/CopyEmailRow', () => ({
+    CopyEmailRow: ({ email }: { email: string }) => <div>email:{email}</div>,
+}));
+const mockWorkEmailOf = jest.fn((_id: string | null) => '');
+jest.mock('../hooks/useMemberWorkEmail', () => ({ useMemberWorkEmail: (id: string | null) => mockWorkEmailOf(id) }));
 jest.mock('@chatic/design-system-assets/icons', () => ({
     IconCheck: () => <span data-testid="owner-check" />,
 }));
@@ -197,5 +203,22 @@ describe('MemberProfileDialog — 뷰어/대상 분기', () => {
     it('대상이 방장이면 소유자 뱃지를 노출한다', () => {
         render(<MemberProfileDialog open onOpenChange={() => undefined} member={member} memberIsOwner />);
         expect(screen.getByTestId('owner-check')).toBeInTheDocument();
+    });
+});
+
+describe('MemberProfileDialog — work email', () => {
+    afterEach(() => mockWorkEmailOf.mockReturnValue(''));
+
+    it('shows the address a member registered', () => {
+        mockWorkEmailOf.mockReturnValue('lee@company.com');
+        render(<MemberProfileDialog open onOpenChange={() => undefined} member={member} />);
+        expect(mockWorkEmailOf).toHaveBeenCalledWith('u1');
+        expect(screen.getByText('email:lee@company.com')).toBeInTheDocument();
+    });
+
+    it('asks for no address on my own profile', () => {
+        render(<MemberProfileDialog open onOpenChange={() => undefined} member={member} isSelf />);
+        expect(mockWorkEmailOf).toHaveBeenCalledWith(null);
+        expect(screen.queryByText(/^email:/)).not.toBeInTheDocument();
     });
 });

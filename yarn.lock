@@ -3424,24 +3424,24 @@
   dependencies:
     lemon-model "^1.1.1"
 
-"@lemoncloud/chatic-socials-api@5.26.1104":
-  version "5.26.1104"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-socials-api/-/chatic-socials-api-5.26.1104.tgz#e9097666ea9bc8b76f882d8ab840503961d93564"
-  integrity sha512-cjYanriiPv4Qnk3QET07ObM/uxXzSxdfqlQLvvTGXsm5oiALWv1oOtcSCjVZGGAUGaStKdN7CFqv2RCKY5mjLA==
+"@lemoncloud/chatic-socials-api@5.26.1114":
+  version "5.26.1114"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-socials-api/-/chatic-socials-api-5.26.1114.tgz#497d70b9ce0eec653e56f1263a084dbda1181f27"
+  integrity sha512-B5r7W4t2M1j4NVebltR1o/iqGJ5U3K9XbWZ4kylo252ZWjGLRwDbA9BUPS2G5tExXGe7XpIIiDgGBcUNwl2kJQ==
   dependencies:
     lemon-model "^5.0.4"
 
-"@lemoncloud/chatic-sockets-api@5.26.1216":
-  version "5.26.1216"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-api/-/chatic-sockets-api-5.26.1216.tgz#5b0da10727503e6f8c02c1e82e78a199f52b0a47"
-  integrity sha512-uIgFnRvotEts2nzAPdFi728qeHVxWYi5KcEPq3vksKeppHrl5k6ConvxKGF5NEcVBlOjWR+JEKI2ZrtUalQWLg==
+"@lemoncloud/chatic-sockets-api@5.26.1220":
+  version "5.26.1220"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-api/-/chatic-sockets-api-5.26.1220.tgz#1f63b24686a39ecfe61243f6d1210808b9d4d3e4"
+  integrity sha512-4iDmCrH53mP8NlnaclKZ1vzuNFHIXsPmAF0piiKw9N0nEDHY3kv9nO/aiy5XX0i6zMcim8OqO29iHxyoGcJvOg==
   dependencies:
     lemon-model "^5.0.4"
 
-"@lemoncloud/chatic-sockets-lib@0.13.0":
-  version "0.13.0"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-lib/-/chatic-sockets-lib-0.13.0.tgz#d57e6f86f15b6549aaacf47360d44cfc90381d56"
-  integrity sha512-le8W3GkUhG6dRu95sVVMlZpsrKhPjCBJIFPF33PzKG50B04PFZS9Jc1p8osztkJcvemywMSUMG4HycZy3kux7w==
+"@lemoncloud/chatic-sockets-lib@0.15.0":
+  version "0.15.0"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-lib/-/chatic-sockets-lib-0.15.0.tgz#ab27e774b96d73540c8dfefae71e1cc0eab41313"
+  integrity sha512-+ogBoSa9G+vmmr1vo3JhRdeWGPLDr9/NZP5ilg+R3QYtgIB29sUw2nM3rDE+RoK2RJ15hCHm/44QllroorcmGg==
 
 "@lemoncloud/hybrid-shell@^0.11.0":
   version "0.11.0"

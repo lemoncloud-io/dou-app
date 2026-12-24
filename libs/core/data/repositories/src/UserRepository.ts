@@ -40,6 +40,8 @@ export interface IUserRepository extends DisposableRepository {
 
     getMyProfile(): Promise<DomainUser>;
     updateProfile(payload: UserUpdateProfileInput): Promise<DomainUser>;
+    getMyWorkEmail(): Promise<string>;
+    updateMyWorkEmail(email: string): Promise<string>;
     requestInvite(payload: UserInviteInput): Promise<MyInviteView>;
     requestInviteBatch(payload: UserInviteBatchPayload): Promise<MyInviteView[]>;
     syncChannelUsers(payload: ChannelSyncUsersInput): Promise<number>;
@@ -61,6 +63,12 @@ export interface IUserRepository extends DisposableRepository {
     ): Promise<DomainListResult<DomainUser>>;
     tryFetchProfile(): Promise<UserProfile$>;
 }
+
+const withoutSignupEmail = <T extends Partial<DomainUser>>(user: T): Omit<T, 'email'> => {
+    const rest = { ...user };
+    delete rest.email;
+    return rest;
+};
 
 export class UserRepository extends BaseRepository implements IUserRepository {
     constructor(
@@ -151,7 +159,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         const normalizedContext = this.getNormalizedContext(requestContext);
         const { user, site } = await this.userSocketDataSource.getMyProfile(normalizedContext);
 
-        await this.userLocalDataSource.cacheWrite(user, requestContext);
+        await this.userLocalDataSource.cacheWrite(withoutSignupEmail(user), requestContext);
         if (site && (this.options?.persistEmbeddedSite?.(requestContext) ?? true)) {
             await this.placeLocalDataSource.cacheWrite(site, requestContext);
         }
@@ -164,17 +172,41 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         const normalizedContext = this.getNormalizedContext(requestContext);
         const existing = uid ? await this.userLocalDataSource.cacheRead(uid, requestContext) : null;
         if (uid) {
-            await this.userLocalDataSource.cacheWrite({ id: uid, ...(payload as Partial<DomainUser>) }, requestContext);
+            await this.userLocalDataSource.cacheWrite(
+                withoutSignupEmail({ id: uid, ...(payload as Partial<DomainUser>) }),
+                requestContext
+            );
         }
         try {
             const domain = await this.userSocketDataSource.updateProfile(payload, normalizedContext);
-            await this.userLocalDataSource.cacheWrite(domain, requestContext);
+            await this.userLocalDataSource.cacheWrite(withoutSignupEmail(domain), requestContext);
             return domain;
         } catch (error) {
             if (existing) {
                 await this.userLocalDataSource.cacheWrite(existing, requestContext);
             }
             throw error;
+        }
+    }
+
+    public async getMyWorkEmail(): Promise<string> {
+        this.assertSocketOnThisCloud('user.get-profile');
+        return (await this.userSocketDataSource.getMyWorkEmail()) ?? '';
+    }
+
+    public async updateMyWorkEmail(email: string): Promise<string> {
+        this.assertSocketOnThisCloud('user.update-profile');
+        const wanted = email.trim();
+        const stored = (await this.userSocketDataSource.updateMyWorkEmail(wanted)) ?? '';
+        if (stored.toLowerCase() !== wanted.toLowerCase()) {
+            throw new Error('[UserRepository] user.update-profile: the server did not store the email');
+        }
+        return stored;
+    }
+
+    private assertSocketOnThisCloud(action: string): void {
+        if (isForeignContext(this.getRequestContext())) {
+            throw new Error(`[UserRepository] ${action}: the socket is still on another cloud`);
         }
     }
 
@@ -215,9 +247,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
     }: PlaceMembersQuery): Promise<PlaceMembersResult> {
         const sid = this.assertRequiredString(placeId, 'placeId');
         const requestContext = this.getRequestContext();
-        if (isForeignContext(requestContext)) {
-            throw new Error('[UserRepository] place.list-user: the socket is still on another cloud');
-        }
+        this.assertSocketOnThisCloud('place.list-user');
         const normalizedContext = this.getNormalizedContext(requestContext);
         const cid = normalizedContext.cid || RELAY_CLOUD_ID;
         const loadProfiles = !!this.profileRepository && sessionPlaceId === sid;

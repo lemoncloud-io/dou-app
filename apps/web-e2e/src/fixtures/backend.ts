@@ -410,6 +410,7 @@ const guestSocket = (backend: FakeBackend): Record<string, SocketHandler> => ({
     'auth.switch': () => registerDeviceAnswer(backend.deviceId),
     'user.my-site': () => ({ list: [], total: 0 }),
     'user.profile': () => guestProfile(backend.deviceId),
+    'user.get-profile': () => ({ id: GUEST.uid }),
     'profile.get-mine': () => guestRelayProfile,
     'profile.get': () => guestRelayProfile,
     'profile.sync': () => ({ profiles: {}, syncedAt: GUEST.createdAt }),

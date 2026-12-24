@@ -20,6 +20,7 @@ import { useIsActiveCloudOwner } from '../hooks/useCloudMembership';
 import { RemoveFromCloudDialog } from './RemoveFromCloudDialog';
 import { useProfilePanelStore } from '../stores/useProfilePanelStore';
 import { avatarStyle } from '../utils';
+import { COPIED_RESET_MS, CopyStatusIcon, CopyStatusText } from './CopyStatus';
 
 interface UserProfilePopoverProps {
     userId: string;
@@ -49,6 +50,7 @@ export const ProfileCardContent = ({
     const { t } = useTranslation();
     const user = useUser(userId || null);
     const [copied, copy] = useCopyToClipboard();
+    const [emailCopied, copyEmail] = useCopyToClipboard(COPIED_RESET_MS);
     const { startDm, openSelf, isStarting, isAvailable: canStartDm, canOpenSelf } = useStartDm();
     const myUid = runtime.session.useSessionIdentity().userId;
     const myCloudUid = runtime.session.useUidInCloud(runtime.session.useGlobalSession().cloud.cloudId ?? '');
@@ -65,6 +67,7 @@ export const ProfileCardContent = ({
     const { name, thumbnail } = useDisplayProfile(userId, globalName, fallbackThumbnail ?? user?.thumbnail);
     const nick = user?.nick && user.nick !== name ? user.nick : undefined;
     const initial = name.charAt(0).toUpperCase() || '?';
+    const workEmail = isMine ? '' : (user?.email?.trim() ?? '');
     const seed = colorSeed || userId || name;
     const sharedChannelCount = isMine ? 0 : (user?.channelIds?.length ?? 0);
 
@@ -104,6 +107,32 @@ export const ProfileCardContent = ({
                         {isMine ? <StickyNote size={14} aria-hidden /> : <MessageCircle size={14} aria-hidden />}
                         {t(isMine ? 'dm.new.self' : 'dm.start.message')}
                     </button>
+                )}
+
+                {workEmail && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => copyEmail(workEmail)}
+                            aria-label={t('profile.workEmail.copyOf', { email: workEmail })}
+                            className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <span className="flex min-w-0 flex-col">
+                                <span className="text-nano font-medium uppercase tracking-wide text-muted-foreground">
+                                    <CopyStatusText
+                                        copied={emailCopied}
+                                        idle={t('profile.workEmail')}
+                                        done={t('profile.copied')}
+                                    />
+                                </span>
+                                <span className="truncate text-micro text-foreground">{workEmail}</span>
+                            </span>
+                            <CopyStatusIcon copied={emailCopied} />
+                        </button>
+                        <span role="status" className="sr-only">
+                            {emailCopied ? t('profile.workEmail.copied') : ''}
+                        </span>
+                    </>
                 )}
 
                 {userId && !onExpand && (

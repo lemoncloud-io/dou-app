@@ -32,6 +32,8 @@ export { useMyProfile } from './hooks/useMyProfile';
 export type { MyProfile } from './hooks/useMyProfile';
 export { useSaveMyProfile } from './hooks/useSaveMyProfile';
 export type { SaveMyProfile } from './hooks/useSaveMyProfile';
+export { useMyWorkEmail } from './hooks/useMyWorkEmail';
+export type { MyWorkEmail, MyWorkEmailStatus } from './hooks/useMyWorkEmail';
 export { useCloudSessionCatalog } from './hooks/useCloudSessionCatalog';
 export { useCloudCatalogRelayResync } from './hooks/useCloudCatalogRelayResync';
 export { useStartDm } from './hooks/useStartDm';

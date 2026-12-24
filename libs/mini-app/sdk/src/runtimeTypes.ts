@@ -70,6 +70,11 @@ export interface CloudUserView {
     name?: string;
     thumbnail?: string;
     nick?: string;
+    /**
+     * Contact detail: the work email the person registered on their profile. Not their sign-up email, except
+     * that your user's own row can still hold it on a device that cached the row before work emails existed.
+     */
+    email?: string;
     /** Account detail: the user's sign-in id. */
     loginId?: string;
     /** Account detail: the user's identity id with the sign-in provider. */
@@ -134,6 +139,8 @@ export interface CloudChannelView {
     cid?: string;
     name?: string;
     thumbnail?: string;
+    /** The upload id of its picture, when it was set by upload; `thumbnail` may then be empty. */
+    uploadId?: string;
     desc?: string;
     inviteRule?: '' | 'owner' | 'all';
     memberIds?: string[];
@@ -165,6 +172,8 @@ export interface CloudChatView {
     parentId?: string;
     channelId?: string;
     ownerId?: string;
+    /** The webhook that posted it. */
+    webhookId?: string;
     uploadIds?: string[];
     ns?: string;
     type?: 'channel' | 'chat' | 'join';
@@ -279,6 +288,8 @@ export interface CloudUpload {
     name?: string;
     url?: string;
     thumbnail?: CloudUploadResource;
+    /** Whether people other than its uploader may read it. */
+    isPublic?: boolean;
     orgUrl?: string;
     thumbUrl?: string;
 }
@@ -323,6 +334,8 @@ export interface CloudChannel {
     desc?: string;
     inviteRule?: '' | 'owner' | 'all';
     thumbnail?: string;
+    /** The upload id of its picture, when it was set by upload; `thumbnail` may then be empty. */
+    uploadId?: string;
     memberNo?: number;
     memberIds?: string[];
     /** The room's latest message number. */
@@ -409,6 +422,8 @@ export interface CloudChat {
     memberNo?: number;
     metaNo?: number;
     ownerId?: string;
+    /** The webhook that posted it. */
+    webhookId?: string;
     readCount?: number;
     editedAt?: number;
     parentId?: string;
@@ -657,6 +672,11 @@ export interface CloudUser {
     next?: number;
     meta?: unknown;
     _id?: string;
+    /**
+     * Contact detail: the work email the person registered on their profile. Not their sign-up email, except
+     * that your user's own row can still hold it on a device that cached the row before work emails existed.
+     */
+    email?: string;
     /** Account detail: the user's sign-in id. */
     loginId?: string;
     /** Account detail: the user's identity id with the sign-in provider. */
@@ -684,6 +704,8 @@ export interface CloudProfile {
     $?: CloudCores;
     stereo?: string;
     thumbnail?: string;
+    /** The upload id of its picture, when it was set by upload; `thumbnail` may then be empty. */
+    uploadId?: string;
     nick?: string;
     siteId?: string;
     ns?: string;

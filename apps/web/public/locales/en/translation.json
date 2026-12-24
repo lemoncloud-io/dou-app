@@ -2088,6 +2088,28 @@
         "exitLeave": "Stop",
         "exitContinue": "Keep setting up"
     },
+    "workEmail": {
+        "sectionContact": "Contact",
+        "sectionAccount": "Account",
+        "label": "Work email",
+        "fieldLabel": "Work email (optional)",
+        "register": "Add a work email",
+        "audience": "Shown to people in your chat rooms",
+        "fieldHint": "Shown in your chat rooms. Your sign-up email stays.",
+        "scopeNote": "Your photo and name are for this place only. Your work email is shared by every place in this cloud.",
+        "invalid": "Check the email address.",
+        "clear": "Clear work email",
+        "copy": "Copy work email",
+        "copied": "Copied",
+        "loading": "Loading your work email",
+        "loadError": "Couldn't load it",
+        "retry": "Try again",
+        "saveError": "Couldn't save your work email. Please try again.",
+        "edit": "Edit",
+        "editTitle": "Edit profile",
+        "signupLabel": "Sign-up email",
+        "signupHint": "Used only to sign in. Other people cannot see it."
+    },
     "profileEdit": {
         "title": "Edit Profile",
         "description1": "Set your name and photo",
