@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { DM_FIRST_MESSAGE, historyLine, JUNO, longDmRoom, MINA } from '../fixtures/rooms';
+import { DM_FIRST_MESSAGE, dmRoom, historyLine, JUNO, longDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
 import { PNG, slowSends, wait } from '../fixtures/slowSends';
 import { composer, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
@@ -104,6 +104,45 @@ test.describe('in a browser', () => {
         const sending = frames.filter(frame => frame.text.includes('Sending...'));
         const settled = frames[frames.length - 1].top ?? 0;
         expect(Math.abs((sending[sending.length - 1].top ?? 0) - settled)).toBeLessThanOrEqual(1);
+    });
+
+    test('every text a closed app left unsent says so, and the sent one above keeps its time', async ({
+        page,
+        backend,
+    }) => {
+        const room = dmRoom();
+        const relay = slowSends(backend, 'image', room);
+        const answer = relay.handlers['chat.send'];
+        let answering = true;
+        backend.useSocket({
+            ...roomsSocket(backend, [room]),
+            ...relay.handlers,
+            'chat.send': (data, frame) => (answering ? answer(data, frame) : new Promise(() => undefined)),
+        });
+        const start = Math.floor(Date.now() / 60_000) * 60_000 + 5_000;
+        await page.clock.setSystemTime(start);
+        await openRoom(page, DM_FIRST_MESSAGE);
+        const send = async (line: string) => {
+            await composer(page).fill(line);
+            await sendButton(page).click();
+        };
+        await send('arrived');
+        await expect(page.getByText('arrived', { exact: true })).toBeVisible();
+        await expect(page.getByText('Sending...')).toHaveCount(0);
+        answering = false;
+        await send('left one');
+        await send('left two');
+        await expect(page.getByText('left two', { exact: true })).toBeVisible();
+
+        await page.clock.setSystemTime(start + 120_000);
+        await page.reload();
+        await expect(page.getByText('left two', { exact: true })).toBeVisible();
+
+        // eslint-disable-next-line no-restricted-syntax -- a feed row has no role to find it by
+        const rowOf = (line: string) => page.locator('[data-message-key]').filter({ hasText: line });
+        await expect(rowOf('left two')).toContainText('Sending...');
+        await expect(rowOf('left one')).toContainText('Sending...');
+        await expect(rowOf('arrived')).toContainText(/\d:\d\d/);
     });
 
     test('a sent photo stays on screen until the server image is there', async ({ page, backend }) => {

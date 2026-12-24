@@ -124,7 +124,7 @@ import { useRoomAudioSurface } from '../hooks/useRoomAudioSurface';
 import { useCalmFeed } from '../hooks/useCalmFeed';
 import { useStackInArrivals, type FeedRow } from '../hooks/useStackInArrivals';
 import { readCursorOf, readPositionOf, unreadOf } from '../../../utils/countUnread';
-import { receiptRowOf } from '../utils/receiptRow';
+import { isStuckText, receiptRowOf } from '../utils/receiptRow';
 
 const MAX_INPUT_LENGTH = 5000;
 
@@ -929,7 +929,9 @@ export const ChannelRoomPage = () => {
         const minuteOf = (message: ClientChatView) => Math.floor(runtime.data.messageGroupTime(message) / 60_000);
         const sameTime = minuteOf(msg1) === minuteOf(msg2);
 
-        return sameOwner && sameTime && !!msg1.isFailed === !!msg2.isFailed;
+        const sameState = !!msg1.isFailed === !!msg2.isFailed && isStuckText(msg1) === isStuckText(msg2);
+
+        return sameOwner && sameTime && sameState;
     }, []);
 
     const now = new Date();
@@ -1319,7 +1321,8 @@ export const ChannelRoomPage = () => {
                                                         chronNextMessage && isSameGroup(message, chronNextMessage);
 
                                                     const showProfileAndName = !isSameAsPrev;
-                                                    const showTimeAndStatus = !isSameAsNext || !!message.isFailed;
+                                                    const showTimeAndStatus =
+                                                        !isSameAsNext || !!message.isFailed || isStuckText(message);
 
                                                     const ownerProfile = message.ownerId
                                                         ? profileMap.get(message.ownerId)
