@@ -88,7 +88,9 @@ export interface RelayInviteFlow {
     isRejecting: boolean;
     close: () => void;
     onVerified: () => void;
-    onProfileSaved: () => void;
+    onProfileSaved: () => Promise<boolean>;
+    acceptFailed: boolean;
+    enterAcceptedRoom: () => void;
     skipProfile: () => void;
     cancelStep: () => void;
     dismissNotice: () => void;
@@ -155,6 +157,11 @@ export const useRelayInviteFlow = (code: string): RelayInviteFlow => {
 
     const profileSkippedRef = useRef(false);
 
+    const acceptSentRef = useRef(false);
+    const acceptingRef = useRef<Promise<boolean> | null>(null);
+    const [acceptFailed, setAcceptFailed] = useState(false);
+    const acceptedRoomRef = useRef<{ run: number; channelId: string | null } | null>(null);
+
     const [attempt, setAttempt] = useState(0);
 
     const noticeOpenRef = useRef(false);
@@ -181,10 +188,17 @@ export const useRelayInviteFlow = (code: string): RelayInviteFlow => {
         [fail]
     );
 
-    const enterChannel = useCallback(
-        async (run: number, trace: InviteAcceptTrace, acceptedChannelId?: string, inviterId?: string) => {
-            if (!acceptedChannelId) setPhase('awaitingChannel');
+    const openRoom = useCallback((channelId: string | null) => {
+        logger.info('INVITE', 'relay invite accepted; entering channel', { channelId, resolved: !!channelId });
+        setPhase('closed');
 
+        if (channelId) latest.current.setPendingChannel(channelId);
+        else latest.current.toast({ title: latest.current.t('relayInviteAccept.channelPending') });
+        latest.current.enterStack('deeplink', ROUTES.home);
+    }, []);
+
+    const findRoom = useCallback(
+        async (run: number, trace: InviteAcceptTrace, acceptedChannelId?: string, inviterId?: string) => {
             let room: InviteChannelSource = 'none';
             const channelId = await latest.current.resolveChannel(code, {
                 acceptedChannelId,
@@ -193,122 +207,136 @@ export const useRelayInviteFlow = (code: string): RelayInviteFlow => {
                     room = source;
                 },
             });
-            if (isStale(run)) return;
+            if (isStale(run)) return undefined;
             trace.mark('room');
             trace.end(channelId ? 'ok' : 'pending', { room });
 
-            logger.info('INVITE', 'relay invite accepted; entering channel', { channelId, resolved: !!channelId });
-            setPhase('closed');
-
-            if (channelId) latest.current.setPendingChannel(channelId);
-            else latest.current.toast({ title: latest.current.t('relayInviteAccept.channelPending') });
-            latest.current.enterStack('deeplink', ROUTES.home);
+            return channelId;
         },
         [code]
     );
 
-    const advance = useCallback(async () => {
-        runIdRef.current += 1;
-        const run = runIdRef.current;
-        setPhase('submitting');
-        const trace = beginInviteAcceptTrace('relay');
+    const advance = useCallback(
+        async (afterProfile = false) => {
+            runIdRef.current += 1;
+            const run = runIdRef.current;
+            acceptedRoomRef.current = null;
+            setAcceptFailed(false);
+            if (!afterProfile) setPhase('submitting');
+            const failRequest = (next: RelayInviteNotice): void => {
+                if (afterProfile && next === 'generic') setAcceptFailed(true);
+                else fail(next);
+            };
+            const trace = beginInviteAcceptTrace('relay');
 
-        let view: RelayInviteInfo;
-        try {
-            await awaitRelaySocket();
-            view = await callOnRelay(
-                'advance',
-                () => latest.current.mutations.getInvite(code),
-                () => !isStale(run)
-            );
-        } catch (error) {
-            if (isStale(run)) return;
-            const status = getSocketErrorCode(error);
-            logger.error('INVITE', `[useRelayInviteFlow] invite.get failed on advance (status=${status ?? '-'})`, {
-                error,
-            });
-            trace.end('error', { step: 'read-invite' });
-            return fail(resolveNotice(status, 'get'));
-        }
-        if (isStale(run)) return;
-        trace.mark('invite_read');
-        setInvite(view);
-
-        if (view.state === 'expired') return failTerminalState('expired', 'expired', 'advance', trace);
-        if (view.state === 'accepted') return failTerminalState('accepted', 'alreadyJoined', 'advance', trace);
-        if (view.state === 'canceled') return failTerminalState('canceled', 'inviteCanceled', 'advance', trace);
-        if (view.state === 'rejected') return failTerminalState('rejected', 'rejected', 'advance', trace);
-
-        if (runtime.session.getGlobalSessionContext().activeServer.kind === 'cloud') {
+            let view: RelayInviteInfo;
             try {
-                await latest.current.logoutCloudSession();
-            } catch (error) {
-                logger.warn('INVITE', '[useRelayInviteFlow] could not return to relay before accepting', { error });
-            }
-            if (isStale(run)) return;
-        }
-
-        if (view.needVerify) {
-            if (verifiedRef.current) {
-                trace.end('notice');
-                return fail('wrongNumber');
-            }
-            if (latest.current.verifyMode === 'link' && !view.last4) {
-                trace.end('error', { step: 'verify' });
-                return fail('generic');
-            }
-            trace.end('verify');
-            return setPhase('verifying');
-        }
-
-        const needsProfile =
-            !profileSavedRef.current &&
-            !profileSkippedRef.current &&
-            !!runtime.session.getGlobalSessionContext().activeServer.siteId &&
-            (await isPlaceProfileAbsent(latest.current.profileRepository));
-        if (isStale(run)) return;
-        if (needsProfile) {
-            trace.end('profile');
-            return setPhase('profiling');
-        }
-
-        let acceptedChannelId: string | undefined;
-        try {
-            const accepted = await callOnRelay(
-                'accept',
-                () => latest.current.mutations.acceptInvite(code),
-                () => !isStale(run)
-            );
-            if (isStale(run)) return;
-            if (accepted.state !== 'accepted') {
-                logger.error('INVITE', 'invite.accept returned non-accepted state', {
-                    data: { state: accepted.state },
-                });
-                trace.end('error', { step: 'accept' });
-                return fail('generic');
-            }
-            trace.mark('accepted');
-            setInvite(prev => ({ ...prev, ...accepted }));
-            acceptedChannelId = accepted.channelId;
-        } catch (error) {
-            if (isStale(run)) return;
-            const status = getSocketErrorCode(error);
-            if (status === 403 && !verifiedRef.current) {
-                logger.info(
-                    'INVITE',
-                    '[useRelayInviteFlow] invite accept refused as main user; routing to verification'
+                await awaitRelaySocket();
+                view = await callOnRelay(
+                    'advance',
+                    () => latest.current.mutations.getInvite(code),
+                    () => !isStale(run)
                 );
-                setRefusedAsMainUser(true);
+            } catch (error) {
+                if (isStale(run)) return;
+                const status = getSocketErrorCode(error);
+                logger.error('INVITE', `[useRelayInviteFlow] invite.get failed on advance (status=${status ?? '-'})`, {
+                    error,
+                });
+                trace.end('error', { step: 'read-invite' });
+                return failRequest(resolveNotice(status, 'get'));
+            }
+            if (isStale(run)) return;
+            trace.mark('invite_read');
+            setInvite(view);
+
+            if (view.state === 'expired') return failTerminalState('expired', 'expired', 'advance', trace);
+            const acceptAnswerLost = afterProfile && acceptSentRef.current;
+            if (view.state === 'accepted' && !acceptAnswerLost) {
+                return failTerminalState('accepted', 'alreadyJoined', 'advance', trace);
+            }
+            if (view.state === 'canceled') return failTerminalState('canceled', 'inviteCanceled', 'advance', trace);
+            if (view.state === 'rejected') return failTerminalState('rejected', 'rejected', 'advance', trace);
+
+            if (runtime.session.getGlobalSessionContext().activeServer.kind === 'cloud') {
+                try {
+                    await latest.current.logoutCloudSession();
+                } catch (error) {
+                    logger.warn('INVITE', '[useRelayInviteFlow] could not return to relay before accepting', { error });
+                }
+                if (isStale(run)) return;
+            }
+
+            if (view.needVerify) {
+                if (verifiedRef.current) {
+                    trace.end('notice');
+                    return fail('wrongNumber');
+                }
+                if (latest.current.verifyMode === 'link' && !view.last4) {
+                    trace.end('error', { step: 'verify' });
+                    return fail('generic');
+                }
                 trace.end('verify');
                 return setPhase('verifying');
             }
-            logger.error('INVITE', `[useRelayInviteFlow] invite.accept failed (status=${status ?? '-'})`, { error });
-            trace.end('error', { step: 'accept' });
-            return fail(resolveNotice(status, 'accept'));
-        }
 
-        await enterChannel(run, trace, acceptedChannelId, view.inviterId);
-    }, [code, fail, failTerminalState, enterChannel]);
+            const needsProfile =
+                !profileSavedRef.current &&
+                !profileSkippedRef.current &&
+                !!runtime.session.getGlobalSessionContext().activeServer.siteId &&
+                (await isPlaceProfileAbsent(latest.current.profileRepository));
+            if (isStale(run)) return;
+            if (needsProfile) {
+                trace.end('profile');
+                return setPhase('profiling');
+            }
+
+            let acceptedChannelId: string | undefined;
+            acceptSentRef.current = true;
+            try {
+                const accepted = await callOnRelay(
+                    'accept',
+                    () => latest.current.mutations.acceptInvite(code),
+                    () => !isStale(run)
+                );
+                if (isStale(run)) return;
+                if (accepted.state !== 'accepted') {
+                    logger.error('INVITE', 'invite.accept returned non-accepted state', {
+                        data: { state: accepted.state },
+                    });
+                    trace.end('error', { step: 'accept' });
+                    return failRequest('generic');
+                }
+                trace.mark('accepted');
+                setInvite(prev => ({ ...prev, ...accepted }));
+                acceptedChannelId = accepted.channelId;
+            } catch (error) {
+                if (isStale(run)) return;
+                const status = getSocketErrorCode(error);
+                if (status === 403 && !verifiedRef.current) {
+                    logger.info(
+                        'INVITE',
+                        '[useRelayInviteFlow] invite accept refused as main user; routing to verification'
+                    );
+                    setRefusedAsMainUser(true);
+                    trace.end('verify');
+                    return setPhase('verifying');
+                }
+                logger.error('INVITE', `[useRelayInviteFlow] invite.accept failed (status=${status ?? '-'})`, {
+                    error,
+                });
+                trace.end('error', { step: 'accept' });
+                return failRequest(resolveNotice(status, 'accept'));
+            }
+
+            if (!acceptedChannelId && !afterProfile) setPhase('awaitingChannel');
+            const channelId = await findRoom(run, trace, acceptedChannelId, view.inviterId);
+            if (channelId === undefined) return;
+            if (!afterProfile) return openRoom(channelId);
+            acceptedRoomRef.current = { run, channelId };
+        },
+        [code, fail, failTerminalState, findRoom, openRoom]
+    );
 
     useEffect(() => {
         runIdRef.current += 1;
@@ -353,8 +381,20 @@ export const useRelayInviteFlow = (code: string): RelayInviteFlow => {
 
     const onProfileSaved = useCallback(() => {
         profileSavedRef.current = true;
-        void advance();
+        acceptingRef.current ??= advance(true)
+            .then(() => acceptedRoomRef.current !== null)
+            .finally(() => {
+                acceptingRef.current = null;
+            });
+        return acceptingRef.current;
     }, [advance]);
+
+    const enterAcceptedRoom = useCallback(() => {
+        const room = acceptedRoomRef.current;
+        if (!room || isStale(room.run)) return;
+        acceptedRoomRef.current = null;
+        openRoom(room.channelId);
+    }, [openRoom]);
 
     const skipProfile = useCallback(() => {
         profileSkippedRef.current = true;
@@ -405,6 +445,8 @@ export const useRelayInviteFlow = (code: string): RelayInviteFlow => {
         close,
         onVerified,
         onProfileSaved,
+        acceptFailed,
+        enterAcceptedRoom,
         skipProfile,
         cancelStep: useCallback(() => setPhase('review'), []),
         dismissNotice: useCallback(() => {

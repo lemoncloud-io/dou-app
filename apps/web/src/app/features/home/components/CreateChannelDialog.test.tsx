@@ -1,155 +1,231 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { CreateChannelDialog } from './CreateChannelDialog';
 
 const createChannelMock = jest.fn();
+const updateChannelMock = jest.fn();
+const toastMock = jest.fn();
 const navigateMock = jest.fn();
+const friendsFor = jest.fn();
+let mockFriends: { id: string; name: string }[] = [];
 
-jest.mock('../../channels/hooks', () => ({ useCreateChannel: () => ({ createChannel: createChannelMock }) }));
-jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
-let keyboardOpenMock = false;
-jest.mock('../../../ui/hooks/useKeyboardOpen', () => ({ useKeyboardOpen: () => keyboardOpenMock }));
+jest.mock('../../channels/hooks', () => ({
+    useCreateChannel: () => ({ createChannel: createChannelMock }),
+    useChannelMutations: () => ({ updateChannel: updateChannelMock }),
+}));
+jest.mock('../../onboarding/hooks/useNewRoomFriends', () => ({
+    useNewRoomFriends: (placeId: string | null) => {
+        friendsFor(placeId);
+        return { friends: placeId ? mockFriends : [], isLoading: false };
+    },
+}));
+jest.mock('@chatic/runtime-react', () =>
+    require('@chatic/runtime-react/testing').fakeRuntimeModule({
+        session: { useSessionSelection: () => ({ selectedSiteId: 'site-1' }) },
+    })
+);
+jest.mock('@chatic/host-web-browser', () => ({ AVATAR_IMAGE: {}, prepareImage: jest.fn() }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: toastMock }),
+}));
+jest.mock('../../../ui/hooks/useKeyboardOpen', () => ({ useKeyboardOpen: () => false }));
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigateMock }));
-jest.mock('@chatic/logger', () => ({
-    logger: { error: jest.fn() },
-}));
+jest.mock('@chatic/logger', () => ({ logger: { error: jest.fn() } }));
 jest.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (k: string) => k }),
+    useTranslation: () => ({
+        t: (k: string, o?: { count?: number; step?: number; total?: number }) =>
+            o?.count ? `${k}:${o.count}` : o?.total ? `${o.step}/${o.total}` : k,
+    }),
 }));
 
-const done = () => screen.getByRole('button', { name: 'createChannel.done' });
-const close = () => screen.getByRole('button', { name: 'createChannel.close' });
-const type = (value: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value } });
-const nameField = () => screen.getByRole('textbox');
-const header = () => screen.queryByRole('heading', { name: 'createChannel.title', level: 1 });
+const button = (name: string) => screen.getByRole('button', { name });
+const next = () => button('stepFlow.next');
+const typeName = (value: string) =>
+    fireEvent.change(screen.getByLabelText(/createChannel.nameLabel/), { target: { value } });
+const typeDesc = (value: string) =>
+    fireEvent.change(screen.getByLabelText('updateChannel.descFieldLabel'), { target: { value } });
+
+const toInviteStep = (name = '여름 여행') => {
+    typeName(name);
+    press(next());
+    press(next());
+};
+
+const press = (element: Element) => {
+    fireEvent.click(element);
+    act(() => {
+        jest.advanceTimersByTime(300);
+    });
+};
+
+beforeAll(() => {
+    jest.useFakeTimers();
+});
+
+afterAll(() => {
+    jest.useRealTimers();
+});
 
 beforeEach(() => {
     jest.clearAllMocks();
-    keyboardOpenMock = false;
+    mockFriends = [];
 });
 
 describe('CreateChannelDialog', () => {
-    it('완료 버튼은 유효한 이름 전에는 비활성, 입력하면 활성화된다', () => {
+    it('asks for the name first, and moves on only with a valid one', () => {
         render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
 
-        expect(done()).toBeDisabled();
-        type('여름 여행');
-        expect(done()).toBeEnabled();
-    });
+        expect(screen.getByText('1/3')).toBeInTheDocument();
+        expect(next()).toBeDisabled();
 
-    it('20자를 넘으면 초과 카운터를 노출하고 완료가 비활성된다', () => {
-        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
-
-        type('a'.repeat(21));
-
+        typeName('a'.repeat(21));
         expect(screen.getByText('21/20')).toBeInTheDocument();
-        expect(done()).toBeDisabled();
+        expect(next()).toBeDisabled();
+
+        typeName('여름 여행');
+        press(next());
+        expect(screen.getByText('2/3')).toBeInTheDocument();
+        expect(createChannelMock).not.toHaveBeenCalled();
     });
 
-    it('완료 시 private 방을 만들고 그 방으로 이동한 뒤 닫는다', async () => {
-        createChannelMock.mockResolvedValue({ id: 'ch-1' });
-        const onOpenChange = jest.fn();
-        render(<CreateChannelDialog open onOpenChange={onOpenChange} />);
+    it('lists friends only once the invite step is reached', () => {
+        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+        expect(friendsFor).not.toHaveBeenCalledWith('site-1');
 
-        type('  여름 여행  ');
-        fireEvent.click(done());
+        toInviteStep();
+
+        expect(friendsFor).toHaveBeenLastCalledWith('site-1');
+    });
+
+    it('creates the room without friends, under a button that says so', async () => {
+        createChannelMock.mockResolvedValue({ id: 'ch-1' });
+        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+
+        toInviteStep('  여름 여행  ');
+        press(button('createChannel.submit'));
 
         await waitFor(() =>
             expect(createChannelMock).toHaveBeenCalledWith({
                 stereo: 'private',
                 name: '여름 여행',
-                thumbnail: undefined,
             })
         );
-        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-        expect(navigateMock).toHaveBeenCalledWith('/channels/ch-1/room');
+        expect(updateChannelMock).not.toHaveBeenCalled();
     });
 
-    it('has the dialog closed, not still open, by the time it navigates to the new room', async () => {
+    it('creates with the name and friends, then saves the description on the new room', async () => {
+        mockFriends = [
+            { id: 'u1', name: 'Mina' },
+            { id: 'u2', name: 'Joon' },
+        ];
         createChannelMock.mockResolvedValue({ id: 'ch-1' });
-        const stateAtNavigate: (string | null)[] = [];
-        navigateMock.mockImplementation(() => {
-            stateAtNavigate.push(document.querySelector('[role="dialog"]')?.getAttribute('data-state') ?? null);
-        });
-        const Host = () => {
-            const [open, setOpen] = useState(true);
-            return <CreateChannelDialog open={open} onOpenChange={setOpen} />;
-        };
-        render(<Host />);
+        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
 
-        type('Weekend Hike');
-        fireEvent.click(done());
+        typeName('여름 여행');
+        press(next());
+        typeDesc('  바다로\n갑니다  ');
+        press(next());
+        press(screen.getByText('Mina'));
+        press(screen.getByText('Joon'));
+        press(button('createChannel.submitWithFriends:2'));
+
+        await waitFor(() => expect(createChannelMock).toHaveBeenCalledTimes(1));
+        expect(createChannelMock).toHaveBeenCalledWith({
+            stereo: 'private',
+            name: '여름 여행',
+            userIds: ['u1', 'u2'],
+        });
+        await waitFor(() =>
+            expect(updateChannelMock).toHaveBeenCalledWith({ channelId: 'ch-1', desc: '바다로\n갑니다' })
+        );
+        expect(await screen.findByRole('button', { name: 'createChannel.start' })).toBeInTheDocument();
+    });
+
+    it('enters the room with a failure toast when the description cannot be saved', async () => {
+        createChannelMock.mockResolvedValue({ id: 'ch-1' });
+        updateChannelMock.mockRejectedValue(new Error('nope'));
+        const onOpenChange = jest.fn();
+        render(<CreateChannelDialog open onOpenChange={onOpenChange} />);
+
+        typeName('여름 여행');
+        press(next());
+        typeDesc('바다로 갑니다');
+        press(next());
+        press(button('createChannel.submit'));
 
         await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/channels/ch-1/room'));
-        expect(stateAtNavigate).toHaveLength(1);
-        expect(stateAtNavigate[0]).not.toBe('open');
+        expect(toastMock).toHaveBeenCalledWith({ title: 'createChannel.detailSaveError', variant: 'destructive' });
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(screen.queryByRole('button', { name: 'createChannel.start' })).not.toBeInTheDocument();
     });
 
-    it('createChannel이 실패하면 에러를 노출하고 이동/닫기를 하지 않는다', async () => {
+    it('caps the description at 250 characters', () => {
+        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+        typeName('여름 여행');
+        press(next());
+
+        typeDesc('a'.repeat(300));
+
+        expect(screen.getByLabelText('updateChannel.descFieldLabel')).toHaveValue('a'.repeat(250));
+    });
+
+    it('shows the done step after creating, and enters the room from it after closing', async () => {
+        createChannelMock.mockResolvedValue({ id: 'ch-1' });
+        const order: string[] = [];
+        const onOpenChange = jest.fn(() => order.push('close'));
+        navigateMock.mockImplementation(() => order.push('navigate'));
+        render(<CreateChannelDialog open onOpenChange={onOpenChange} />);
+
+        toInviteStep();
+        press(button('createChannel.submit'));
+        press(await screen.findByRole('button', { name: 'createChannel.start' }));
+
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(navigateMock).toHaveBeenCalledWith('/channels/ch-1/room');
+        expect(order).toEqual(['close', 'navigate']);
+    });
+
+    it('stays on the invite step with what was entered when creating fails', async () => {
+        mockFriends = [{ id: 'u1', name: 'Mina' }];
         createChannelMock.mockRejectedValue(new Error('nope'));
         const onOpenChange = jest.fn();
         render(<CreateChannelDialog open onOpenChange={onOpenChange} />);
 
-        type('여름 여행');
-        fireEvent.click(done());
+        toInviteStep();
+        press(screen.getByText('Mina'));
+        press(button('createChannel.submitWithFriends:1'));
 
-        await waitFor(() => expect(screen.getByText('createChannel.saveError')).toBeInTheDocument());
+        expect(await screen.findByText('createChannel.saveError')).toBeInTheDocument();
+        expect(button('createChannel.submitWithFriends:1')).toBeEnabled();
         expect(navigateMock).not.toHaveBeenCalled();
         expect(onOpenChange).not.toHaveBeenCalled();
-        expect(done()).toBeEnabled();
+
+        press(button('common.back'));
+        press(button('common.back'));
+        expect(screen.getByLabelText(/createChannel.nameLabel/)).toHaveValue('여름 여행');
     });
 
-    it('floats the done button over the content, with no panel, while the keyboard is up', () => {
-        const { rerender } = render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
-        const panel = () => done().parentElement as HTMLElement;
-
-        expect(panel()).toHaveClass('bg-background');
-        expect(panel().parentElement).not.toHaveClass('absolute');
-
-        keyboardOpenMock = true;
-        rerender(<CreateChannelDialog open onOpenChange={jest.fn()} />);
-
-        expect(panel()).toHaveClass('bg-transparent', 'before:hidden');
-        expect(panel()).not.toHaveClass('bg-background');
-        expect(panel().parentElement).toHaveClass('absolute');
-    });
-
-    it('keeps the header and the photo label in place while the name field has focus', () => {
-        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
-
-        fireEvent.focus(nameField());
-
-        expect(header()).toBeInTheDocument();
-        expect(screen.getByText('createChannel.photoOptional')).toBeVisible();
-        expect(screen.getByRole('button', { name: 'createChannel.photoLabel' })).toHaveStyle({
-            width: '86px',
-            height: '86px',
-        });
-    });
-
-    it('leaves the keyboard done key to close the keyboard — only the button creates the room', () => {
-        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
-
-        type('여름 여행');
-        fireEvent.keyDown(nameField(), { key: 'Enter' });
-
-        expect(createChannelMock).not.toHaveBeenCalled();
-    });
-
-    it('입력이 있으면 닫기 시 이탈 확인 모달을 띄우고, 나가기를 누르면 닫는다', async () => {
+    it('asks before closing once a name was typed, and closes on leave', async () => {
         const onOpenChange = jest.fn();
         render(<CreateChannelDialog open onOpenChange={onOpenChange} />);
 
-        type('x');
-        fireEvent.click(close());
+        typeName('x');
+        press(button('createChannel.close'));
 
         const leave = await screen.findByRole('button', { name: 'createChannel.exitLeave' });
         expect(onOpenChange).not.toHaveBeenCalled();
-
-        fireEvent.click(leave);
+        press(leave);
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('leaves the keyboard done key to close the keyboard', () => {
+        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+
+        typeName('여름 여행');
+        fireEvent.keyDown(screen.getByLabelText(/createChannel.nameLabel/), { key: 'Enter' });
+
+        expect(screen.getByText('1/3')).toBeInTheDocument();
     });
 });

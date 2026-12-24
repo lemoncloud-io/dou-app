@@ -123,7 +123,10 @@ test('creating a group room closes the full-screen dialog before the room slides
     await page.getByRole('menuitem', { name: 'Create Group' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox').fill(created.name);
-    await dialog.getByRole('button', { name: 'Done' }).click();
+    await dialog.getByRole('button', { name: 'Next' }).click();
+    await dialog.getByRole('button', { name: 'Next' }).click();
+    await dialog.getByRole('button', { name: 'Create group room' }).click();
+    await dialog.getByRole('button', { name: 'Start chatting' }).click();
 
     await expect(page).toHaveURL(new RegExp(`/channels/${created.id}/room$`));
     expect(await lastCapture(page)).toEqual({ from: '/', open: [] });

@@ -5,6 +5,10 @@ of their own: the **first-run carousel** that introduces the app, and the **setu
 a cloud, a place and a profile after a subscription clears. They share a directory and nothing else
 — different mount points, different copy sources, different progress indicators.
 
+It also holds the three **shared frames** the app's create and edit screens are built on
+([below](#shared-create-and-edit-frames)). They live here because the wizard's progress bar is where
+they started; the screens that use them belong to home, place, channels and mypage.
+
 The feature holds no session and no repository. The wizard calls app-level hooks
 (`useCreatePlace`, `useSetMyPlaceProfile`, `useUpdateCloudProfile`) and the carousel calls nothing at
 all; whether the carousel is shown is decided outside this feature, by
@@ -12,7 +16,7 @@ all; whether the carousel is shown is decided outside this feature, by
 
 ## Layout
 
-Six components, two hooks, one page and one route. There is no constant file holding the carousel
+Five components, three hooks, one page and one route. There is no constant file holding the carousel
 's copy. `types/steps.ts` declares
 `OnboardingStep` (`id`, `title`, `description`, `image`) and stops there —
 `useOnboardingSteps()` builds the four steps at render time.
@@ -114,6 +118,15 @@ nobody adds the label back without adding the field.
 Step 1 also has no close button. The subscription is already paid for and the cloud needs a name
 before anything can be created in it; steps 2 and 3 can be closed out to home.
 
+### A new room's friends
+
+The frames the create flows and edit forms are drawn in are not this feature's
+([shell/create-and-edit-frames.md](../../shell/create-and-edit-frames.md)); the wizard shares only
+their `WizardProgress` bar.
+
+`hooks/useNewRoomFriends` is the friends list for a room that does not exist yet: it reads the
+active place's invite candidates through channels' hooks and resolves their names and photos.
+
 ## Usage
 
 The barrel exports exactly two symbols: `OnboardingModal`, which `HomePage` renders as a controlled
@@ -130,8 +143,9 @@ routes all three through the same prop, so there is no "skipped" state distinct 
   `{ lane: 'shell' }` is the bug that reads as "onboarding comes back after a restart".
 - **Do not reuse `StepIndicator` for the wizard, or `WizardProgress` for the carousel.** They encode
   different navigation models. The carousel's dots are unconnected and only the current one is
-  filled, because any slide is reachable by swipe. The wizard's rail joins its dots and fills up to
-  the current step, because the steps are a sequence and you cannot skip ahead.
+  filled, because any slide is reachable by swipe. `WizardProgress` is one linear bar
+  (`role="progressbar"`) that fills up to the current step, because the steps are a sequence and you
+  cannot skip ahead. The wizard and `StepFlowDialog` both draw it.
 - **Do not add a slide by adding a constant.** `useOnboardingNavigation(totalSteps)` counts the list
   `useOnboardingSteps()` returns. The module constant that used to answer this carried a second,
   Korean-only copy of every string that nothing rendered.

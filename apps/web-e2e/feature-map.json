@@ -38,6 +38,7 @@
             "home-swipe-actions.spec.ts",
             "home-thread-reply.spec.ts",
             "overlay-exit-before-transition.spec.ts",
+            "setup-step-flows.spec.ts",
             "room-list-reorder.spec.ts",
             "chaos/boot-http-faults.spec.ts",
             "chaos/cloud-switch-chaos.spec.ts",

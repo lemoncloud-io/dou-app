@@ -84,7 +84,8 @@ it is the first decision the only path forward makes.
 
 That is also why abandoning a step is safe. Backing out of verification returns to `review` without
 accepting, and pressing accept again simply runs the chain from the top. The profile dialog has no
-way back to `review`: its only exit, once a save has failed, goes on into the accept (below).
+way back to `review`: its exit, once a save has failed, goes on into the accept, and once the accept
+itself has failed, goes home (below).
 
 ### Wait for the relay handshake before the first read
 
@@ -196,6 +197,19 @@ verification is what promotes them.
 That is the entire reason the step sits where it does. Put the profile _after_ the accept and
 someone who force-quits in between is left, irreversibly, in a DM with no name. Here the profile save
 and the accept are links in one `advance()` chain, and leaving the app breaks the chain.
+
+**The accept does not wait for the done step.** `onProfileSaved` runs `advance()` as soon as the save
+succeeds, with the phase left at `profiling` so the done step stays up. It resolves true once the
+accept went through and the room is known — the hunt runs under the done step, not in
+`awaitingChannel` — and `enterAcceptedRoom` opens that room when the dialog
+says so: 1.3 seconds after the save, or at once from its button. The dialog sends one request at a
+time and enters once, so the button and the timer cannot accept twice. A failure that may pass
+(anything `resolveNotice` calls `generic`) sets `acceptFailed` and keeps the done step with an error;
+its button sends the accept again, and X goes home. If the first accept had reached the server and only
+its answer was lost, the re-read says `accepted`; the retry then asks for the accept again, which the
+server answers the same way, instead of telling the invitee they had already joined. A refusal that a retry cannot change — expired,
+taken, not found, wrong number — shows its notice as from anywhere else, and a `403` still goes to
+verification.
 
 **Required, but not a trap — the cloud invite's rule.** The dialog has no X until a save has failed
 once (`dismissible` follows a failed `onSubmit`, tracked by the view). After that, X is

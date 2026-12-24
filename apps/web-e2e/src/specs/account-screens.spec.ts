@@ -68,3 +68,46 @@ test('S8: logout lists what stays and logs out on confirm', async ({ page, shell
     await dialog.getByRole('button', { name: 'Logout', exact: true }).click();
     await expect.poll(() => backend.sent('auth.logout').length).toBeGreaterThan(0);
 });
+
+test('the account photo is removed, and a failed save stays on the screen and says so', async ({
+    page,
+    shell,
+    backend,
+    evidence,
+}) => {
+    const user = {
+        ...guestProfile(backend.deviceId).$user,
+        name: 'Mina',
+        userRole: 'user',
+        photo: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="orange"/></svg>')}`,
+    };
+    let refuse = true;
+    backend.useSocket({
+        'user.profile': () => ({ ...guestProfile(backend.deviceId), roles: ['user'], $user: user }),
+        'user.update': data => {
+            if (refuse) throw new Error('500 INTERNAL - refused by the scenario');
+            return Object.assign(user, data);
+        },
+    });
+    await openMyPage(page);
+    // eslint-disable-next-line no-restricted-syntax -- the avatar image is decorative and has no role
+    const photo = page.locator('img[src^="data:image/svg"]');
+    await expect(photo.first()).toBeVisible();
+    await evidence.shot('My page shows the account photo');
+
+    shell.push('OnNavigate', { path: '/mypage/edit', replace: false });
+    await page.getByRole('button', { name: 'Profile Photo', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove photo' }).click();
+    const done = page.getByRole('button', { name: 'Done', exact: true });
+    await done.click();
+    await expect(page.getByText("Couldn't save your profile. Please try again.", { exact: true })).toBeVisible();
+    expect(await currentPath(page)).toBe('/mypage/edit');
+    await evidence.shot('a failed save stays and says so');
+
+    refuse = false;
+    await done.click();
+    await expect.poll(() => currentPath(page)).toBe('/mypage');
+    expect(backend.sent('user.update').at(-1)?.data).toMatchObject({ photo: '' });
+    await expect(photo).toHaveCount(0);
+    await evidence.shot('My page is back on the default icon');
+});

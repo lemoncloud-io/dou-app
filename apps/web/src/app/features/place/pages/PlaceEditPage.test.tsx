@@ -33,7 +33,10 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('react-router-dom', () => ({ useParams: () => ({ placeId: 'p1' }) }));
+jest.mock('react-router-dom', () => ({
+    useParams: () => ({ placeId: 'p1' }),
+    unstable_useBlocker: () => ({ state: 'unblocked' }),
+}));
 jest.mock('../../../ui', () => ({ PageHeader: ({ title }: { title: string }) => <div>header:{title}</div> }));
 jest.mock('../../../ui/layouts', () => ({
     fixedViewportScreen: '',

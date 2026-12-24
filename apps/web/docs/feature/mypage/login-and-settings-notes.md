@@ -64,11 +64,14 @@ the shared `useLeaveLogin`.
   virtual shell rides the same way (`link-account` takes `{ provider, code }` too, and the code holds for
   both `verify` and `confirm`). A cancelled native flow returns `null`: no toast, no state change. There is
   no local write after a link; the row refreshes from `user.profile`.
-- `ProfileEditPage` limits the name to 30 characters and a photo to 10 MB. The same "too large" message
+- `ProfileEditPage` sits on the shared edit frame (`EditScreen` as a page, `PhotoField` for the photo
+  sheet): the save is the text button in the top bar and leaving with changes asks first. Its sheet
+  offers remove while there is a photo, and removing sends `photo: ''`. A failed save stays on the screen
+  with an error toast. It limits the name to 30 characters and a photo to 10 MB. The same "too large" message
   covers a codec failure, so when an encode fails only the file's size and type are logged (never its
   contents) — those are what tell the two apart.
 - `useUpdateProfile` falls back to what was sent when the server's echo is thin, so the header still
-  updates. A `photo` left out means "leave it alone", not "clear it".
+  updates. A `photo` left out means "leave it alone"; an empty string clears it.
 
 ## Settings screens
 

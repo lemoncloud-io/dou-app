@@ -12,7 +12,7 @@ import { IconBack } from '@chatic/design-system-assets/icons';
 import { usePickImage, useSetMyPlaceProfile, useUpdateCloudProfile } from '../../../hooks';
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 import { ROUTES } from '../../../routes/paths';
-import { WizardProgress } from '../components';
+import { WizardProgress } from '../../../ui/components/WizardProgress';
 
 const NAME_MAX = 20;
 const TOTAL_STEPS = 3;

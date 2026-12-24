@@ -246,8 +246,9 @@ first moment the profile can be written, and the last before the invitee is seen
 
 - **Skipped when a profile exists.** `isPlaceProfileAbsent` decides, and fails open: a read that
   fails lets the invitee in rather than holding them at the door.
-- **Required, but not a trap.** The form has no way out until a save has failed once. Saved or
-  skipped, leaving it continues into the room.
+- **Required, but not a trap.** The form has no way out until a save has failed once. A save shows
+  a done step for 1.3 seconds and then enters the room by itself; its button enters without the wait.
+  Skipped, leaving it continues into the room too.
 - **The accept is already committed.** Someone who quits on the form is a member with no name in
   that place. This flow does not recover that state; the missing-profile prompts elsewhere do (home's
   banner, and the room-settings nudge).
