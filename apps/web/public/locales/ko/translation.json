@@ -2800,6 +2800,9 @@
     },
     "emoji": {
         "recent": "최근 사용",
+        "search": "이모지 검색",
+        "noResults": "맞는 이모지가 없어요",
+        "results": "검색 결과 {{total}}개",
         "cat": {
             "smileys": "표정",
             "gestures": "제스처",
