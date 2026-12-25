@@ -4,7 +4,6 @@ export * from './provider';
 export * from './log';
 export * from './firebase';
 export * from './subWebView';
-export * from './perf';
 export * from '@chatic/host-mobile';
 
 export const logger = provider.logService;

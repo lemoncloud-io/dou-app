@@ -2,7 +2,7 @@ import { configurePerfTraces, resetPerfTraces } from '@chatic/perf';
 
 import type { PerfTraceBackend } from '@chatic/perf';
 import type { IKeyValueStorage } from '@chatic/storage-mmkv';
-import type { ILogService } from '../log';
+import type { Logger } from '@chatic/logger';
 import { BootMetricsService, type BootRecord } from './BootMetricsService';
 
 const createStorage = (): IKeyValueStorage & { data: Map<string, unknown> } => {
@@ -26,7 +26,7 @@ const createStorage = (): IKeyValueStorage & { data: Map<string, unknown> } => {
     };
 };
 
-const logService = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } as unknown as ILogService;
+const logService = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } as unknown as Logger;
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 

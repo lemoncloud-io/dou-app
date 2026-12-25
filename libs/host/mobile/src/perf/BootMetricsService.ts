@@ -3,8 +3,8 @@ import type { BootRecord, BootType, NativeBootMarkKey, SendBootMetricsPayload } 
 import type { PerfTrace } from '@chatic/perf';
 
 import type { IKeyValueStorage } from '@chatic/storage-mmkv';
-import type { WebRevealReason } from '@chatic/host-mobile';
-import type { ILogService } from '../log';
+import type { WebRevealReason } from '../bootSplash';
+import type { Logger } from '@chatic/logger';
 
 export type { BootRecord, BootType, NativeBootMarkKey };
 
@@ -41,7 +41,7 @@ export class BootMetricsService implements IBootMetricsService {
     private firstScreenRecorded = false;
 
     constructor(
-        private readonly logService: ILogService,
+        private readonly logService: Logger,
         private readonly storage: IKeyValueStorage,
         private readonly appVersion: string,
         private readonly now: () => number = Date.now

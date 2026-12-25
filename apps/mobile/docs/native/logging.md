@@ -100,7 +100,7 @@ the newest 20 (`MAX_PENDING_REPORTS`) so a crash loop cannot grow it without bou
 
 ## Native performance records
 
-`nativeTelemetryRecorder.ts` writes native traces (`boot`, `first_screen`) as statistics entries into
+`@chatic/host-mobile`'s `nativeTelemetryRecorder.ts` writes native traces (`boot`, `first_screen`) as statistics entries into
 the app's own upload queue, after the same catalogue check the pipeline applies. They carry **no
 sampling decision**: native code does not read the sampling policy, the web does. The web uploader
 judges each one when it draws the batch, by the run id it carries, and drops an unsampled one without
