@@ -1,0 +1,36 @@
+{
+    "$schema": "https://json-schema.org/schema",
+    "$id": "ChaticAdapter",
+    "title": "Add a family package that implements a port",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "description": "The package's folder in its family, kebab-case (libs/<family>/<name>)",
+            "$default": { "$source": "argv", "index": 0 }
+        },
+        "family": {
+            "type": "string",
+            "enum": ["storage", "host", "checkout", "push", "runtime", "db"],
+            "description": "The port family: storage and host run their contract suite; checkout, push and runtime have none yet"
+        },
+        "platform": {
+            "type": "string",
+            "enum": ["any", "web", "mobile", "desktop", "node"],
+            "description": "Where the platform API it calls runs"
+        },
+        "layer": {
+            "type": "string",
+            "enum": ["adapter", "foundation"],
+            "default": "adapter",
+            "description": "adapter, unless a core package must import it (then foundation; see the family README)"
+        },
+        "skipFormat": { "type": "boolean", "default": false },
+        "skipSync": {
+            "type": "boolean",
+            "default": false,
+            "description": "Leave `nx sync` (tsconfig references) for later"
+        }
+    },
+    "required": ["name", "family", "platform"]
+}

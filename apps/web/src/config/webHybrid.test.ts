@@ -240,14 +240,18 @@ describe('web-hybrid — checkout', () => {
 
 describe('web-hybrid — the other host ports', () => {
     it.each(['shell', 'browser'] as const)('meets the host ports contract with every port on %s', async method => {
-        const every = { media: method, files: method, links: method, appShell: method, signIn: method };
-        const { publishHost } = await start({ facts: phoneFacts({ ...every, diagnostics: method, push: method }) });
+        const declared = Object.fromEntries(
+            Object.entries(EXPECTED_HOST)
+                .filter(([port, ids]) => port !== 'checkout' && ids.some(id => id.endsWith('.shell')))
+                .map(([port]) => [port, method])
+        );
+        const { publishHost } = await start({ facts: phoneFacts(declared) });
 
         const ports = published(publishHost);
         const { expected, actual } = runHostPortsContract(ports);
         expect(actual).toEqual(expected);
-        const { checkout: _checkout, ...choices } = ports;
-        expect(Object.values(choices).map(port => port.kind)).toEqual(Object.values(choices).map(() => method));
+        const kinds = Object.keys(declared).map(port => ports[port as keyof typeof ports].kind);
+        expect(kinds).toEqual(Object.keys(declared).map(() => method));
     });
 
     it.each(['shell', 'browser'] as const)('lets %s pick and move files when the host says so', async method => {

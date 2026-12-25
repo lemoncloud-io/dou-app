@@ -1,0 +1,29 @@
+{
+    "generators": {
+        "port": {
+            "factory": "./src/port/index.js",
+            "schema": "./src/port/schema.json",
+            "description": "A host port: its contract, its registry entry, a contract suite skeleton, a recording fake and a stub on every host"
+        },
+        "adapter": {
+            "factory": "./src/adapter/index.js",
+            "schema": "./src/adapter/schema.json",
+            "description": "A family package that implements a port, with tsconfig, jest and a test that runs the family's contract suite"
+        },
+        "runtime-module": {
+            "factory": "./src/runtime-module/index.js",
+            "schema": "./src/runtime-module/schema.json",
+            "description": "A runtime module: its value, its preset entry, its presets.test entry and the public surface"
+        },
+        "feature": {
+            "factory": "./src/feature/index.js",
+            "schema": "./src/feature/schema.json",
+            "description": "A headless feature package in libs/features with tests, and a screen slot in web and desktop-web"
+        },
+        "app": {
+            "factory": "./src/app/index.js",
+            "schema": "./src/app/schema.json",
+            "description": "An app's src/config with defineRuntime and startRuntime, and its env key slots"
+        }
+    }
+}

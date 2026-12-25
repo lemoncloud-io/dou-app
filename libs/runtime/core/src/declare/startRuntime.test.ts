@@ -240,7 +240,7 @@ describe('startRuntime with host ports', () => {
         const started = await startRuntime(withHost, { ...h.options, publishHost });
 
         expect(publishHost).toHaveBeenCalledTimes(1);
-        expect(order).toEqual([...HOST_PORT_NAMES, 'publish:8', 'createRuntime']);
+        expect(order).toEqual([...HOST_PORT_NAMES, `publish:${HOST_PORT_NAMES.length}`, 'createRuntime']);
         expect(publishHost.mock.calls[0][0].appShell).toEqual({ kind: 'browser', os: null });
         expect(started.hostChoices?.push).toMatchObject({ id: 'push.browser', origin: 'default' });
     });

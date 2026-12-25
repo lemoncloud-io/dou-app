@@ -1,0 +1,21 @@
+{
+    "name": "@chatic/tools",
+    "$schema": "../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "tools/generators/src",
+    "projectType": "library",
+    "tags": [],
+    "targets": {},
+    "implicitDependencies": [
+        "@chatic/ports",
+        "@chatic/runtime",
+        "@chatic/runtime-react",
+        "@chatic/runtime-hybrid-web",
+        "@chatic/runtime-web",
+        "@chatic/runtime-mobile",
+        "@chatic/runtime-node",
+        "@chatic/host-node",
+        "web",
+        "desktop-web",
+        "cli"
+    ]
+}

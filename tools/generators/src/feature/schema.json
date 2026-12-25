@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json-schema.org/schema",
+    "$id": "ChaticFeature",
+    "title": "Add a feature shared by web and desktop-web",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "description": "The feature's folder name, kebab-case (libs/features/<name>, apps/*/src/app/features/<name>)",
+            "$default": { "$source": "argv", "index": 0 }
+        },
+        "skipFormat": { "type": "boolean", "default": false },
+        "skipSync": {
+            "type": "boolean",
+            "default": false,
+            "description": "Leave `nx sync` (tsconfig references) for later"
+        }
+    },
+    "required": ["name"]
+}
