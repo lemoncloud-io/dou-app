@@ -7,6 +7,7 @@ export * from './deeplinks/DeeplinkService';
 export * from './device';
 export * from './dynamicAppIcon';
 export * from './links';
+export * from './perf';
 export * from './permission';
 export * from './preference';
 export * from './report';
