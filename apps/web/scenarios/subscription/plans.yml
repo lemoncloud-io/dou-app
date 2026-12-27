@@ -1,0 +1,637 @@
+screen:
+    id: web.subscription.plans
+    kind: route
+    route: /subscription/plans
+    sources:
+        - apps/web/src/app/features/subscription/pages/SubscriptionPlansPage.tsx
+        - apps/web/src/app/features/subscription/components/WebCheckoutHandoff.tsx
+        - apps/web/src/app/features/subscription/components/subscription-select/PlanCard.tsx
+        - apps/web/src/app/features/subscription/components/subscription-select/PolicyFooter.tsx
+    overlays:
+        - tier-refusal-dialog
+        - login-required-dialog
+        - web-active-dialog
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: multi
+          reason: Another user's action does not reach this screen.
+        - type: restore
+          reason: The picked tier is not saved anywhere.
+scenarios:
+    - id: web.subscription.plans.pick-and-next
+      title: Picking a tier and continuing opens the confirm screen
+      type: happy
+      priority: P0
+      status: ready
+      note: A plan card's name is made of the plan name from the server, a price and a cloud count, so the pick step has no target; the agent picks the entry tier, the card with no refusal line. The run needs the plan catalog to list this store's entry tier with a store price.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store and the plan catalog lists its entry tier
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry tier, the plan card that carries no refusal line
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-purchase.spec.ts
+
+    - id: web.subscription.plans.guest-login-prompt
+      title: A guest who continues gets the sign-in dialog
+      type: permission
+      priority: P0
+      status: ready
+      note: The pick step has no target because a plan card's name carries server data; the run needs the plan catalog to list this store's entry tier.
+      actors: [guest]
+      seed: base
+      given:
+          - guest has a guest session, not signed in
+          - the host sells through a store and the plan catalog lists its entry tier
+      steps:
+          - actor: guest
+            do: open the plan picker by address
+            path: /subscription/plans
+          - actor: guest
+            do: pick the entry tier, the plan card that carries no refusal line
+          - actor: guest
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+      expect:
+          - actor: guest
+            target: { role: alertdialog, name: 't:mypage.subscription.loginRequiredTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:mypage.subscription.loginCta' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { count: 0 }
+
+    - id: web.subscription.plans.web-sub-all-refused
+      title: While a web subscription is running, a store app refuses every tier
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a running subscription the website bills, read on a host that sells through a store; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the account has a running subscription paid on the website
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap any plan card
+            target: { text: 't:mypage.subscription.otherStoreOnly' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.refusal.otherStore.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: false }
+
+    - id: web.subscription.plans.web-handoff-to-checkout
+      title: Where the web sells, this address turns into the in-app checkout
+      type: navigation
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Needs a host that declares the website as its checkout (a browser tab, or a shell set to sell on the web); the Studio shell declares a store by default and a scenario's studio fields cannot change that.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells on the web and has no subscription
+      steps:
+          - actor: owner
+            do: open the plan picker by address
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-web-checkout.spec.ts
+
+    - id: web.subscription.plans.current-plan-section
+      title: A subscriber sees the current plan card first
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner with a running subscription; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription bought on this device's store
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+
+    - id: web.subscription.plans.resubscribe-preselected
+      title: An expired subscriber finds the previous tier already picked
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an expired membership whose tier this store sells; no seed has a membership. A picked card differs only by its border and ring, with no state a tool can read, so the body checks the consequence, a continue button that is on before any tap.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription has expired
+      steps:
+          - actor: owner
+            do: open the plan picker and touch nothing
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.expired' }
+            assert: { visible: true }
+
+    - id: web.subscription.plans.open-policy
+      title: The terms and privacy links open their pages
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Each link hands the policy address to the host, which opens it outside the page (the device browser in a shell, a new tab in a browser); the page tools cannot see what the host opened. The body checks only that the picker stays in place.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: press the terms link in the footer box
+            target: { role: button, name: 't:mypage.subscription.termsOfService' }
+          - actor: owner
+            do: press the privacy link in the footer box
+            target: { role: button, name: 't:mypage.subscription.privacyPolicy' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.privacyPolicy' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.subscription.plans.no-products
+      title: With no store products the picker says the plans could not be loaded
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a backend whose plan catalog lists no tier for this store; the seeds do not state the catalog.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the plan catalog lists no tier for that store
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.noProducts' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: false }
+
+    - id: web.subscription.plans.mobile-only
+      title: Where no store sells the picker says subscriptions are app-only
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that declares no checkout at all (a host that sells on the web leaves this address for the in-app checkout); the Studio shell declares a store by default and a scenario's studio fields cannot change that.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells nothing
+      steps:
+          - actor: owner
+            do: open the plan picker by address
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.mobileOnly' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: false }
+
+    - id: web.subscription.plans.refused-tap-opens-dialog
+      title: Tapping a tier that cannot be picked opens the refusal dialog
+      type: error
+      priority: P1
+      status: ready
+      note: The run needs the plan catalog to list more than one tier for this store.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store and the plan catalog lists more than one tier
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap a tier above the entry tier, a card that carries the entry-tier line
+            target: { text: 't:mypage.subscription.startAtEntryTier' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.refusal.entryTier.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+
+    - id: web.subscription.plans.next-disabled-without-pick
+      title: The continue button is off until a tier is picked
+      type: error
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store
+      steps:
+          - actor: owner
+            do: open the plan picker and touch nothing
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { visible: true, enabled: false }
+
+    - id: web.subscription.plans.one-step-only
+      title: A subscriber can pick only the tier one step up or one step down
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a running subscription on a middle tier of a catalog with at least four tiers, bought on this device's store; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription on a middle tier, bought on this device's store
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap a tier two or more steps from the current one, a card that carries the one-step line
+            target: { text: 't:mypage.subscription.adjacentTierOnly' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.refusal.tierJump.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: false }
+
+    - id: web.subscription.plans.entry-tier-only
+      title: With no subscription only the entry tier can be picked
+      type: boundary
+      priority: P1
+      status: ready
+      note: The pick step has no target because a plan card's name carries server data. The run needs the plan catalog to list more than one tier for this store.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store and the plan catalog lists more than one tier
+      steps:
+          - actor: owner
+            do: open the plan picker and check that every card but the entry tier carries the entry-tier line
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry tier, the plan card that carries no refusal line
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.startAtEntryTier' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: true }
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.refusal.entryTier.title' }
+            assert: { count: 0 }
+
+    - id: web.subscription.plans.from-add-cloud
+      title: Adding a cloud with no subscription lands on the plan picker
+      type: navigation
+      priority: P1
+      status: ready
+      note: The add button sits in home's cloud switcher; its label is the one used here unless the guest-cloud-save flag is on, which swaps in another label. The request goes through the same add-cloud flow as every other add-cloud entry.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: press the add cloud button under the list of own clouds
+            target: { role: button, name: 't:cloudSessionSheet.addAccount' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { visible: true }
+
+    - id: web.subscription.plans.from-guide-and-detail
+      title: The guide's start button and the detail's change plan open the picker
+      type: navigation
+      priority: P1
+      status: ready
+      note: The body checks the guide's half; its start button's label depends on the trial, so that step has no target. The detail's half needs a running subscription, which no seed has.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store
+      steps:
+          - actor: owner
+            do: open the guide
+            path: /subscription/guide
+          - actor: owner
+            do: press the start button at the bottom of the screen, above the caption
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { count: 0 }
+
+    - id: web.subscription.plans.back
+      title: Back returns to the screen the picker was opened from
+      type: navigation
+      priority: P1
+      status: ready
+      note: The guide's start button's label depends on the trial, so that step has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store
+      steps:
+          - actor: owner
+            do: open the guide
+            path: /subscription/guide
+          - actor: owner
+            do: press the start button at the bottom of the screen, above the caption
+          - actor: owner
+            do: press back in the picker header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.plans.trial-badge-tier1
+      title: An account that can have a trial sees the trial badge on the entry tier only
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a plan catalog whose entry tier has trial days and an account that has not used its trial; the seeds state neither. The badge's copy (the trialBadge key) carries the number of days, so it cannot be written as a key; the agent reads the badge on the entry tier and its absence on the others.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no subscription and has never used a trial
+          - the entry tier of the plan catalog offers trial days
+      steps:
+          - actor: owner
+            do: open the plan picker and read the badge next to each plan name
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.subscription.plans.restore-from-footer
+      title: The restore link in the footer starts a restore
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the device's store answering the held-purchases request and on the relay validating the receipts; stores do not work locally.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the store holds no purchase of this account
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: press the restore link in the footer box
+            target: { role: button, name: 't:mypage.subscription.restore' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.restoreEmpty' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.subscription.plans.other-store-current-only
+      title: A subscriber of the other store sees the same tier as current and every other tier refused
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a running subscription bought on the store that is not this device's; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through one store
+          - the running subscription was bought on the other store
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap a tier other than the current one, a card that carries the other-store line
+            target: { text: 't:mypage.subscription.otherStoreOnly' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.refusal.otherStore.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+
+    - id: web.subscription.plans.handoff-waits-for-read
+      title: The hand-over to web checkout waits while the membership is being read
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that declares the website as its checkout, which the Studio shell does not by default. It also needs a slow or cut membership read; Studio's net.offline only cuts the page's own requests, not the engine connection.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells on the web
+      steps:
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: open the plan picker by address
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { role: status }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.subscription.plans.read-error-shows-picker
+      title: A failed membership read shows the picker instead of handing over
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that declares the website as its checkout, which the Studio shell does not by default. It also needs the membership read to fail, and the Studio tools cannot inject a server failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells on the web
+          - the membership read fails
+      steps:
+          - actor: owner
+            do: open the plan picker by address
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { count: 0 }
+
+    - id: web.subscription.plans.store-subscriber-stays
+      title: A running store subscription keeps the picker even where the web sells
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that declares the website as its checkout, which the Studio shell does not by default. It also needs starting data no seed has, a running App Store or Google Play subscription.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells on the web
+          - the account has a running subscription a store bills
+      steps:
+          - actor: owner
+            do: open the plan picker by address
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { count: 0 }
+
+    - id: web.subscription.plans.from-cloud-switcher
+      title: Home's cloud switcher leads straight to the picker
+      type: navigation
+      priority: P2
+      status: ready
+      note: In the code this is the same add-cloud request as the add-cloud entry; with no subscription it skips the guide. The add button's label is the one used here unless the guest-cloud-save flag is on, which swaps in another label.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: press the add cloud button under the list of own clouds
+            target: { role: button, name: 't:cloudSessionSheet.addAccount' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { count: 0 }

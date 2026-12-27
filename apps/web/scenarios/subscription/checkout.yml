@@ -1,0 +1,528 @@
+screen:
+    id: web.subscription.checkout
+    kind: route
+    route: /subscription/checkout
+    sources:
+        - apps/web/src/app/features/subscription/pages/inAppCheckout/InAppCheckoutPage.tsx
+        - apps/web/src/app/features/subscription/components/InAppCheckoutRoute.tsx
+    overlays:
+        - stand-in-card-dialog
+        - stripe-card-panel
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: offline
+          reason: There is no handling of its own for a dropped connection; it reads as the same failure line.
+        - type: multi
+          reason: Another user's action does not reach this screen.
+scenarios:
+    - id: web.subscription.checkout.buy-with-card
+      title: A user picks a plan, registers a card and the subscription starts
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on a real card registration and payment, which do not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it. A plan row is named by its cloud count and price (key mypage.subscription.inAppCheckout.plan, interpolated), so it is found by role only. Whether the seeded owner counts as the account's main user is not confirmed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: type the payer's name
+            target: { label: 't:mypage.subscription.inAppCheckout.payerName' }
+            input: 'Payer ${run}'
+          - actor: owner
+            do: type the payer's phone number
+            target: { label: 't:mypage.subscription.inAppCheckout.payerPhone' }
+            input: '01000000000'
+          - actor: owner
+            do: type the payer's email address
+            target: { label: 't:mypage.subscription.inAppCheckout.payerEmail' }
+            input: 'payer-${run}@example.com'
+          - actor: owner
+            do: press the subscribe button and register a test card in the card window
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.done' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.failed' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.guest-sign-in-required
+      title: A guest is told to sign in with Google before any payment call
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout (Studio checkout mode web); the scenario studio field holds only device, net and latency, and Studio starts with checkout none, where this address returns to the plan picker. That no payment call goes out is checked by the e2e spec; here only the screen is read.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in
+          - the host declares that the website sells
+      steps:
+          - actor: guest
+            do: open the in-app checkout
+            path: /subscription/checkout
+      expect:
+          - actor: guest
+            target: { text: 't:mypage.subscription.inAppCheckout.signInRequired' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-web-checkout.spec.ts
+
+    - id: web.subscription.checkout.return-completes-pending
+      title: Returning from the card window continues the payment with the order kept in the tab
+      type: restore
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on a payment provider's card window that leaves the app and returns with a result in the address, which does not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: fill the payer fields, press the subscribe button and register a test card in the provider's window
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+          - actor: owner
+            do: let the provider's window return to the checkout address with its result
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.done' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.notRegistered' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.switch-country
+      title: Changing the billing country shows that currency's plans
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set. The country buttons carry untranslated country codes. A plan row's price is interpolated, so the currency itself is not asserted; the payer fields, which only the default country asks for, are.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch the billing country to the United States
+            target: { role: button, name: US }
+      expect:
+          - actor: owner
+            target: { role: radio }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:mypage.subscription.inAppCheckout.payerName' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.payer-fields
+      title: A country that needs payer details asks for name, phone and email
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the in-app checkout, which starts on Korea
+            path: /subscription/checkout
+      expect:
+          - actor: owner
+            target: { label: 't:mypage.subscription.inAppCheckout.payerName' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:mypage.subscription.inAppCheckout.payerPhone' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:mypage.subscription.inAppCheckout.payerEmail' }
+            assert: { visible: true }
+
+    - id: web.subscription.checkout.done-confirm
+      title: Pressing OK on the done message returns to the previous screen
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a payment that completes, which does not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner came from the cloud guide and has just finished a payment, so the done message is up
+      steps:
+          - actor: owner
+            do: press OK under the done message
+            target: { role: button, name: 't:common.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.done' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+
+    - id: web.subscription.checkout.call-failed-line
+      title: A failed checkout call shows the failure line
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the session, plans or checkout call, which the Studio tools cannot inject (net.offline only cuts the page's own requests, not the engine connection). The host must also declare web checkout (Studio checkout mode web), which the scenario studio field cannot set.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user
+          - the host declares that the website sells
+          - the plans call fails with a server error
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.failed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.signInRequired' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.card-not-registered
+      title: A card registration that does not finish shows a notice and the plan can be picked again
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout with the sandbox on (Studio checkout mode web and sandbox), which the scenario studio field cannot set; the sandbox card dialog is what lets the registration be declined without a real card.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells, with the sandbox on
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch to a country that asks for no payer details
+            target: { role: button, name: US }
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: press the subscribe button
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+          - actor: owner
+            do: decline the card in the sandbox card dialog
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.standIn.decline' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.notRegistered' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { enabled: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.done' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.attempt-failed
+      title: A payment attempt that ends as failed shows a notice instead of the done message
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a payment attempt the provider ends as failed, which does not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: fill the payer fields, press the subscribe button and register a test card whose charge fails
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.notRegistered' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.done' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.paired-device-sign-in-required
+      title: A paired device is told to sign in with Google too
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set. It also needs seed data, a session that is a device paired to another account's cloud.
+      actors: [paired-device]
+      seed: base
+      given:
+          - paired-device uses a cloud through device pairing and is not the account's main user
+          - the host declares that the website sells
+      steps:
+          - actor: paired-device
+            do: open the in-app checkout
+            path: /subscription/checkout
+      expect:
+          - actor: paired-device
+            target: { text: 't:mypage.subscription.inAppCheckout.signInRequired' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: paired-device
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.store-host-redirect
+      title: On a host where the website does not sell, this address goes to the plan picker
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the host does not declare web checkout, as a store build and DoU Studio's default setting do not
+      steps:
+          - actor: owner
+            do: open the in-app checkout by address
+            path: /subscription/checkout
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.subscribe-needs-plan-and-payer
+      title: The subscribe button turns on only when a plan is picked and the payer details are filled
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set. The body ends with every field filled; the button is off at each earlier point, which a single list of expectations cannot show.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the in-app checkout, which starts on Korea, and check that the subscribe button is off
+            path: /subscription/checkout
+          - actor: owner
+            do: pick the first plan and check that the subscribe button is still off
+            target: { role: radio }
+          - actor: owner
+            do: type the payer's name
+            target: { label: 't:mypage.subscription.inAppCheckout.payerName' }
+            input: 'Payer ${run}'
+          - actor: owner
+            do: type the payer's phone number and check that the subscribe button is still off
+            target: { label: 't:mypage.subscription.inAppCheckout.payerPhone' }
+            input: '01000000000'
+          - actor: owner
+            do: type the payer's email address
+            target: { label: 't:mypage.subscription.inAppCheckout.payerEmail' }
+            input: 'payer-${run}@example.com'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { enabled: true }
+
+    - id: web.subscription.checkout.from-plans-handoff
+      title: A user with no subscription lands here from the plan picker's address
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default the plan picker stays.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the plan picker by address
+            path: /subscription/plans
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-web-checkout.spec.ts
+
+    - id: web.subscription.checkout.back-skips-picker
+      title: Back returns to the screen before the plan picker, not to the picker
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the cloud guide
+            path: /subscription/guide
+          - actor: owner
+            do: press the start button, which leads through the plan picker's address to the checkout
+            target: { role: button, name: 't:mypage.subscription.cloudGuide.ctaPlain' }
+          - actor: owner
+            do: press the back button in the checkout header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.title' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-web-checkout.spec.ts
+
+    - id: web.subscription.checkout.membership-reread-after-done
+      title: After a finished payment the membership is read again and the subscription screens show it
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a payment that completes, which does not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has just finished a payment in the in-app checkout, so the done message is up
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.checkout.sandbox-band
+      title: With the sandbox on, a sandbox band shows at the top of the screen
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout with the sandbox on (Studio checkout mode web and sandbox), which the scenario studio field cannot set.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the host declares that the website sells, with the sandbox on
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.sandboxBand' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.subscription.checkout.no-plans
+      title: What shows when the chosen currency has no plans is not decided
+      type: empty
+      priority: P2
+      status: undefined
+      note: No policy is decided for a currency with no plans; the code draws no rows and no empty message, and leaves the subscribe button off.
+      actors: [owner]
+      seed: base
+
+    - id: web.subscription.checkout.sandbox-from-debug-setting
+      title: On a development build the sandbox value from the debug settings is kept
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the host to declare web checkout (Studio checkout mode web) without a sandbox value of its own, which the scenario studio field cannot set; a value from the shell wins over the debug setting. The debug overlay's Config row for the checkout sandbox was not read for a target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a development build
+          - the host declares that the website sells and gives no sandbox value
+      steps:
+          - actor: owner
+            do: turn on Checkout sandbox in the debug overlay's Config list
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: reload the same address
+            path: /subscription/checkout
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.sandboxBand' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: turn Checkout sandbox back off in the debug overlay's Config list

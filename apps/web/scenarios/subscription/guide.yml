@@ -1,0 +1,261 @@
+screen:
+    id: web.subscription.guide
+    kind: route
+    route: /subscription/guide
+    sources:
+        - apps/web/src/app/features/subscription/pages/CloudGuidePage.tsx
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: error
+          reason: A guide screen that writes nothing to the server.
+        - type: boundary
+          reason: The screen takes no input.
+        - type: offline
+          reason: The body of the screen is static copy.
+        - type: multi
+          reason: Another user's action does not reach this screen.
+        - type: restore
+          reason: The screen keeps no state of its own.
+scenarios:
+    - id: web.subscription.guide.start-to-plans
+      title: The start button opens the plan picker
+      type: happy
+      priority: P0
+      status: ready
+      note: The start button's label is the plain one or the one that carries the trial days, depending on the catalog and the account, and the trial label cannot be written as a key; the step names the button by its place, the only button in the footer.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store
+      steps:
+          - actor: owner
+            do: open the guide
+            path: /subscription/guide
+          - actor: owner
+            do: press the start button at the bottom of the screen, above the caption
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/visual/screens.spec.ts
+
+    - id: web.subscription.guide.trial-cta
+      title: An account that can still have a trial sees a start button with the trial days
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a plan catalog whose entry tier has trial days and an account that has not used its trial; the seeds state neither. The label (the cloudGuide ctaWithTrial key) carries the number of days, so it cannot be written as a key; the body checks that the plain label is absent and the agent reads the days on the button.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no subscription and has never used a trial
+          - the entry tier of the plan catalog offers trial days
+      steps:
+          - actor: owner
+            do: open the guide and read the label of the start button
+            path: /subscription/guide
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.cloudGuide.ctaPlain' }
+            assert: { count: 0 }
+
+    - id: web.subscription.guide.no-catalog-plain-cta
+      title: With an empty catalog the plain start button shows
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a backend whose plan catalog lists no tier for this store; the seeds do not state the catalog.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the plan catalog lists no tier this host can sell
+      steps:
+          - actor: owner
+            do: open the guide
+            path: /subscription/guide
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.cloudGuide.ctaPlain' }
+            assert: { visible: true, enabled: true }
+            within_ms: 5000
+
+    - id: web.subscription.guide.trial-used-plain-cta
+      title: An account that already used its trial sees the plain start button
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an account whose trial is spent and a plan catalog whose entry tier has trial days; the seeds state neither.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has already used the free trial
+          - the entry tier of the plan catalog offers trial days
+      steps:
+          - actor: owner
+            do: open the guide
+            path: /subscription/guide
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.cloudGuide.ctaPlain' }
+            assert: { visible: true, enabled: true }
+            within_ms: 5000
+
+    - id: web.subscription.guide.from-home-banner
+      title: The promo banner on home opens the guide
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: The promo banner shows only on the default cloud to a session that owns no cloud and has not dismissed it; the seeded owner owns a cloud. It needs an account, or a guest session, with no cloud of its own.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is on the default cloud, owns no cloud and has not dismissed the promo banner
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: press the action of the promo banner
+            target: { role: button, name: 't:cloudPromo.action' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.subscription.cloudGuide.pro.headline' }
+            assert: { visible: true }
+
+    - id: web.subscription.guide.from-empty-list
+      title: The empty state of the subscription list opens the guide
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press subscribe
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.free.headline' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.pro.headline' }
+            assert: { visible: true }
+
+    - id: web.subscription.guide.back-from-web-checkout
+      title: Back from the in-app checkout returns to the guide
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that declares the website as its checkout, where the picker address is replaced by the in-app checkout; the Studio shell declares a store by default and a scenario's studio fields cannot change that.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells on the web and has no subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press subscribe
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+          - actor: owner
+            do: press the start button at the bottom of the guide and wait for the in-app checkout
+          - actor: owner
+            do: press back in the checkout header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-web-checkout.spec.ts
+
+    - id: web.subscription.guide.back
+      title: Back returns to the screen the guide was opened from
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press subscribe
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+          - actor: owner
+            do: press back in the guide header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { count: 0 }
+
+    - id: web.subscription.guide.from-cloud-manage
+      title: The subscribe button of cloud management opens the guide
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press subscribe under the empty state
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.emptyTitle' }
+            assert: { count: 0 }

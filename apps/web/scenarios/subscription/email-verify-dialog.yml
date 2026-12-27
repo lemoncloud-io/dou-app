@@ -1,0 +1,407 @@
+screen:
+    id: web.subscription.email-verify-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/components/EmailVerifyDialog.tsx
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog holds no list.
+        - type: permission
+          reason: The screen that opens the dialog decides who may use it.
+        - type: offline
+          reason: There is no handling of its own for a dropped connection.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: Closing the dialog clears what was typed.
+scenarios:
+    - id: web.subscription.email-verify-dialog.bind-email
+      title: A user receives a code and registers an email on the cloud
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on an email verification code being delivered, which fails locally. It also needs seed data, a subscription, so cloud management lists the owner's clouds, and a cloud with no recovery email. A development build sends the final confirmation as a dry run, so whether the address then shows on the cloud locally is not confirmed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription and a cloud with no recovery email
+      steps:
+          - actor: owner
+            do: open cloud management and go to that cloud's information screen
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press register next to the recovery email
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+          - actor: owner
+            do: type an email address
+            target: { label: 't:addAccount.emailLabel' }
+            input: 'owner-${run}@example.com'
+          - actor: owner
+            do: press send code
+            target: { role: button, name: 't:addAccount.sendCode' }
+          - actor: owner
+            do: type the code from the email
+            target: { label: 't:addAccount.verificationTitle' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.emailSubtitle' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'owner-${run}@example.com' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.emailNotSet' }
+            assert: { count: 0 }
+
+    - id: web.subscription.email-verify-dialog.email-already-registered
+      title: An address another user registered is refused with its own message
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a subscription, so cloud management lists the owner's clouds, a cloud with no recovery email, and an address that another account has already registered on a cloud. The address below stands for that seeded one.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription and a cloud with no recovery email
+          - another account has registered taken@example.com on one of its clouds
+      steps:
+          - actor: owner
+            do: open cloud management and go to that cloud's information screen
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press register next to the recovery email
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+          - actor: owner
+            do: type the address the other account registered
+            target: { label: 't:addAccount.emailLabel' }
+            input: 'taken@example.com'
+          - actor: owner
+            do: press send code
+            target: { role: button, name: 't:addAccount.sendCode' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.emailAlreadyRegistered' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addAccount.sendCodeFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { label: 't:addAccount.verificationTitle' }
+            assert: { enabled: false }
+
+    - id: web.subscription.email-verify-dialog.auto-verify-on-complete
+      title: The code is checked as soon as its last digit is typed
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an email verification code being delivered, which fails locally. It also needs seed data, a subscription and a cloud with no recovery email.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the email dialog open for a cloud with no recovery email and a code was sent
+      steps:
+          - actor: owner
+            do: type the code from the email and press nothing else
+            target: { label: 't:addAccount.verificationTitle' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.emailSubtitle' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addAccount.codeError' }
+            assert: { count: 0 }
+
+    - id: web.subscription.email-verify-dialog.resend
+      title: Pressing resend starts the timer again
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an email verification code being sent, which fails locally. It also needs seed data, a subscription and a cloud with no recovery email. The timer is a bare countdown with no name, so the agent reads that it went back to its starting value; the helper line under the code field stands for the running state.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the email dialog open for a cloud with no recovery email and a code was sent a while ago
+      steps:
+          - actor: owner
+            do: press resend next to the code field and read the countdown, which starts over
+            target: { role: button, name: 't:addAccount.resend' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.tooltip' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addAccount.resendFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:addAccount.codeExpired' }
+            assert: { count: 0 }
+
+    - id: web.subscription.email-verify-dialog.invalid-email
+      title: A badly formed email shows an error line and send stays off
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a subscription, so cloud management lists the owner's clouds, and a cloud with no recovery email; without a subscription no way to that cloud's information screen was found.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription and a cloud with no recovery email
+      steps:
+          - actor: owner
+            do: open cloud management and go to that cloud's information screen
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press register next to the recovery email
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+          - actor: owner
+            do: type text that is not an email address
+            target: { label: 't:addAccount.emailLabel' }
+            input: 'not-an-email'
+          - actor: owner
+            do: move focus to the code field's label area so the email field loses focus
+            target: { text: 't:addAccount.emailSubtitle' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.emailInvalid' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:addAccount.sendCode' }
+            assert: { enabled: false }
+
+    - id: web.subscription.email-verify-dialog.wrong-code
+      title: A wrong code shows the code error line
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an email verification code being sent, which fails locally; the code field stays off until a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. The typed code has the length the dialog expects, six digits.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the email dialog open for a cloud with no recovery email and a code was sent
+      steps:
+          - actor: owner
+            do: type a full-length code that is not the one that was sent
+            target: { label: 't:addAccount.verificationTitle' }
+            input: '000000'
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.codeError' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addAccount.emailSubtitle' }
+            assert: { visible: true }
+
+    - id: web.subscription.email-verify-dialog.email-already-used
+      title: An address used on another of the user's clouds is refused before a code is sent
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a subscription that allows two clouds, one cloud with a recovery email and one without. The address below stands for the one seeded on the first cloud.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription and two clouds
+          - the first cloud has used@example.com as its recovery email and the second has none
+      steps:
+          - actor: owner
+            do: open cloud management and go to the second cloud's information screen
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press register next to the recovery email
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+          - actor: owner
+            do: type the first cloud's address
+            target: { label: 't:addAccount.emailLabel' }
+            input: 'used@example.com'
+          - actor: owner
+            do: press send code
+            target: { role: button, name: 't:addAccount.sendCode' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.emailAlreadyUsed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:addAccount.verificationTitle' }
+            assert: { enabled: false }
+
+    - id: web.subscription.email-verify-dialog.send-failed
+      title: A failed send or resend shows the failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the send call, which the Studio tools cannot inject (net.offline only cuts the page's own requests, not the engine connection). It also needs seed data, a subscription and a cloud with no recovery email. Code delivery is known to fail locally, which may raise this toast with no injection; that was not confirmed. The body is the first send; a failed resend shows the key addAccount.resendFailed instead.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription and a cloud with no recovery email
+          - the send call fails with a server error
+      steps:
+          - actor: owner
+            do: open cloud management and go to that cloud's information screen
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press register next to the recovery email
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+          - actor: owner
+            do: type an email address
+            target: { label: 't:addAccount.emailLabel' }
+            input: 'owner-${run}@example.com'
+          - actor: owner
+            do: press send code
+            target: { role: button, name: 't:addAccount.sendCode' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.sendCodeFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { label: 't:addAccount.verificationTitle' }
+            assert: { enabled: false }
+
+    - id: web.subscription.email-verify-dialog.code-expired
+      title: When the timer runs out an expiry notice shows and the confirm button turns off
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an email verification code being sent, which fails locally; the timer starts only after a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. The timer runs three minutes, longer than one expectation may wait, so the wait is a step.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the email dialog open for a cloud with no recovery email and a code was just sent
+      steps:
+          - actor: owner
+            do: wait until the countdown under the code field reaches zero
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.codeExpired' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:addAccount.complete' }
+            assert: { enabled: false }
+
+    - id: web.subscription.email-verify-dialog.code-digits-only
+      title: The code field takes digits only, up to the set length
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an email verification code being sent, which fails locally; the code field stays off until a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. The typed text holds three digits, fewer than a full code, so no check starts.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the email dialog open for a cloud with no recovery email and a code was sent
+      steps:
+          - actor: owner
+            do: type letters and digits mixed into the code field
+            target: { label: 't:addAccount.verificationTitle' }
+            input: 'a1b2c3'
+      expect:
+          - actor: owner
+            target: { label: 't:addAccount.verificationTitle' }
+            assert: { value: '123' }
+          - actor: owner
+            target: { role: button, name: 't:addAccount.complete' }
+            assert: { enabled: false }
+
+    - id: web.subscription.email-verify-dialog.timer-imminent
+      title: With 60 seconds or less left the timer shows in red
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an email verification code being sent, which fails locally; the timer starts only after a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. A colour is not one of the things an expectation can assert, and the countdown has no name, so the agent judges the colour from a screenshot.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the email dialog open for a cloud with no recovery email and a code was just sent
+      steps:
+          - actor: owner
+            do: wait until the countdown under the code field has 60 seconds or less left and look at its colour, which is red
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.tooltip' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:addAccount.codeExpired' }
+            assert: { count: 0 }
+
+    - id: web.subscription.email-verify-dialog.released-cloud-frees-address
+      title: The address of a released cloud can be used again
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a subscription, a cloud with no recovery email and a released cloud of the same account that had a recovery email. The address below stands for the released cloud's. The send then goes on to code delivery, which fails locally, so only the missing refusal is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription and a cloud with no recovery email
+          - a released cloud of the same account had freed@example.com as its recovery email
+      steps:
+          - actor: owner
+            do: open cloud management and go to the information screen of the cloud with no recovery email
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press register next to the recovery email
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+          - actor: owner
+            do: type the released cloud's address
+            target: { label: 't:addAccount.emailLabel' }
+            input: 'freed@example.com'
+          - actor: owner
+            do: press send code
+            target: { role: button, name: 't:addAccount.sendCode' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.emailAlreadyUsed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:addAccount.emailAlreadyRegistered' }
+            assert: { count: 0 }
+
+    - id: web.subscription.email-verify-dialog.close-resets
+      title: Closing clears what was typed and the timer
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an email verification code being sent, which fails locally; the timer and the code field are live only after a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. The header's close button has an untranslated name, Close.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the email dialog open for a cloud with no recovery email, an address typed and a code sent
+      steps:
+          - actor: owner
+            do: press the close button in the dialog's header
+            target: { role: button, name: Close }
+          - actor: owner
+            do: press register next to the recovery email again
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+      expect:
+          - actor: owner
+            target: { label: 't:addAccount.emailLabel' }
+            assert: { value: '' }
+          - actor: owner
+            target: { label: 't:addAccount.verificationTitle' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { text: 't:addAccount.tooltip' }
+            assert: { count: 0 }

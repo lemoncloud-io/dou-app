@@ -1,0 +1,119 @@
+screen:
+    id: web.subscription.login-required-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/components/LoginRequiredDialog.tsx
+        - apps/web/src/app/features/subscription/pages/SubscriptionPlansPage.tsx
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog shows no data.
+        - type: error
+          reason: The dialog makes no server call.
+        - type: boundary
+          reason: The dialog takes no input.
+        - type: offline
+          reason: The dialog makes no server call.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: The dialog is gone once it is closed.
+scenarios:
+    - id: web.subscription.login-required-dialog.confirm-to-login
+      title: A guest goes from the dialog's sign-in button to the login screen
+      type: happy
+      priority: P0
+      status: ready
+      note: A plan card's name is made of the plan name from the server, a price and a cloud count, so the pick step has no target; the agent picks the entry tier, the card with no refusal line. The run needs the plan catalog to list this store's entry tier.
+      actors: [guest]
+      seed: base
+      given:
+          - guest has a guest session, not signed in
+          - the host sells through a store and the plan catalog lists its entry tier
+      steps:
+          - actor: guest
+            do: open the plan picker by address
+            path: /subscription/plans
+          - actor: guest
+            do: pick the entry tier, the plan card that carries no refusal line
+          - actor: guest
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: guest
+            do: press the sign-in button of the dialog
+            target: { role: button, name: 't:mypage.subscription.loginCta' }
+      expect:
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: alertdialog, name: 't:mypage.subscription.loginRequiredTitle' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.login-required-dialog.guest-only
+      title: A signed-in user goes on to the confirm screen with no dialog
+      type: permission
+      priority: P1
+      status: ready
+      note: The pick step has no target for the same reason as in the guest case; the run needs the plan catalog to list this store's entry tier with a store price.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store and the plan catalog lists its entry tier
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry tier, the plan card that carries no refusal line
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.loginRequiredTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.login-required-dialog.cancel-stays
+      title: A guest who cancels stays on the plan picker
+      type: navigation
+      priority: P2
+      status: ready
+      note: The pick step has no target for the same reason as in the confirm case; the run needs the plan catalog to list this store's entry tier.
+      actors: [guest]
+      seed: base
+      given:
+          - guest has a guest session, not signed in
+          - the host sells through a store and the plan catalog lists its entry tier
+      steps:
+          - actor: guest
+            do: open the plan picker by address
+            path: /subscription/plans
+          - actor: guest
+            do: pick the entry tier, the plan card that carries no refusal line
+          - actor: guest
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: guest
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: guest
+            target: { role: alertdialog, name: 't:mypage.subscription.loginRequiredTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { visible: true, enabled: true }

@@ -1,0 +1,160 @@
+screen:
+    id: web.subscription.stripe-card-panel
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/pages/inAppCheckout/StripeCardPanel.tsx
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: empty
+          reason: The panel holds no data.
+        - type: permission
+          reason: The panel does not differ by role.
+        - type: boundary
+          reason: The payment provider's own field checks the input.
+        - type: offline
+          reason: There is no handling of its own for a dropped connection.
+        - type: multi
+          reason: Another user's action does not reach this panel.
+        - type: restore
+          reason: The panel is gone once it is closed.
+scenarios:
+    - id: web.subscription.stripe-card-panel.register-card
+      title: A user enters a card and registers it
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the payment provider's card field and a real card registration, which do not work locally. It is also blocked by tool twice, since the card field is the provider's own frame, which the page tools cannot type into, and the host must declare web checkout (Studio checkout mode web), which the scenario studio field cannot set.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells, with the sandbox off
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch to a country billed through the card panel
+            target: { role: button, name: US }
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: press the subscribe button, which opens the card panel
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+          - actor: owner
+            do: type a test card into the provider's card field
+          - actor: owner
+            do: press register card
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.registerCard' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.registerCard' }
+            assert: { count: 0 }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.done' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.subscription.stripe-card-panel.card-field-failed
+      title: When the card field cannot be shown a notice line appears
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the payment provider's card field failing to load, which cannot be arranged locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells, with the sandbox off
+          - the payment provider's card field fails to load
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch to a country billed through the card panel
+            target: { role: button, name: US }
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: press the subscribe button, which opens the card panel
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.cardFieldFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+
+    - id: web.subscription.stripe-card-panel.cancel-closes
+      title: Cancel closes the panel
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The panel opens only once the payment provider's card entry has been requested, which leans on the payment calls that do not work locally; this was not confirmed on the local backend. It is also blocked by tool, since the host must declare web checkout with the sandbox off (Studio checkout mode web) and the scenario studio field cannot set it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells, with the sandbox off
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch to a country billed through the card panel
+            target: { role: button, name: US }
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: press the subscribe button, which opens the card panel
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+          - actor: owner
+            do: press cancel in the panel
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.registerCard' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.done' }
+            assert: { count: 0 }
+
+    - id: web.subscription.stripe-card-panel.retry-keeps-panel
+      title: When the card must be entered again the panel stays open
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the payment provider answering a card with a retry, which does not work locally. It is also blocked by tool, since the card field is the provider's own frame and the host must declare web checkout (Studio checkout mode web), which the scenario studio field cannot set.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the card panel open in the in-app checkout, with the sandbox off
+      steps:
+          - actor: owner
+            do: type a test card the provider asks to enter again into the card field
+          - actor: owner
+            do: press register card
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.registerCard' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.registerCard' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.notRegistered' }
+            assert: { count: 0 }

@@ -1,0 +1,139 @@
+screen:
+    id: web.subscription.web-active-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/hooks/useWebSubscriptionNotice.tsx
+        - apps/web/src/app/features/subscription/hooks/useRestorePurchases.ts
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog shows no data.
+        - type: permission
+          reason: The dialog is the same for every role.
+        - type: offline
+          reason: The dialog makes no server call.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: The dialog is gone once it is closed.
+scenarios:
+    - id: web.subscription.web-active-dialog.open-web-list
+      title: The manage button opens the website's subscription list
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The dialog opens only when the relay refuses a store receipt because a website subscription is running; it leans on the device's store and on a subscription paid on the website, and neither works locally. The button hands the website's address to the shell, so what opens is outside the page.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the account has a running subscription paid on the website and the store holds a purchase of this account
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the restore link and wait for the dialog
+            target: { role: button, name: 't:mypage.subscription.restore' }
+          - actor: owner
+            do: press the manage button of the dialog
+            target: { role: button, name: 't:mypage.subscription.webActive.manage' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.webActive.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.subscription.web-active-dialog.shown-on-web-conflict
+      title: The dialog opens when the server refuses a receipt because a web subscription is running
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the device's store handing over a receipt and on a subscription paid on the website, which makes the relay answer with its web-subscription conflict; neither works locally.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the account has a running subscription paid on the website and the store holds a purchase of this account
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the restore link
+            target: { role: button, name: 't:mypage.subscription.restore' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.webActive.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.webActive.description' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.webActive.manage' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.restoreFailed' }
+            assert: { count: 0 }
+
+    - id: web.subscription.web-active-dialog.bare-409-not-claimed
+      title: A conflict answer with another message stays an ordinary failure
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the device's store handing over a receipt, which does not work locally, and on the relay answering the receipt with a conflict whose message is not the web-subscription one, a server answer the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store and the store holds a purchase of this account
+          - the relay answers the receipt with a conflict that does not name a running web subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the restore link
+            target: { role: button, name: 't:mypage.subscription.restore' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.restoreFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.webActive.title' }
+            assert: { count: 0 }
+
+    - id: web.subscription.web-active-dialog.cancel-closes
+      title: Cancel closes the dialog
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The dialog opens only when the relay refuses a store receipt because a website subscription is running; it leans on the device's store and on a subscription paid on the website, and neither works locally.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the account has a running subscription paid on the website and the store holds a purchase of this account
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the restore link and wait for the dialog
+            target: { role: button, name: 't:mypage.subscription.restore' }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.subscription.webActive.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.restore' }
+            assert: { visible: true, enabled: true }
