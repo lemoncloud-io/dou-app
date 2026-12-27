@@ -3,7 +3,8 @@
 **Ask the questions below in order; the first "yes" decides the folder.** Lint checks the direction of every
 import once the code is somewhere, but it cannot tell whether that somewhere is right: a platform call inside a
 screen, or a hook only one app uses inside the binding, passes lint and still makes the next change harder. This
-page is the part lint cannot see.
+page is the part lint cannot see. Once the folder is known, [`recipes.md`](./recipes.md) makes the piece with one
+generator command.
 
 Where a _task_ runs (which model, which effort) is another question, answered in
 [`dou-plan`'s task placement reference](../config/skills/dou-plan/references/placement.md).

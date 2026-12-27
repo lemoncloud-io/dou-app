@@ -1,0 +1,11 @@
+# @chatic/tools
+
+**The workspace's own Nx generators: `nx g @chatic/tools:<port|adapter|runtime-module|feature|app> <name>`.** When to
+run which, and what to do after, is in [`docs/architecture/recipes.md`](../../docs/architecture/recipes.md).
+
+- Each generator edits the files a new piece has to be registered in by anchoring on a line that is already there.
+  When an anchor moves, the generator stops with `@chatic/tools: no <what> in <file>` instead of writing half a
+  change; move the anchor in `src/<generator>/index.js` with the file.
+- `src/generators.test.js` runs every generator on an in-memory copy of this workspace, so a moved anchor fails the
+  gate before anyone runs the generator.
+- Every project a generator makes carries a `layer:*`, a `platform:*` and a `formfactor:*` tag.

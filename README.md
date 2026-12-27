@@ -188,6 +188,7 @@ dou-app/
 │   └── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
+├── tools/generators/        # The workspace's own Nx generators (`nx g @chatic/tools:<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls
 ├── tools/harness-eval/      # Whether coding agents place new code along the intended structure (B1–B5)
 ├── plugins/dou/             # Claude plugin: skills that walk a person through connecting DoU
