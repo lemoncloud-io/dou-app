@@ -9,3 +9,6 @@ run which, and what to do after, is in [`docs/architecture/recipes.md`](../../do
 - `src/generators.test.js` runs every generator on an in-memory copy of this workspace, so a moved anchor fails the
   gate before anyone runs the generator.
 - Every project a generator makes carries a `layer:*`, a `platform:*` and a `formfactor:*` tag.
+- `.github/workflows/harness-smoke.yml` makes an example port and an example feature on a clean checkout and runs the
+  gate (checks, lint, typecheck, test) over them, so what the generators write is known to build on today's code. It
+  commits nothing.
