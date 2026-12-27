@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
-import { runtime } from '@chatic/runtime-react';
+import { recordAvatar, runtime } from '@chatic/runtime-react';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
@@ -51,7 +51,7 @@ const PlaceProfileEdit = () => {
             open
             title={title}
             initialNick={myProfile?.nick ?? ''}
-            initialThumbnail={myProfile?.thumbnail ?? ''}
+            initialAvatar={recordAvatar(myProfile)}
             submitLabel={t('placeProfileEdit.done')}
             successToast={t('placeProfileEdit.successToast')}
             saveError={t('placeProfileEdit.saveError')}

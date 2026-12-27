@@ -29,8 +29,15 @@ jest.mock('../../../hooks', () => ({
 }));
 jest.mock('../hooks/useShareDestinations', () => ({ useShareDestinations: () => mockDestinations }));
 
-const room = (id: string, title: string, avatarSrc?: string): ShareDestination =>
-    ({ id, cid: 'c1', kind: 'dm', title, avatarSrc, channel: {} }) as unknown as ShareDestination;
+const room = (id: string, title: string, src?: string): ShareDestination =>
+    ({
+        id,
+        cid: 'c1',
+        kind: 'dm',
+        title,
+        avatar: src && { kind: 'inline', src },
+        channel: {},
+    }) as unknown as ShareDestination;
 
 const settle = () => act(() => jest.advanceTimersByTime(SNAPSHOT_DEBOUNCE_MS));
 

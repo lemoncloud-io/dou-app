@@ -24,9 +24,9 @@ one component, three variants, one call site.
 The header takes its `kind` from the channel's stereo, which picks the fallback glyph; its title from
 `useChannelTitle` (with my join nick, the peer's profile nick and, for a cloud 1:1, their cloud-profile
 name as overrides); and its avatar from
-`resolveChannelAvatar` — the room's own `channel.thumbnail` in a self chat, else my place-profile
+`resolveChannelAvatar` — the room's own image in a self chat, else my place-profile
 photo; the peer's in a DM; and
-`channel.thumbnail` otherwise.
+the room's image otherwise.
 
 The ⋯ button opens the room's settings directly (`onMore`, labelled "room settings"), with
 `state: { roomDistance: 1 }`, in every kind of room — self, 1:1 and group. There is no dropdown:
@@ -45,7 +45,7 @@ then active members, capped at five. Each photo is the site profile's (default a
 the name used as alt text still falls back to the member's user row. The count beside it is the full
 `memberCount`, not the five.
 
-Self and DM headers stay single-line: no `meta`. Neither reads `channel.thumbnail`, because neither
+Self and DM headers stay single-line: no `meta`. Neither reads the room's image, because neither
 room has a photo of its own and the row stands for a person.
 
 **Tapping the header.** In a 1:1 the avatar and title are one button that opens the peer's profile
@@ -65,11 +65,15 @@ The list is `flex-col-reverse`, so `scrollTop: 0` is the **bottom** and scrollin
 Every scroll rule below follows from that.
 
 Messages are grouped by calendar day into a `DateDivider` per day. Consecutive messages collapse
-into one visual group only when `isSameGroup` holds: same owner, same minute (of the send, `data.messageGroupTime`), both
-failed or neither, and neither is a system row. Whether a row is still pending and how many have read
-it are left out deliberately: both change moments after a send, and a group that split or merged with
-them moved the whole feed by a meta line each time. So a group's time, "Sending…" and a 1:1's unread
-number show on its newest row only, and speak for that row. A failed row always shows its own line.
+into one visual group only when `isSameGroup` holds: same owner, same minute (of the send,
+`data.messageGroupTime`), both failed or neither, both stuck or neither (`isStuckText`: a text
+pending for over a minute, left by a closed app), and neither is a system row. Whether a fresh row is
+still pending and how many have read it are left out deliberately: both change moments after a send,
+and a group that split or merged with them moved the whole feed by a meta line each time. So a
+group's time, "Sending…" and a 1:1's unread number show on its newest row only, and speak for that
+row. A failed or stuck row always shows its own line: of several left behind, all but the last would
+otherwise read as sent. `useStuckTextNow` redraws the room the moment a text turns stuck, so an open
+room with nothing else arriving shows it too.
 
 In a room with several members the readers line hangs under my newest message, a pending one included.
 A pending row draws "Sending…" in that line's place, at the same height, so the answer changes what

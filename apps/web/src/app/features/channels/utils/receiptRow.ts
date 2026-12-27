@@ -2,10 +2,17 @@ import type { ClientChatView } from '../types';
 
 export const STUCK_TEXT_MS = 60_000;
 
-const isStuckText = (message: ClientChatView, now: number): boolean =>
-    !message.upload$$?.length && message.createdAtMs !== undefined && now - message.createdAtMs > STUCK_TEXT_MS;
+export const stuckAtOf = (message: ClientChatView): number | undefined =>
+    message.isPending && !message.upload$$?.length && message.createdAtMs !== undefined
+        ? message.createdAtMs + STUCK_TEXT_MS
+        : undefined;
 
-export const receiptRowOf = (messages: readonly ClientChatView[], now = Date.now()): ClientChatView | undefined => {
+export const isStuckText = (message: ClientChatView, now: number): boolean => {
+    const at = stuckAtOf(message);
+    return at !== undefined && now >= at;
+};
+
+export const receiptRowOf = (messages: readonly ClientChatView[], now: number): ClientChatView | undefined => {
     let last: ClientChatView | undefined;
     for (const message of messages) {
         if (!message.isOwner || message.isSystem || message.isFailed) continue;

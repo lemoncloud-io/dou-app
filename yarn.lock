@@ -3396,10 +3396,10 @@
   dependencies:
     lemon-model "^1.1.1"
 
-"@lemoncloud/chatic-backend-api@^5.26.1206":
-  version "5.26.1206"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-backend-api/-/chatic-backend-api-5.26.1206.tgz#9a526d1f83290f5b8ca1ecf055e33941b37f4dd4"
-  integrity sha512-Z2jJqQpQ89M73Us20/S5PNrpN23sJ/eGrIoc0K8XvTwJp0f+smJB3O6wO0Wx8Uf6xRPNC6vOOVyuMHEuo8DxFg==
+"@lemoncloud/chatic-backend-api@5.26.1207":
+  version "5.26.1207"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-backend-api/-/chatic-backend-api-5.26.1207.tgz#84a6579fc16bfb4381dc2ac3a3167e4ba2a914ae"
+  integrity sha512-TJSJlKwcPmaEmqBMsj4rdY15mY7kFF2ZGW/gKnUmBP4sTWbXbFZKkHyneRtJJVY3wYJGPFws3FsYO11VMQYnuA==
   dependencies:
     lemon-model "^5.0.4"
 

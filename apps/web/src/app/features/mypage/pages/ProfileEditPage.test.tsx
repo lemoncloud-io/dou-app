@@ -52,20 +52,21 @@ describe('ProfileEditPage', () => {
         fireEvent.click(screen.getByText('profileEdit.save'));
 
         await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'profileEdit.saveSuccess' }));
-        expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine Lee', photo: undefined });
+        expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine Lee', avatar: undefined });
         expect(navigate).toHaveBeenCalledWith(-1);
         expect(mockHaptic).toHaveBeenCalledWith('success');
     });
 
-    it('stays put without the toast when the save fails', async () => {
+    it('stays put and says so when the save fails', async () => {
         updateProfile.mockRejectedValue(new Error('boom'));
         render(<ProfileEditPage />);
 
         fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Raine Lee' } });
         fireEvent.click(screen.getByText('profileEdit.save'));
 
-        await waitFor(() => expect(updateProfile).toHaveBeenCalled());
-        expect(toast).not.toHaveBeenCalled();
+        await waitFor(() =>
+            expect(toast).toHaveBeenCalledWith({ title: 'placeProfileEdit.saveError', variant: 'destructive' })
+        );
         expect(navigate).not.toHaveBeenCalled();
         expect(mockHaptic).not.toHaveBeenCalled();
     });

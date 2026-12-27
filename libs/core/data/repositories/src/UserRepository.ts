@@ -183,7 +183,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
             return domain;
         } catch (error) {
             if (existing) {
-                await this.userLocalDataSource.cacheWrite(existing, requestContext);
+                await this.userLocalDataSource.cacheWrite(this.undoing(payload, existing), requestContext);
             }
             throw error;
         }

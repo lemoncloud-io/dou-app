@@ -30,6 +30,8 @@ import { EditPlaceDialog } from './EditPlaceDialog';
 
 const OLD_PHOTO = 'https://cdn.example.com/design.jpg';
 const NEW_PHOTO = 'data:image/jpeg;base64,AAAA';
+const PREPARED = new File(['x'], 'ready.jpg', { type: 'image/jpeg' });
+const ENCODED = { avatar: NEW_PHOTO, file: { file: PREPARED, width: 150, height: 150 } };
 const design = {
     id: 'place-1',
     name: 'Design',
@@ -67,7 +69,7 @@ const deferred = <T,>() => {
 beforeEach(() => {
     vi.clearAllMocks();
     updatePlace.mockResolvedValue(design);
-    prepareImage.mockResolvedValue({ avatar: NEW_PHOTO });
+    prepareImage.mockResolvedValue(ENCODED);
     useEditPlaceDialogStore.setState({ placeId: 'place-1' });
 });
 
@@ -98,16 +100,16 @@ describe('EditPlaceDialog', () => {
         fireEvent.click(saveButton());
 
         await waitFor(() => expect(openId()).toBeNull());
-        expect(updatePlace).toHaveBeenCalledWith({ id: 'place-1', thumbnail: NEW_PHOTO });
+        expect(updatePlace).toHaveBeenCalledWith({ id: 'place-1', avatar: { file: PREPARED, dataUrl: NEW_PHOTO } });
     });
 
-    it('removes the photo by sending an empty one', async () => {
+    it('says the photo was removed', async () => {
         render(<EditPlaceDialog places={places} />);
         fireEvent.click(screen.getByRole('button', { name: i18next.t('place.create.removePhoto') }));
         fireEvent.click(saveButton());
 
         await waitFor(() => expect(openId()).toBeNull());
-        expect(updatePlace).toHaveBeenCalledWith({ id: 'place-1', thumbnail: '' });
+        expect(updatePlace).toHaveBeenCalledWith({ id: 'place-1', avatar: null });
     });
 
     it.each(['', '   '])('does not save an empty name (%j)', value => {
@@ -136,14 +138,14 @@ describe('EditPlaceDialog', () => {
     });
 
     it('holds the save while a photo is being read', async () => {
-        const reading = deferred<{ avatar: string }>();
+        const reading = deferred<typeof ENCODED>();
         prepareImage.mockReturnValue(reading.promise);
         render(<EditPlaceDialog places={places} />);
         typeName('Studio');
         pickPhoto(photoOf(1024));
 
         expect(saveButton().disabled).toBe(true);
-        await act(async () => reading.resolve({ avatar: NEW_PHOTO }));
+        await act(async () => reading.resolve(ENCODED));
         expect(saveButton().disabled).toBe(false);
     });
 

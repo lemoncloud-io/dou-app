@@ -68,6 +68,8 @@ export const REPOSITORY_METHODS = {
         setReaction: 'call',
         startUploads: 'call',
         completeUploads: 'call',
+        readUpload: 'call',
+        canReadUploads: 'call',
         createPendingImageChat: 'call',
         sendPendingImageChat: 'call',
         failPendingImageChat: 'call',

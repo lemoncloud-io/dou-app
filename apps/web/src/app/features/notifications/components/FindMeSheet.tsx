@@ -155,7 +155,7 @@ export const FindMeSheet = ({ open, onOpenChange }: FindMeSheetProps) => {
                         <NotificationListItem
                             key={item.id}
                             item={item}
-                            avatarUrl={avatarOf(item)}
+                            avatar={avatarOf(item)}
                             now={now}
                             selectable={selection.active}
                             selected={selection.selected.has(item.id)}

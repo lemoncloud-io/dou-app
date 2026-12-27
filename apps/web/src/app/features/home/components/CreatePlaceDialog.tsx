@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
 import { cn } from '@chatic/design-system-primitives';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { runtime } from '@chatic/runtime-react';
 
 import { FloatingButton, ProfileAvatar, Text, TextField, Toast } from '@chatic/design-system-components-mobile';
@@ -22,7 +21,8 @@ import {
 } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
-import { useSetMyPlaceProfile } from '../../../hooks';
+import { useSetMyPlaceProfile, type MyPlaceProfileInput } from '../../../hooks';
+import { prepareAvatar, type PickedAvatar } from '../../../utils/prepareAvatar';
 import { PlaceProfileCreateDialog } from '../../../ui/components/PlaceProfileCreateDialog';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -53,7 +53,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
     const setMyPlaceProfile = useSetMyPlaceProfile();
 
     const [name, setName] = useState('');
-    const [thumbnail, setThumbnail] = useState('');
+    const [avatar, setAvatar] = useState<PickedAvatar>();
     const [submitting, setSubmitting] = useState(false);
     const [alertOpen, setAlertOpen] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -64,7 +64,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
     useEffect(() => {
         if (open) {
             setName('');
-            setThumbnail('');
+            setAvatar(undefined);
             setSubmitting(false);
             setAlertOpen(false);
             setNotice(null);
@@ -89,9 +89,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
             return;
         }
         try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setThumbnail(base64);
+            setAvatar(await prepareAvatar(file));
             setNotice(null);
         } catch (error) {
             logImageEncodeFailure(error, file);
@@ -101,7 +99,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
 
     const requestClose = () => {
         if (submitting) return;
-        if (trimmed.length > 0 || thumbnail) setAlertOpen(true);
+        if (trimmed.length > 0 || avatar) setAlertOpen(true);
         else onOpenChange(false);
     };
 
@@ -112,7 +110,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
         try {
             let place = unswitchedPlace;
             if (!place) {
-                const created = await createPlace({ name: trimmed, thumbnail: thumbnail || undefined });
+                const created = await createPlace({ name: trimmed, avatar });
                 place = { id: created.id, name: created.name || trimmed };
                 setUnswitchedPlace(place);
             }
@@ -127,7 +125,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
         }
     };
 
-    const submitProfile = async (value: { nick: string; thumbnail?: string }) => {
+    const submitProfile = async (value: MyPlaceProfileInput) => {
         try {
             await setMyPlaceProfile(value);
         } catch (error) {
@@ -184,7 +182,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                             <div className="flex flex-col items-center gap-4 px-[18px]">
                                 <span onMouseDown={event => event.preventDefault()}>
                                     <ProfileAvatar
-                                        src={thumbnail || undefined}
+                                        src={avatar?.dataUrl}
                                         glyph="place"
                                         onSelect={handleImageClick}
                                         selectLabel={t('createPlace.photoLabel')}

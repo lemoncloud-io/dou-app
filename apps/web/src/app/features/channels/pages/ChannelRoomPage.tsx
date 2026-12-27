@@ -16,13 +16,22 @@ import { useLocation, useNavigationType, useParams, useSearchParams } from 'reac
 
 import { logger } from '@chatic/logger';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { useScreenBack, useStackNavigate } from '../../../navigation';
 import { pushEntryRegistry } from '../../../runtime/logging/pushEntryRegistry';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } from '@chatic/runtime-react';
+import {
+    runtime,
+    canModifyMessage,
+    firstAvatar,
+    hasAvatar,
+    isMentioningViewer,
+    recordAvatar,
+    type DomainChannel,
+} from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { AvatarGroup, ComposerLockButton, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import { AvatarGroup, ComposerLockButton, DefaultAvatar } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 import {
     DateDivider,
@@ -122,9 +131,10 @@ import { ROUTES } from '../../../routes/paths';
 import { RoomMiniPlayer } from '../components/RoomMiniPlayer';
 import { useRoomAudioSurface } from '../hooks/useRoomAudioSurface';
 import { useCalmFeed } from '../hooks/useCalmFeed';
+import { useStuckTextNow } from '../hooks/useStuckTextNow';
 import { useStackInArrivals, type FeedRow } from '../hooks/useStackInArrivals';
 import { readCursorOf, readPositionOf, unreadOf } from '../../../utils/countUnread';
-import { receiptRowOf } from '../utils/receiptRow';
+import { isStuckText, receiptRowOf } from '../utils/receiptRow';
 
 const MAX_INPUT_LENGTH = 5000;
 
@@ -243,7 +253,7 @@ export const ChannelRoomPage = () => {
     const nameOfUser = useCallback((id: string) => resolveUserName(id, nameSources), [nameSources]);
 
     const avatarOfUser = useCallback(
-        (id: string) => profileMap.get(id)?.thumbnail ?? memberById.get(id)?.thumbnail,
+        (id: string) => firstAvatar(recordAvatar(profileMap.get(id)), recordAvatar(memberById.get(id))),
         [profileMap, memberById]
     );
 
@@ -308,7 +318,7 @@ export const ChannelRoomPage = () => {
             : undefined;
         const people = mentionCandidates
             .filter(row => !row.everyone)
-            .map(row => ({ id: row.id, name: row.label, avatar: row.thumbnail }));
+            .map(row => ({ id: row.id, name: row.label, avatar: row.avatar }));
         return mentionViewerOf({ roomUid: userId, sessionUid, names, memberNames, people });
     }, [userId, sessionUid, memberById, profileMap, isGroupChat, mentionCandidates, nameOfUser]);
     const roomTitle = useChannelTitle(channel, {
@@ -922,15 +932,23 @@ export const ChannelRoomPage = () => {
         pickEmoji: (emoji: string) => handlePickEmoji(emoji),
     });
 
-    const isSameGroup = useCallback((msg1: ClientChatView, msg2: ClientChatView) => {
-        if (!msg1 || !msg2 || msg1.isSystem || msg2.isSystem) return false;
+    const stuckNow = useStuckTextNow(messages);
 
-        const sameOwner = msg1.ownerId === msg2.ownerId;
-        const minuteOf = (message: ClientChatView) => Math.floor(runtime.data.messageGroupTime(message) / 60_000);
-        const sameTime = minuteOf(msg1) === minuteOf(msg2);
+    const isSameGroup = useCallback(
+        (msg1: ClientChatView, msg2: ClientChatView) => {
+            if (!msg1 || !msg2 || msg1.isSystem || msg2.isSystem) return false;
 
-        return sameOwner && sameTime && !!msg1.isFailed === !!msg2.isFailed;
-    }, []);
+            const sameOwner = msg1.ownerId === msg2.ownerId;
+            const minuteOf = (message: ClientChatView) => Math.floor(runtime.data.messageGroupTime(message) / 60_000);
+            const sameTime = minuteOf(msg1) === minuteOf(msg2);
+
+            const sameState =
+                !!msg1.isFailed === !!msg2.isFailed && isStuckText(msg1, stuckNow) === isStuckText(msg2, stuckNow);
+
+            return sameOwner && sameTime && sameState;
+        },
+        [stuckNow]
+    );
 
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -963,9 +981,9 @@ export const ChannelRoomPage = () => {
     };
 
     const lastMineKey = useMemo(() => {
-        const row = receiptRowOf(messages);
+        const row = receiptRowOf(messages, stuckNow);
         return row && messageRowKey(row);
-    }, [messages]);
+    }, [messages, stuckNow]);
 
     const groupReadOf = useCallback(
         (message: ClientChatView): MessageReadInfo => {
@@ -1056,20 +1074,29 @@ export const ChannelRoomPage = () => {
         );
     }
 
-    const headerAvatarSrc = channel
+    const roomAvatar = channel
         ? resolveChannelAvatar({
               channel,
-              myThumbnail: userId ? profileMap.get(userId)?.thumbnail : undefined,
-              peerThumbnail: dmPeer?.thumbnail,
-          }).src
+              myAvatar: recordAvatar(userId ? profileMap.get(userId) : undefined),
+              peerAvatar: dmPeer?.avatar,
+          })
         : undefined;
-    const headerAvatar = headerAvatarSrc ? (
-        <img
-            src={headerAvatarSrc}
-            alt=""
-            className="size-[42px] shrink-0 rounded-full border border-border object-cover"
-        />
-    ) : undefined;
+    const headerAvatar =
+        roomAvatar && hasAvatar(roomAvatar.avatar) ? (
+            <runtime.avatar.AvatarSource avatar={roomAvatar.avatar}>
+                {src =>
+                    src ? (
+                        <img
+                            src={src}
+                            alt=""
+                            className="size-[42px] shrink-0 rounded-full border border-border object-cover"
+                        />
+                    ) : (
+                        <DefaultAvatar size={42} variant={roomAvatar.glyph} />
+                    )
+                }
+            </runtime.avatar.AvatarSource>
+        ) : undefined;
 
     const headerMeta = !isGroupChat
         ? undefined
@@ -1078,12 +1105,15 @@ export const ChannelRoomPage = () => {
               const avatars = ids.map(id => {
                   const profile = profileMap.get(id);
                   const member = memberById.get(id);
-                  const thumbnail = profile?.thumbnail;
                   const name = profile?.nick ?? member?.nick ?? member?.name ?? '';
-                  return thumbnail ? (
-                      <ImageAvatar key={id} src={thumbnail} alt={name} size={20} className="ring-2 ring-surface" />
-                  ) : (
-                      <DefaultAvatar key={id} size={20} className="ring-2 ring-surface" />
+                  return (
+                      <RecordAvatar
+                          key={id}
+                          avatar={recordAvatar(profile)}
+                          alt={name}
+                          size={20}
+                          className="ring-2 ring-surface"
+                      />
                   );
               });
               return <AvatarGroup avatars={avatars} count={channel?.memberCount ?? 1} max={5} />;
@@ -1091,7 +1121,7 @@ export const ChannelRoomPage = () => {
 
     const dmProfile: MessageSender | null =
         isDmChat && dmPeer?.id
-            ? { id: dmPeer.id, name: resolveUserName(dmPeer.id, nameSources), avatar: dmPeer.thumbnail }
+            ? { id: dmPeer.id, name: resolveUserName(dmPeer.id, nameSources), avatar: dmPeer.avatar }
             : null;
 
     const roomIntro = (
@@ -1319,13 +1349,16 @@ export const ChannelRoomPage = () => {
                                                         chronNextMessage && isSameGroup(message, chronNextMessage);
 
                                                     const showProfileAndName = !isSameAsPrev;
-                                                    const showTimeAndStatus = !isSameAsNext || !!message.isFailed;
+                                                    const showTimeAndStatus =
+                                                        !isSameAsNext ||
+                                                        !!message.isFailed ||
+                                                        isStuckText(message, stuckNow);
 
                                                     const ownerProfile = message.ownerId
                                                         ? profileMap.get(message.ownerId)
                                                         : undefined;
                                                     const ownerDisplayName = ownerProfile?.nick ?? message.ownerName;
-                                                    const ownerAvatar = ownerProfile?.thumbnail;
+                                                    const ownerAvatar = recordAvatar(ownerProfile);
 
                                                     const { readCount, unreadCount } =
                                                         message.chatNo !== undefined

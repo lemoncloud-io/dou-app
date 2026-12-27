@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
+import { firstAvatar, recordAvatar, runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
@@ -64,7 +65,7 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
             candidateIds.map(id => ({
                 id,
                 name: nameOf(id),
-                avatarSrc: profileMap.get(id)?.thumbnail || memberById.get(id)?.thumbnail || undefined,
+                avatar: firstAvatar(recordAvatar(profileMap.get(id)), recordAvatar(memberById.get(id))),
             })),
         [candidateIds, nameOf, profileMap, memberById]
     );
@@ -78,6 +79,8 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
     }, [candidates, selectedIds, search]);
 
     const hasSelection = selectedIds.size > 0;
+    const selected = candidates.filter(c => selectedIds.has(c.id));
+    const { srcs: selectedSrcs } = runtime.avatar.useAvatarImages(selected.map(c => c.avatar));
 
     const handleToggle = useCallback(
         (userId: string, next: boolean) => {
@@ -162,7 +165,11 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
                 {hasSelection && (
                     <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-[8px] bg-secondary">
                         <SelectedAvatarRow
-                            items={candidates.filter(c => selectedIds.has(c.id))}
+                            items={selected.map((c, index) => ({
+                                id: c.id,
+                                name: c.name,
+                                avatarSrc: selectedSrcs[index],
+                            }))}
                             onRemove={removeSelected}
                             removeLabel={t('inviteFriends.deselectAll')}
                             className="h-full items-center px-3 py-0"
@@ -182,14 +189,17 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
                     </div>
                 ) : (
                     visible.map(candidate => (
-                        <SelectableUserItem
-                            key={candidate.id}
-                            name={candidate.name}
-                            avatarSrc={candidate.avatarSrc}
-                            checked={selectedIds.has(candidate.id)}
-                            onToggle={next => handleToggle(candidate.id, next)}
-                            disabled={isInviting}
-                        />
+                        <runtime.avatar.AvatarSource key={candidate.id} avatar={candidate.avatar}>
+                            {src => (
+                                <SelectableUserItem
+                                    name={candidate.name}
+                                    avatarSrc={src}
+                                    checked={selectedIds.has(candidate.id)}
+                                    onToggle={next => handleToggle(candidate.id, next)}
+                                    disabled={isInviting}
+                                />
+                            )}
+                        </runtime.avatar.AvatarSource>
                     ))
                 )}
             </div>

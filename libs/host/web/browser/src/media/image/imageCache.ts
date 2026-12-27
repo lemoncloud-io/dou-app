@@ -1,4 +1,4 @@
-export type ImageVariant = 'thumb' | 'org' | 'frame';
+export type ImageVariant = 'thumb' | 'org' | 'frame' | 'avatar';
 
 export interface ImageCacheRecord {
     key: string;
@@ -46,6 +46,7 @@ export const DEFAULT_IMAGE_CACHE_BUDGETS: Record<ImageVariant, number> = {
     thumb: 50 * 1024 * 1024,
     org: 150 * 1024 * 1024,
     frame: 20 * 1024 * 1024,
+    avatar: 20 * 1024 * 1024,
 };
 const DEFAULT_MEMORY_MAX_BYTES = 40 * 1024 * 1024;
 const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
@@ -175,14 +176,13 @@ export class ImageCache {
     }
 
     invalidate(key: string): void {
-        const entry = this.memory.get(key);
-        if (entry) {
-            this.memory.delete(key);
-            this.retired.push(entry.url);
-            this.scheduleSweep();
-            this.notify();
-        }
         void this.deps.store?.delete(key).catch(() => undefined);
+        const entry = this.memory.get(key);
+        if (!entry) return;
+        this.memory.delete(key);
+        this.retired.push(entry.url);
+        this.scheduleSweep();
+        this.notify();
     }
 
     private async resolve(

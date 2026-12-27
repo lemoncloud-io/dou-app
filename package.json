@@ -130,7 +130,7 @@
     "@dr.pogodin/react-native-static-server": "^0.27.0",
     "@hookform/resolvers": "^3.9.1",
     "@lemoncloud/chatic-archive-api": "^0.26.902",
-    "@lemoncloud/chatic-backend-api": "^5.26.1206",
+    "@lemoncloud/chatic-backend-api": "5.26.1207",
     "@lemoncloud/chatic-iap-api": "^1.26.121",
     "@lemoncloud/chatic-pushes-api": "^0.26.124",
     "@lemoncloud/chatic-socials-api": "5.26.1114",
@@ -332,7 +332,8 @@
   "workspaces": [
     "apps/*",
     "libs/*/*",
-    "libs/*/*/*"
+    "libs/*/*/*",
+    "tools/generators"
   ],
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

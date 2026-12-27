@@ -18,6 +18,7 @@ let mockForm: PlaceProfileFormProps | null = null;
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('react-router-dom', () => ({ useLocation: () => ({ state: null }) }));
 jest.mock('@chatic/runtime-react', () => ({
+    recordAvatar: (record: { thumbnail?: string } | null) => ({ src: record?.thumbnail }),
     runtime: {
         data: { useMyWorkEmail: () => mockWorkEmail, isValidWorkEmail: (v: string) => v === '' || v.includes('@') },
         session: {
@@ -45,7 +46,7 @@ jest.mock('../../../ui/components/PlaceProfileForm', () => ({
             <div>
                 <span>form</span>
                 <span>seeded-nick:{props.initialNick}</span>
-                <span>seeded-thumb:{props.initialThumbnail}</span>
+                <span>seeded-thumb:{(props.initialAvatar as { src?: string } | undefined)?.src}</span>
                 {props.extra?.field(false)}
             </div>
         );

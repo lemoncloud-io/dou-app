@@ -84,6 +84,19 @@ beforeEach(() => {
 });
 
 describe('RelayInviteAccept', () => {
+    it("shows the place's old image field and leaves an upload id alone, since nobody is signed in yet", () => {
+        const invite = (site$: object) => ({ ...flow().invite, site$ }) as RelayInviteFlow['invite'];
+        mockFlow = flow({ invite: invite({ name: 'HQ', thumbnail: 'https://img.test/place.png', uploadId: '7' }) });
+        const { container, rerender } = render(<RelayInviteAccept code={CODE} />);
+
+        expect(container.querySelector('img[src="https://img.test/place.png"]')).not.toBeNull();
+
+        mockFlow = flow({ invite: invite({ name: 'HQ', thumbnail: '', uploadId: '7' }) });
+        rerender(<RelayInviteAccept code={CODE} />);
+
+        expect(container.querySelector('[data-testid="invite-place-card"] img')).toBeNull();
+    });
+
     it('수락 화면에 초대자와 1:1 대화 라벨을 렌더한다', () => {
         render(<RelayInviteAccept code={CODE} />);
 

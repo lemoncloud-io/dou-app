@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
+import { recordAvatar } from '@chatic/runtime-react';
+
 import { MoreHorizontal } from 'lucide-react';
 
 import {
     cn,
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -14,7 +13,7 @@ import {
 } from '@chatic/design-system-primitives';
 
 import type { ChannelMember } from '../hooks';
-import { UserProfilePopover, avatarStyle, displayName, useDisplayProfile } from '../../../shared';
+import { UserProfilePopover, displayName, useDisplayProfile, RecordAvatar } from '../../../shared';
 
 interface MemberRowProps {
     member: ChannelMember;
@@ -25,7 +24,7 @@ interface MemberRowProps {
 
 export const MemberRow = ({ member, isMe, canKick, onKick }: MemberRowProps) => {
     const { t } = useTranslation();
-    const { name, thumbnail } = useDisplayProfile(member.id, displayName(member), member.thumbnail);
+    const { name, avatar } = useDisplayProfile(member.id, displayName(member), recordAvatar(member));
     const initial = name.charAt(0).toUpperCase() || '?';
     const showKebab = canKick && !isMe;
 
@@ -34,7 +33,7 @@ export const MemberRow = ({ member, isMe, canKick, onKick }: MemberRowProps) => 
             <UserProfilePopover
                 userId={member.id}
                 fallbackName={name}
-                fallbackThumbnail={thumbnail}
+                fallbackAvatar={avatar}
                 isOwner={member.isOwner}
                 isMe={isMe}
             >
@@ -42,12 +41,15 @@ export const MemberRow = ({ member, isMe, canKick, onKick }: MemberRowProps) => 
                     type="button"
                     className="focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-md text-left"
                 >
-                    <Avatar className="size-8 shrink-0">
-                        {thumbnail && <AvatarImage src={thumbnail} alt={name} />}
-                        <AvatarFallback className="text-micro font-semibold" style={avatarStyle(member.id || name)}>
-                            {initial}
-                        </AvatarFallback>
-                    </Avatar>
+                    <RecordAvatar
+                        avatar={avatar}
+                        alt={name}
+                        className="size-8 shrink-0"
+                        fallbackClassName="text-micro font-semibold"
+                        colorSeed={member.id || name}
+                    >
+                        {initial}
+                    </RecordAvatar>
                     <span className="flex-1 truncate text-callout text-foreground">{name}</span>
                 </button>
             </UserProfilePopover>

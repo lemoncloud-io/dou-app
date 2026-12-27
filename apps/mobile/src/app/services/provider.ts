@@ -12,6 +12,7 @@ import { attachNativeLoggerBridge } from './log/native/nativeLoggerBridge';
 import { attachNativeLogContext, readNativeLogContext, setLogSessionOwnerSource } from './log/native/nativeLogContext';
 import { launchSessionOwner, settledSessionOwner } from './runtime/launchSessionOwner';
 import type {
+    IBootMetricsService,
     IBootSplashService,
     IClipboardService,
     IConfigKvService,
@@ -27,6 +28,7 @@ import type {
     RejectionTrackingConfig,
 } from '@chatic/host-mobile';
 import {
+    BootMetricsService,
     BootSplashService,
     ClipboardService,
     ConfigKvService,
@@ -41,6 +43,7 @@ import {
     UnfurlService,
     VersionService,
     checkCrashOnPreviousExecution,
+    createNativeTelemetryRecorder,
     installNativeErrorDetection,
 } from '@chatic/host-mobile';
 import crashlytics from '@react-native-firebase/crashlytics';
@@ -55,8 +58,6 @@ import { FirebaseCrashlyticsService, FirebaseInstallationService, FirebasePerfTr
 import type { ISubscriptionIapService } from '@chatic/checkout-store';
 import { SubscriptionIapService } from '@chatic/checkout-store';
 import { pushBadgeMirror, pushCopy, signInOptions, storeCheckout } from '../../config/families';
-import type { IBootMetricsService } from './perf';
-import { BootMetricsService, createNativeTelemetryRecorder } from './perf';
 import type { ISubWebViewService, SubWebViewManifestStore } from './subWebView';
 import { createSubWebViewManifestStore, SubWebViewService } from './subWebView';
 import DeviceInfo from 'react-native-device-info';

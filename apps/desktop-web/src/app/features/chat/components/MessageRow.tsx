@@ -21,12 +21,12 @@ import {
     type DomainChat,
     RELAY_CLOUD_ID,
     runtime,
+    sameAvatar,
+    withoutLegacy,
+    type AvatarRef,
 } from '@chatic/runtime-react';
 import {
     cn,
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -51,7 +51,7 @@ import {
     type MessageGroup,
     type ReactionTally,
 } from '../utils';
-import { UserProfilePopover, avatarStyle, messagePreview, useSavedItemsStore } from '../../../shared';
+import { UserProfilePopover, messagePreview, useSavedItemsStore, RecordAvatar } from '../../../shared';
 import { useMessageActions, useReactions } from '../hooks';
 import { QUICK_REACTIONS, useRecentEmojiStore } from '../stores';
 import { EmojiPicker } from './EmojiPicker';
@@ -80,7 +80,7 @@ const currentCloudId = (): string => runtime.session.getGlobalSessionContext().c
 export interface ThreadReplierView {
     key: string;
     name: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
     colorSeed: string;
 }
 
@@ -182,7 +182,7 @@ const sameGroup = (a: MessageGroup, b: MessageGroup): boolean =>
         a.ownerName === b.ownerName &&
         a.namePending === b.namePending &&
         a.isWebhook === b.isWebhook &&
-        a.avatar === b.avatar &&
+        sameAvatar(a.avatar, b.avatar) &&
         a.isMine === b.isMine &&
         a.colorSeed === b.colorSeed &&
         a.timestamp === b.timestamp &&
@@ -314,7 +314,7 @@ export const MessageRow = memo(
         const profileProps = {
             userId: group.ownerId ?? '',
             fallbackName: group.ownerName,
-            fallbackThumbnail: group.avatar,
+            fallbackAvatar: group.avatar,
             colorSeed: group.colorSeed,
             isMe: group.isMine,
         };
@@ -382,12 +382,15 @@ export const MessageRow = memo(
         );
 
         const avatarDisc = (
-            <Avatar className="h-9 w-9 shrink-0">
-                {group.avatar && <AvatarImage src={group.avatar} alt={group.ownerName} />}
-                <AvatarFallback className="text-caption font-semibold" style={avatarStyle(group.colorSeed)}>
-                    {initial}
-                </AvatarFallback>
-            </Avatar>
+            <RecordAvatar
+                avatar={group.avatar}
+                alt={group.ownerName}
+                className="h-9 w-9 shrink-0"
+                fallbackClassName="text-caption font-semibold"
+                colorSeed={group.colorSeed}
+            >
+                {initial}
+            </RecordAvatar>
         );
 
         return (
@@ -909,7 +912,7 @@ export const MessageRow = memo(
                                                                         // file-only message needs a line of its own.
                                                                         content: plain || messagePreview(message),
                                                                         ownerName: group.ownerName,
-                                                                        avatar: group.avatar,
+                                                                        avatar: withoutLegacy(group.avatar),
                                                                         colorSeed: group.colorSeed,
                                                                         ownerId: group.ownerId,
                                                                         placeId: currentPlaceId(),
@@ -1049,20 +1052,16 @@ export const MessageRow = memo(
                                             {meta.repliers.length > 0 ? (
                                                 <span className="flex shrink-0 items-center gap-0.5">
                                                     {meta.repliers.map(replier => (
-                                                        <Avatar key={replier.key} className="h-5 w-5">
-                                                            {replier.thumbnail && (
-                                                                <AvatarImage
-                                                                    src={replier.thumbnail}
-                                                                    alt={replier.name}
-                                                                />
-                                                            )}
-                                                            <AvatarFallback
-                                                                className="rounded text-nano font-semibold"
-                                                                style={avatarStyle(replier.colorSeed)}
-                                                            >
-                                                                {replier.name.charAt(0).toUpperCase() || '?'}
-                                                            </AvatarFallback>
-                                                        </Avatar>
+                                                        <RecordAvatar
+                                                            key={replier.key}
+                                                            avatar={replier.avatar}
+                                                            alt={replier.name}
+                                                            className="h-5 w-5"
+                                                            fallbackClassName="rounded text-nano font-semibold"
+                                                            colorSeed={replier.colorSeed}
+                                                        >
+                                                            {replier.name.charAt(0).toUpperCase() || '?'}
+                                                        </RecordAvatar>
                                                     ))}
                                                 </span>
                                             ) : (

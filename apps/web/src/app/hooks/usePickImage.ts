@@ -1,11 +1,11 @@
 import { useCallback, useRef } from 'react';
 
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
+import { prepareAvatar, type PickedAvatar } from '../utils/prepareAvatar';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
 export interface PickImageOptions {
-    onPicked: (base64: string) => void;
+    onPicked: (avatar: PickedAvatar) => void;
     onError: () => void;
 }
 
@@ -24,9 +24,7 @@ export const usePickImage = ({ onPicked, onError }: PickImageOptions) => {
                 return;
             }
             try {
-                const { avatar } = await prepareImage(file, AVATAR_IMAGE);
-                if (!avatar) throw new Error('Failed to prepare avatar image');
-                onPicked(avatar);
+                onPicked(await prepareAvatar(file));
             } catch {
                 onError();
             }

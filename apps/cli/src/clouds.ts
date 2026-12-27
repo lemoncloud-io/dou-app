@@ -1,6 +1,7 @@
 import { RELAY_CLOUD_ID, readSession, sessionCommands, waitForCloudSocket } from '@chatic/runtime/api';
 import { getRepositories } from '@chatic/runtime/engine';
 
+import { cloudNameOf } from './cloudNames';
 import { CLOUD_SOCKET_TIMEOUT_MS } from './sites';
 
 export type CloudKind = 'relay' | 'cloud';
@@ -46,9 +47,10 @@ export const listClouds = async ({ withRelay = false }: ListCloudsOptions = {}):
         if (typeof id === 'string') rows.set(id, typeof name === 'string' ? name : (rows.get(id) ?? null));
     });
     rows.delete(RELAY_CLOUD_ID);
-    const clouds: CloudRow[] = [...rows].map(([cloudId, name]) => ({ cloudId, name, kind: 'cloud' }));
     const server = readSession().context.activeServer;
     const inCloud = server.kind === 'cloud' ? server.cloudId : null;
+    if (inCloud && !rows.get(inCloud)) rows.set(inCloud, cloudNameOf(inCloud));
+    const clouds: CloudRow[] = [...rows].map(([cloudId, name]) => ({ cloudId, name, kind: 'cloud' }));
     if (!withRelay) return { active: inCloud, clouds };
     return {
         active: inCloud ?? RELAY_CLOUD_ID,

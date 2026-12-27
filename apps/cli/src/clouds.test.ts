@@ -5,6 +5,7 @@ const session = {
     context: { activeServer: { kind: 'relay' } as { kind: string; cloudId?: string } },
 };
 const fetchCloudCatalog = jest.fn(async (_params: unknown): Promise<{ list: unknown[] }> => ({ list: [] }));
+const cloudNameOf = jest.fn((_cloudId: string): string | null => null);
 
 const switchCloud = jest.fn(async (_cloudId: string) => undefined);
 const logoutCloud = jest.fn(async () => undefined);
@@ -19,6 +20,7 @@ jest.mock('@chatic/runtime/api', () => ({
 jest.mock('@chatic/runtime/engine', () => ({
     getRepositories: () => ({ cloud: { fetchCloudCatalog: (params: unknown) => fetchCloudCatalog(params) } }),
 }));
+jest.mock('./cloudNames', () => ({ cloudNameOf: (cloudId: string) => cloudNameOf(cloudId) }));
 
 describe('listClouds', () => {
     beforeEach(() => {
@@ -70,6 +72,21 @@ describe('listClouds', () => {
             active: null,
             clouds: [{ cloudId: 'p1', name: null, kind: 'cloud' }],
         });
+    });
+
+    it('lists the cloud the session is in even when it is neither paired nor in the catalogue, with its name', async () => {
+        fetchCloudCatalog.mockResolvedValue({ list: [{ id: 'c3', name: 'Mine' }] });
+        cloudNameOf.mockReturnValueOnce('Invited');
+        session.context.activeServer = { kind: 'cloud', cloudId: 'i1' };
+
+        await expect(listClouds()).resolves.toEqual({
+            active: 'i1',
+            clouds: [
+                { cloudId: 'c3', name: 'Mine', kind: 'cloud' },
+                { cloudId: 'i1', name: 'Invited', kind: 'cloud' },
+            ],
+        });
+        expect(cloudNameOf).toHaveBeenCalledWith('i1');
     });
 
     it('puts the relay first, and names it active outside every cloud, when asked for it', async () => {

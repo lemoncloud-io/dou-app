@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 
 import { ProfileAvatar } from '@chatic/design-system-components-mobile';
 import { MenuCard } from '@chatic/design-system-patterns-mobile';
+import { accountAvatar, firstAvatar, recordAvatar, runtime } from '@chatic/runtime-react';
 
 import { useActivePlaceName, useMyProfile, useMyUser, usePlaceProfileAbsent } from '../../../hooks';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
@@ -22,7 +23,7 @@ export const PlaceProfilePage = () => {
 
     const settled = !!profile || absent === true;
     const name = profile?.nick?.trim() || (settled ? account?.name?.trim() : '') || '';
-    const photo = profile?.thumbnail || (settled ? account?.photo || account?.thumbnail : undefined);
+    const avatar = firstAvatar(recordAvatar(profile), settled ? accountAvatar(account) : undefined);
 
     const openEdit = (focus?: 'workEmail') =>
         navigate(ROUTES.place.settingsProfileEdit(placeId), focus ? { state: { focus } } : undefined);
@@ -43,7 +44,9 @@ export const PlaceProfilePage = () => {
             />
             <div className="flex flex-1 flex-col gap-[18px] overflow-y-auto px-4 pb-6">
                 <div className="flex flex-col items-center gap-3 py-6">
-                    <ProfileAvatar src={photo || undefined} alt={name} size={86} />
+                    <runtime.avatar.AvatarSource avatar={avatar}>
+                        {src => <ProfileAvatar src={src} alt={name} size={86} />}
+                    </runtime.avatar.AvatarSource>
                     <span className="min-h-[25px] max-w-full truncate text-[18px] font-semibold leading-[1.4] tracking-[-0.18px] text-foreground">
                         {name}
                     </span>

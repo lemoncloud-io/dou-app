@@ -88,7 +88,21 @@
         "@react-native-community/netinfo": "*",
         "@react-native-community/push-notification-ios": "*",
         "ts-jest": "*",
-        "promise": "*"
+        "promise": "*",
+        "fast-check": "*",
+        "i18next": "*",
+        "libphonenumber-js": "*",
+        "@lemoncloud/chatic-sockets-api": "*",
+        "@lemoncloud/chatic-sockets-lib": "*",
+        "axios": "*",
+        "@lemoncloud/chatic-archive-api": "*",
+        "@lemoncloud/chatic-iap-api": "*",
+        "@lemoncloud/chatic-pushes-api": "*",
+        "@noble/hashes": "*",
+        "typescript": "*",
+        "vite": "*",
+        "vite-plugin-dts": "*",
+        "@nx/vite": "*"
     },
     "devDependencies": {
         "better-sqlite3": "*"

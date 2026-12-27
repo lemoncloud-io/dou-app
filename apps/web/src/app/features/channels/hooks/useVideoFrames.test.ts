@@ -1,9 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { ImageCache } from '../lib/imageCache';
+import { ImageCache, setImageCacheForTest } from '@chatic/host-web-browser';
 import type { FrameOutcome, VideoFrameRequest, VideoFrames } from '../lib/videoFrames';
 
-import { setImageCacheForTest } from './useCachedImages';
 import { getVideoFrames, setVideoFramesForTest, useVideoFrames } from './useVideoFrames';
 
 const readVideoFrame = jest.fn();

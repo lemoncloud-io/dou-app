@@ -4,10 +4,28 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 const navigate = jest.fn();
 let mockProfile: { nick?: string; thumbnail?: string } | null = null;
-let mockAccount: { name?: string; email?: string } | null = null;
+let mockAccount: { name?: string; email?: string; photo?: string } | null = null;
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('react-router-dom', () => ({ useParams: () => ({ placeId: 'p1' }) }));
+jest.mock('@chatic/runtime-react', () =>
+    require('@chatic/runtime-react/testing').fakeRuntimeModule({
+        avatar: {
+            AvatarSource: ({
+                avatar,
+                children,
+            }: {
+                avatar?: { src?: string };
+                children: (src?: string) => React.ReactNode;
+            }) => (
+                <div data-testid="photo-source">
+                    {children(avatar?.src)}
+                    {avatar?.src}
+                </div>
+            ),
+        },
+    })
+);
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
 jest.mock('../../../hooks', () => ({
     useActivePlaceName: () => 'Design team',
@@ -43,9 +61,10 @@ describe('PlaceProfilePage', () => {
 
     it('falls back to the account name without a place profile, and drops the account card without an email', () => {
         mockProfile = null;
-        mockAccount = { name: 'Account Kim' };
+        mockAccount = { name: 'Account Kim', photo: 'data:account' };
         render(<PlaceProfilePage />);
 
+        expect(screen.getByTestId('photo-source')).toHaveTextContent('data:account');
         expect(screen.getByText('Account Kim')).toBeInTheDocument();
         expect(screen.queryByText('workEmail.sectionAccount')).not.toBeInTheDocument();
     });

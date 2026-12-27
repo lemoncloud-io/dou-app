@@ -211,6 +211,8 @@ describe('checkSubWebViewRuntimeRequest', () => {
     });
 
     it.each([
+        ['chat.readUpload', [{ id: '7' }], 'internal'],
+        ['chat.canReadUploads', [], 'internal'],
         ['cloud.listMiniApps', ['c1'], 'otherCloud'],
         ['user.getMyWorkEmail', [], 'account'],
         ['user.updateMyWorkEmail', ['kim@company.com'], 'write'],

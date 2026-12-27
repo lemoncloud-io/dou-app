@@ -263,6 +263,10 @@ if (apps.supports('data') && placeId) {
 
 `CloudList<Row>`는 `{ list, meta: { total, limit?, page?, cursorNo?, readNo?, source? } }`이다.
 
+채팅방, 플레이스, 플레이스 프로필, 플레이스 멤버에는 `uploadId`도 있다. 값이 있으면 업로드로 바꾼 사진이고
+`thumbnail`은 비어 있거나 예전 사진일 수 있다. 페이지는 아직 업로드 id로 사진을 열 수 없으므로, `thumbnail`에 값이 있으면 그것을
+그리고 없으면 이름의 첫 글자를 그린다.
+
 ### 각 권한이 넘겨주는 것
 
 앱은 페이지를 위해 행을 걸러 내지 않는다: DoU의 화면이 읽는 것을 페이지도 읽는다. 여기에는 연락처와 계정 정보가
