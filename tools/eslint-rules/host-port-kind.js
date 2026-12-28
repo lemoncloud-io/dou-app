@@ -13,11 +13,11 @@
  *
  * So this reports, for each port named in `ports`, a read of `kind` (and of `os`, on the ports that
  * carry one) off:
- * - `runtime.<port>`, `?.` and casts included;
- * - a local name bound to it — `const links = runtime.links`, `const { links } = runtime` — resolved
- *   through the scope it is used in, so another function's `links` is not mistaken for it;
+ * - `runtime.<port>` and `runtime.ports().<port>`, `?.` and casts included;
+ * - a local name bound to it — `const links = runtime.links`, `const { links } = runtime` or `= runtime.ports()`
+ *   — resolved through the scope it is used in, so another function's `links` is not mistaken for it;
  * - a destructuring of one of those: `const { kind } = runtime.links`, `const { links: { kind } } =
- *   runtime`.
+ *   runtime`, `const { links: { kind } } = runtime.ports()`.
  *
  * The declaration part (`src/config/`) builds the ports and is left out by the config's file globs, as
  * are tests, which play a host on purpose.
@@ -85,7 +85,7 @@ module.exports = {
             },
         ],
         messages: {
-            kind: "`runtime.{{port}}.{{field}}` asks which side does the work; call the port's member instead (a capability only some hosts have is a member that is null elsewhere).",
+            kind: "`{{field}}` of the `{{port}}` port asks which side does the work; call the port's member instead (a capability only some hosts have is a member that is null elsewhere).",
         },
     },
     create(context) {
@@ -99,39 +99,60 @@ module.exports = {
                 const variable = scope.set.get(name);
                 if (!variable) continue;
                 const def = variable.defs[0];
-                return def?.type === 'Variable' ? def : undefined;
+                const init = def?.type === 'Variable' ? def.node.init : undefined;
+                const readsItself = init && init.range[0] <= node.range[0] && node.range[1] <= init.range[1];
+                return def?.type === 'Variable' && !readsItself ? def : undefined;
             }
             return undefined;
         };
 
+        const keyBoundTo = (pattern, name) =>
+            keyName(
+                pattern.properties.find(
+                    property => property.value?.type === 'Identifier' && property.value.name === name
+                ) ?? {}
+            );
+
+        const isPortsFunction = node => {
+            const inner = unwrap(node);
+            if (inner?.type === 'MemberExpression') return isRuntime(inner.object) && propertyName(inner) === 'ports';
+            if (inner?.type !== 'Identifier') return false;
+            const declarator = declaratorOf(inner, inner.name)?.node;
+            if (declarator?.id.type === 'Identifier') return isPortsFunction(declarator.init);
+            return (
+                declarator?.id.type === 'ObjectPattern' &&
+                isRuntime(declarator.init) &&
+                keyBoundTo(declarator.id, inner.name) === 'ports'
+            );
+        };
+
+        const holdsPorts = node => {
+            if (isRuntime(node)) return true;
+            const inner = unwrap(node);
+            if (inner?.type === 'CallExpression') return isPortsFunction(inner.callee);
+            if (inner?.type !== 'Identifier') return false;
+            const declarator = declaratorOf(inner, inner.name)?.node;
+            return declarator?.id.type === 'Identifier' && holdsPorts(declarator.init);
+        };
+
         /**
-         * The port `node` stands for: `runtime.<port>`, or a local name declared as one — whether bound
-         * to `runtime.<port>` or destructured out of `runtime` (`{ links }`, `{ links: l }`).
+         * The port `node` stands for: `<holder>.<port>`, or a local name declared as one — whether bound
+         * to `<holder>.<port>` or destructured out of the holder (`{ links }`, `{ links: l }`).
          */
         const portOf = node => {
             const inner = unwrap(node);
             if (inner?.type === 'MemberExpression') {
                 const name = propertyName(inner);
-                return isRuntime(inner.object) && name !== undefined && ports.has(name) ? name : undefined;
+                return name !== undefined && ports.has(name) && holdsPorts(inner.object) ? name : undefined;
             }
             if (inner?.type !== 'Identifier') return undefined;
             const def = declaratorOf(inner, inner.name);
             if (!def) return undefined;
             const declarator = def.node;
             if (declarator.id.type === 'Identifier') return portOf(declarator.init);
-            if (declarator.id.type !== 'ObjectPattern' || !isRuntime(declarator.init)) return undefined;
-            for (const property of declarator.id.properties) {
-                const key = keyName(property);
-                if (
-                    key !== undefined &&
-                    ports.has(key) &&
-                    property.value.type === 'Identifier' &&
-                    property.value.name === inner.name
-                ) {
-                    return key;
-                }
-            }
-            return undefined;
+            if (declarator.id.type !== 'ObjectPattern' || !holdsPorts(declarator.init)) return undefined;
+            const key = keyBoundTo(declarator.id, inner.name);
+            return key !== undefined && ports.has(key) ? key : undefined;
         };
 
         const report = (node, port, field) => context.report({ node, messageId: 'kind', data: { port, field } });
@@ -153,8 +174,8 @@ module.exports = {
                     checkPattern(node.id, port);
                     return;
                 }
-                // `const { links: { kind } } = runtime`.
-                if (!isRuntime(node.init)) return;
+                // `const { links: { kind } } = runtime`, or `= runtime.ports()`.
+                if (!holdsPorts(node.init)) return;
                 for (const property of node.id.properties) {
                     const key = keyName(property);
                     if (key !== undefined && ports.has(key) && property.value.type === 'ObjectPattern') {

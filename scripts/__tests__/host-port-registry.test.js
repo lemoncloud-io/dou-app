@@ -25,6 +25,13 @@ const kindRuleBlock = config => {
     return at < 0 ? '' : config.slice(at, config.indexOf(']', at) + 1);
 };
 
+const facadePorts = text => [...text.matchAll(/^\s*\w+Port as (\w+),$/gm)].map(match => match[1]);
+
+const boundPorts = text => {
+    const body = /^const BOUND_PORTS = \[([^\]]*)\] as const;$/m.exec(text)?.[1] ?? '';
+    return [...body.matchAll(/'(\w+)'/g)].map(match => match[1]);
+};
+
 const OTHER_SLOTS = ['logSink', 'engine'];
 
 const sorted = list => [...list].sort();
@@ -55,13 +62,16 @@ describe('host port registry', () => {
     });
 
     it.each(['libs/runtime/core/src/public-surface.test.ts', 'libs/runtime/react/src/public-surface.test.ts'])(
-        '%s reads its port list from HOST_PORT_NAMES',
+        '%s names the seven bound ports and reads the rest from HOST_PORT_NAMES',
         file => {
             const text = read(file);
+            const bound = boundPorts(text);
+            expect(bound).toHaveLength(7);
+            expect(sorted(bound)).toEqual(sorted(facadePorts(read('libs/runtime/core/src/api/facade.ts'))));
             expect(text).toMatch(/import \{[^}]*\bHOST_PORT_NAMES\b[^}]*\} from/);
-            expect(text).toMatch(/const PORTS = HOST_PORT_NAMES\.filter\(/);
-            const literal = names.map(name => `'${name}'`);
-            expect(literal.filter(name => name !== "'push'" && text.includes(name))).toEqual([]);
+            expect(text).toMatch(/it\.each\(HOST_PORT_NAMES\)\('runtime\.ports\(\)\.%s is the very port/);
+            const later = names.filter(name => name !== 'push' && !bound.includes(name));
+            expect(later.filter(name => text.includes(`'${name}'`))).toEqual([]);
         }
     );
 

@@ -21,8 +21,10 @@ const field = (page: Page) => sheet(page).getByRole('textbox', { name: 'Search e
 const category = (page: Page, name: string) => sheet(page).getByRole('button', { name, exact: true });
 const topOf = async (target: Locator) => (await target.boundingBox())?.y ?? Number.NaN;
 
+const messageInRoom = (page: Page) => page.getByTestId('channel-room').getByText(DM_FIRST_MESSAGE);
+
 const openSheet = async (page: Page) => {
-    await page.getByText(DM_FIRST_MESSAGE).dispatchEvent('contextmenu');
+    await messageInRoom(page).dispatchEvent('contextmenu');
     await page.getByRole('button', { name: 'More emoji' }).click();
     await expect(sheet(page)).toBeVisible();
     await expect

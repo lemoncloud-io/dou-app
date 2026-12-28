@@ -97,3 +97,5 @@ export class HostFacade {
 }
 
 export const host = new HostFacade(bindPorts);
+
+export const ports = (): Readonly<HostPorts> => host.ports;
