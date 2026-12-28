@@ -19,6 +19,7 @@ import type {
     IDeeplinkService,
     IDeviceService,
     IDynamicAppIconService,
+    INativeStorageService,
     IPendingReportQueueService,
     IPermissionService,
     IPreferenceService,
@@ -36,6 +37,7 @@ import {
     DeeplinkService,
     DeviceService,
     DynamicAppIconService,
+    NativeStorageService,
     PendingReportQueueService,
     PermissionService,
     PreferenceService,
@@ -66,8 +68,6 @@ import { SecureStorageService } from '@chatic/storage-keychain';
 import type { IKeyValueStorage } from '@chatic/storage-mmkv';
 import { MmkvSecureStorageInstallFlag, MmkvStorage } from '@chatic/storage-mmkv';
 
-import type { INativeStorageService } from './storage';
-import { NativeStorageService } from './storage';
 import type { CacheProfileView, ProfileQueryOptions } from '@chatic/bridge-messages';
 import type { ICacheCrudService, ICacheDataSource, ICacheSearchService, ISqliteDatabase } from '@chatic/db-sqlite';
 import {
