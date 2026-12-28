@@ -65,7 +65,7 @@ scenarios:
             path: /search
           - actor: owner
             do: type the two characters of the cloud name into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
       expect:
           - actor: owner
             target: { role: heading, name: 't:search.clouds' }
@@ -112,18 +112,18 @@ scenarios:
             path: /search
           - actor: owner
             do: type the room name into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'r${run}'
           - actor: owner
             do: tap the room result
-            target: { text: 'r${run}' }
+            target: { role: button, name: 'r${run}' }
       expect:
           - actor: owner
             target: { testid: composer-input }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { count: 0 }
           - actor: owner
             target: { text: 'r${run}' }
@@ -157,11 +157,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the message into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'find ${run}'
           - actor: owner
             do: tap the message result
-            target: { text: 'find ${run}' }
+            target: { role: button, name: 'find ${run}' }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -224,7 +224,7 @@ scenarios:
             path: /search
           - actor: member
             do: type the message into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'left ${run}'
       expect:
           - actor: member
@@ -274,7 +274,7 @@ scenarios:
             path: /search
           - actor: owner
             do: type the deleted text into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'gone ${run}'
       expect:
           - actor: owner
@@ -307,11 +307,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the reply into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'answer ${run}'
           - actor: owner
             do: tap the reply result
-            target: { text: 'answer ${run}' }
+            target: { role: button, name: 'answer ${run}' }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.thread.openInRoom' }
@@ -376,11 +376,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the place name into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'p${run}'
           - actor: owner
             do: tap the place result
-            target: { text: 'p${run}' }
+            target: { role: button, name: 'p${run}' }
       expect:
           - actor: owner
             target: { role: group, name: 't:homePage.places' }
@@ -391,7 +391,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { count: 0 }
 
     - id: web.search.search.open-cloud-result
@@ -418,7 +418,7 @@ scenarios:
             target: { role: button, name: 't:homePage.search' }
           - actor: member
             do: type the noted cloud name into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
           - actor: member
             do: tap the result under the clouds section that carries that name
       expect:
@@ -427,7 +427,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 15000
           - actor: member
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { count: 0 }
       cleanup:
           - actor: member
@@ -452,21 +452,21 @@ scenarios:
             path: /search
           - actor: owner
             do: type a keyword into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'kw ${run}'
           - actor: owner
             do: press Enter in the search box to save the keyword
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
           - actor: owner
             do: clear the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: ''
           - actor: owner
             do: tap the recent keyword
             target: { role: button, name: 'kw ${run}' }
       expect:
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { value: 'kw ${run}' }
           - actor: owner
             target: { text: 't:search.noResults' }
@@ -498,21 +498,21 @@ scenarios:
             path: /search
           - actor: owner
             do: type the first keyword into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'one ${run}'
           - actor: owner
             do: press Enter in the search box to save it
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
           - actor: owner
             do: replace it with the second keyword
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'two ${run}'
           - actor: owner
             do: press Enter in the search box to save it
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
           - actor: owner
             do: clear the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: ''
           - actor: owner
             do: press the remove button on the row of the first keyword and check that the second stays
@@ -558,11 +558,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the end of the message into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'mark ${run}'
       expect:
           - actor: owner
-            target: { text: 'mark ${run}' }
+            target: { role: button, name: 'mark ${run}' }
             assert: { visible: true, count: 1 }
             within_ms: 5000
 
@@ -607,7 +607,7 @@ scenarios:
             path: /search
           - actor: owner
             do: type a keyword that matches nothing
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'nothing ${run}'
       expect:
           - actor: owner
@@ -642,7 +642,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 15000
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { visible: true }
 
     - id: web.search.search.cache-only-search
@@ -678,11 +678,11 @@ scenarios:
             studio: { net: offline }
           - actor: owner
             do: type the message into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'kept ${run}'
       expect:
           - actor: owner
-            target: { text: 'kept ${run}' }
+            target: { role: button, name: 'kept ${run}' }
             assert: { visible: true }
             within_ms: 5000
       cleanup:
@@ -727,7 +727,7 @@ scenarios:
             target: { role: button, name: 't:homePage.search' }
           - actor: member
             do: type the message sent in DoU Home into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'elsewhere ${run}'
       expect:
           - actor: member
@@ -766,7 +766,7 @@ scenarios:
             target: { role: button, name: 't:homePage.search' }
       expect:
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { visible: true }
           - actor: owner
             target: { testid: bottom-tab-chat }
@@ -793,14 +793,14 @@ scenarios:
             target: { role: button, name: 't:chat.room.openSearch' }
           - actor: owner
             do: type a keyword into the room search box
-            target: { role: searchbox, name: 't:search.roomPlaceholder' }
+            target: { role: textbox, name: 't:search.roomPlaceholder' }
             input: 'carry ${run}'
           - actor: owner
             do: tap search other rooms
             target: { role: button, name: 't:chat.search.otherRooms' }
       expect:
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { value: 'carry ${run}' }
             within_ms: 5000
 
@@ -835,21 +835,21 @@ scenarios:
             target: { role: button, name: 't:homePage.search' }
           - actor: owner
             do: type the message into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'again ${run}'
           - actor: owner
             do: tap the message result and wait for the room
-            target: { text: 'again ${run}' }
+            target: { role: button, name: 'again ${run}' }
           - actor: owner
             do: press the back button in the room header
             target: { role: button, name: Back }
       expect:
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { value: 'again ${run}' }
             within_ms: 5000
           - actor: owner
-            target: { text: 'again ${run}' }
+            target: { role: button, name: 'again ${run}' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
@@ -873,17 +873,17 @@ scenarios:
             path: /search
           - actor: owner
             do: type the reply into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'answer ${run}'
           - actor: owner
             do: tap the reply result and wait for the thread
-            target: { text: 'answer ${run}' }
+            target: { role: button, name: 'answer ${run}' }
           - actor: owner
             do: press the back button in the thread header
             target: { role: button, name: Back }
       expect:
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { value: 'answer ${run}' }
             within_ms: 5000
           - actor: owner
@@ -909,11 +909,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the reply into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'answer ${run}'
           - actor: owner
             do: tap the reply result and wait for the thread
-            target: { text: 'answer ${run}' }
+            target: { role: button, name: 'answer ${run}' }
           - actor: owner
             do: press view in chat and wait for the room
             target: { role: button, name: 't:chat.thread.openInRoom' }
@@ -922,7 +922,7 @@ scenarios:
             target: { role: button, name: Back }
       expect:
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { value: 'answer ${run}' }
             within_ms: 5000
       e2e:
@@ -943,13 +943,13 @@ scenarios:
             path: /search
           - actor: owner
             do: type a keyword into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'stay ${run}'
           - actor: owner
             do: reload the app while it shows this screen
       expect:
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { value: 'stay ${run}' }
             within_ms: 15000
           - actor: owner
@@ -972,11 +972,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type a keyword into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'saved ${run}'
           - actor: owner
             do: press Enter in the search box to save it
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
           - actor: owner
             do: restart the app
           - actor: owner
@@ -1091,11 +1091,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the unsent text into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'unsent ${run}'
           - actor: owner
             do: tap the message result
-            target: { text: 'unsent ${run}' }
+            target: { role: button, name: 'unsent ${run}' }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -1138,11 +1138,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the shared start of the messages into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'cap ${run}'
       expect:
           - actor: owner
-            target: { text: 'cap ${run}' }
+            target: { role: button, name: 'cap ${run}' }
             assert: { count: 30 }
             within_ms: 10000
 
@@ -1163,17 +1163,17 @@ scenarios:
             do: if recent keywords are listed, press clear all
           - actor: owner
             do: save eleven keywords one by one by typing each and pressing Enter, reading kw01 ${run} to kw11 ${run}
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
           - actor: owner
             do: replace the text with the last keyword in capital letters
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'KW11 ${run}'
           - actor: owner
             do: press Enter in the search box to save it
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
           - actor: owner
             do: clear the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: ''
       expect:
           - actor: owner
@@ -1218,11 +1218,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the keyword into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'needle ${run}'
       expect:
           - actor: owner
-            target: { text: 'needle ${run}' }
+            target: { role: button, name: 'needle ${run}' }
             assert: { visible: true }
             within_ms: 5000
 
@@ -1256,7 +1256,7 @@ scenarios:
             path: /search
           - actor: owner
             do: type the message into the search box and read the stamp on the right of its result
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'dated ${run}'
 
     - id: web.search.search.skeleton-while-scanning
@@ -1276,7 +1276,7 @@ scenarios:
             path: /search
           - actor: owner
             do: type a keyword into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'slow ${run}'
       expect:
           - actor: owner
@@ -1324,15 +1324,15 @@ scenarios:
             target: { role: button, name: 't:homePage.search' }
           - actor: owner
             do: type two letters into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'ab'
           - actor: owner
             do: add one more letter
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'abc'
           - actor: owner
             do: add one more letter
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'abcd'
           - actor: owner
             do: press the back button once
@@ -1343,7 +1343,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             assert: { count: 0 }
 
     - id: web.search.search.cloud-switch-not-rolled-back
@@ -1388,11 +1388,11 @@ scenarios:
             path: /search
           - actor: owner
             do: type the reply into the search box
-            target: { role: searchbox, name: 't:search.placeholder' }
+            target: { role: textbox, name: 't:search.placeholder' }
             input: 'answer ${run}'
           - actor: owner
             do: tap the reply result, read the thread and press back
-            target: { text: 'answer ${run}' }
+            target: { role: button, name: 'answer ${run}' }
           - actor: owner
             do: go to the home screen and read the unread count on the room row
             path: /

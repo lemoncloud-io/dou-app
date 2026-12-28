@@ -130,7 +130,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on a push notification delivered to the device and tapped; it also needs a cloud linked to an account and hidden after logout, which no seed holds.
+      note: Needs a cloud linked to an account and hidden after logout, which no seed holds and linking takes a provider sign-in; a test push also takes no cloud id to point at it.
       actors: [member]
       seed: base
       given:

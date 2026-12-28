@@ -1365,27 +1365,52 @@ scenarios:
       title: A room opened from a push tap has home underneath it
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Leans on a push notification delivered to and tapped in the native app shell.
-      actors: [owner, member]
+      status: ready
+      note: >-
+          Uses a test push while the app is open, so a tap on a system notification with the app closed is not covered.
+          The banner stays for five seconds, so tap it right after sending.
+      actors: [owner]
       seed: chatting
+      studio: { notify: inapp }
       given:
-          - owner's app is closed and member sends a message in the group room, which arrives as a push
+          - owner is in the owner's cloud with the seeded group room listed
       steps:
           - actor: owner
-            do: tap the push notification so the app opens on the room
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room from its row, to read its id from the address
+            target: { testid: room-row }
           - actor: owner
             do: press the back button in the room header
             target: { role: button, name: Back }
-      expect:
           - actor: owner
-            target: { testid: bottom-tab-chat }
-            assert: { visible: true }
-            within_ms: 5000
+            do: receive a test push for that room while on home
+            studio: { push: { title: 'push ${run}', body: 'hello', room: ':channelId' } }
+          - actor: owner
+            do: confirm the in-app banner is shown and tap it
+            target: { role: button, name: 'push ${run}' }
+          - actor: owner
+            do: confirm the room opened, then press the back button in its header
+            target: { role: button, name: Back }
+      expect:
           - actor: owner
             target: { role: button, name: 't:homePage.search' }
             assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: set notifications back to auto
+            studio: { notify: auto }
       e2e:
           - apps/web-e2e/src/specs/push-navigation.spec.ts
 
@@ -1957,7 +1982,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on a push notification delivered through the native app shell; the dot itself is also a bare span with no name in libs/design-system/patterns/mobile/src/header/AppHeader.tsx.
+      note: Needs a second cloud, which no seed holds, and a push that carries its cloud id, which a test push does not take; the dot itself is also a bare span with no name in libs/design-system/patterns/mobile/src/header/AppHeader.tsx.
       actors: [owner, member]
       seed: chatting
       given:

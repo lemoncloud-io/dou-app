@@ -103,6 +103,7 @@ scenarios:
       seed: base
       given:
           - owner is signed in to an account that has no linked phone number
+          - owner has a profile on DoU Home
       steps:
           - actor: owner
             do: open the contact invite screen by address
@@ -449,6 +450,7 @@ scenarios:
       seed: base
       given:
           - owner is signed in and home shows a cloud they own
+          - owner has a profile on DoU Home
       steps:
           - actor: owner
             do: go to the home screen
