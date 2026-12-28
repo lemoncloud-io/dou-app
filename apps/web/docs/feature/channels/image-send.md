@@ -215,10 +215,21 @@ shell for the newest items (`ListPhotos`, the probe above), and the panel draws 
 comes — 170 ms on an iOS simulator, seconds on an Android emulator. Meanwhile the row stands at its
 full size in skeleton tiles (the kit's `RecentPhotoStrip` `loading`), so "사진", "카메라" and "파일"
 under it are where they will stay; the photos take the tiles' places as they come. Told there is no
-library, denied access, an empty library, or a probe that failed this time,
-the row closes on the slide's timing and the entries move with it to the middle of the panel
+library, or by a probe that failed this time, the row closes on the slide's timing and the entries move with it to the middle of the panel
 (`AttachPanel` `recentEmpty`), rather than staying at its top over the empty space the keyboard left. A
 browser never has a library, never draws the row, and shows the entries in the middle the same way.
+
+**A card stands where the photos would be** (`AttachPhotosCard`) when there is a reason to give:
+
+| Photo access                           | Card                     | Button                                        |
+| -------------------------------------- | ------------------------ | --------------------------------------------- |
+| never asked                            | what allowing it brings  | "허용하기", which opens the system's question |
+| off                                    | that it is off           | "켜기", which opens the permission guide      |
+| on, and the library is empty           | that there are no photos | none                                          |
+| only chosen photos, and none is chosen | that none is chosen      | "사진 선택"                                   |
+
+"Empty" is said only after the library answered (`usePhotoPicker`'s `recentLoaded`); a failed read shows no
+card. The grid shows the two empty cards above its camera tile.
 
 **The composer's send button sends the pick.** While anything is picked — in the open panel, or
 waiting above the field once the panel has closed (below) — the send button is live even with an empty

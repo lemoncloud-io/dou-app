@@ -61,6 +61,7 @@ import { type HeldFileDraft, useComposerDraftStore } from '../stores/useComposer
 import { capturePhotoInApp } from '../lib/capturedPhoto';
 import { albumAccept, documentAccept, isAppleTouchWebKit, rejectionKey } from '../utils/attachSources';
 import { PHONE_SENDS } from '../../../utils';
+import { AttachPhotosCard } from './AttachPhotosCard';
 
 const PHOTO_ACCEPT = CHAT_IMAGE_TYPES.join(',');
 
@@ -700,8 +701,36 @@ export const useChatImageAttach = ({
     const recentItems = inGrid && picker.access !== 'denied' ? picker.recent : NO_PHOTOS;
     const recentPending = picker.supported === null && probing;
     const recentKnownEmpty = !recentPending && recentItems.length === 0;
+    const isLibraryEmpty = inGrid && picker.recentLoaded && picker.access !== 'denied' && picker.recent.length === 0;
+    const isUnasked = photos.status === 'DENIED' && !photos.isOff;
+
+    const photosCard = photos.isOff
+        ? {
+              title: t(permissionCopyKey('PHOTO_LIBRARY', 'offTitle')),
+              hint: t('chat.attach.photosOff.hint'),
+              action: { label: t('chat.attach.photosOff.turnOn'), run: turnOnPhotos },
+          }
+        : isUnasked
+          ? {
+                title: t('chat.attach.photosAsk.title'),
+                hint: t('chat.attach.photosAsk.hint'),
+                action: { label: t('permissions.actions.allow'), run: turnOnPhotos },
+            }
+          : !isLibraryEmpty
+            ? undefined
+            : picker.access === 'limited'
+              ? {
+                    title: t('chat.attach.photosNoneChosen.title'),
+                    hint: t('chat.attach.photosNoneChosen.hint'),
+                    action: {
+                        label: t('chat.attach.photosNoneChosen.choose'),
+                        run: () => void picker.manageSelection(),
+                    },
+                }
+              : { title: t('chat.attach.photosEmpty.title'), hint: t('chat.attach.photosEmpty.hint') };
+
     const limitedNotice =
-        picker.access === 'limited' ? (
+        picker.access === 'limited' && !isLibraryEmpty ? (
             <div className="flex items-center justify-between gap-3 px-4 pb-2 text-[14px] leading-[1.4]">
                 <span className="text-description">{t('chat.attach.limitedNotice')}</span>
                 <button
@@ -714,22 +743,8 @@ export const useChatImageAttach = ({
             </div>
         ) : undefined;
 
-    const recent = photos.isOff ? (
-        <div className="mx-4 mt-4 flex shrink-0 items-center gap-3 rounded-[14px] bg-muted px-3.5 py-3">
-            <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-semibold text-foreground">
-                    {t(permissionCopyKey('PHOTO_LIBRARY', 'offTitle'))}
-                </p>
-                <p className="text-[13px] text-label">{t('chat.attach.photosOff.hint')}</p>
-            </div>
-            <button
-                type="button"
-                onClick={turnOnPhotos}
-                className="min-h-11 shrink-0 px-1 text-[15px] font-semibold text-point-blue"
-            >
-                {t('chat.attach.photosOff.turnOn')}
-            </button>
-        </div>
+    const recent = photosCard ? (
+        <AttachPhotosCard {...photosCard} className="mt-4" />
     ) : runtime.media.photoLibrary !== null || inGrid ? (
         <>
             <RecentPhotoStrip
@@ -869,7 +884,7 @@ export const useChatImageAttach = ({
                 enter={slot.panel.enter}
                 exit={slot.panel.exit}
                 recent={recent}
-                recentEmpty={recentKnownEmpty && !photos.isOff}
+                recentEmpty={recentKnownEmpty && !photosCard}
                 off={{ photo: photos.isOff, camera: camera.isOff, voice: microphone.isOff }}
                 onPhoto={openPhotos}
                 onCamera={openCamera}
@@ -928,7 +943,13 @@ export const useChatImageAttach = ({
                     editDisabled={picker.preparing || !picker.picked.some(isEditable)}
                     grouped={grouping.grouped}
                     onGroupedChange={grouping.setGrouped}
-                    notice={limitedNotice}
+                    notice={
+                        isLibraryEmpty && photosCard ? (
+                            <AttachPhotosCard {...photosCard} className="mb-3" />
+                        ) : (
+                            limitedNotice
+                        )
+                    }
                     labels={{
                         camera: t('chat.attach.camera'),
                         close: t('chat.attach.viewerClose'),

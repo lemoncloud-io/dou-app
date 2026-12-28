@@ -32,7 +32,7 @@ const attachFailure = (at: string) => [
 ];
 
 const openSettings = jest.fn();
-type Status = 'GRANTED' | 'DENIED' | 'BLOCKED' | null;
+type Status = 'GRANTED' | 'LIMITED' | 'DENIED' | 'BLOCKED' | null;
 const mockPermission = { status: jest.fn<Promise<Status>, [string]>(), request: jest.fn<Promise<Status>, [string]>() };
 const mockCapture = jest.fn();
 const mockSaved = new Map<string, unknown>();
@@ -92,6 +92,7 @@ const unsupportedPicker = (): PhotoPicker => ({
     supported: false,
     access: null,
     recent: [],
+    recentLoaded: false,
     probe: jest.fn().mockResolvedValue(undefined),
     gridOpen: false,
     openGrid: jest.fn(),
@@ -2313,6 +2314,58 @@ describe('useChatImageAttach — the camera inside the app', () => {
         fireEvent.click(screen.getByRole('button', { name: 'chat.attach.photosOff.turnOn' }));
         await flush();
         expect(guide()).toMatchObject({ kind: 'PHOTO_LIBRARY', opensBeneath: true });
+    });
+
+    it('offers to allow photos where they would be, before the phone was ever asked', async () => {
+        mockPermission.status.mockResolvedValue('DENIED');
+        mockPermission.request.mockImplementation(async () => {
+            mockPermission.status.mockResolvedValue('GRANTED');
+            return 'GRANTED';
+        });
+        const picker: PhotoPicker = { ...unsupportedPicker(), supported: null };
+        render(<Harness sendImages={jest.fn()} picker={picker} />);
+        fireEvent.click(openButton());
+        await flush();
+
+        expect(screen.getByText('chat.attach.photosAsk.title')).toBeInTheDocument();
+        expect(mockPermission.request).not.toHaveBeenCalled();
+        expect(picker.probe).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'permissions.actions.allow' }));
+        await flush();
+
+        expect(mockPermission.request).toHaveBeenCalledWith('PHOTO_LIBRARY');
+        expect(picker.probe).toHaveBeenCalled();
+        expect(screen.queryByText('chat.attach.photosAsk.title')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['granted', 'GRANTED', 'chat.attach.photosEmpty.title'],
+        ['limited', 'LIMITED', 'chat.attach.photosNoneChosen.title'],
+    ] as const)('says why there are no photos with %s access', async (access, status, title) => {
+        mockPermission.status.mockResolvedValue(status);
+        const picker: PhotoPicker = { ...unsupportedPicker(), supported: true, access, recentLoaded: true };
+        render(<Harness sendImages={jest.fn()} picker={picker} />);
+        fireEvent.click(openButton());
+        await flush();
+
+        expect(screen.getByText(title)).toBeInTheDocument();
+        const choose = screen.queryByRole('button', { name: 'chat.attach.photosNoneChosen.choose' });
+        if (access === 'granted') expect(choose).not.toBeInTheDocument();
+        else {
+            fireEvent.click(choose as HTMLElement);
+            expect(picker.manageSelection).toHaveBeenCalled();
+        }
+        expect(screen.queryByText('chat.attach.limitedNotice')).not.toBeInTheDocument();
+    });
+
+    it('does not call the library empty when it could not be read', async () => {
+        mockPermission.status.mockResolvedValue('GRANTED');
+        const picker: PhotoPicker = { ...unsupportedPicker(), supported: true, access: 'granted', recentLoaded: false };
+        render(<Harness sendImages={jest.fn()} picker={picker} />);
+        fireEvent.click(openButton());
+        await flush();
+
+        expect(screen.queryByTestId('attach-photos-card')).not.toBeInTheDocument();
     });
 });
 

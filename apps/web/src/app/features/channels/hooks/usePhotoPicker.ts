@@ -34,6 +34,7 @@ export interface PhotoPicker {
     supported: boolean | null;
     access: PhotoLibraryAccess | null;
     recent: PhotoItem[];
+    recentLoaded: boolean;
     probe(): Promise<PhotoLibraryAccess | null>;
 
     gridOpen: boolean;
@@ -263,6 +264,7 @@ export const usePhotoPicker = ({
     const [supported, setSupported] = useState<boolean | null>(library.isUnsupported() ? false : null);
     const [access, setAccess] = useState<PhotoLibraryAccess | null>(null);
     const [recent, setRecent] = useState<PhotoItem[]>([]);
+    const [recentLoaded, setRecentLoaded] = useState(false);
     const [gridOpen, setGridOpen] = useState(false);
     const [albumsOpen, setAlbumsOpen] = useState(false);
     const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
@@ -439,10 +441,12 @@ export const usePhotoPicker = ({
             setSupported(true);
             setAccess(page.access);
             setRecent(toItems(page.items));
+            setRecentLoaded(true);
             return page.access;
         } catch (error) {
             logger.warn('chat.attach_recent_failed', 'The recent photos could not be listed', { error });
             setRecent([]);
+            setRecentLoaded(false);
             return null;
         }
     }, [library]);
@@ -786,6 +790,7 @@ export const usePhotoPicker = ({
         supported,
         access,
         recent,
+        recentLoaded,
         probe,
         gridOpen,
         openGrid,

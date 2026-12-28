@@ -1792,6 +1792,19 @@
             "photosOff": {
                 "hint": "Turn it on to see recent photos here",
                 "turnOn": "Turn on"
+            },
+            "photosAsk": {
+                "title": "Pick recent photos right here",
+                "hint": "Allow photo access to see them"
+            },
+            "photosEmpty": {
+                "title": "No photos yet",
+                "hint": "Photos and videos on this device appear here"
+            },
+            "photosNoneChosen": {
+                "title": "No photos chosen",
+                "hint": "Choose the photos DoU can show",
+                "choose": "Choose photos"
             }
         },
         "preview": {

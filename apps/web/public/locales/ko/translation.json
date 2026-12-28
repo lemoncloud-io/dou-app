@@ -1792,6 +1792,19 @@
             "photosOff": {
                 "hint": "켜면 최근 사진이 여기에 보여요",
                 "turnOn": "켜기"
+            },
+            "photosAsk": {
+                "title": "최근 사진을 바로 고를 수 있어요",
+                "hint": "사진 접근을 허용하면 여기에 보여요"
+            },
+            "photosEmpty": {
+                "title": "사진이 없어요",
+                "hint": "이 기기에 저장된 사진과 동영상이 여기에 보여요"
+            },
+            "photosNoneChosen": {
+                "title": "선택한 사진이 없어요",
+                "hint": "DoU에서 볼 사진을 골라 주세요",
+                "choose": "사진 선택"
             }
         },
         "preview": {

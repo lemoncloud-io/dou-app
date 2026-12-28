@@ -158,6 +158,50 @@ test('photos that are off leave a way to turn them on where the recent photos we
     expect(shell.received('ListPhotos')).toHaveLength(0);
 });
 
+const libraryWith = (shell: FakeShell, access: 'granted' | 'limited'): void => {
+    shell.handle('ListPhotoAlbums', () => ({ access, albums: [] }));
+    shell.handle('ListPhotos', () => ({ access, items: [], hasMore: false, total: 0 }));
+};
+
+test('photos never asked for are offered where they would be, and allowing them reads the library', async ({
+    page,
+    shell,
+    evidence,
+}) => {
+    const phone = phoneWith(shell, { PHOTO_LIBRARY: 'DENIED' });
+    libraryWith(shell, 'granted');
+    shell.handle('RequestPermission', data => {
+        phone.PHOTO_LIBRARY = 'GRANTED';
+        return { permission: data.permission, status: 'GRANTED' };
+    });
+    await openPanel(page);
+
+    await expect(page.getByText('Pick recent photos right here')).toBeVisible();
+    expect(shell.received('ListPhotos')).toHaveLength(0);
+    expect(shell.received('RequestPermission').filter(({ data }) => data.permission === 'PHOTO_LIBRARY')).toHaveLength(
+        0
+    );
+    await evidence.shot('photos never asked for');
+    await page.getByTestId('attach-photos-card').getByRole('button', { name: 'Allow', exact: true }).click();
+
+    await expect(page.getByText('No photos yet')).toBeVisible();
+    await evidence.shot('an empty library');
+    await page.getByRole('button', { name: 'Photos', exact: true }).click();
+    await expect(page.getByTestId('attach-photos-card')).toHaveCount(2);
+    await evidence.shot('an empty library in the grid');
+});
+
+test('chosen photos with none chosen offer to choose them', async ({ page, shell, evidence }) => {
+    phoneWith(shell, { PHOTO_LIBRARY: 'LIMITED' });
+    libraryWith(shell, 'limited');
+    await openPanel(page);
+
+    await expect(page.getByText('No photos chosen')).toBeVisible();
+    await evidence.shot('none of the photos chosen');
+    await page.getByRole('button', { name: 'Choose photos' }).click();
+    await expect.poll(() => shell.received('ManagePhotoSelection').length).toBe(1);
+});
+
 test('home explains notifications once before the phone asks', async ({ page, shell, evidence }) => {
     const phone = phoneWith(shell, { NOTIFICATIONS: 'DENIED' });
     shell.handle('RequestPermission', data => {
