@@ -103,11 +103,11 @@ export const StepFlowDialog = ({
         if (!open) setGuardOpen(false);
     }
 
-    const pressPrimary = () => {
+    const press = (action: StepFlowAction) => () => {
         if (tapHeld) return;
         setTapHeld(true);
         window.setTimeout(() => setTapHeld(false), REPEAT_TAP_HOLD_MS);
-        step.primary.onClick();
+        action.onClick();
     };
 
     const requestExit = () => {
@@ -208,7 +208,7 @@ export const StepFlowDialog = ({
                             label={step.primary.label}
                             loading={busy}
                             disabled={busy || tapHeld || step.primary.disabled}
-                            onClick={pressPrimary}
+                            onClick={press(step.primary)}
                             wrapperClassName={cn(keyboardOpen && 'bg-transparent pt-3 shadow-none before:hidden')}
                             link={
                                 step.secondary && !keyboardOpen ? (
@@ -216,8 +216,8 @@ export const StepFlowDialog = ({
                                         variant="ghost"
                                         tone="gray"
                                         size="sm"
-                                        onClick={step.secondary.onClick}
-                                        disabled={busy || step.secondary.disabled}
+                                        onClick={press(step.secondary)}
+                                        disabled={busy || tapHeld || step.secondary.disabled}
                                     >
                                         {step.secondary.label}
                                     </Button>
