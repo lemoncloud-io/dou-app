@@ -15,5 +15,6 @@ export {
     filesPort as files,
     linksPort as links,
     mediaPort as media,
+    ports,
     signInPort as signIn,
 } from './host';

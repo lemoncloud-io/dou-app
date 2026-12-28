@@ -3,6 +3,8 @@ const { execFileSync } = require('child_process');
 const { workspaceRoot } = require('@nx/devkit');
 const { FsTree } = require('nx/src/generators/tree');
 
+const { findModuleLets } = require('../../../scripts/ratchet/runtime-module-state');
+
 const adapter = require('./adapter');
 const app = require('./app');
 const feature = require('./feature');
@@ -73,14 +75,34 @@ describe('@chatic/tools generators on this workspace', () => {
         );
     });
 
-    it('port runs again after prettier reflows the first port', () => {
-        const [resolvePorts, facade] = runTwiceFormatted('port', 'probeLightAndMoreLonger', 'probeShadow', [
-            'libs/runtime/core/src/declare/resolvePorts.test.ts',
+    it('port adds no module state to runtime core and no name to the facades', async () => {
+        const result = await run(port, { name: 'probeLight' });
+        const sources = result.tree
+            .listChanges()
+            .map(change => change.path)
+            .filter(file => file.startsWith('libs/runtime/core/src/'));
+
+        expect(findModuleLets(sources, result.read)).toEqual([]);
+        for (const file of [
+            'libs/runtime/core/src/api/host/hostPorts.ts',
+            'libs/runtime/core/src/api/facade.ts',
             'libs/runtime/react/src/facade.ts',
+        ]) {
+            expect(result.updated).not.toContain(file);
+        }
+    });
+
+    it('port runs again after prettier reflows the first port', () => {
+        const [resolvePorts, names, fixtures] = runTwiceFormatted('port', 'probeLightAndMoreLonger', 'probeShadow', [
+            'libs/runtime/core/src/declare/resolvePorts.test.ts',
+            'libs/runtime/core/src/api/host/ports.ts',
+            'libs/runtime/core/src/api/host/hostPorts.spec.ts',
         ]);
 
         expect(resolvePorts).toMatch(/'probeLightAndMoreLonger'\s*\|\s*'probeShadow'/);
-        expect(facade).toMatch(/\bprobeShadow,/);
+        expect(names).toMatch(/'probeLightAndMoreLonger',\s*'probeShadow',/);
+        expect(fixtures).toMatch(/probeShadow: \{ kind: 'browser' \}/);
+        expect(fixtures).not.toContain('probeShadowPort');
     }, 120000);
 
     it('port refuses a name the facades already export', async () => {

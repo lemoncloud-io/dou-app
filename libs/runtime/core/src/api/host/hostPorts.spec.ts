@@ -78,6 +78,29 @@ describe('host', () => {
     });
 });
 
+describe('ports(), which runtime re-exports', () => {
+    afterEach(() => host.resetForTests());
+
+    it('throws before the publish, naming the missed step', () => {
+        expect(() => bindings.ports()).toThrow('published them (host.publish)');
+    });
+
+    it.each(HOST_PORT_NAMES)('carries the very %s port host.ports holds', name => {
+        const published = none();
+        host.publish(published);
+
+        expect(bindings.ports()[name]).toBe(host.ports[name]);
+        expect(bindings.ports()[name]).toBe(published[name]);
+    });
+
+    it('throws again after a test reset', () => {
+        host.publish(none());
+        host.resetForTests();
+
+        expect(() => bindings.ports()).toThrow('published them (host.publish)');
+    });
+});
+
 describe('the port bindings runtime.<port> re-exports', () => {
     afterEach(() => host.resetForTests());
 
@@ -91,8 +114,15 @@ describe('the port bindings runtime.<port> re-exports', () => {
         diagnostics: () => bindings.diagnosticsPort,
     } as const;
 
-    it('names every port: seven objects and the push fields', () => {
-        expect([...Object.keys(objectBindings), 'push'].sort()).toEqual([...HOST_PORT_NAMES].sort());
+    it('are these seven objects and no more: a later port is read through ports()', () => {
+        const exported = Object.keys(bindings).filter(name => name.endsWith('Port'));
+
+        expect(exported.sort()).toEqual(
+            Object.keys(objectBindings)
+                .map(name => `${name}Port`)
+                .sort()
+        );
+        expect(HOST_PORT_NAMES).toEqual(expect.arrayContaining(Object.keys(objectBindings)));
     });
 
     it.each(Object.entries(objectBindings))('%s throws on a read before the publish, naming the port', (name, read) => {

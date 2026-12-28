@@ -30,8 +30,9 @@ const NAMESPACE_GROUPS = [
     'avatar',
 ] as const;
 
-type PortGroup = Exclude<keyof HostPorts, 'push'>;
-const PORT_GROUPS = HOST_PORT_NAMES.filter((name): name is PortGroup => name !== 'push');
+type PortName = (typeof HOST_PORT_NAMES)[number];
+type BoundPort = Exclude<PortName & keyof Runtime, 'push'>;
+const BOUND_PORTS = HOST_PORT_NAMES.filter((name): name is BoundPort => name !== 'push' && name in facade);
 
 export type RuntimeOverrides<R = Runtime> = { [G in keyof R]?: Record<string, unknown> };
 
@@ -68,6 +69,49 @@ const groupView = (
     return view;
 };
 
+const laterPortsOf = (overrides: { ports?: Record<string, unknown> }): Record<string, unknown> => {
+    const given: unknown = overrides.ports ?? {};
+    if (typeof given !== 'object') {
+        throw new Error('[fakeRuntime] give ports as an object, { ports: { <port>: fake } }');
+    }
+    for (const name of Object.keys(given as object)) {
+        if (name in facade) {
+            throw new Error(`[fakeRuntime] give ${name} as { ${name}: fake }, not under ports`);
+        }
+        if (!(HOST_PORT_NAMES as readonly string[]).includes(name)) {
+            throw new Error(`[fakeRuntime] ports.${name} is not a host port`);
+        }
+    }
+    return given as Record<string, unknown>;
+};
+
+const portsView = (
+    runtime: Record<string, unknown>,
+    overrides: RuntimeOverrides<RuntimeShape & Pick<Runtime, 'ports'>>,
+    fallback: HostPorts
+): HostPorts => {
+    laterPortsOf(overrides);
+    const published = (): Readonly<HostPorts> => (host.isPublished ? host.ports : fallback);
+    const push = {} as HostPorts['push'];
+    for (const field of Object.keys(fallback.push) as (keyof HostPorts['push'])[]) {
+        Object.defineProperty(push, field, {
+            enumerable: true,
+            get: () => (runtime.push as HostPorts['push'])[field],
+        });
+    }
+    const read = (name: PortName): unknown => {
+        if (name === 'push') return 'push' in overrides ? push : published().push;
+        if (name in facade) return runtime[name];
+        const given = laterPortsOf(overrides);
+        return name in given ? given[name] : published()[name];
+    };
+    const view = {};
+    for (const name of HOST_PORT_NAMES) {
+        Object.defineProperty(view, name, { enumerable: true, get: () => read(name) });
+    }
+    return view as HostPorts;
+};
+
 export const fakeRuntimeOf = <R extends RuntimeShape>(source: R, overrides: RuntimeOverrides<R> = {}): R => {
     const fallback = browserHostPorts();
     const runtime: Record<string, unknown> = {};
@@ -85,7 +129,7 @@ export const fakeRuntimeOf = <R extends RuntimeShape>(source: R, overrides: Runt
         }
     }
 
-    for (const port of PORT_GROUPS) {
+    for (const port of BOUND_PORTS) {
         const given = Object.getOwnPropertyDescriptor(overrides, port);
         Object.defineProperty(
             runtime,
@@ -95,6 +139,9 @@ export const fakeRuntimeOf = <R extends RuntimeShape>(source: R, overrides: Runt
                 : { enumerable: true, get: () => (host.isPublished ? host.ports[port] : fallback[port]) }
         );
     }
+
+    const ports = portsView(runtime, overrides, fallback);
+    runtime.ports = () => ports;
 
     return runtime as unknown as R;
 };

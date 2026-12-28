@@ -14,7 +14,8 @@ adapter per port, and `startRuntime` builds and publishes them once, right after
 and before the runtime boots. Each port's default, `<port>.host` (`checkout.host` for checkout), answers
 what the host declared — or, for a shell built before declarations, the port's legacy rule — exactly as
 the entry's own chooser did before. A feature reads `runtime.<port>` from `@chatic/runtime-react` where it
-uses it; push's members join the push hooks' group one by one (`runtime.push.notifications`, …).
+uses it; push's members join the push hooks' group one by one (`runtime.push.notifications`, …). A port
+added later has no `runtime.<port>` and is read as `runtime.ports().<port>`.
 Read before the publish, a port — or a push member — throws an error that names it (for example
 `push.notifications.onReceive`), so a module that reads one at module scope fails loudly.
 

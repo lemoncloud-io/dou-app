@@ -6,6 +6,7 @@ import {
     browserAppShell,
     browserDiagnostics,
     browserFiles,
+    browserHostPorts,
     browserLinks,
     browserMedia,
     browserPush,
@@ -230,9 +231,7 @@ const GROUPS: Record<string, readonly string[]> = {
 
 const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|RuntimeProvider$|AvatarSource$|globalCacheRefKey$)/;
 
-const PORTS = HOST_PORT_NAMES.filter(
-    (name): name is Exclude<(typeof HOST_PORT_NAMES)[number], 'push'> => name !== 'push'
-);
+const BOUND_PORTS = ['appShell', 'checkout', 'diagnostics', 'files', 'links', 'media', 'signIn'] as const;
 
 const DOMAIN_VALUES = [
     'ACCOUNT_CHANNEL_SID',
@@ -314,15 +313,15 @@ describe('@chatic/runtime-react public surface', () => {
         expect(Object.keys(members).sort()).toEqual([...GROUPS[group]].sort());
     });
 
-    it('runtime holds these groups and ports and nothing else', () => {
-        expect(Object.keys(api.runtime).sort()).toEqual([...Object.keys(GROUPS), ...PORTS].sort());
+    it('runtime holds these groups, these seven ports and ports(), and nothing else', () => {
+        expect(Object.keys(api.runtime).sort()).toEqual([...Object.keys(GROUPS), ...BOUND_PORTS, 'ports'].sort());
     });
 
     it('publishes runtime and the domain values at the top, and nothing else', () => {
         expect(Object.keys(api).sort()).toEqual(['runtime', ...DOMAIN_VALUES].sort());
     });
 
-    it.each(PORTS)('runtime.%s is the very port the entry point published', port => {
+    it.each(BOUND_PORTS)('runtime.%s is the very port the entry point published', port => {
         const notifications = { onReceive: () => () => undefined };
         host.publish({
             checkout: { kind: 'none' },
@@ -367,7 +366,7 @@ describe('@chatic/runtime-react public surface', () => {
         expect(added.filter(name => !REACT_ADDITION.test(name))).toEqual([]);
     });
 
-    it.each(PORTS)('runtime.%s is the headless port', port => {
+    it.each(BOUND_PORTS)('runtime.%s is the headless port', port => {
         host.publish({
             checkout: { kind: 'none' },
             media: browserMedia(),
@@ -380,5 +379,17 @@ describe('@chatic/runtime-react public surface', () => {
         });
 
         expect(api.runtime[port]).toBe(headless.runtime[port]);
+    });
+
+    it('runtime.ports is the headless function', () => {
+        expect(api.runtime.ports).toBe(headless.runtime.ports);
+    });
+
+    it.each(HOST_PORT_NAMES)('runtime.ports().%s is the very port the entry point published', port => {
+        const published = browserHostPorts();
+        host.publish(published);
+
+        expect(api.runtime.ports()[port]).toBe(host.ports[port]);
+        expect(api.runtime.ports()[port]).toBe(published[port]);
     });
 });

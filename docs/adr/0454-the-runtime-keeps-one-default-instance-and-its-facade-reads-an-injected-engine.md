@@ -2,7 +2,7 @@
 
 > Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Implemented: option A complete, except the host
 > ports' 13 slots, which stay by owner decision (see Consequences) · Amended: 2026-12-28 (the slots are temporary;
-> no new module state in runtime core)
+> no new module state in runtime core; a new host port is read through `runtime.ports()`)
 > · Scope: `@chatic/runtime` (`libs/runtime/core`), `@chatic/runtime-react` (`libs/runtime/react`), the runtime
 > adapters, and the core packages the engine configures (`@chatic/session`, `@chatic/auth`,
 > `@chatic/transport`, `@chatic/sync`, `@chatic/data-repositories`)
@@ -266,3 +266,27 @@ accounts or profiles.
   fails a change that raises A9 above its committed baseline of 13, and a change that lowers A9 lowers the
   baseline. The avatar host, its image loader and the upload memo, which a later feature had added as three
   module `let` bindings (A9 16), moved into the default instance under this rule, and A9 is back at 13.
+
+## Amendment (2026-12-28): a host port added from now on is read through `runtime.ports()`
+
+The amendment above and the port generator contradicted each other: `nx g @chatic/tools:port` bound each new port
+to a fourteenth module `let`, so the ratchet refused what the generator wrote.
+
+- `runtime` gets one more name, `ports()`. It returns the object the entry point published, `host.ports`, so
+  `runtime.ports().<port>` is the very object that was published, the guarantee decision 1 keeps for `runtime.<port>`.
+  It holds no state of its own, and before the publish it throws the error `host.ports` throws.
+- The seven ports bound as `runtime.<port>` and the push members stay as they are, with their call sites. They can also be
+  read through `ports()`, which answers the same objects. No port is added to them: a new port has no `runtime.<port>`.
+- The public-surface tests of `@chatic/runtime` and `@chatic/runtime-react` name the seven bound ports and `ports`,
+  and check every name in `HOST_PORT_NAMES` through `ports()`. `@nx/workspace-host-port-kind` reports a read of
+  `kind` or `os` through `ports()` as it does through `runtime.<port>`.
+
+Alternatives rejected:
+
+- **One accessor per port, `runtime.<port>()`.** Each new port would widen the facades, and a port would be a value
+  or a function depending on its age, under the same kind of name.
+- **`runtime` as an object with getters.** `runtime.<port>` would keep its form, but `runtime` is a module namespace
+  today; both packages would have to build the object by hand, and runtime-react holds no logic outside hooks and
+  components.
+- **A forwarding proxy.** Decision 1 already refused it: a proxy is not the published object.
+- **Not counting host ports in the ratchet.** The slots would grow by one per port, against the amendment above.

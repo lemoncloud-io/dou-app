@@ -18,7 +18,7 @@ runtime declaration ([docs/declare](../declare/README.md)), which an app's entry
 ```text
 libs/runtime/core/src/api/
 ├── index.ts               the folder's barrel — the `@chatic/runtime/api` entry
-├── facade.ts              the groups `runtime` holds, and the host's seven ports
+├── facade.ts              the groups `runtime` holds, the host's seven ports and `ports()`
 ├── domain.ts              the domain's names, flat beside `runtime`
 ├── boot.ts                the `boot` group: initAppRuntime, isNativeApp, the secret-storage boot step
 ├── platform.ts            what the platform adapter hands in (`providePlatform`); its type is engine/platform.ts
@@ -81,8 +81,8 @@ The two halves that are not a page's:
   `host/push.ts`) re-export them under the names they always had, so no caller changed; `host/ports.ts`
   also keeps `HOST_PORT_NAMES`, the one value, because `@chatic/ports` holds types only;
   `HostPortNamesAreComplete` (`ListsExactly` from `@chatic/ports`) stops compiling when it misses a port or
-  names one that is not there, as `PortNamesAreComplete` does for `PORT_NAMES`, and the public-surface tests of `@chatic/runtime` and `@chatic/runtime-react` read their port lists from
-  `HOST_PORT_NAMES`.
+  names one that is not there, as `PortNamesAreComplete` does for `PORT_NAMES`, and the public-surface tests of `@chatic/runtime` and `@chatic/runtime-react` check every port in
+  `HOST_PORT_NAMES` through `runtime.ports()`, and name the seven that are also `runtime.<port>`.
   The bridge payloads an adapter hands through are aliases of these domain types in `@chatic/bridge-messages`;
   `host/contractShapes.spec.ts` checks at typecheck the two that are composed with the bridge envelope. `HostPorts` has one field per port, and each
   port has its type.
@@ -124,6 +124,12 @@ as `runtime.push.kind`, `runtime.push.notifications`, … because `runtime.push`
 `pushKind` is a string and cannot throw, so it is `undefined` until the publish; each push member is a
 stand-in that throws on use until then, rather than reading as `null` — the browser's answer — off a
 port that was never chosen. A `HostFacade` a test makes for itself binds nothing.
+
+These bindings are closed: runtime core takes no new module-level `let`, so a port added later has none and no
+`runtime.<port>`. It is read as `runtime.ports().<port>`. `ports()` returns `host.ports`, so it answers the published
+object itself for every port, the bound ones included, and throws before the publish as `host.ports` does. Call it
+at the point of use, like any port read. In a test, `fakeRuntime({ ports: { <port>: … } })` gives such a port;
+`ports()` of a fake answers the seven bound ports and push from the overrides given under their own names.
 
 The rules the ports keep:
 

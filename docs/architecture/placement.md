@@ -26,7 +26,7 @@ package (`layer:core-lib`); a helper with no domain in it (format, logger, http,
 Two answers that look like "yes" and are not:
 
 - **A port member that only some hosts have** is still one member. It is `null` on the hosts that lack it; a
-  feature never asks `runtime.<port>.kind` which side does the work (`@nx/workspace-host-port-kind`). The one
+  feature never asks a port's `kind` which side does the work (`@nx/workspace-host-port-kind`). The one
   exception is `checkout`, whose `kind` names the method (store, web, none), not the side.
 - **A hook one app uses** stays in that app, even when it reads the runtime (A4 in
   [`dou-ship`'s review reference](../config/skills/dou-ship/references/review.md#architecture)).
