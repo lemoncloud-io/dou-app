@@ -26,7 +26,7 @@ Lower is better for all but A5.
 | A6  | Feature folders that `apps/web` and `apps/desktop-web` both have.                                                                                                                                                                                   |
 | A7  | Hand-kept lists that no test or check reads: workflow path filters, the `paths` globs in `REVIEW.md` (with the globs that match no file), the storage regex copied into Jest configs, tsconfig references.                                          |
 | A8  | Markdown mentions, outside `docs/adr/` and changelogs, of a top-level `apps/<x>` or `libs/<x>` folder that does not exist (a move inside a folder that still exists is not seen), or of an `@chatic/<name>` that no package or path alias declares. |
-| A9  | Module-level `let` in non-test code under `libs/runtime/core/src`.                                                                                                                                                                                  |
+| A9  | Module-level `let` in non-test code under `libs/runtime/core/src`, counted by the runtime-core module state ratchet.                                                                                                                                |
 | A10 | Lines `jscpd` finds in clones with one side in `apps/web/src` and the other in `apps/desktop-web/src` (not tests), counted by the web ↔ desktop-web duplication ratchet; `parts` gives the clone count.                                            |
 
 A8 skips a line, or the line after one, whose prose outside code spans speaks of history (`was`, `until`, `renamed`, `does not exist`, …), so

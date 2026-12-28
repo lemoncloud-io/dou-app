@@ -261,6 +261,8 @@ accounts or profiles.
     - one process must run the runtime more than once;
     - parallel tests keep leaking slot state from one test into another.
 - Until then, new code adds no module-level state to `libs/runtime/core/src`: state goes into the default
-  `RuntimeInstance`, or into an object the caller creates and holds. A ratchet on A9, added in its own change, is to enforce this. The avatar
-  host, its image loader and the upload memo, which a later feature had added as three module `let` bindings
-  (A9 16), moved into the default instance under this rule, and A9 is back at 13.
+  `RuntimeInstance`, or into an object the caller creates and holds. The `runtimeModuleState` ratchet
+  (`node scripts/ratchet.js check --only runtimeModuleState`, run by `yarn gate` and by CI) enforces this: it
+  fails a change that raises A9 above its committed baseline of 13, and a change that lowers A9 lowers the
+  baseline. The avatar host, its image loader and the upload memo, which a later feature had added as three
+  module `let` bindings (A9 16), moved into the default instance under this rule, and A9 is back at 13.

@@ -152,8 +152,13 @@ The same mechanism holds six more baselines, kept beside the script:
   `scripts/ratchet/web-desktop-duplication.js` (architecture metric A10). Copies inside one app are left to
   the jscpd baseline above. Code both apps need moves to a shared package instead of being copied.
 
-`yarn gate` checks these two and lowers their baselines like the source baseline, and `verify.yml` runs each as a
-step of its own. The duplication total counts across files like jscpd, so a count below it is only reported.
+- `scripts/ratchet/runtime-module-state-ratchet-baseline.json` — one total: module-level `let` bindings in
+  non-test code under `libs/runtime/core/src`, counted by `scripts/ratchet/runtime-module-state.js`
+  (architecture metric A9). New runtime-core state goes into the default `RuntimeInstance`, into an object the
+  caller creates and holds, or behind a published host port (ADR-0454); a failure prints that rule.
+
+`yarn gate` checks these three and lowers their baselines like the source baseline, and `verify.yml` runs each as a
+step of its own. The duplication and runtime-core totals count across files, so a count below them is only reported.
 
 knip and jscpd count across files: removing a copy in one file lowers the other file's count, and while a file is
 unused knip does not report its exports, which all appear once something imports it. So for these two a

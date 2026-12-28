@@ -2,6 +2,7 @@ const path = require('path');
 
 const { findBoundaryDisables } = require('../ratchet/boundary-disable');
 const { findPlatformAccess } = require('../ratchet/platform-api');
+const { findModuleLets } = require('../ratchet/runtime-module-state');
 const { crossPairs } = require('../ratchet/web-desktop-duplication');
 
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
@@ -319,10 +320,7 @@ const METRICS = [
         id: 'A9',
         title: 'module-level let in libs/runtime/core/src (non-test)',
         measure(repo) {
-            const files = repo.files.filter(
-                file => under(file, 'libs/runtime/core/src/') && isCode(file) && !isTest(file)
-            );
-            const findings = findAll(repo, files, /^(?:export\s+)?let\s[^\n]*/gm);
+            const findings = findModuleLets(repo.files, file => repo.read(file));
             return { value: findings.length, findings };
         },
     },

@@ -355,6 +355,18 @@ jobs:
                   fi
                   node "$JUDGE/scripts/ratchet.js" check --only webDesktopDuplication ${BASE:+--reference "$BASE"}
 
+            - name: Ratchet · module-level let in runtime core
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
+              env:
+                  BASE: ${{ needs.base.outputs.judge }}
+                  JUDGE: ${{ steps.judge.outputs.dir }}
+                  RATCHET_ROOT: ${{ github.workspace }}
+              run: |
+                  if ! grep -q '"runtimeModuleState"' "$JUDGE/scripts/ratchet/modes.json"; then
+                      JUDGE="$GITHUB_WORKSPACE"
+                  fi
+                  node "$JUDGE/scripts/ratchet.js" check --only runtimeModuleState ${BASE:+--reference "$BASE"}
+
     lint:
         needs: base
         name: lint
