@@ -1,0 +1,265 @@
+screen:
+    id: web.home.room-removal-confirm
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/home/hooks/useChannelRowActions.tsx
+        - apps/web/src/app/features/channels/components/ConfirmDialog.tsx
+        - apps/web/src/app/features/home/components/ChannelList.tsx
+        - apps/web/src/app/features/home/hooks/useDepartingRows.ts
+    docs: apps/web/docs/feature/home/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog has no data list to show.
+        - type: boundary
+          reason: There is no length or count limit in it.
+        - type: offline
+          reason: There is no handling of its own for a dropped network; it falls into the failure toast.
+        - type: multi
+          reason: Another user's action does not reach this confirmation.
+scenarios:
+    - id: web.home.room-removal-confirm.leave-room
+      title: Confirming leave slides the row out to the left and the list closes up
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The leave action sits behind a row swipe, a touch-only gesture the Studio tools cannot make. The slide-out motion itself is a visual check.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in and home shows the owner's place with the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: swipe the seeded group room's row to the left to open its actions
+            target: { testid: room-row }
+          - actor: member
+            do: tap the leave action
+            target: { role: button, name: 't:channelList.swipe.leave' }
+          - actor: member
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: 't:chat.settings.leftRoomToast' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: 't:chat.settings.leaveDialog.title' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: button, name: 't:channelList.swipe.leave' }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/home-swipe-actions.spec.ts
+
+    - id: web.home.room-removal-confirm.delete-room
+      title: A group room's owner confirms delete and the room leaves the list
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The delete action sits behind a row swipe, a touch-only gesture the Studio tools cannot make.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows their place with the seeded group room, which they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: swipe the seeded group room's row to the left to open its actions
+            target: { testid: room-row }
+          - actor: owner
+            do: tap the delete action
+            target: { role: button, name: 't:channelList.swipe.delete' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.deleteDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.deletedRoom' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: alertdialog, name: 't:chat.settings.deleteDialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.delete' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.home.room-removal-confirm.leave-failed
+      title: A failed leave or delete shows the failure toast and the row stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The action sits behind a row swipe, a touch-only gesture, and the case needs a server failure on the leave; the Studio tools can do neither.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in and home shows the owner's place with the seeded group room
+          - the leave call fails
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: swipe the seeded group room's row to the left to open its actions
+            target: { testid: room-row }
+          - actor: member
+            do: tap the leave action
+            target: { role: button, name: 't:channelList.swipe.leave' }
+          - actor: member
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: 't:chat.settings.leaveFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: 't:chat.settings.leaveDialog.title' }
+            assert: { count: 0 }
+          - actor: member
+            target: { text: 't:chat.settings.leftRoomToast' }
+            assert: { count: 0 }
+
+    - id: web.home.room-removal-confirm.cancel-closes-row
+      title: Cancel closes the open row and the room stays
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The action sits behind a row swipe, a touch-only gesture the Studio tools cannot make.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows their place with the seeded group room, which they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: swipe the seeded group room's row to the left to open its actions
+            target: { testid: room-row }
+          - actor: owner
+            do: tap the delete action
+            target: { role: button, name: 't:channelList.swipe.delete' }
+          - actor: owner
+            do: cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:chat.settings.deleteDialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.delete' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.deletedRoom' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: room-row }
+            assert: { visible: true }
+
+    - id: web.home.room-removal-confirm.copy-by-kind
+      title: A 1:1, a group and a delete each show their own confirmation copy
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Each confirmation opens from a row swipe, a touch-only gesture the Studio tools cannot make. The 1:1 wording also needs a 1:1 room between the two members, which no seed has; the steps cover delete and group leave.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both signed in and both see the seeded group room, which the owner owns
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: swipe the seeded group room's row to the left to open its actions
+            target: { testid: room-row }
+          - actor: owner
+            do: tap the delete action
+            target: { role: button, name: 't:channelList.swipe.delete' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: swipe the seeded group room's row to the left to open its actions
+            target: { testid: room-row }
+          - actor: member
+            do: tap the leave action
+            target: { role: button, name: 't:channelList.swipe.leave' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:chat.settings.deleteDialog.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.deleteDialog.description' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: alertdialog, name: 't:chat.settings.leaveDialog.title' }
+            assert: { visible: true }
+          - actor: member
+            target: { text: 't:chat.settings.leaveDialog.description' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: alertdialog, name: 't:chat.settings.dmLeaveDialog.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
+          - actor: member
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.home.room-removal-confirm.rejoin-draws-normally
+      title: A room joined again after leaving is drawn as a normal row
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The row is only held by a leave made from the row swipe, a touch-only gesture the Studio tools cannot make; coming back also needs a fresh invite from the owner, accepted by the member.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both signed in and both see the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: swipe the seeded group room's row to the left to open its actions
+            target: { testid: room-row }
+          - actor: member
+            do: tap the leave action
+            target: { role: button, name: 't:channelList.swipe.leave' }
+          - actor: member
+            do: confirm in the dialog and wait for the row to slide out
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+          - actor: owner
+            do: invite the member into the same room again
+          - actor: member
+            do: accept the invite and go back to the home screen
+            path: /
+      expect:
+          - actor: member
+            target: { testid: room-row }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: button, name: 't:channelList.swipe.leave' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: alertdialog, name: 't:chat.settings.leaveDialog.title' }
+            assert: { count: 0 }

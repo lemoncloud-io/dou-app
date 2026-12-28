@@ -1,0 +1,298 @@
+screen:
+    id: web.invite.sign-in-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/invite/accept/components/InviteSignInSheet.tsx
+        - apps/web/src/app/features/invite/accept/components/VerifiedInviteAcceptScreen.tsx
+        - apps/web/src/app/features/auth/hooks/useProviderSignIn.ts
+        - apps/web/src/app/features/auth/components/PhoneVerifySheet.tsx
+    docs: apps/web/docs/feature/invite/cloud-invite-and-save.md
+    not_applicable:
+        - type: empty
+          reason: The sheet has no list of data to show.
+        - type: offline
+          reason: The sheet has no handling of its own for a lost connection.
+        - type: multi
+          reason: No other user's action reaches the sheet.
+        - type: restore
+          reason: The open state of the sheet is not stored.
+scenarios:
+    - id: web.invite.sign-in-sheet.google-then-accept
+      title: Signing in with Google closes the sheet and the accept carries on
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Needs the app shell's Google sign-in and a phone verification code for the accept that follows, neither of which the local run has; it also needs an unused cloud room invite.
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee is not signed in and has the link of an unused cloud room invite sent to their number
+          - the page runs where Google sign-in is offered
+      steps:
+          - actor: invitee
+            do: open the cloud invite link
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to sign in and accept
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+          - actor: invitee
+            do: continue with Google and finish the sign-in
+            target: { role: button, name: 't:inviteAccept.signInSheet.google' }
+      expect:
+          - actor: invitee
+            target: { testid: invite-sign-in-sheet }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.title' }
+            assert: { visible: true }
+            within_ms: 15000
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.sign-in-sheet.apple-then-accept
+      title: Signing in with Apple lets the accept carry on
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs the app shell's Apple sign-in and a phone verification code for the accept that follows, neither of which the local run has; it also needs an unused cloud room invite.
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee is not signed in and has the link of an unused cloud room invite sent to their number
+          - the page runs where Apple sign-in is offered
+      steps:
+          - actor: invitee
+            do: open the cloud invite link
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to sign in and accept
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+          - actor: invitee
+            do: continue with Apple and finish the sign-in
+            target: { role: button, name: 't:inviteAccept.signInSheet.apple' }
+      expect:
+          - actor: invitee
+            target: { testid: invite-sign-in-sheet }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.title' }
+            assert: { visible: true }
+            within_ms: 15000
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.sign-in-sheet.phone-then-accept
+      title: Signing in with a phone number takes a code and the invite check takes one more
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs two phone verification codes, which the local backend cannot send; it also needs an unused cloud room invite.
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee is not signed in and has the link of an unused cloud room invite sent to their number
+      steps:
+          - actor: invitee
+            do: open the cloud invite link
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to sign in and accept
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+          - actor: invitee
+            do: continue with a phone number
+            target: { role: button, name: 't:inviteAccept.signInSheet.phone' }
+          - actor: invitee
+            do: type the phone number, ask for the code and type the received code
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: finish the phone sign-in
+            target: { role: button, name: 't:phoneVerify.complete' }
+      expect:
+          - actor: invitee
+            target: { text: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: invitee
+            target: { label: 't:phoneVerify.codeLabel' }
+            assert: { value: '', enabled: false }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.sign-in-sheet.sign-in-cancelled
+      title: A cancelled or failed sign-in leaves the invite confirm screen as it was
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs the app shell's provider sign-in to be started and then cancelled or failed, which the local run does not have; it also needs an unused cloud room invite.
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee is not signed in and has the link of an unused cloud room invite
+          - the page runs where Google sign-in is offered
+      steps:
+          - actor: invitee
+            do: open the cloud invite link
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to sign in and accept
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+          - actor: invitee
+            do: continue with Google and cancel the sign-in
+            target: { role: button, name: 't:inviteAccept.signInSheet.google' }
+          - actor: invitee
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: invitee
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+            assert: { visible: true, enabled: true }
+            within_ms: 5000
+          - actor: invitee
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.title' }
+            assert: { count: 0 }
+
+    - id: web.invite.sign-in-sheet.already-joined-account
+      title: An account that is already in the cloud enters with a toast after signing in
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs the app shell's provider sign-in, which the local run does not have, and an account that already joined the invited cloud.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is not signed in on this device and their account already joined the invited cloud
+          - member has the link of an unused cloud room invite into that cloud
+      steps:
+          - actor: member
+            do: open the cloud invite link
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: member
+            do: choose to sign in and accept
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+          - actor: member
+            do: continue with Google and finish the sign-in as the account that already joined
+            target: { role: button, name: 't:inviteAccept.signInSheet.google' }
+      expect:
+          - actor: member
+            target: { text: 't:inviteAcceptVerify.alreadyIn' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: member
+            target: { text: 't:inviteAcceptVerify.title' }
+            assert: { count: 0 }
+          - actor: member
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.invite.sign-in-sheet.phone-field-not-prefilled
+      title: The phone sign-in field is not filled with the invited number
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an unused cloud room invite sent to a phone number, with its link; the seeds hold no cloud invite.
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee is not signed in and has the link of an unused cloud room invite sent to a phone number
+      steps:
+          - actor: invitee
+            do: open the cloud invite link
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to sign in and accept
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+          - actor: invitee
+            do: continue with a phone number
+            target: { role: button, name: 't:inviteAccept.signInSheet.phone' }
+      expect:
+          - actor: invitee
+            target: { text: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: invitee
+            target: { label: 't:phoneVerify.phoneLabel' }
+            assert: { value: '' }
+          - actor: invitee
+            target: { testid: invite-sign-in-sheet }
+            assert: { count: 0 }
+
+    - id: web.invite.sign-in-sheet.busy-disables-others
+      title: While one provider is in progress the other buttons are disabled
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The Google and Apple buttons are drawn only where the app shell offers provider sign-in, and one must stay in progress; the local run has neither. It also needs an unused cloud room invite.
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee is not signed in and has the link of an unused cloud room invite
+          - the page runs where Google and Apple sign-in are offered
+      steps:
+          - actor: invitee
+            do: open the cloud invite link
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to sign in and accept
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+          - actor: invitee
+            do: continue with Google and leave the sign-in unanswered
+            target: { role: button, name: 't:inviteAccept.signInSheet.google' }
+      expect:
+          - actor: invitee
+            target: { role: button, name: 't:inviteAccept.signInSheet.apple' }
+            assert: { enabled: false }
+            within_ms: 5000
+          - actor: invitee
+            target: { testid: invite-sign-in-phone }
+            assert: { enabled: false }
+          - actor: invitee
+            target: { testid: invite-sign-in-sheet }
+            assert: { visible: true }
+
+    - id: web.invite.sign-in-sheet.save-screen-waits
+      title: The linking screen a sign-in opens waits until the invite confirm screen is left
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the app shell's provider sign-in and a phone verification code for the accept, neither of which the local run has; it also needs another cloud this device joined without signing in, so the sign-in has something to link.
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee's device holds a cloud joined without signing in
+          - invitee is not signed in and has the link of an unused cloud room invite into another cloud
+      steps:
+          - actor: invitee
+            do: open the cloud invite link
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to sign in and accept
+            target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
+          - actor: invitee
+            do: continue with Google and finish the sign-in
+            target: { role: button, name: 't:inviteAccept.signInSheet.google' }
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: invitee
+            target: { label: 't:phoneVerify.phoneLabel' }
+            assert: { visible: true, enabled: true }

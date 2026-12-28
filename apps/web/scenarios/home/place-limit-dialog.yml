@@ -1,0 +1,173 @@
+screen:
+    id: web.home.place-limit-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/home/components/PlaceLimitDialog.tsx
+        - apps/web/src/app/features/home/pages/HomePage.tsx
+    docs: apps/web/docs/feature/home/place-channel-create.md
+    not_applicable:
+        - type: empty
+          reason: The dialog has no data list to show.
+        - type: error
+          reason: The dialog makes no server call.
+        - type: permission
+          reason: Only an owner, who alone has the add place button, can open it.
+        - type: offline
+          reason: The dialog makes no server call.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: The open state is not stored anywhere.
+scenarios:
+    - id: web.home.place-limit-dialog.manage-places
+      title: The manage places action opens the settings hub of the current place
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The place cap check is skipped in dev and local builds, so the dialog needs a production-class build; it also needs a cloud with five places, which no seed has.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own that already holds five places, one of them selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: press the manage places action
+            target: { role: button, name: 't:homePage.placeLimit.manage' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:homePage.placeLimit.title' }
+            assert: { count: 0 }
+
+    - id: web.home.place-limit-dialog.add-cloud
+      title: The add cloud action raises the subscription flow
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the subscription and payment flow behind adding a cloud; the place cap check that opens the dialog is also skipped in dev and local builds. What the flow shows next depends on the account's cloud quota, so only the dialog closing is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own that already holds five places
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: press the add cloud action
+            target: { role: button, name: 't:homePage.placeLimit.addCloud' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:homePage.placeLimit.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.home.place-limit-dialog.opens-at-five-places
+      title: At five places the add button raises the limit notice instead of the create dialog
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The place cap check is skipped in dev and local builds, so the dialog needs a production-class build; it also needs a cloud with five places, which no seed has. The description interpolates the cap, so it is not targeted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own that already holds five places
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:homePage.placeLimit.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:homePage.placeLimit.manage' }
+            assert: { enabled: true }
+          - actor: owner
+            target: { role: button, name: 't:homePage.placeLimit.addCloud' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.home.place-limit-dialog.close-x
+      title: The X closes the dialog and the user stays on home
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The place cap check is skipped in dev and local builds, so the dialog needs a production-class build; it also needs a cloud with five places, which no seed has.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own that already holds five places
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: press the X in the dialog's corner
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:homePage.placeLimit.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:placeList.addPlace' }
+            assert: { visible: true }
+
+    - id: web.home.place-limit-dialog.manage-disabled-no-place
+      title: With no place selected the manage places action is disabled
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The place cap check is skipped in dev and local builds. It also needs five places with none selected, a state home leaves at once by switching to the first place, so no seed can hold it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own that holds five places, and the session has no selected place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:homePage.placeLimit.manage' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:homePage.placeLimit.addCloud' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:common.close' }

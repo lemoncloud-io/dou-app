@@ -1,0 +1,1347 @@
+screen:
+    id: web.home.cloud-session-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/home/components/CloudSessionSheet.tsx
+        - apps/web/src/app/features/home/components/cloud-session/CloudItem.tsx
+        - apps/web/src/app/features/home/components/cloud-session/DouHomeItem.tsx
+        - apps/web/src/app/features/home/components/cloud-session/InviteCloudItem.tsx
+        - apps/web/src/app/features/home/components/cloud-session/InvitedCloudSection.tsx
+        - apps/web/src/app/features/home/components/cloud-session/PairedCloudItem.tsx
+        - apps/web/src/app/features/home/components/cloud-session/MoveCloudButton.tsx
+        - apps/web/src/app/features/home/components/cloud-session/CloudKindTag.tsx
+        - apps/web/src/app/features/home/components/cloud-session/AddAccountButton.tsx
+    docs: apps/web/docs/feature/home/README.md
+scenarios:
+    - id: web.home.cloud-session-sheet.enter-owned-cloud
+      title: A tap on one of the user's own cloud rows enters that cloud
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home, not a cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: go back to DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-switch.spec.ts
+
+    - id: web.home.cloud-session-sheet.enter-invited-cloud
+      title: A tap on an invited cloud row enters that cloud
+      type: happy
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member joined the owner's cloud by invite, so that cloud is listed under Invited clouds
+          - member's home shows DoU Home, not a cloud
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: tap the row of the owner's cloud under the Invited clouds section
+      expect:
+          - actor: member
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: member
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: go back to DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+
+    - id: web.home.cloud-session-sheet.back-to-dou-home
+      title: A tap on the DoU Home row returns to the relay
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home, not a cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud and wait until the place row shows
+          - actor: owner
+            do: open the cloud list again
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the DoU Home row
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-switch.spec.ts
+
+    - id: web.home.cloud-session-sheet.enter-refused-rollback
+      title: A cloud that cannot be entered is rolled back and the relay rooms stay on home
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs the server to refuse the cloud entry, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home, not a cloud
+          - the server refuses the entry into the owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud while its entry is refused
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+            within_ms: 10000
+      e2e:
+          - apps/web-e2e/src/specs/cloud-switch.spec.ts
+
+    - id: web.home.cloud-session-sheet.pairing-revoked
+      title: A switch to a cloud whose approval was revoked signs the browser out with a toast
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a browser session that another device approved for one cloud through a device pairing, and that approval revoked afterwards; no seed holds a paired session.
+      actors: [guest, owner]
+      seed: base
+      given:
+          - guest's browser was approved for the owner's cloud through a device pairing
+          - guest's home shows DoU Home, not the cloud
+      steps:
+          - actor: owner
+            do: open device management
+            path: /mypage/devices
+          - actor: owner
+            do: revoke the approval given to guest's browser
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: guest
+            do: tap the row of the approved cloud
+      expect:
+          - actor: guest
+            target: { text: 't:pairing.cloud.ended' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: guest
+            target: { role: group, name: 't:homePage.places' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.home.cloud-session-sheet.other-account-cloud
+      title: A cloud that only this device holds for someone else is not linked after another account signs in
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on a second account signing in (Google, Apple or a phone code, none of which finish on the local backend) and on a cloud the first account already linked on this device.
+      actors: [member, stranger]
+      seed: base
+      given:
+          - member linked a cloud joined on this device to their account and then logged out
+          - stranger signs in on the same device with another account
+      steps:
+          - actor: stranger
+            do: go to the home screen
+            path: /
+          - actor: stranger
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: stranger
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: stranger
+            target: { testid: cloud-list-hidden-moved }
+            assert: { count: 0 }
+          - actor: stranger
+            target: { text: 't:guestCloud.list.emptyJoined' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.logout-hides-linked
+      title: A linked cloud hides after logout and comes back after signing in again
+      type: restore
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on signing in again after the logout (Google, Apple or a phone code, none of which finish on the local backend) and on a cloud joined on this device and linked to the account.
+      actors: [member]
+      seed: base
+      given:
+          - member linked a cloud joined on this device to their account and is signed in
+      steps:
+          - actor: member
+            do: log out from Settings
+            path: /mypage/settings
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: check that the linked cloud is hidden behind the count line, then close the list
+            target: { role: button, name: 't:cloudSessionSheet.close' }
+          - actor: member
+            do: sign in again with the same account
+            path: /mypage/login
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list again
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: member
+            target: { testid: cloud-list-hidden-moved }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:guestCloud.list.emptyJoined' }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.add-cloud
+      title: The create-a-cloud button starts the subscription flow
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the subscription and store payment that making a cloud needs; what follows the tap (a new cloud, the plans screen or the limit dialog) depends on the account's plan.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home, not a cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the create-a-cloud button under the list
+            target: { role: button, name: 't:guestCloud.list.create' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.home.cloud-session-sheet.link-guest-cloud
+      title: A signed-in user links a cloud only this device holds to the account with the Link button
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud joined on this device without signing in (a device-only record) on a signed-in account; no seed holds one.
+      actors: [member]
+      seed: base
+      given:
+          - member joined a cloud on this device without signing in and signed in afterwards
+          - that cloud is listed under Invited clouds with the joined-without-signing-in tag
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: tap Link on the row of the device-only cloud
+            target: { role: button, name: 't:guestCloud.list.move' }
+      expect:
+          - actor: member
+            target: { text: 't:guestCloud.list.moved' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:guestCloud.kind.deviceOnly' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.add-with-other-device
+      title: A guest opens the code screen with the add-a-cloud-with-another-device button
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in and home shows DoU Home
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: guest
+            do: tap the button that adds a cloud with another device
+            target: { role: button, name: 't:pairing.cloud.add' }
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:pairing.code.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.cloud-session-sheet.no-invited-clouds
+      title: The invited section shows its empty line when there is no invited cloud
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and was never invited to another cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { text: 't:guestCloud.list.emptyJoined' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:guestCloud.list.emptyJoinedDescription' }
+            assert: { visible: true }
+
+    - id: web.home.cloud-session-sheet.no-owned-clouds
+      title: The create-a-cloud button shows even when the user owns no cloud
+      type: empty
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in and owns no cloud
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: guest
+            target: { text: 't:guestCloud.kind.mine' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:guestCloud.list.create' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.home.cloud-session-sheet.catalog-load-failed
+      title: A cloud list that cannot be loaded shows an error line and a retry
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the cloud catalog read, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home
+          - the cloud catalog read fails with a server error
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { text: 't:cloudSessionSheet.errorLoading' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:cloudSessionSheet.retry' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.home.cloud-session-sheet.link-conflict-409
+      title: A link the server refuses with a conflict says the cloud stays on this device only
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the link request refused with a 409, which the Studio tools cannot inject; it also needs a device-only cloud record that no seed holds.
+      actors: [member]
+      seed: base
+      given:
+          - member joined a cloud on this device without signing in and signed in afterwards
+          - the server refuses the link with a conflict
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: tap Link on the row of the device-only cloud
+            target: { role: button, name: 't:guestCloud.list.move' }
+      expect:
+          - actor: member
+            target: { text: 't:guestCloud.list.failure.unknown' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:guestCloud.kind.blocked' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.guest-can-open
+      title: A guest can open the sheet and sees DoU Home and the invited clouds section
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in and home shows DoU Home
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: 't:guestCloud.kind.joined' }
+            assert: { visible: true }
+
+    - id: web.home.cloud-session-sheet.guest-approved-section
+      title: Only a guest sees the approved clouds section
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The section of its own is drawn only with feature.auth.guestCloudSave off, and that flag is on in every stage (with it on, approved clouds fold into Invited clouds under a tag); it also needs a browser approved through a device pairing.
+      actors: [guest]
+      seed: base
+      given:
+          - the save-to-account feature flag is off
+          - guest's browser was approved for one cloud through a device pairing
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: guest
+            target: { text: 't:pairing.cloud.section' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:pairing.cloud.pairedLabel' }
+            assert: { visible: true }
+
+    - id: web.home.cloud-session-sheet.signed-out-link-asks-sign-in
+      title: Link asks a user who is not signed in to sign in
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud joined on this device without signing in (a device-only record); no seed holds one.
+      actors: [guest]
+      seed: base
+      given:
+          - guest joined a cloud on this device without signing in
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: guest
+            do: tap Link on the row of the device-only cloud
+            target: { role: button, name: 't:guestCloud.list.move' }
+      expect:
+          - actor: guest
+            target: { text: 't:guestCloud.loginSheet.description' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:guestCloud.signIn.phone' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: 't:guestCloud.list.moved' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-access.spec.ts
+
+    - id: web.home.cloud-session-sheet.paired-cloud-only-this-one
+      title: A cloud opened by pairing carries the only-this-one-is-linked tag and no Link button
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a browser session that another device approved for one cloud through a device pairing; no seed holds one.
+      actors: [guest]
+      seed: base
+      given:
+          - guest's browser was approved for one cloud through a device pairing
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: guest
+            target: { text: 't:guestCloud.kind.pairedOnly' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.other-cloud-unread-mark
+      title: A cloud with unread messages shows a mark on its row
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner's home shows DoU Home, not the cloud
+          - member has the seeded room of the owner's cloud open
+      steps:
+          - actor: member
+            do: type a message into the composer of the seeded room
+            target: { testid: composer-input }
+            input: 'unread ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { role: status, name: 't:cloudSessionSheet.unreadBadge' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.home.cloud-session-sheet.sheet-closes-before-next
+      title: A tapped row closes the sheet before the next screen, and back finds it closed
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in and home shows DoU Home
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: guest
+            do: tap the button that adds a cloud with another device and wait for the code screen
+            target: { role: button, name: 't:pairing.cloud.add' }
+          - actor: guest
+            do: go back to home with the back button of the code screen
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: guest
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/overlay-exit-before-transition.spec.ts
+
+    - id: web.home.cloud-session-sheet.back-closes-sheet
+      title: Back closes the open sheet first and stays on home
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: go back once with the system back
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/back-navigation.spec.ts
+
+    - id: web.home.cloud-session-sheet.new-device-lists-account-clouds
+      title: A new device lists the account's clouds after signing in
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on signing in on a second, fresh device (Google, Apple or a phone code, none of which finish on the local backend) with an account that already has clouds linked.
+      actors: [member]
+      seed: base
+      given:
+          - member's account already has a cloud linked from another device
+          - member signs in on a device that never joined that cloud
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: member
+            target: { text: 't:guestCloud.list.emptyJoined' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: member
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { count: 0 }
+          - actor: member
+            target: { text: 't:guestCloud.kind.deviceOnly' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.collapse-section
+      title: A collapsed section hides its rows and the create-a-cloud button stays
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: collapse the Default section with the toggle in its head
+            target: { role: button, name: 't:cloudSessionSheet.toggleSection' }
+          - actor: owner
+            do: collapse the My clouds section with the toggle in its head
+            target: { role: button, name: 't:cloudSessionSheet.toggleSection' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:guestCloud.kind.mine' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:guestCloud.list.create' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.home.cloud-session-sheet.kind-tooltips
+      title: The info button in a section head explains that kind of cloud
+      type: happy
+      priority: P2
+      status: ready
+      note: The info buttons are named by an interpolated key (guestCloud.kind.infoAbout), so they are found by their test ids.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the info button in the My clouds head and read the tooltip
+            target: { testid: cloud-kind-info-owned }
+          - actor: owner
+            do: tap the info button in the Invited clouds head
+            target: { testid: cloud-kind-info-joined }
+      expect:
+          - actor: owner
+            target: { testid: cloud-kind-tooltip }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:guestCloud.kind.joinedInfo' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.invited-row-without-name
+      title: An invited row with no cloud name is titled by its owner caption
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an invited cloud whose cached row has no name yet (before its first connect); no seed holds one. With an owner name the caption is an interpolated key (cloudSessionSheet.invitedOwnerLabel), so only the fallback caption is asserted.
+      actors: [member]
+      seed: chatting
+      given:
+          - member was invited to a cloud whose row carries neither a cloud name nor an owner name
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: member
+            target: { role: button, name: 't:cloudSessionSheet.invitedFallbackLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.cloud-session-sheet.link-not-found-404
+      title: A link whose cloud is gone says it cannot be linked
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the link request answered with a 404, which the Studio tools cannot inject; it also needs a device-only cloud record that no seed holds.
+      actors: [member]
+      seed: base
+      given:
+          - member joined a cloud on this device without signing in and signed in afterwards
+          - the server answers the link with not found
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: tap Link on the row of the device-only cloud
+            target: { role: button, name: 't:guestCloud.list.move' }
+      expect:
+          - actor: member
+            target: { text: 't:guestCloud.list.failure.unavailable' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:guestCloud.kind.blocked' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.link-503-retry
+      title: A link that fails with a server error offers a retry that links once
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the link request to fail with a 503 once, which the Studio tools cannot inject; it also needs a device-only cloud record that no seed holds.
+      actors: [member]
+      seed: base
+      given:
+          - member joined a cloud on this device without signing in and signed in afterwards
+          - the server fails the first link request with a 503 and accepts the next
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: tap Link on the row of the device-only cloud and wait for the failure line
+            target: { role: button, name: 't:guestCloud.list.move' }
+          - actor: member
+            do: tap the retry button the row now shows
+            target: { role: button, name: 't:guestCloud.list.retry' }
+      expect:
+          - actor: member
+            target: { text: 't:guestCloud.list.moved' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:guestCloud.list.failure.network' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: button, name: 't:guestCloud.list.retry' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.provisioning-row-opens-hub
+      title: A row that is being set up, failed or held opens cloud management instead of entering
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud that is still being set up, failed its setup or is held; the seeded cloud is ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a cloud that is still being set up
+          - owner's home shows DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row that carries the creating badge
+            target: { text: 't:cloudSessionSheet.statusProvisioning' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { count: 0 }
+
+    - id: web.home.cloud-session-sheet.ending-cloud-still-enters
+      title: A cloud that ends at the next renewal can still be entered
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud scheduled to end at the next renewal (a cancelled subscription); the seeded cloud has no end scheduled.
+      actors: [owner]
+      seed: base
+      given:
+          - owner's cloud is scheduled to end at the next renewal and its row carries the ending-soon badge
+          - owner's home shows DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row that carries the ending-soon badge
+            target: { text: 't:cloudSessionSheet.statusEnding' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: go back to DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+
+    - id: web.home.cloud-session-sheet.sort-order
+      title: The selected cloud is listed first and the rest newest first
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs at least three owned clouds made at different times; the seed has one. The assert keys cannot state row order, so the agent reads the order of the rows under My clouds and compares it with the rule.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has three clouds made at different times
+          - owner's home shows DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: note that the rows under My clouds run from the newest cloud to the oldest, then tap the oldest one
+          - actor: owner
+            do: open the cloud list again and read the order of the rows under My clouds
+            target: { role: button, name: 't:homePage.switchCloud' }
+      cleanup:
+          - actor: owner
+            do: go back to DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+
+    - id: web.home.cloud-session-sheet.web-width-list
+      title: The list and Link work at web width
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud joined on this device without signing in (a device-only record) on a signed-in account; no seed holds one. The run also needs the Studio window at a desktop width; the device name to set is not fixed here.
+      actors: [member]
+      seed: base
+      given:
+          - the window is at a desktop web width
+          - member joined a cloud on this device without signing in and signed in afterwards
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: tap Link on the row of the device-only cloud
+            target: { role: button, name: 't:guestCloud.list.move' }
+      expect:
+          - actor: member
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { visible: true }
+          - actor: member
+            target: { text: 't:guestCloud.list.moved' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { count: 0 }
+            within_ms: 10000
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.link-offline-then-online
+      title: A link tried while offline shows a failure line and links once after the network is back
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's net.offline cuts the page's own requests but not the engine's connection, so the cut the link must meet cannot be produced; it also needs a device-only cloud record that no seed holds.
+      actors: [member]
+      seed: base
+      given:
+          - member joined a cloud on this device without signing in and signed in afterwards
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: cut the network
+            studio: { net: offline }
+          - actor: member
+            do: tap Link on the row of the device-only cloud and wait for the failure line
+            target: { role: button, name: 't:guestCloud.list.move' }
+          - actor: member
+            do: bring the network back
+            studio: { net: online }
+          - actor: member
+            do: tap the retry button the row now shows
+            target: { role: button, name: 't:guestCloud.list.retry' }
+      expect:
+          - actor: member
+            target: { text: 't:guestCloud.list.moved' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:guestCloud.list.failure.network' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: button, name: 't:guestCloud.list.retry' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: member
+            do: bring the network back
+            studio: { net: online }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.link-slow-reply-busy
+      title: A slow link reply keeps the button busy and a second tap sends nothing
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's latency setting slows the page's own requests but not the engine's connection, so the link reply cannot be held; it also needs a device-only cloud record that no seed holds.
+      actors: [member]
+      seed: base
+      given:
+          - member joined a cloud on this device without signing in and signed in afterwards
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: slow the network down
+            studio: { latency_ms: 5000 }
+          - actor: member
+            do: tap Link on the row of the device-only cloud
+            target: { role: button, name: 't:guestCloud.list.move' }
+          - actor: member
+            do: tap the same button again while the reply is still on its way
+            target: { role: button, name: 't:guestCloud.list.move' }
+      expect:
+          - actor: member
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { enabled: false }
+          - actor: member
+            target: { text: 't:guestCloud.list.moved' }
+            assert: { count: 1 }
+            within_ms: 15000
+      cleanup:
+          - actor: member
+            do: put the network speed back
+            studio: { latency_ms: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.link-socket-drop
+      title: A connection that drops while the link reply is awaited leaves no stuck spinner
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the chat connection dropped while the link reply is held; Studio's net.offline does not cut that connection. It also needs a device-only cloud record that no seed holds.
+      actors: [member]
+      seed: base
+      given:
+          - member joined a cloud on this device without signing in and signed in afterwards
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: tap Link on the row of the device-only cloud
+            target: { role: button, name: 't:guestCloud.list.move' }
+          - actor: member
+            do: cut the network while the reply is still on its way
+            studio: { net: offline }
+          - actor: member
+            do: bring the network back
+            studio: { net: online }
+      expect:
+          - actor: member
+            target: { text: 't:guestCloud.list.moved' }
+            assert: { count: 1 }
+            within_ms: 15000
+          - actor: member
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { count: 0 }
+            within_ms: 15000
+      cleanup:
+          - actor: member
+            do: bring the network back
+            studio: { net: online }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.home.cloud-session-sheet.switch-chaos
+      title: A fault during a switch leaves the switcher and the room list on the same cloud
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the connection dropped or the server failing in the middle of a cloud switch; Studio's net.offline does not cut the engine's connection and the tools cannot inject a server failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home, not a cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: tap the row of the owner's own cloud
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+            within_ms: 15000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+      e2e:
+          - apps/web-e2e/src/specs/chaos/cloud-switch-chaos.spec.ts
+
+    - id: web.home.cloud-session-sheet.skeleton-first-load-only
+      title: The skeleton shows on the first load only and the list stays while it is read again
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the cloud catalog read slowed so a reload is long enough to look at, and Studio's latency setting does not reach the engine's connection. The skeleton rows in CloudSessionSheet.tsx (the pulse blocks of the owned body) also have no accessible name, so only the rows staying can be asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home
+          - the cloud list was opened once, so the catalog is already loaded
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header, wait for the rows, then close it
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: slow the network down
+            studio: { latency_ms: 5000 }
+          - actor: owner
+            do: open the cloud list again and look at the My clouds section while it is read again
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:cloudSessionSheet.errorLoading' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: put the network speed back
+            studio: { latency_ms: 0 }
+
+    - id: web.home.cloud-session-sheet.provisioning-becomes-ready
+      title: A cloud that finishes its setup while the sheet is open raises a toast and its row changes
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud that is still being set up and finishes during the run; the seeded cloud is ready. The sheet polls every 30 seconds, so the wait sits at the limit of one expectation.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a cloud that is still being set up and is about to finish
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header and keep it open
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { text: 't:cloudSessionSheet.cloudReady' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:cloudSessionSheet.statusProvisioning' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.home.cloud-session-sheet.rename-shows-at-once
+      title: A renamed cloud shows its new name on its row at once
+      type: multi
+      priority: P2
+      status: ready
+      note: The run leaves the cloud under its new name; no later scenario depends on the name.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has entered their own cloud once, so cloud management lists it
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: open the owner's cloud, then its profile row
+            target: { text: 't:mypage.cloudManage.hub.profile' }
+          - actor: owner
+            do: replace the cloud name
+            target: { label: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'renamed ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:profileEdit.save' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { text: 'renamed ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.cloud-session-sheet.refetch-on-open
+      title: Every open of the sheet reads the cloud list again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The read on open is a request the page tools cannot see; the steps below only show that the list is drawn on each open. It runs fully once a tool can count the catalog requests.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: close it
+            target: { role: button, name: 't:cloudSessionSheet.close' }
+          - actor: owner
+            do: open the cloud list again
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:guestCloud.list.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:cloudSessionSheet.errorLoading' }
+            assert: { count: 0 }
