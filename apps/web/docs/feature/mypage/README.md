@@ -215,7 +215,10 @@ by its own sync — the relay holds the catalog row and nothing below it. So `Cl
 with a retry on failure) and keeps the user there afterwards; `CloudSessionGate` holds the body until
 it is live. The rename does not switch: `cloud.update` is sent to the relay whichever cloud is
 active, because the name it changes is that catalog row, so `CloudEditPage` edits from wherever the
-session already is. The hub still disables both rows for a cloud that is not ready to be entered —
+session already is. It is drawn on the shared edit frame ([create and edit frames](../../shell/create-and-edit-frames.md)):
+the header's save is off until the name changes, and leaving with an unsaved name asks first. The
+save counts only when the answer carries the name that was sent, and the list cache takes the
+answered name ([subscription](../subscription/README.md) has the rule). The hub still disables both rows for a cloud that is not ready to be entered —
 one still provisioning, one that failed, one the relay holds — and keeps the information screen,
 which is where that state is explained and where the cloud is released.
 

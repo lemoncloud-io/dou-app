@@ -11,17 +11,33 @@ jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         data: {
             useRuntimeRepositories: jest.fn(),
+            cloudsKeys: { lists: jest.fn() },
         },
     })
 );
 
 const updateCloudMock = jest.fn();
+const cacheReadMock = jest.fn();
+const cacheWriteMock = jest.fn();
+const cacheDeleteMock = jest.fn();
+let queryClient: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(QueryClientProvider, { client: new QueryClient() }, children);
+    createElement(QueryClientProvider, { client: queryClient }, children);
+const LIST_KEY = ['clouds', 'list', {}];
 
 beforeEach(() => {
     jest.clearAllMocks();
-    (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({ cloud: { updateCloud: updateCloudMock } });
+    queryClient = new QueryClient();
+    cacheReadMock.mockResolvedValue(null);
+    (runtime.data.cloudsKeys.lists as jest.Mock).mockReturnValue(['clouds', 'list']);
+    (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({
+        cloud: {
+            updateCloud: updateCloudMock,
+            cacheRead: cacheReadMock,
+            cacheWrite: cacheWriteMock,
+            cacheDelete: cacheDeleteMock,
+        },
+    });
 });
 
 describe('useUpdateCloudProfile', () => {
@@ -39,5 +55,102 @@ describe('useUpdateCloudProfile', () => {
 
         const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
         await expect(result.current.mutateAsync({ id: 'cloud-a', name: 'x' })).rejects.toThrow('boom');
+    });
+
+    it('fails the save when the answer carries a different name — an older server drops the rename', async () => {
+        updateCloudMock.mockResolvedValue({ id: 'cloud-a', name: 'Old Name' });
+        queryClient.setQueryData(LIST_KEY, { list: [{ id: 'cloud-a', name: 'Old Name' }] });
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+
+        await expect(result.current.mutateAsync({ id: 'cloud-a', name: 'My Cloud' })).rejects.toThrow();
+        expect(queryClient.getQueryData(LIST_KEY)).toEqual({ list: [{ id: 'cloud-a', name: 'Old Name' }] });
+    });
+
+    it('fails the save when the answer carries no name, and puts the local copy back as it was', async () => {
+        updateCloudMock.mockResolvedValue({ id: 'cloud-a' });
+        cacheReadMock.mockResolvedValue({ id: 'cloud-a', name: 'Old Name' });
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+
+        await expect(result.current.mutateAsync({ id: 'cloud-a', name: 'My Cloud' })).rejects.toThrow();
+        expect(cacheDeleteMock).toHaveBeenCalledWith('cloud-a');
+        expect(cacheWriteMock).toHaveBeenCalledWith({ id: 'cloud-a', name: 'Old Name' });
+    });
+
+    it('drops the local copy the typed name was written to when there was none before', async () => {
+        updateCloudMock.mockResolvedValue({ id: 'cloud-a' });
+        cacheReadMock.mockResolvedValue(null);
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+
+        await expect(result.current.mutateAsync({ id: 'cloud-a', name: 'My Cloud' })).rejects.toThrow();
+        expect(cacheDeleteMock).toHaveBeenCalledWith('cloud-a');
+        expect(cacheWriteMock).not.toHaveBeenCalled();
+    });
+
+    it('takes the typed name out of the local copy when the request itself fails', async () => {
+        updateCloudMock.mockRejectedValue(new Error('400'));
+        cacheReadMock.mockResolvedValue({ id: 'cloud-a', cid: 'cloud-a' });
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+
+        await expect(result.current.mutateAsync({ id: 'cloud-a', name: 'My Cloud' })).rejects.toThrow('400');
+        expect(cacheDeleteMock).toHaveBeenCalledWith('cloud-a');
+        expect(cacheWriteMock).toHaveBeenCalledWith({ id: 'cloud-a', cid: 'cloud-a' });
+    });
+
+    it('puts the name the server answered with into the cloud list, and leaves the other rows', async () => {
+        updateCloudMock.mockResolvedValue({ id: 'cloud-a', name: 'My Cloud' });
+        queryClient.setQueryData(LIST_KEY, {
+            list: [
+                { id: 'cloud-a', name: 'Old Name' },
+                { id: 'cloud-b', name: 'Lime' },
+            ],
+        });
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+        await result.current.mutateAsync({ id: 'cloud-a', name: 'My Cloud' });
+
+        expect(queryClient.getQueryData(LIST_KEY)).toEqual({
+            list: [
+                { id: 'cloud-a', name: 'My Cloud' },
+                { id: 'cloud-b', name: 'Lime' },
+            ],
+        });
+    });
+
+    it('drops a list read that was already out, so its old name does not land over the saved one', async () => {
+        updateCloudMock.mockResolvedValue({ id: 'cloud-a', name: 'My Cloud' });
+        const old = { list: [{ id: 'cloud-a', name: 'Old Name' }] };
+        queryClient.setQueryData(LIST_KEY, old);
+        let answer: (value: typeof old) => void = () => undefined;
+        const read = queryClient
+            .fetchQuery({ queryKey: LIST_KEY, queryFn: () => new Promise<typeof old>(resolve => (answer = resolve)) })
+            .catch(() => undefined);
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+        await result.current.mutateAsync({ id: 'cloud-a', name: 'My Cloud' });
+        answer(old);
+        await read;
+
+        expect(queryClient.getQueryData(LIST_KEY)).toEqual({ list: [{ id: 'cloud-a', name: 'My Cloud' }] });
+    });
+
+    it('does not re-read the cloud list after a save — the list answers with the old name for a moment', async () => {
+        updateCloudMock.mockResolvedValue({ id: 'cloud-a', name: 'My Cloud' });
+        const listRead = jest.fn().mockResolvedValue({ list: [{ id: 'cloud-a', name: 'Old Name' }] });
+        await queryClient.fetchQuery({ queryKey: LIST_KEY, queryFn: listRead });
+        const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+        const refetch = jest.spyOn(queryClient, 'refetchQueries');
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+        await result.current.mutateAsync({ id: 'cloud-a', name: 'My Cloud' });
+
+        expect(invalidate).not.toHaveBeenCalled();
+        expect(refetch).not.toHaveBeenCalled();
+        expect(listRead).toHaveBeenCalledTimes(1);
+        expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(false);
+        expect(queryClient.getQueryData(LIST_KEY)).toEqual({ list: [{ id: 'cloud-a', name: 'My Cloud' }] });
     });
 });

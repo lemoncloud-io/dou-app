@@ -3,11 +3,11 @@
 Three presentational pieces in `app/ui/components`, drawn by several features and imported by direct
 path. None of them calls a repository; the screen that mounts one owns the state and the writes.
 
-| Piece            | What it is                                         | Used by                                                                       |
-| ---------------- | -------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `StepFlowDialog` | a full-screen dialog that shows one step at a time | `CreatePlaceDialog`, `CreateChannelDialog`, `PlaceProfileCreateDialog`        |
-| `PhotoField`     | an avatar that opens the photo sheet               | the three step flows and the four edit screens                                |
-| `EditScreen`     | an edit form's chrome, as a page or a dialog       | `PlaceEditPage`, `ProfileEditPage`, `UpdateChannelDialog`, `PlaceProfileForm` |
+| Piece            | What it is                                         | Used by                                                                                        |
+| ---------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `StepFlowDialog` | a full-screen dialog that shows one step at a time | `CreatePlaceDialog`, `CreateChannelDialog`, `PlaceProfileCreateDialog`, `AddCloudFlowHost`     |
+| `PhotoField`     | an avatar that opens the photo sheet               | the three step flows and the four edit screens                                                 |
+| `EditScreen`     | an edit form's chrome, as a page or a dialog       | `PlaceEditPage`, `ProfileEditPage`, `CloudEditPage`, `UpdateChannelDialog`, `PlaceProfileForm` |
 
 ## `StepFlowDialog`
 
@@ -21,7 +21,7 @@ an optional secondary one, an optional `progress` and an optional `onBack` — a
   while `busy`. After a press it stays disabled for 300 ms: the button sits in the same place on every
   step, so without the hold a double tap on "Next" lands on the next step's "Create". The secondary
   action is a ghost button under it (the "Maybe later" slot) and is hidden while the keyboard is up,
-  when the primary floats just above the keyboard.
+  when the primary floats just above the keyboard. The hold covers it too.
 - Leaving asks through an `AlertDialog` only when the caller says the flow is `dirty` and passes
   `exit` copy; otherwise close calls `onExit` at once.
 - A step change slides the new step in from the right when its `order` is higher and from the left
