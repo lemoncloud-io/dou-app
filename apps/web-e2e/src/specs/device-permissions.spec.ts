@@ -33,6 +33,18 @@ const openPanel = async (page: Page): Promise<void> => {
     await page.getByRole('button', { name: 'Open attachments' }).click();
 };
 
+const RETURNS_COUNT_ONCE_WITHIN_MS = 1_000;
+
+const statusReads = (shell: FakeShell, permission: string): number =>
+    shell.received('GetPermissionStatus').filter(({ data }) => data.permission === permission).length;
+
+const openAppPermissions = async (page: Page): Promise<void> => {
+    await page.getByRole('navigation').getByRole('button', { name: 'MY' }).click();
+    await page.getByRole('button', { name: 'Settings' }).first().click();
+    await page.getByTestId('settings-permissions').click();
+    await expect(page.getByText('App permissions')).toBeVisible();
+};
+
 const comeBack = (shell: FakeShell): void => {
     sendToBackground(shell);
     bringToForeground(shell);
@@ -58,11 +70,13 @@ test('a camera that is off says so on its chip, guides to Settings, and stays pu
     await page.getByRole('button', { name: 'Open Settings' }).click();
     await expect.poll(() => shell.received('OpenSettings').length).toBe(1);
 
+    const readsBefore = statusReads(shell, 'CAMERA');
     comeBack(shell);
-    await expect.poll(() => shell.received('GetPermissionStatus').length).toBeGreaterThan(2);
+    await expect.poll(() => statusReads(shell, 'CAMERA')).toBeGreaterThan(readsBefore);
     await expect(guide(page)).toHaveAttribute('data-phase', 'open');
     expect(shell.received('RequestPermission').filter(({ data }) => data.permission === 'CAMERA')).toHaveLength(0);
 
+    await page.waitForTimeout(RETURNS_COUNT_ONCE_WITHIN_MS + 100);
     phone.CAMERA = 'GRANTED';
     comeBack(shell);
     await expect(page.getByRole('dialog', { name: 'The camera is on' })).toBeVisible();
@@ -164,14 +178,30 @@ test('home explains notifications once before the phone asks', async ({ page, sh
     await expect(home(page)).toBeVisible();
 });
 
+test('notifications turned off in Settings read as off, not as a first time', async ({ page, shell, evidence }) => {
+    const phone = phoneWith(shell);
+    await page.goto('/');
+    await expect(home(page)).toBeVisible();
+    await expect.poll(() => statusReads(shell, 'NOTIFICATIONS')).toBeGreaterThan(0);
+
+    phone.NOTIFICATIONS = 'DENIED';
+    const readsBefore = statusReads(shell, 'NOTIFICATIONS');
+    await page.goto('/');
+    await expect(home(page)).toBeVisible();
+    await expect.poll(() => statusReads(shell, 'NOTIFICATIONS')).toBeGreaterThan(readsBefore);
+    await openAppPermissions(page);
+
+    await expect(page.getByText('Off', { exact: true })).toHaveCount(1);
+    await expect(guide(page)).toHaveCount(0);
+    expect(shell.received('RequestPermission')).toHaveLength(0);
+    await evidence.shot('notifications off after they were on');
+});
+
 test('the App permissions screen lists every state', async ({ page, shell, evidence }) => {
     phoneWith(shell, { CAMERA: 'BLOCKED', PHOTO_LIBRARY: 'LIMITED', CONTACTS: 'DENIED', MICROPHONE: 'UNAVAILABLE' });
     await page.goto('/');
-    await page.getByRole('navigation').getByRole('button', { name: 'MY' }).click();
-    await page.getByRole('button', { name: 'Settings' }).first().click();
-    await page.getByTestId('settings-permissions').click();
+    await openAppPermissions(page);
 
-    await expect(page.getByText('App permissions')).toBeVisible();
     for (const state of ['Allowed', 'Off', 'Limited', 'Not asked yet', 'Not available']) {
         await expect(page.getByText(state, { exact: true })).toBeVisible();
     }
@@ -186,7 +216,8 @@ test('an app that cannot say draws its chips as before and asks for no notificat
 
     await expect(page.getByRole('button', { name: 'Camera', exact: true })).toBeVisible();
     await expect(guide(page)).toHaveCount(0);
-    expect(shell.received('GetPermissionStatus')).toHaveLength(0);
+    await expect(page.getByText('Off', { exact: true })).toHaveCount(0);
+    expect(shell.received('RequestPermission')).toHaveLength(0);
 });
 
 test.describe('with reduced motion', () => {
