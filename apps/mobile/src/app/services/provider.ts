@@ -48,7 +48,7 @@ import {
 } from '@chatic/host-mobile';
 import crashlytics from '@react-native-firebase/crashlytics';
 import type { INotificationService, IPushEventManager } from '@chatic/push-mobile';
-import { NotificationService, PushEventManager } from '@chatic/push-mobile';
+import { NotificationService, PushAvatarProfileDataSource, PushEventManager } from '@chatic/push-mobile';
 import type { IOAuthService } from '@chatic/host-mobile/signIn';
 import { OAuthService } from '@chatic/host-mobile/signIn';
 import { BootSplashBridge } from '../bridge/BootSplashBridge';
@@ -89,7 +89,7 @@ import {
 import { openSqliteDatabase } from '@chatic/db-sqlite-op';
 import type { ILogUploadQueueService } from './log/uploadQueue/types';
 import type * as NativeRuntimeModule from './runtime/nativeRuntime';
-import { clearPushAvatars, PushAvatarProfileDataSource, pushAvatarStore, startPushAvatarSync } from './pushAvatar';
+import { clearPushAvatars, pushAvatars } from '../../config/pushAvatars';
 
 const nativeEngineUids = (): string[] | null => {
     if (launchSessionOwner() !== 'native') return [];
@@ -99,7 +99,7 @@ const nativeEngineUids = (): string[] | null => {
 };
 
 const withPushAvatars = (source: ProfileDataSource): ICacheDataSource<CacheProfileView, ProfileQueryOptions> => {
-    const store = pushAvatarStore();
+    const store = pushAvatars.store();
     return store ? new PushAvatarProfileDataSource(source, store) : source;
 };
 
@@ -198,7 +198,7 @@ class DependencyProvider {
         attachNativeLoggerBridge();
 
         this.secureStorageService.start();
-        startPushAvatarSync({
+        pushAvatars.startSync({
             vaultValues: async () => {
                 const vault = await this.secureStorageService.get();
                 return vault.status === 'available' ? vault.values : null;
