@@ -11,6 +11,8 @@ const PLURAL_SUFFIXES = ['_zero', '_one', '_two', '_few', '_many', '_other'];
 const TRANSLATED = /^t:([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+)$/;
 const PLACEHOLDER = /\$\{([^}]*)\}/g;
 const KEY_TOKEN = /(^|[^A-Za-z0-9_])t:[A-Za-z0-9_-]+\.[A-Za-z0-9_-]/;
+const INTERPOLATION = /\{\{-?\s*([^\s,{}]+)[^{}]*\}\}/g;
+const SHARED_FEATURE = 'shared';
 
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, '../../..');
 
@@ -26,11 +28,11 @@ function listScreenFiles(dir, base = dir) {
         .sort();
 }
 
-function flattenKeys(node, prefix, into) {
+function flattenMessages(node, prefix, into) {
     for (const [key, value] of Object.entries(node)) {
         const full = prefix ? `${prefix}.${key}` : key;
-        if (value && typeof value === 'object') flattenKeys(value, full, into);
-        else into.add(full);
+        if (value && typeof value === 'object') flattenMessages(value, full, into);
+        else into.set(full, String(value));
     }
     return into;
 }
@@ -38,12 +40,59 @@ function flattenKeys(node, prefix, into) {
 function loadCatalogs(repoRoot) {
     return LOCALES.map(locale => {
         const file = path.join(repoRoot, 'apps/web/public/locales', locale, 'translation.json');
-        return { locale, keys: flattenKeys(JSON.parse(fs.readFileSync(file, 'utf8')), '', new Set()) };
+        return { locale, messages: flattenMessages(JSON.parse(fs.readFileSync(file, 'utf8')), '', new Map()) };
     });
 }
 
-function hasKey(keys, key) {
-    return keys.has(key) || PLURAL_SUFFIXES.some(suffix => keys.has(`${key}${suffix}`));
+function lookupKey(messages, key) {
+    const plurals = PLURAL_SUFFIXES.map(suffix => `${key}${suffix}`).filter(full => messages.has(full));
+    const forms = messages.has(key) ? [key, ...plurals] : plurals;
+    const placeholders = forms.flatMap(form => [...messages.get(form).matchAll(INTERPOLATION)].map(match => match[1]));
+    return {
+        found: forms.length > 0,
+        plural: plurals.length > 0,
+        needed: new Set([...placeholders, ...(plurals.length > 0 && !messages.has(key) ? ['count'] : [])]),
+    };
+}
+
+function checkKey(catalogs, key, vars, trail) {
+    const errors = [];
+    const entries = catalogs.map(({ locale, messages }) => ({ locale, ...lookupKey(messages, key) }));
+    for (const { locale, found } of entries) {
+        if (!found) errors.push(`${trail}: i18n key "${key}" is not in ${locale}`);
+    }
+    if (errors.length > 0) return errors;
+    const base = PLURAL_SUFFIXES.filter(suffix => key.endsWith(suffix)).map(suffix => key.slice(0, -suffix.length))[0];
+    if (base && catalogs.some(({ messages }) => messages.has(`${base}_other`))) {
+        return [`${trail}: "${key}" is one plural form; write "${base}" and give count`];
+    }
+    const needed = new Set(entries.flatMap(entry => [...entry.needed]));
+    if (!vars) {
+        if (needed.size > 0) {
+            errors.push(
+                `${trail}: i18n key "${key}" takes ${[...needed].join(', ')}; write { t: ${key}, vars: {...} }`
+            );
+        }
+        return errors;
+    }
+    const plural = entries.some(entry => entry.plural);
+    for (const name of needed) {
+        if (!(name in vars)) errors.push(`${trail}: i18n key "${key}" needs vars.${name}`);
+    }
+    for (const name of Object.keys(vars)) {
+        if (!needed.has(name) && !(plural && name === 'count')) {
+            errors.push(`${trail}: i18n key "${key}" has no {{${name}}}`);
+        }
+    }
+    return errors;
+}
+
+function eachTranslated(node, visit, trail = '') {
+    if (Array.isArray(node)) node.forEach((item, index) => eachTranslated(item, visit, `${trail}[${index}]`));
+    else if (node && typeof node === 'object') {
+        if (typeof node.t === 'string') visit(node, trail);
+        for (const [key, value] of Object.entries(node)) eachTranslated(value, visit, trail ? `${trail}.${key}` : key);
+    }
 }
 
 function eachString(node, visit, trail = '') {
@@ -73,10 +122,9 @@ function checkStrings(doc, catalogs) {
             errors.push(`${trail}: "${value}" is not a whole i18n key (write "t:<group>.<key>" and nothing else)`);
             return;
         }
-        for (const { locale, keys } of catalogs) {
-            if (!hasKey(keys, translated[1])) errors.push(`${trail}: i18n key "${translated[1]}" is not in ${locale}`);
-        }
+        errors.push(...checkKey(catalogs, translated[1], null, trail));
     });
+    eachTranslated(doc, ({ t, vars }, trail) => errors.push(...checkKey(catalogs, t, vars, trail)));
     return errors;
 }
 
@@ -108,6 +156,13 @@ function checkScenarios(doc) {
         if (!scenario.id.startsWith(`${doc.screen.id}.`)) {
             errors.push(`scenario id "${scenario.id}" does not start with "${doc.screen.id}."`);
         }
+        for (const list of ['steps', 'cleanup']) {
+            if ((scenario[list] ?? []).some(entry => entry.studio?.checkout)) {
+                errors.push(
+                    `${scenario.id}: ${list} sets studio.checkout, which reloads the page; set it in the scenario's studio`
+                );
+            }
+        }
         const actors = new Set(scenario.actors ?? []);
         for (const list of ['steps', 'expect', 'cleanup']) {
             for (const entry of scenario[list] ?? []) {
@@ -123,7 +178,7 @@ function checkScenarios(doc) {
 function checkPaths(doc, repoRoot) {
     const errors = [];
     const feature = doc.screen.id.split('.')[1];
-    if (!fs.existsSync(path.join(repoRoot, 'apps/web/src/app/features', feature))) {
+    if (feature !== SHARED_FEATURE && !fs.existsSync(path.join(repoRoot, 'apps/web/src/app/features', feature))) {
         errors.push(`feature "${feature}" is not a folder of apps/web/src/app/features`);
     }
     const referenced = [

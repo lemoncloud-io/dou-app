@@ -53,9 +53,7 @@ scenarios:
       title: Another member's message stacks in at the bottom of the feed
       type: multi
       priority: P0
-      status: blocked
-      blocked_by: seed
-      note: No signed-in member role exists yet; the member's phone verification cannot finish on the local backend.
+      status: ready
       actors: [owner, member]
       seed: chatting
       given:

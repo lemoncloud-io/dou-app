@@ -10,7 +10,8 @@ npx nx run web:scenario-check   # schema, ids, case types, i18n keys, paths (its
 
 ## Layout
 
-- `<feature>/<screen>.yml` — one screen. `<feature>` is a folder of `src/app/features/`.
+- `<feature>/<screen>.yml` — one screen. `<feature>` is a folder of `src/app/features/`, or `shared` for a screen
+  that no single feature owns.
 - `schema/screen.schema.json` — the format. `check.js` adds the rules a schema cannot hold.
 - `screen.id` is `web.<feature>.<screen>` and must match the path. A scenario id is `<screen.id>.<case>`; once
   given it never changes, because run records are joined by id.
@@ -46,23 +47,30 @@ never neither.
 
 ## Scenario fields
 
-| Field        | Rule                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| `title`      | One English sentence stating the outcome                                                          |
-| `priority`   | `P0`, `P1` or `P2`                                                                                |
-| `status`     | `draft` (title only), `ready` (runs), `blocked` (cannot run yet), `undefined` (no policy decided) |
-| `blocked_by` | With `blocked` only: `unnamed`, `tool`, `seed` or `env`. `note` says what is missing              |
-| `actors`     | Role names (`owner`, `member`). Never an account, a profile folder or a real name                 |
-| `seed`       | The starting data set the local backend loads                                                     |
-| `studio`     | Studio state for the whole scenario: `device`, `net` (`online`, `offline`), `latency_ms`          |
-| `given`      | What is true before the first step, in prose                                                      |
-| `steps`      | `actor`, `do`, and optionally `target`, `input`, `path`, `studio`                                 |
-| `expect`     | `actor`, `target`, `assert`, and optionally `within_ms`                                           |
-| `cleanup`    | Steps that always run afterwards, pass or fail (bring the network back, remove a leftover row)    |
-| `e2e`        | Playwright specs that cover the same case                                                         |
+| Field        | Rule                                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| `title`      | One English sentence stating the outcome                                                             |
+| `priority`   | `P0`, `P1` or `P2`                                                                                   |
+| `status`     | `draft` (title only), `ready` (runs), `blocked` (cannot run yet), `undefined` (no policy decided)    |
+| `blocked_by` | With `blocked` only: `unnamed`, `tool`, `seed` or `env`. `note` says what is missing                 |
+| `actors`     | Role names (`owner`, `member`). Never an account, a profile folder or a real name                    |
+| `seed`       | The starting data set the local backend loads                                                        |
+| `studio`     | Studio state for the whole scenario: `device`, `net` (`online`, `offline`), `latency_ms`, `checkout` |
+| `given`      | What is true before the first step, in prose                                                         |
+| `steps`      | `actor`, `do`, and optionally `target`, `input`, `path`, `studio`                                    |
+| `expect`     | `actor`, `target`, `assert`, and optionally `within_ms`                                              |
+| `cleanup`    | Steps that always run afterwards, pass or fail (bring the network back, remove a leftover row)       |
+| `e2e`        | Playwright specs that cover the same case                                                            |
 
 `ready` needs `priority`, `actors`, `seed`, `steps` and `expect`. `blocked` and `undefined` need `note`. A `blocked`
-scenario keeps its steps so it can run the day the blocker is gone.
+scenario keeps its steps so it can run the day the blocker is gone. Write `status` regardless of role: needing a
+role other than the owner does not make a scenario `blocked`.
+
+`studio.checkout` reloads the page, so only the scenario's `studio` may set it, never a step. `web` is Studio's
+`checkout.mode` `web`; `web-sandbox` adds `checkout.sandbox` `true`. Studio keeps both across launches, so after every
+such run the agent sets `checkout.mode` back to `none` and `checkout.sandbox` to `false`. The sandbox turns on only in
+a debug or dev-stage Studio, so until then a `web-sandbox` scenario is `blocked_by: env`. No step enters card details
+or completes a payment. Store payments are still `blocked_by: env`.
 
 - `path` opens a screen by address (`page_navigate`). The agent binds a `:param` in it from the address of the
   screen it just opened. Click through only when the way there is what the scenario tests.
@@ -92,6 +100,11 @@ A name that comes from the app's copy is written as its key: `name: 't:common.cl
 no text around it. The agent resolves it with `public/locales/<language>/translation.json`; runs use `ko`. The
 checker fails a key missing from `ko` or `en`. Text a person typed (a message, a room name) is written as it is, and
 so is a name the app does not translate yet — list those in the pull request, they are defects.
+
+A key whose message has `{{…}}` is written as an object in `name`, `label`, `text` and in an asserted `text` or
+`value`: `{ t: chat.room.openProfile, vars: { name: 'member' } }`. `vars` names exactly the placeholders (a plural key
+is written without its suffix and takes `count`); a value may hold `${run}`. A value unknown before the run is `'*'`:
+the agent reads the screen for the text that matches the rest of the message, and two or more matches fail.
 
 ## Verdicts
 
