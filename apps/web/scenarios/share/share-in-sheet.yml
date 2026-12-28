@@ -17,7 +17,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send also uploads files, which does not work locally. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send also uploads files, which does not work locally.
       actors: [owner]
       seed: chatting
       given:
@@ -39,6 +39,7 @@ scenarios:
             input: 'caption ${run}'
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -58,7 +59,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -80,6 +81,7 @@ scenarios:
             input: 'plain ${run}'
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 'plain ${run}' }
@@ -95,7 +97,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -113,6 +115,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -128,7 +131,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target. The notice title carries the count (share.sentMany is interpolated), so only its View action is asserted.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -148,6 +151,7 @@ scenarios:
             do: pick the seeded group room in the room list
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 2 } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:share.title' }
@@ -160,6 +164,10 @@ scenarios:
           - actor: owner
             target: { testid: bottom-tab-chat }
             assert: { visible: true }
+          - actor: owner
+            target: { text: { t: share.sentMany, vars: { count: 2 } } }
+            assert: { visible: true }
+            within_ms: 5000
       e2e:
           - apps/web-e2e/src/specs/share-sheet.spec.ts
 
@@ -197,7 +205,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The remove button's name carries the file name (chat.attach.removeFile is interpolated), so that step has no target."
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -212,6 +220,7 @@ scenarios:
             path: /share
           - actor: owner
             do: press the remove button on the document in the items strip
+            target: { role: button, name: { t: chat.attach.removeFile, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: group, name: 't:share.title' }
@@ -328,7 +337,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The button's name carries the cloud and place names (share.scope.change is interpolated), so that step has no target."
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -343,6 +352,7 @@ scenarios:
             path: /share
           - actor: owner
             do: press the cloud and place button under the sheet title
+            target: { role: button, name: { t: share.scope.change, vars: { scope: '*' } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:share.scope.title' }
@@ -582,7 +592,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The line that names them carries the names (share.notSent is interpolated), so the agent reads it under the items group.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -603,6 +613,10 @@ scenarios:
           - actor: owner
             target: { label: 't:share.messagePlaceholder' }
             assert: { visible: true }
+          - actor: owner
+            target: { text: { t: share.notSent, vars: { names: '*' } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.share-in-sheet.photo-read-failed-stays
       title: A photo read that fails outright sends nothing and the sheet stays
@@ -610,7 +624,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The read failure happens inside the shell and cannot be caused from the page (tool). The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The read failure happens inside the shell and cannot be caused from the page (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -628,6 +642,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 't:share.sendFailed' }
@@ -646,7 +661,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: "Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The notice carries the photo's name (share.notSent is interpolated), so only the opened room is asserted. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target."
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -664,6 +679,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -672,6 +688,10 @@ scenarios:
           - actor: owner
             target: { role: dialog, name: 't:share.title' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: share.notSent, vars: { names: '*' } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.share-in-sheet.room-failed-notice
       title: One room failing shows a notice with the room name and a View action
@@ -679,7 +699,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Studio tools cannot inject a server failure either (tool). The notice title carries the room name (share.sendFailedIn is interpolated), so only its View action is asserted.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Studio tools cannot inject a server failure either (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -700,6 +720,7 @@ scenarios:
             do: pick the seeded group room in the room list
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 2 } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:share.view' }
@@ -708,6 +729,10 @@ scenarios:
           - actor: owner
             target: { role: dialog, name: 't:share.title' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: share.sendFailedIn, vars: { room: '*' } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.share-in-sheet.several-failed-one-notice
       title: Two or more rooms failing are folded into one notice
@@ -736,6 +761,7 @@ scenarios:
             do: pick the seeded group room in the room list
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 2 } } }
       expect:
           - actor: owner
             target: { text: 't:share.sendFailedSome' }
@@ -751,7 +777,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The state is a race between picking a room and its send mounting; no tool can hold it open (tool). The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The state is a race between picking a room and its send mounting; no tool can hold it open (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -770,6 +796,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 't:share.sendFailed' }
@@ -884,7 +911,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs six rooms in the session place; the seed has two, the rest can be created from home first. The limit notice carries the number (share.limit is interpolated) and the shake is motion, so the count is what is asserted.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. It also needs six rooms in the session place; the seed has two, the rest can be created from home first.
       actors: [owner]
       seed: chatting
       given:
@@ -910,6 +937,10 @@ scenarios:
           - actor: owner
             target: { text: '6/5' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: share.limit, vars: { max: 5 } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.share-in-sheet.ten-files-per-message
       title: Up to ten files are sent and the rest are named
@@ -917,7 +948,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The line that names the rest carries the names (share.notSent is interpolated), so the agent counts the items in the group and reads the line.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -938,6 +969,10 @@ scenarios:
           - actor: owner
             target: { label: 't:share.messagePlaceholder' }
             assert: { visible: true }
+          - actor: owner
+            target: { text: { t: share.notSent, vars: { names: '*' } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.share-in-sheet.kind-size-limits
       title: A file over its kind's size or format limit is not sent
@@ -945,7 +980,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The name of the refused file shows in a line that carries it (share.notSent is interpolated).'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -969,6 +1004,10 @@ scenarios:
           - actor: owner
             target: { role: button, name: 't:share.send' }
             assert: { enabled: false }
+          - actor: owner
+            target: { text: { t: share.notSent, vars: { names: '*' } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.share-in-sheet.handoff-lists-stop-at-ten
       title: A handed-over room list is read only up to ten rooms
@@ -1006,7 +1045,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Once a room is picked the button reads as a count (share.sendTo is interpolated), so only the state with no room is asserted by target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -1103,7 +1142,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send uploads a file, which does not work locally, and no tool slows only the upload (tool). The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send uploads a file, which does not work locally, and no tool slows only the upload (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -1121,6 +1160,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
           - actor: owner
             do: leave the opened room for home while the upload is still running
             path: /
@@ -1230,6 +1270,7 @@ scenarios:
             do: pick the seeded group room in the room list
           - actor: owner
             do: press the cloud and place button under the sheet title
+            target: { role: button, name: { t: share.scope.change, vars: { scope: '*' } } }
           - actor: owner
             do: choose the second place in the places list
       expect:
@@ -1358,7 +1399,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Dragging the sheet down is a touch-only gesture, and the read is too short to hold open (tool). The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Dragging the sheet down is a touch-only gesture, and the read is too short to hold open (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -1376,6 +1417,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
           - actor: owner
             do: drag the sheet down by its handle while the photos are read
       expect:
@@ -1392,7 +1434,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The share has to arrive as a shell navigation over the open room. The history depth is read by the agent from the page. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The share has to arrive as a shell navigation over the open room. The history depth is read by the agent from the page.
       actors: [owner]
       seed: chatting
       given:
@@ -1416,6 +1458,7 @@ scenarios:
             input: 'same room ${run}'
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:share.title' }
@@ -1483,6 +1526,7 @@ scenarios:
             path: /share
           - actor: owner
             do: press the cloud and place button under the sheet title
+            target: { role: button, name: { t: share.scope.change, vars: { scope: '*' } } }
           - actor: owner
             do: choose the second cloud in the clouds list
       expect:
@@ -1537,7 +1581,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. The send button reads as a count once a room is picked (share.sendTo is interpolated), so that step has no target.'
+      note: Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.
       actors: [owner]
       seed: chatting
       given:
@@ -1559,6 +1603,7 @@ scenarios:
             input: 'once ${run}'
           - actor: owner
             do: press the send button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.sendTo, vars: { count: 1 } } }
           - actor: owner
             do: press the send button a second time before the sheet has closed
       expect:

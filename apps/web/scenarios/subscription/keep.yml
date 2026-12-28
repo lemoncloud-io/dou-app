@@ -92,7 +92,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked. The headline carries the count (key mypage.subscription.keep.headline, interpolated), so the section title is asserted instead. The radio group's checked state is read on the group's only checked-capable rows; with two rows the target is ambiguous by design and both must read unchecked.
+      note: 'Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked. The radio group checked state is read on the only checked-capable rows; with two rows the target is ambiguous by design and both must read unchecked.'
       actors: [owner]
       seed: base
       given:
@@ -115,6 +115,9 @@ scenarios:
           - actor: owner
             target: { text: 't:mypage.subscription.keep.selected' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.keep.headline, vars: { count: 1 } } }
+            assert: { visible: true }
 
     - id: web.subscription.keep.save-failed
       title: A failed save shows the failure toast and the screen stays
@@ -504,7 +507,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs seed data, a membership with a downgrade queued to a one-cloud tier, two owned clouds and no end-of-period date. The line that carries the date is one interpolated string (key mypage.subscription.keep.description), so the dash inside it cannot be written as a target; the agent reads the line under the headline.
+      note: 'Needs seed data, a membership with a downgrade queued to a one-cloud tier, two owned clouds and no end-of-period date.'
       actors: [owner]
       seed: base
       given:
@@ -519,3 +522,6 @@ scenarios:
             target: { text: 't:mypage.subscription.keep.section' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.subscription.keep.description, vars: { date: '-' } } }
+            assert: { visible: true }

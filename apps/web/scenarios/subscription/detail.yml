@@ -100,9 +100,10 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a subscription the website bills (payment) and on a host that declares the website as its checkout; neither is there locally. The website's list opens outside the app.
+      note: 'Needs a subscription the website bills, which only a real payment creates. The website list opens outside the app.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in on a host that sells on the web
           - the running subscription is billed by the website
@@ -149,7 +150,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs a running subscription with a plan change queued for the next renewal; no seed has a membership. The card's sentence carries the date and the plan name, so the body checks the fixed header and row labels.
+      note: 'Needs a running subscription with a plan change queued for the next renewal; no seed has a membership.'
       actors: [owner]
       seed: base
       given:
@@ -174,6 +175,9 @@ scenarios:
             assert: { visible: true }
           - actor: owner
             target: { text: 't:mypage.subscription.info.chargeOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.detail.pendingDescription, vars: { date: '*', product: '*' } } }
             assert: { visible: true }
 
     - id: web.subscription.detail.keep-pick-button
@@ -231,20 +235,23 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs a subscription inside its free trial; no seed has a membership. The chip's copy (the trialRemaining key) carries the number of days, so it cannot be written as a key; the agent reads the chip under the plan card and the body checks only that the plan is drawn.
+      note: 'Needs a subscription inside its free trial; no seed has a membership.'
       actors: [owner]
       seed: base
       given:
           - owner is signed in and the subscription is inside its free trial
       steps:
           - actor: owner
-            do: open the subscription detail and read the chip under the plan card
+            do: open the subscription detail
             path: /subscription/detail
       expect:
           - actor: owner
             target: { text: 't:mypage.subscription.state.active' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.subscription.trialRemaining, vars: { days: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.detail.no-subscription-redirect
       title: With no subscription the detail sends the user back to the list
@@ -331,7 +338,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs a running subscription with auto-renew turned off; no seed has a membership. The banner's sentence carries the last day and the chip carries the days left (the banner.ending description and chip keys), so neither can be written as a key; the agent reads both against the membership's end date.
+      note: 'Needs a running subscription with auto-renew turned off; no seed has a membership. The date and the days left are checked against the end date of the membership.'
       actors: [owner]
       seed: base
       given:
@@ -350,6 +357,12 @@ scenarios:
             assert: { visible: true }
           - actor: owner
             target: { text: 't:mypage.subscription.info.endsOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.banner.ending.description, vars: { date: '*' } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.banner.ending.chip, vars: { days: '*' } } }
             assert: { visible: true }
 
     - id: web.subscription.detail.expired-past-hold
@@ -598,10 +611,11 @@ scenarios:
       type: navigation
       priority: P1
       status: blocked
-      blocked_by: env
-      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the list draws no restore link, which the expectation reads. It also needs seed data, a running subscription.'
+      blocked_by: seed
+      note: 'Needs seed data, a running subscription.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in and has a running subscription
       steps:
@@ -616,7 +630,7 @@ scenarios:
             target: { role: button, name: 't:common.back' }
       expect:
           - actor: owner
-            target: { role: button, name: 't:mypage.subscription.restore' }
+            target: { role: button, name: 't:mypage.subscription.title' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner

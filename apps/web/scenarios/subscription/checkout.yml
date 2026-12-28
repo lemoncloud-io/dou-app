@@ -21,9 +21,10 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on a real card registration and payment, which do not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it. A plan row is named by its cloud count and price (key mypage.subscription.inAppCheckout.plan, interpolated), so it is found by role only. Whether the seeded owner counts as the account's main user is not confirmed.
+      note: 'Completing needs a real card registration and payment; the body stops when the card window opens. Whether the seeded owner counts as the main user of the account is not confirmed.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in as the account's main user and has no subscription
           - the host declares that the website sells
@@ -47,7 +48,7 @@ scenarios:
             target: { label: 't:mypage.subscription.inAppCheckout.payerEmail' }
             input: 'payer-${run}@example.com'
           - actor: owner
-            do: press the subscribe button and register a test card in the card window
+            do: press the subscribe button, which opens the card window
             target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
       expect:
           - actor: owner
@@ -62,11 +63,11 @@ scenarios:
       title: A guest is told to sign in with Google before any payment call
       type: permission
       priority: P0
-      status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web); the scenario studio field holds only device, net and latency, and Studio starts with checkout none, where this address returns to the plan picker. That no payment call goes out is checked by the e2e spec; here only the screen is read.
+      status: ready
+      note: 'That no payment call goes out is checked by the e2e spec; here only the screen is read.'
       actors: [guest]
       seed: base
+      studio: { checkout: web }
       given:
           - guest is not signed in
           - the host declares that the website sells
@@ -91,9 +92,10 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on a payment provider's card window that leaves the app and returns with a result in the address, which does not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      note: 'Needs a real card registration in the provider window, which leaves the app and returns with a result in the address.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in as the account's main user and has no subscription
           - the host declares that the website sells
@@ -105,7 +107,7 @@ scenarios:
             do: pick the first plan
             target: { role: radio }
           - actor: owner
-            do: fill the payer fields, press the subscribe button and register a test card in the provider's window
+            do: fill the payer fields and press the subscribe button, which opens the provider's window
             target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
           - actor: owner
             do: let the provider's window return to the checkout address with its result
@@ -122,11 +124,11 @@ scenarios:
       title: Changing the billing country shows that currency's plans
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set. The country buttons carry untranslated country codes. A plan row's price is interpolated, so the currency itself is not asserted; the payer fields, which only the default country asks for, are.
+      status: ready
+      note: 'The country buttons carry untranslated country codes. Plan rows come from the server catalog, and that the local backend lists website plans is not confirmed. More than one row can match, so the currency itself is not asserted; the payer fields, which only the default country asks for, are.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in as the account's main user and has no subscription
           - the host declares that the website sells
@@ -150,11 +152,10 @@ scenarios:
       title: A country that needs payer details asks for name, phone and email
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set.
+      status: ready
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in as the account's main user and has no subscription
           - the host declares that the website sells
@@ -180,9 +181,10 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a payment that completes, which does not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      note: 'Needs a payment that completes.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner came from the cloud guide and has just finished a payment, so the done message is up
       steps:
@@ -204,9 +206,10 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: Needs a server failure on the session, plans or checkout call, which the Studio tools cannot inject (net.offline only cuts the page's own requests, not the engine connection). The host must also declare web checkout (Studio checkout mode web), which the scenario studio field cannot set.
+      note: "Needs a server failure on the session, plans or checkout call, which the Studio tools cannot inject (net.offline only cuts the page's own requests, not the engine connection)."
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in as the account's main user
           - the host declares that the website sells
@@ -229,10 +232,11 @@ scenarios:
       type: error
       priority: P1
       status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout with the sandbox on (Studio checkout mode web and sandbox), which the scenario studio field cannot set; the sandbox card dialog is what lets the registration be declined without a real card.
+      blocked_by: env
+      note: 'The sandbox turns on only in a debug or dev-stage Studio. The sandbox card dialog is what lets the registration be declined without a real card.'
       actors: [owner]
       seed: base
+      studio: { checkout: web-sandbox }
       given:
           - owner is signed in as the account's main user and has no subscription
           - the host declares that the website sells, with the sandbox on
@@ -270,9 +274,10 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a payment attempt the provider ends as failed, which does not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      note: 'Needs a real payment attempt that the provider ends as failed.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in as the account's main user and has no subscription
           - the host declares that the website sells
@@ -284,7 +289,7 @@ scenarios:
             do: pick the first plan
             target: { role: radio }
           - actor: owner
-            do: fill the payer fields, press the subscribe button and register a test card whose charge fails
+            do: fill the payer fields and press the subscribe button, which opens the card window
             target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
       expect:
           - actor: owner
@@ -300,10 +305,11 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set. It also needs seed data, a session that is a device paired to another account's cloud.
+      blocked_by: seed
+      note: 'Needs seed data, a session that is a device paired to the cloud of another account.'
       actors: [paired-device]
       seed: base
+      studio: { checkout: web }
       given:
           - paired-device uses a cloud through device pairing and is not the account's main user
           - the host declares that the website sells
@@ -327,6 +333,7 @@ scenarios:
       status: ready
       actors: [owner]
       seed: base
+      studio: { checkout: none }
       given:
           - owner is signed in
           - the host does not declare web checkout, as a store build and DoU Studio's default setting do not
@@ -347,11 +354,11 @@ scenarios:
       title: The subscribe button turns on only when a plan is picked and the payer details are filled
       type: boundary
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set. The body ends with every field filled; the button is off at each earlier point, which a single list of expectations cannot show.
+      status: ready
+      note: 'The body ends with every field filled; the button is off at each earlier point, which a single list of expectations cannot show. Plan rows come from the server catalog, and that the local backend lists website plans is not confirmed.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in as the account's main user and has no subscription
           - the host declares that the website sells
@@ -383,11 +390,10 @@ scenarios:
       title: A user with no subscription lands here from the plan picker's address
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default the plan picker stays.
+      status: ready
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in and has no subscription
           - the host declares that the website sells
@@ -410,11 +416,10 @@ scenarios:
       title: Back returns to the screen before the plan picker, not to the picker
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set.
+      status: ready
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in and has no subscription
           - the host declares that the website sells
@@ -448,9 +453,10 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a payment that completes, which does not work locally. It is also blocked by tool, since the host must declare web checkout (Studio checkout mode web) and the scenario studio field cannot set it.
+      note: 'Needs a payment that completes.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner has just finished a payment in the in-app checkout, so the done message is up
       steps:
@@ -471,10 +477,11 @@ scenarios:
       type: happy
       priority: P2
       status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout with the sandbox on (Studio checkout mode web and sandbox), which the scenario studio field cannot set.
+      blocked_by: env
+      note: 'The sandbox turns on only in a debug or dev-stage Studio.'
       actors: [owner]
       seed: base
+      studio: { checkout: web-sandbox }
       given:
           - owner is signed in
           - the host declares that the website sells, with the sandbox on
@@ -503,9 +510,10 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web) without a sandbox value of its own, which the scenario studio field cannot set; a value from the shell wins over the debug setting. The debug overlay's Config row for the checkout sandbox was not read for a target.
+      note: 'The debug overlay Config row for the checkout sandbox was not read for a target, and whether the web checkout mode of Studio leaves the sandbox value unset is not confirmed.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in on a development build
           - the host declares that the website sells and gives no sandbox value

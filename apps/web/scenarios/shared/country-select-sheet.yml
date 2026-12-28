@@ -1,0 +1,236 @@
+screen:
+    id: web.shared.country-select-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/ui/components/CountrySelectSheet.tsx
+        - apps/web/src/app/ui/components/CountrySelect.tsx
+    docs: apps/web/docs/feature/auth/international-phone-input.md
+    not_applicable:
+        - type: error
+          reason: The sheet calls no server.
+        - type: boundary
+          reason: The sheet has no length limit.
+        - type: offline
+          reason: The country list is built into the app.
+        - type: multi
+          reason: Another user's action does not reach this sheet.
+scenarios:
+    - id: web.shared.country-select-sheet.pick-country
+      title: Picking a country closes the sheet and the button shows its dial code
+      type: happy
+      priority: P0
+      status: ready
+      note: Reached through the contact invite screen, which shows its form only when the owner has a linked phone number and a place profile. Country names follow the display language and have no i18n key, so a row is found by its dial code.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, has a linked phone number and has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the contact invite screen
+            path: /invite/contact
+          - actor: owner
+            do: open the country sheet from the button before the phone field
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: search for the dial code
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: '+81'
+          - actor: owner
+            do: pick the row that shows the dial code
+            target: { text: '+81' }
+      expect:
+          - actor: owner
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+            assert: { text: '+81' }
+
+    - id: web.shared.country-select-sheet.search
+      title: A user finds a country by name, dial code or country code
+      type: happy
+      priority: P1
+      status: ready
+      note: Only the dial code and country code searches are run. Country names follow the display language, so no name is typed here.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, has a linked phone number and has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the contact invite screen
+            path: /invite/contact
+          - actor: owner
+            do: open the country sheet
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: search by dial code and check that the matching row is listed
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: '+81'
+          - actor: owner
+            do: replace the search with a country code and check that the same row is listed
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: 'jp'
+      expect:
+          - actor: owner
+            target: { text: '+81' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:phoneInput.noResults' }
+            assert: { count: 0 }
+
+    - id: web.shared.country-select-sheet.current-marked
+      title: The country chosen now carries a check mark
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The check icon in the chosen row has no accessible name, and the row has no selected state, only a colour.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, has a linked phone number and has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the contact invite screen
+            path: /invite/contact
+          - actor: owner
+            do: open the country sheet and find the check mark on the chosen country
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+      expect:
+          - actor: owner
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            assert: { visible: true }
+
+    - id: web.shared.country-select-sheet.no-results
+      title: A search with no match shows the no results notice
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, has a linked phone number and has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the contact invite screen
+            path: /invite/contact
+          - actor: owner
+            do: open the country sheet
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: search for text that matches no country
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: 'zzzzzz'
+      expect:
+          - actor: owner
+            target: { text: 't:phoneInput.noResults' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.shared.country-select-sheet.placeholder-before-pick
+      title: Before anything is picked the button shows its placeholder text
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: A country is filled in from the stored choice or from the region of the browser language. The placeholder needs no stored choice and a browser language without a region, which the Studio tools cannot set.
+      actors: [owner]
+      seed: chatting
+      given:
+          - no country was picked on this device and the browser language names no region
+      steps:
+          - actor: owner
+            do: go to the contact invite screen
+            path: /invite/contact
+      expect:
+          - actor: owner
+            target: { text: 't:phoneInput.countryPlaceholder' }
+            assert: { visible: true }
+
+    - id: web.shared.country-select-sheet.disabled-button
+      title: On a screen where the button is off the sheet does not open
+      type: permission
+      priority: P2
+      status: draft
+      note: The button accepts a disabled flag, but no screen that draws it passes one, so there is nowhere to try this.
+      actors: [owner]
+      seed: base
+
+    - id: web.shared.country-select-sheet.close
+      title: A user closes the sheet without changing the country
+      type: navigation
+      priority: P1
+      status: ready
+      note: The sheet's close button has a hard-coded English name.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, has a linked phone number and has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the contact invite screen
+            path: /invite/contact
+          - actor: owner
+            do: open the country sheet
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: search for a dial code
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: '+81'
+          - actor: owner
+            do: pick that row so the current country is known
+            target: { text: '+81' }
+          - actor: owner
+            do: open the sheet again
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: Close }
+      expect:
+          - actor: owner
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+            assert: { text: '+81' }
+
+    - id: web.shared.country-select-sheet.query-cleared-on-open
+      title: Opening the sheet again starts with an empty search
+      type: restore
+      priority: P2
+      status: ready
+      note: The sheet's close button has a hard-coded English name.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, has a linked phone number and has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the contact invite screen
+            path: /invite/contact
+          - actor: owner
+            do: open the country sheet
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: type a search
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            input: 'zzzzzz'
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: Close }
+          - actor: owner
+            do: open the sheet again
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+      expect:
+          - actor: owner
+            target: { label: 't:phoneInput.countrySearchPlaceholder' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:phoneInput.noResults' }
+            assert: { count: 0 }

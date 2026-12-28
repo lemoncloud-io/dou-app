@@ -26,7 +26,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked; the seeds have no subscription. The dialog's body carries a date (key mypage.subscription.keep.dialogDescription, interpolated), so its title is asserted.
+      note: 'Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked; the seeds have no subscription.'
       actors: [owner]
       seed: base
       given:
@@ -57,6 +57,9 @@ scenarios:
             target: { text: 't:mypage.subscription.detail.title' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.subscription.keep.dialogDescription, vars: { date: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.keep-confirm-dialog.cancel-keeps-picks
       title: Cancelling leaves the picked clouds as they were

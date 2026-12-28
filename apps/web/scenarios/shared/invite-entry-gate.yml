@@ -1,0 +1,140 @@
+screen:
+    id: web.shared.invite-entry-gate
+    kind: route
+    route: /
+    sources:
+        - apps/web/src/app/routes/InviteEntryGate.tsx
+        - apps/web/src/app/routes/PublicRoutes.tsx
+        - apps/web/src/app/routes/PrivateRoutes.tsx
+        - apps/web/src/app/features/invite/accept/lib/inviteEntryRedirect.ts
+    docs: apps/web/docs/shell/routing.md
+    not_applicable:
+        - type: error
+          reason: A query that is not an invite simply passes through.
+        - type: boundary
+          reason: The gate takes no input.
+        - type: offline
+          reason: The gate calls no server.
+        - type: multi
+          reason: Another user's action does not reach this gate.
+scenarios:
+    - id: web.shared.invite-entry-gate.invite-query-to-accept
+      title: A root address with an invite query opens invite acceptance instead of home
+      type: happy
+      priority: P0
+      status: ready
+      note: The code is made up, so invite acceptance ends in a notice dialog.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and onboarding is complete
+      steps:
+          - actor: owner
+            do: open the root address with a relay invite query
+            path: /?provider=invite&code=invt:1:${run}&relay=1
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { count: 0 }
+
+    - id: web.shared.invite-entry-gate.plain-root-passes
+      title: A root address without a query shows home as it is
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and onboarding is complete
+      steps:
+          - actor: owner
+            do: open the root address
+            path: /
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { count: 0 }
+
+    - id: web.shared.invite-entry-gate.signed-out-waits-at-root
+      title: A signed-out session waits at the root instead of being sent to the sign-in screen
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The signed-out state lasts only until the background guest sign-in finishes; holding it needs that sign-in to fail, which the Studio tools cannot cause. The signed-out root draws nothing of its own.
+      actors: [guest]
+      seed: base
+      given:
+          - guest has no session and the background guest sign-in does not finish
+      steps:
+          - actor: guest
+            do: open the root address
+            path: /
+      expect:
+          - actor: guest
+            target: { testid: bottom-tab-chat }
+            assert: { count: 0 }
+
+    - id: web.shared.invite-entry-gate.keeps-invite-query
+      title: The signed-out root keeps the invite query
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the signed-out state held by a failing guest sign-in, which the Studio tools cannot cause, and the query only shows in the address, which the page tools cannot read. The public route test pins this.
+      actors: [guest]
+      seed: base
+      given:
+          - guest has no session and the background guest sign-in does not finish
+      steps:
+          - actor: guest
+            do: open the root address with a relay invite query, then read the address
+            path: /?provider=invite&code=invt:1:${run}&relay=1
+      expect:
+          - actor: guest
+            target: { testid: bottom-tab-chat }
+            assert: { count: 0 }
+
+    - id: web.shared.invite-entry-gate.first-run-holds-invite
+      title: On first run the invite is held, and after onboarding the same address goes to acceptance
+      type: restore
+      priority: P1
+      status: ready
+      note: The skip button's name is not translated in the app. The code is made up, so invite acceptance ends in a notice dialog.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: go to the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the row that shows onboarding again, which makes this a first run
+            target: { text: 't:mypage.viewOnboarding' }
+          - actor: owner
+            do: with onboarding showing, open the root address with a relay invite query
+            path: /?provider=invite&code=invt:1:${run}&relay=1
+          - actor: owner
+            do: check that onboarding is shown, then skip it
+            target: { role: button, name: SKIP }
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: SKIP }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: if onboarding is still showing, skip it so later runs are not held
+            target: { role: button, name: SKIP }

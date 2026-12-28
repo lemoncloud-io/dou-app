@@ -19,7 +19,6 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: "The row switch's name carries the mini app's name inside a translated sentence, which a target cannot express; with one mini app in the list it is the only switch on the screen."
       actors: [owner]
       seed: base
       given:
@@ -44,10 +43,10 @@ scenarios:
             target: { role: button, name: 't:miniApps.sheet.submitAdd' }
           - actor: owner
             do: turn the row switch off
-            target: { role: switch }
+            target: { role: switch, name: { t: miniApps.switchLabel, vars: { name: 'Scenario app ${run}' } } }
       expect:
           - actor: owner
-            target: { role: switch }
+            target: { role: switch, name: { t: miniApps.switchLabel, vars: { name: 'Scenario app ${run}' } } }
             assert: { checked: false }
             within_ms: 5000
           - actor: owner
@@ -177,7 +176,6 @@ scenarios:
       type: empty
       priority: P1
       status: ready
-      note: The count is a translated pattern with the numbers put in; it reads the same in every language, so it is written as text.
       actors: [owner]
       seed: base
       given:
@@ -188,7 +186,7 @@ scenarios:
             path: /miniapps/manage
       expect:
           - actor: owner
-            target: { text: '0 / 10' }
+            target: { text: { t: miniApps.count, vars: { count: 0, max: 10 } } }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
@@ -282,7 +280,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: "Needs a mini app an admin holds; the owner cannot put one on hold from the app. The locked switch's name is also a translated sentence with the mini app's name in it, so it is found as the only switch."
+      note: Needs a mini app an admin holds; the owner cannot put one on hold from the app.
       actors: [owner]
       seed: base
       given:
@@ -298,10 +296,10 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: switch }
+            target: { role: switch, name: { t: miniApps.switchLabelHeld, vars: { name: '*' } } }
             assert: { enabled: false }
           - actor: owner
-            target: { role: switch }
+            target: { role: switch, name: { t: miniApps.switchLabelHeld, vars: { name: '*' } } }
             assert: { checked: false }
 
     - id: web.miniapps.manage.no-add-at-ten
@@ -309,7 +307,6 @@ scenarios:
       type: boundary
       priority: P1
       status: ready
-      note: The owner fills the list inside the scenario, ten adds through the sheet; the count is written as text because it reads the same in every language.
       actors: [owner]
       seed: base
       given:
@@ -322,7 +319,7 @@ scenarios:
             do: 'add ten mini apps one after another through the add row, named Ten 1 ${run} to Ten 10 ${run}, each with the same https address'
       expect:
           - actor: owner
-            target: { text: '10 / 10' }
+            target: { text: { t: miniApps.count, vars: { count: 10, max: 10 } } }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
@@ -391,7 +388,6 @@ scenarios:
       type: boundary
       priority: P2
       status: ready
-      note: The count is a translated pattern with the numbers put in; it reads the same in every language, so it is written as text.
       actors: [owner]
       seed: base
       given:
@@ -416,7 +412,7 @@ scenarios:
             target: { role: button, name: 't:miniApps.sheet.submitAdd' }
       expect:
           - actor: owner
-            target: { text: '1 / 10' }
+            target: { text: { t: miniApps.count, vars: { count: 1, max: 10 } } }
             assert: { visible: true }
             within_ms: 5000
       cleanup:
@@ -539,7 +535,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { text: '1 / 10' }
+            target: { text: { t: miniApps.count, vars: { count: 1, max: 10 } } }
             assert: { visible: true }
       cleanup:
           - actor: owner

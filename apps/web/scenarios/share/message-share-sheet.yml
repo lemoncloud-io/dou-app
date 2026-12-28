@@ -19,7 +19,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: tool
-      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. That the note comes before the original is read by the agent from the feed; page_expect cannot assert order.'
+      note: The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. That the note comes before the original is read by the agent from the feed; page_expect cannot assert order.
       actors: [owner]
       seed: chatting
       given:
@@ -53,6 +53,7 @@ scenarios:
             input: 'note ${run}'
           - actor: owner
             do: press the share button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.message.shareTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:share.message.title' }
@@ -73,7 +74,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Uploading files does not work locally, and the scenario also needs a sent message with a ready attachment, which none of the seeds has (seed). The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.
+      note: Uploading files does not work locally, and the scenario also needs a sent message with a ready attachment, which none of the seeds has (seed).
       actors: [owner]
       seed: chatting
       given:
@@ -95,6 +96,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the share button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.message.shareTo, vars: { count: 1 } } }
           - actor: owner
             do: go to the home screen
             path: /
@@ -116,7 +118,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. Only the text of the preview is asserted by target: the cloud name, author and time are data, and the thumbnails and attachment count (share.message.attachments is interpolated) need a seeded message with attachments, which no seed has.'
+      note: The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The cloud name, author and time are data, and the thumbnails and attachment count need a seeded message with attachments, which no seed has.
       actors: [owner]
       seed: chatting
       given:
@@ -205,7 +207,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. The notice title carries the count (share.message.sent is interpolated), so only its View action is asserted.'
+      note: The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead.
       actors: [owner]
       seed: chatting
       given:
@@ -235,6 +237,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the share button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.message.shareTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:share.message.title' }
@@ -247,6 +250,10 @@ scenarios:
           - actor: owner
             target: { testid: composer-input }
             assert: { visible: true }
+          - actor: owner
+            target: { text: { t: share.message.sent, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.message-share-sheet.fetch-progress
       title: The button shows the progress count while the attachments are fetched
@@ -254,7 +261,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed). The progress label carries the numbers (share.message.fetching is interpolated), so the agent reads it on the button.
+      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed).
       actors: [owner]
       seed: chatting
       given:
@@ -276,6 +283,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the share button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.message.shareTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:share.message.title' }
@@ -283,6 +291,10 @@ scenarios:
           - actor: owner
             target: { label: 't:share.message.notePlaceholder' }
             assert: { enabled: false }
+          - actor: owner
+            target: { text: { t: share.message.fetching, vars: { done: '*', total: 3 } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.message-share-sheet.no-destinations
       title: With no room to send to the list shows an empty notice
@@ -316,7 +328,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed), and the Studio tools cannot make the fetch fail (tool). The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.
+      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed), and the Studio tools cannot make the fetch fail (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -339,6 +351,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the share button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.message.shareTo, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 't:share.message.fetchFailed' }
@@ -357,7 +370,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: The Studio tools cannot inject a server failure on one room's send. The message menu opens on a long press, or on the context-menu event of a desktop pointer. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.
+      note: The Studio tools cannot inject a server failure on one room's send. The message menu opens on a long press, or on the context-menu event of a desktop pointer.
       actors: [owner]
       seed: chatting
       given:
@@ -390,6 +403,7 @@ scenarios:
             do: pick the seeded group room in the room list
           - actor: owner
             do: press the share button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.message.shareTo, vars: { count: 2 } } }
       expect:
           - actor: owner
             target: { text: 't:share.sendFailedSome' }
@@ -406,7 +420,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: 'Uploading files does not work locally, so no message with an attachment that fails the room rules (over its size limit or an unsupported format) can exist, and no seed has one (seed). The sheet also opens only through a long press (tool). The line carries the number (share.message.leftOut is interpolated), so the agent reads it above the note field.'
+      note: Uploading files does not work locally, so no message with an attachment that fails the room rules (over its size limit or an unsupported format) can exist, and no seed has one (seed). The sheet also opens only through a long press (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -431,6 +445,10 @@ scenarios:
           - actor: owner
             target: { label: 't:share.message.notePlaceholder' }
             assert: { visible: true }
+          - actor: owner
+            target: { text: { t: share.message.leftOut, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.message-share-sheet.menu-for-sent-with-content
       title: The Share item shows only for a sent message that has text or a ready attachment
@@ -532,7 +550,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The seed lists two rooms, so the scenario first creates rooms until six are listed; a seed with six rooms would make it cheaper. The limit notice carries the number (share.limit is interpolated), so the count is what is asserted.'
+      note: The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The seed lists two rooms, so the scenario first creates rooms until six are listed; a seed with six rooms would make it cheaper.
       actors: [owner]
       seed: chatting
       given:
@@ -574,6 +592,10 @@ scenarios:
           - actor: owner
             target: { text: '6/5' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: share.limit, vars: { max: 5 } } }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.share.message-share-sheet.preview-limits
       title: The preview shows at most four lines of text and four thumbnails
@@ -610,7 +632,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed). The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.
+      note: Uploading files does not work locally, so no message with a ready attachment can exist (seed).
       actors: [owner]
       seed: chatting
       given:
@@ -634,6 +656,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the share button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.message.shareTo, vars: { count: 1 } } }
           - actor: owner
             do: open the action menu of the first of the two messages with a long press
           - actor: owner
@@ -654,7 +677,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: 'A fetch runs only for a message with a ready attachment; uploading does not work locally and no seed has one (seed). The sheet also opens only through a long press (tool). The cancelled download is seen only in the network log. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.'
+      note: A fetch runs only for a message with a ready attachment; uploading does not work locally and no seed has one (seed). The sheet also opens only through a long press (tool). The cancelled download is seen only in the network log.
       actors: [owner]
       seed: chatting
       given:
@@ -676,6 +699,7 @@ scenarios:
             target: { role: checkbox, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the share button, which now names the number of rooms picked
+            target: { role: button, name: { t: share.message.shareTo, vars: { count: 1 } } }
           - actor: owner
             do: close the sheet while the button still shows the progress
             target: { role: button, name: 't:share.close' }

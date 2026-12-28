@@ -81,7 +81,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: Needs seed data, a running subscription below the top tier whose allowance the owned clouds already fill. The dialog's body carries the allowance (key addAccount.limitDialog.changeableDescription, interpolated), so its title is asserted.
+      note: 'Needs seed data, a running subscription below the top tier whose allowance the owned clouds already fill.'
       actors: [owner]
       seed: base
       given:
@@ -104,6 +104,9 @@ scenarios:
           - actor: owner
             target: { text: 't:addAccount.success' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: addAccount.limitDialog.changeableDescription, vars: { max: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.add-cloud-limit-dialog.change-plan
       title: The change plan button leads to the plan picker
@@ -232,7 +235,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs seed data, a running subscription on the top tier whose allowance the owned clouds already fill. The top-tier title carries the allowance (key addAccount.limitDialog.topTitle, interpolated), so the body line is asserted through the step and the button by its name.
+      note: 'Needs seed data, a running subscription on the top tier whose allowance the owned clouds already fill.'
       actors: [owner]
       seed: base
       given:
@@ -256,6 +259,9 @@ scenarios:
             target: { text: 't:mypage.subscription.state.active' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: addAccount.limitDialog.topTitle, vars: { max: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.add-cloud-limit-dialog.limit-unknown-not-refused
       title: When the limit is unknown the app does not refuse and leaves it to the server

@@ -69,7 +69,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a store purchase that replaces a running subscription; stores and payment do not work locally. It also needs a running store subscription below the top tier as starting data. The title and the two store notes carry plan names (the done changedTitle and confirm upgrade keys), so they cannot be written as keys; the agent reads the new plan's name in the heading.
+      note: 'Leans on a store purchase that replaces a running subscription; stores and payment do not work locally. It also needs a running store subscription below the top tier as starting data.'
       actors: [owner]
       seed: base
       given:
@@ -101,6 +101,9 @@ scenarios:
           - actor: owner
             target: { role: dialog, name: 't:mypage.subscription.done.newTitle' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.done.changedTitle, vars: { product: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.purchase-done-dialog.downgrade-scheduled
       title: A downgrade ends with the scheduled status and the day it applies
@@ -108,7 +111,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a store purchase that queues a downgrade; stores and payment do not work locally. It also needs a running store subscription above the entry tier as starting data. The sentence under the title carries the date and the plan name (the done scheduledDescription key), so it cannot be written as a key.
+      note: 'Leans on a store purchase that queues a downgrade; stores and payment do not work locally. It also needs a running store subscription above the entry tier as starting data.'
       actors: [owner]
       seed: base
       given:
@@ -140,6 +143,9 @@ scenarios:
           - actor: owner
             target: { role: button, name: 't:mypage.subscription.done.addCloud' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.done.scheduledDescription, vars: { product: '*', date: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.purchase-done-dialog.add-cloud-cta
       title: The add cloud button carries on into creating a cloud
@@ -220,7 +226,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on a store purchase that completes; stores and payment do not work locally. It also needs a catalog whose entry tier has trial days and an account that has not used its trial. The buy button's label then carries the trial days, so that step has no target.
+      note: 'Leans on a store purchase that completes; stores and payment do not work locally. It also needs a catalog whose entry tier has trial days and an account that has not used its trial.'
       actors: [owner]
       seed: base
       given:
@@ -237,6 +243,7 @@ scenarios:
             target: { role: button, name: 't:mypage.subscription.picker.next' }
           - actor: owner
             do: press the trial start button at the bottom of the confirm screen and complete the purchase in the store
+            target: { role: button, name: { t: mypage.subscription.cloudGuide.ctaWithTrial, vars: { days: '*' } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:mypage.subscription.done.newTitle' }

@@ -80,7 +80,7 @@ scenarios:
       type: permission
       priority: P0
       status: ready
-      note: "The dialog's title carries the mini app's name inside a translated sentence, which a target cannot express, so the body and the buttons are asserted. The other half, that a site DoU runs or has reviewed opens without the question, goes through the sub web view and is not covered here."
+      note: The other half, that a site DoU runs or has reviewed opens without the question, goes through the sub web view and is not covered here.
       actors: [owner]
       seed: base
       given:
@@ -121,6 +121,10 @@ scenarios:
           - actor: owner
             target: { role: button, name: 't:common.cancel' }
             assert: { visible: true }
+          - actor: owner
+            target: { text: { t: miniApps.consent.title, vars: { name: 'Scenario app ${run}' } } }
+            assert: { visible: true }
+            within_ms: 5000
       cleanup:
           - actor: owner
             do: cancel the question

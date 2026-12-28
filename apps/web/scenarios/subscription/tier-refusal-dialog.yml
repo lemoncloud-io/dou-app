@@ -20,7 +20,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a host that sells through a store; DoU Studio declares checkout none or web, so the picker lists no plan to tap. Plan cards are named by catalog data, and the dialog's button carries the offered plan's name (key mypage.subscription.refusal.selectInstead, interpolated), so neither step has a target; the button is the dialog's second one. A plan card exposes no selected state, so the continue button turning on stands for the pick.
+      note: 'Needs a host that sells through a store; DoU Studio declares checkout none or web, and on web the picker is replaced by the in-app checkout. Plan cards are named by catalog data, so the tap has no target. A plan card exposes no selected state, so the continue button turning on stands for the pick.'
       actors: [owner]
       seed: base
       given:
@@ -34,6 +34,7 @@ scenarios:
             do: tap the second-tier plan card
           - actor: owner
             do: press the dialog button that selects the offered plan instead
+            target: { role: button, name: { t: mypage.subscription.refusal.selectInstead, vars: { plan: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:mypage.subscription.refusal.entryTier.title' }
@@ -193,7 +194,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Needs a host that sells through a store. It also needs seed data, a running subscription billed by the other store. The body names the store through an interpolated value (key mypage.subscription.refusal.otherStore.description), so the store name is read by the agent and the title is asserted. Plan cards are named by catalog data, so the tap has no target.
+      note: 'Needs a host that sells through a store. It also needs seed data, a running subscription billed by the other store. Plan cards are named by catalog data, so the tap has no target.'
       actors: [owner]
       seed: base
       given:
@@ -213,6 +214,9 @@ scenarios:
           - actor: owner
             target: { role: button, name: 't:common.confirm' }
             assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.refusal.otherStore.description, vars: { store: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.tier-refusal-dialog.tie-goes-cheaper
       title: When two tiers are equally near, the cheaper one is offered
@@ -220,7 +224,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Needs a host that sells through a store. It also needs seed data, a running subscription billed by that store on a middle tier, so the tiers one below and one above are equally near when the current tier is tapped. The offered plan shows only inside interpolated strings (keys mypage.subscription.refusal.pickInstead and selectInstead), so the plan name is read by the agent and cannot be asserted by a target.
+      note: 'Needs a host that sells through a store. It also needs seed data, a running subscription billed by that store on a middle tier, so the tiers one below and one above are equally near when the current tier is tapped. Which plan the button names (tier two) is read by the agent. Plan cards are named by catalog data, so the tap has no target.'
       actors: [owner]
       seed: base
       given:
@@ -239,4 +243,7 @@ scenarios:
             within_ms: 5000
           - actor: owner
             target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.refusal.selectInstead, vars: { plan: '*' } } }
             assert: { visible: true }

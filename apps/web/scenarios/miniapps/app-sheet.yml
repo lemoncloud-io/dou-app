@@ -484,7 +484,7 @@ scenarios:
             target: { text: 'Scenario app ${run}' }
             assert: { count: 0 }
           - actor: owner
-            target: { text: '0 / 10' }
+            target: { text: { t: miniApps.count, vars: { count: 0, max: 10 } } }
             assert: { visible: true }
 
     - id: web.miniapps.app-sheet.opens-from-target
@@ -599,7 +599,6 @@ scenarios:
       type: boundary
       priority: P2
       status: ready
-      note: The notice is a translated sentence with the limit put in, which a target cannot express; the scenario asserts that the 31-character name is not added and the sheet stays open.
       actors: [owner]
       seed: base
       given:
@@ -633,6 +632,10 @@ scenarios:
           - actor: owner
             target: { text: 't:miniApps.sheet.added' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: miniApps.error.nameTooLong, vars: { max: 30 } } }
+            assert: { visible: true }
+            within_ms: 5000
       cleanup:
           - actor: owner
             do: press the Escape key to close the sheet
@@ -643,7 +646,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: The add row is gone at ten, so the refusal only arrives when the list fills from another device while the sheet is open; the Studio tools cannot inject that refusal. The notice is also a translated sentence with the limit put in, which a target cannot express.
+      note: The add row is gone at ten, so the refusal only arrives when the list fills from another device while the sheet is open; the Studio tools cannot inject that refusal.
       actors: [owner]
       seed: base
       given:
@@ -675,6 +678,10 @@ scenarios:
           - actor: owner
             target: { text: 't:miniApps.sheet.added' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: miniApps.error.tooMany, vars: { max: 10 } } }
+            assert: { visible: true }
+            within_ms: 5000
       cleanup:
           - actor: owner
             do: press the Escape key to close the sheet

@@ -96,7 +96,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs a host that sells through a store and a store purchase that completes. It also needs seed data, a running store subscription one tier above the picked plan. The line under the headline carries the date and the plan name (interpolated), so the headline is asserted instead.
+      note: 'Needs a host that sells through a store and a store purchase that completes. It also needs seed data, a running store subscription one tier above the picked plan. The plan card is named by catalog data, so its step has no target.'
       actors: [owner]
       seed: base
       given:
@@ -127,6 +127,9 @@ scenarios:
             target: { text: 't:mypage.subscription.state.scheduled' }
             assert: { visible: true }
             within_ms: 30000
+          - actor: owner
+            target: { text: { t: mypage.subscription.confirm.downgradeDescription, vars: { date: '*', product: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.confirm.web-active-refused
       title: With a running web subscription the purchase raises the web subscription dialog, not a payment failure
@@ -226,7 +229,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs a host that sells through a store and a store charge. It is also blocked by tool, since Studio's net.offline only cuts the page's own requests, not the engine connection, so the validation cannot be cut between the charge and the server check. The restore toast carries a count (interpolated), so the result is read from the screen leaving for the picker, where the plan now shows as the current one.
+      note: "Needs a host that sells through a store and a store charge. It is also blocked by tool, since net.offline only cuts the page's own requests, not the engine connection, so the validation cannot be cut between the charge and the server check."
       actors: [owner]
       seed: base
       given:
@@ -252,6 +255,9 @@ scenarios:
           - actor: owner
             target: { text: 't:mypage.subscription.restoreFailed' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.restoreSuccess, vars: { count: '*' } } }
+            assert: { visible: true }
       cleanup:
           - actor: owner
             do: bring the network back
@@ -263,7 +269,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a host that sells through a store and a store purchase that completes, plus a catalog whose entry plan has trial days. The trial button's label carries the number of days (key mypage.subscription.cloudGuide.ctaWithTrial, interpolated), so its step has no target; it is the only button in the footer.
+      note: 'Needs a host that sells through a store and a store purchase that completes, plus a catalog whose entry plan has trial days.'
       actors: [owner]
       seed: base
       given:
@@ -280,6 +286,7 @@ scenarios:
             target: { role: button, name: 't:mypage.subscription.picker.next' }
           - actor: owner
             do: press the footer button that offers the free trial and complete the purchase in the store sheet
+            target: { role: button, name: { t: mypage.subscription.cloudGuide.ctaWithTrial, vars: { days: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:mypage.subscription.subscribe' }
@@ -458,11 +465,10 @@ scenarios:
       title: Where the website sells, this address is replaced by the in-app checkout
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: Needs the host to declare web checkout (Studio checkout mode web); the scenario studio field holds only device, net and latency, and Studio starts with checkout none, where this address returns to the picker instead.
+      status: ready
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in and has no subscription
           - the host declares that the website sells
@@ -488,7 +494,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Needs a host that sells through a store, and seed data, a running store subscription below the top tier. The first upgrade notice carries the two plan names (interpolated), so the second one is asserted. This body is the App Store build; on the Google Play build the same line is the key mypage.subscription.confirm.upgradeGoogle2.
+      note: 'Needs a host that sells through a store, and seed data, a running store subscription below the top tier. This body is the App Store build; on the Google Play build the lines are the keys mypage.subscription.confirm.upgradeGoogle1 and upgradeGoogle2.'
       actors: [owner]
       seed: base
       given:
@@ -513,6 +519,9 @@ scenarios:
           - actor: owner
             target: { text: 't:mypage.subscription.confirm.upgradeGoogle2' }
             assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.confirm.upgradeApple1, vars: { product: '*', current: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.confirm.pending-timeout
       title: A payment that never finishes ends as a failure after 60 seconds

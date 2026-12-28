@@ -115,11 +115,10 @@ scenarios:
       title: Where the web sells, this address turns into the in-app checkout
       type: navigation
       priority: P0
-      status: blocked
-      blocked_by: tool
-      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, the picker stays and no handoff happens."
+      status: ready
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in on a host that sells on the web and has no subscription
       steps:
@@ -247,6 +246,7 @@ scenarios:
       note: "DoU Studio's default checkout mode is none, so the host sells nothing. Run it with that default."
       actors: [owner]
       seed: base
+      studio: { checkout: none }
       given:
           - owner is signed in on a host that sells nothing
       steps:
@@ -460,7 +460,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to carry a badge. It also needs seed data, an entry tier with trial days and an unused trial. The badge text carries the number of days, so the agent reads it.'
+      note: 'DoU Studio declares no store checkout, and its web checkout mode replaces the picker with the in-app checkout, so no plan carries a badge here. It also needs seed data, an entry tier with trial days and an unused trial.'
       actors: [owner]
       seed: base
       given:
@@ -475,6 +475,9 @@ scenarios:
             target: { text: 't:mypage.subscription.picker.productsTitle' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.subscription.trialBadge, vars: { days: '*' } } }
+            assert: { visible: true }
 
     - id: web.subscription.plans.restore-from-footer
       title: The restore link in the footer starts a restore
@@ -535,9 +538,10 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, no handoff happens. It also needs a slow or cut membership read; net.offline only cuts the page's own requests, not the engine connection."
+      note: "Needs a slow or cut membership read; net.offline only cuts the page's own requests, not the engine connection."
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in on a host that sells on the web
       steps:
@@ -566,9 +570,10 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, no handoff is waited for. It also needs the membership read to fail, and the Studio tools cannot inject a server failure."
+      note: 'Needs the membership read to fail, and the Studio tools cannot inject a server failure.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in on a host that sells on the web
           - the membership read fails
@@ -590,10 +595,11 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: tool
-      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, the picker stays for everyone. It also needs seed data, a running App Store or Google Play subscription."
+      blocked_by: env
+      note: 'Needs a running App Store or Google Play subscription, which only a store payment creates.'
       actors: [owner]
       seed: base
+      studio: { checkout: web }
       given:
           - owner is signed in on a host that sells on the web
           - the account has a running subscription a store bills
