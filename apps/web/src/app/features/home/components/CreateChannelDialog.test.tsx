@@ -36,7 +36,7 @@ jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
 }));
 jest.mock('../../../ui/hooks/useKeyboardOpen', () => ({ useKeyboardOpen: () => false }));
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigateMock }));
-jest.mock('@chatic/logger', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (k: string, o?: { count?: number; step?: number; total?: number }) =>
@@ -78,6 +78,27 @@ beforeEach(() => {
 });
 
 describe('CreateChannelDialog', () => {
+    it('tells a photo it could not read apart from one over the size limit', async () => {
+        (prepareImage as jest.Mock).mockRejectedValueOnce(new Error('decode'));
+        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+        typeName('여름 여행');
+        press(next());
+        const pick = (file: File) =>
+            act(async () => {
+                fireEvent.change(screen.getByTestId('photo-album-input'), { target: { files: [file] } });
+            });
+        const big = new File(['x'], 'big.png', { type: 'image/png' });
+        Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+        await pick(new File(['x'], 'small.png', { type: 'image/png' }));
+        expect(screen.getByText('photoSheet.readError')).toBeInTheDocument();
+        expect(screen.queryByText('createChannel.imageSizeError')).not.toBeInTheDocument();
+
+        await pick(big);
+        expect(screen.getByText('createChannel.imageSizeError')).toBeInTheDocument();
+        expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+    });
+
     it('asks for the name first, and moves on only with a valid one', () => {
         render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
 

@@ -2894,7 +2894,7 @@
         "nameHint": "Up to {{max}} characters.",
         "nameTooLong": "Up to {{max}} characters.",
         "photoOptional": "[optional]",
-        "imageSizeError": "That image could not be loaded. Please pick another.",
+        "imageSizeError": "Images must be 10MB or smaller.",
         "saveError": "Could not save. Please try again.",
         "cloud": {
             "title": "Create your own cloud",
@@ -3623,7 +3623,8 @@
         "album": "Choose from album",
         "camera": "Take a photo",
         "remove": "Remove photo",
-        "tapAgain": "Tap again"
+        "tapAgain": "Tap again",
+        "readError": "That image could not be loaded. Please pick another."
     },
     "stepFlow": {
         "progress": "{{step}}/{{total}}",

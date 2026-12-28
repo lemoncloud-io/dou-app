@@ -5,6 +5,7 @@ import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 import { Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
 
+import { pickImageErrorKey } from '../../../utils/pickImageError';
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 import { useSetMyPlaceProfile } from '../../../hooks';
 import type { AvatarChange } from '../../../utils/prepareAvatar';
@@ -140,7 +141,12 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                         setAvatar(next);
                         setNotice(null);
                     }}
-                    onError={() => setNotice({ variant: 'error', message: t('createPlace.imageSizeError') })}
+                    onError={error =>
+                        setNotice({
+                            variant: 'error',
+                            message: t(pickImageErrorKey(error, 'createPlace.imageSizeError')),
+                        })
+                    }
                     glyph="place"
                     readOnly={!!unswitchedPlace}
                     selectLabel={t('createPlace.photoLabel')}

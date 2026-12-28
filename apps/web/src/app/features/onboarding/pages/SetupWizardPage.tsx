@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
+import { pickImageErrorKey, type PickImageError } from '../../../utils/pickImageError';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -48,7 +49,8 @@ export const SetupWizardPage = () => {
     const { switchSite } = useSiteSwitch();
     const setMyPlaceProfile = useSetMyPlaceProfile();
 
-    const imageError = () => toast({ title: t('setupWizard.imageSizeError'), variant: 'destructive' });
+    const imageError = (error: PickImageError) =>
+        toast({ title: t(pickImageErrorKey(error, 'setupWizard.imageSizeError')), variant: 'destructive' });
     const placePhoto = usePickImage({
         onPicked: picked => setDraft(d => ({ ...d, placeAvatar: picked })),
         onError: imageError,

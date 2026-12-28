@@ -8,6 +8,7 @@ import { Text, TextField, Textarea } from '@chatic/design-system-components-mobi
 import { SelectableUserItem } from '@chatic/design-system-patterns-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
+import { pickImageErrorKey } from '../../../utils/pickImageError';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ROUTES } from '../../../routes/paths';
 import type { AvatarChange } from '../../../utils/prepareAvatar';
@@ -164,7 +165,12 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                         setAvatar(next);
                         setNotice(null);
                     }}
-                    onError={() => setNotice({ variant: 'error', message: t('createChannel.imageSizeError') })}
+                    onError={error =>
+                        setNotice({
+                            variant: 'error',
+                            message: t(pickImageErrorKey(error, 'createChannel.imageSizeError')),
+                        })
+                    }
                     glyph="group"
                     selectLabel={t('createChannel.photoLabel')}
                     className="gap-4 px-[18px]"

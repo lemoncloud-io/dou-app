@@ -2,12 +2,14 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { prepareImage } from '@chatic/host-web-browser';
+
 import { PlaceProfileCreateDialog } from './PlaceProfileCreateDialog';
 
 const onSubmitMock = jest.fn();
 
 jest.mock('@chatic/logger', () => ({
-    logger: { error: jest.fn() },
+    logger: { error: jest.fn(), warn: jest.fn() },
 }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn(), AVATAR_IMAGE: {} }));
 jest.mock('react-i18next', () => ({
@@ -44,6 +46,25 @@ afterAll(() => {
 beforeEach(() => jest.clearAllMocks());
 
 describe('PlaceProfileCreateDialog', () => {
+    it('tells a photo it could not read apart from one over the size limit', async () => {
+        (prepareImage as jest.Mock).mockRejectedValueOnce(new Error('decode'));
+        render(<PlaceProfileCreateDialog open onSubmit={onSubmitMock} placeName="p" onDone={noop} onExit={noop} />);
+        const pick = (file: File) =>
+            act(async () => {
+                fireEvent.change(screen.getByTestId('photo-album-input'), { target: { files: [file] } });
+            });
+        const big = new File(['x'], 'big.png', { type: 'image/png' });
+        Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+        await pick(new File(['x'], 'small.png', { type: 'image/png' }));
+        expect(screen.getByText('photoSheet.readError')).toBeInTheDocument();
+        expect(screen.queryByText('placeProfileCreate.imageSizeError')).not.toBeInTheDocument();
+
+        await pick(big);
+        expect(screen.getByText('placeProfileCreate.imageSizeError')).toBeInTheDocument();
+        expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+    });
+
     it('저장 버튼은 유효한 이름 전에는 비활성, 입력하면 활성화된다', () => {
         render(
             <PlaceProfileCreateDialog open onSubmit={onSubmitMock} placeName="북클럽" onDone={noop} onExit={noop} />

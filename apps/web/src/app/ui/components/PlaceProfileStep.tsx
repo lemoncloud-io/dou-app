@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { logger } from '@chatic/logger';
 import { Text, TextField } from '@chatic/design-system-components-mobile';
 
+import { pickImageErrorKey } from '../../utils/pickImageError';
 import { PhotoField } from './PhotoField';
 
 import type { AvatarChange } from '../../utils/prepareAvatar';
@@ -91,7 +92,12 @@ export const usePlaceProfileStep = ({
                         setAvatar(next);
                         setNotice(null);
                     }}
-                    onError={() => setNotice({ variant: 'error', message: t('placeProfileCreate.imageSizeError') })}
+                    onError={error =>
+                        setNotice({
+                            variant: 'error',
+                            message: t(pickImageErrorKey(error, 'placeProfileCreate.imageSizeError')),
+                        })
+                    }
                     selectLabel={t('placeProfileCreate.photoLabel')}
                     className="gap-4 px-[18px]"
                 >

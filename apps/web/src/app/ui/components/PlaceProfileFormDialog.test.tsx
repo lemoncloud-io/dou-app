@@ -8,7 +8,7 @@ import { PlaceProfileForm } from './PlaceProfileForm';
 import { PlaceProfileFormDialog, type PlaceProfileFormDialogProps } from './PlaceProfileFormDialog';
 
 jest.mock('@chatic/logger', () => ({
-    logger: { error: jest.fn() },
+    logger: { error: jest.fn(), warn: jest.fn() },
 }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn(), AVATAR_IMAGE: {} }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
@@ -29,7 +29,6 @@ const baseProps = (over: Partial<PlaceProfileFormDialogProps> = {}): PlaceProfil
     submitLabel: 'submit',
     successToast: 'saved-ok',
     saveError: 'save-failed',
-    imageSizeError: 'image-too-big',
     nameLabel: 'name',
     nameHint: 'hint',
     namePlaceholder: 'placeholder',
@@ -233,8 +232,19 @@ describe('PlaceProfileFormDialog', () => {
     it('10MB 초과 이미지는 에러 토스트를 띄우고 리사이즈를 시도하지 않는다', () => {
         render(<PlaceProfileFormDialog {...baseProps()} />);
         fireEvent.change(fileInput(), { target: { files: [bigFile()] } });
-        expect(mockToast).toHaveBeenCalledWith({ title: 'image-too-big', variant: 'destructive' });
+        expect(mockToast).toHaveBeenCalledWith({ title: 'placeProfileEdit.imageSizeError', variant: 'destructive' });
         expect(resizeMock).not.toHaveBeenCalled();
+    });
+
+    it('says the photo could not be read, not that it is too big, when decoding fails', async () => {
+        resizeMock.mockRejectedValueOnce(new Error('decode'));
+        render(<PlaceProfileFormDialog {...baseProps()} />);
+
+        await act(async () => {
+            fireEvent.change(fileInput(), { target: { files: [smallFile()] } });
+        });
+
+        expect(mockToast.mock.calls).toEqual([[{ title: 'photoSheet.readError', variant: 'destructive' }]]);
     });
 
     it('허용 이미지는 리사이즈 후 미리보기로 반영된다', async () => {

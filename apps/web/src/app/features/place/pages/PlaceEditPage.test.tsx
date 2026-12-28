@@ -201,6 +201,25 @@ describe('PlaceEditPage — 저장 실패 기록 (ADR-0099)', () => {
 });
 
 describe('PlaceEditPage — photo while typing', () => {
+    it('tells a photo it could not read apart from one over the size limit', async () => {
+        (prepareImage as jest.Mock).mockRejectedValueOnce(new Error('decode'));
+        render(<PlaceEditPage />);
+        const pick = (file: File) =>
+            act(async () => {
+                fireEvent.change(screen.getByTestId('photo-album-input'), { target: { files: [file] } });
+            });
+        const big = new File(['x'], 'big.png', { type: 'image/png' });
+        Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+        await pick(new File(['x'], 'small.png', { type: 'image/png' }));
+        expect(screen.getByText('photoSheet.readError')).toBeInTheDocument();
+        expect(screen.queryByText('placeEdit.imageSizeError')).not.toBeInTheDocument();
+
+        await pick(big);
+        expect(screen.getByText('placeEdit.imageSizeError')).toBeInTheDocument();
+        expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+    });
+
     it('keeps the photo at full size and folds only its caption while the keyboard is up', () => {
         mockKeyboardOpen = true;
         render(<PlaceEditPage />);

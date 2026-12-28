@@ -41,6 +41,26 @@ beforeEach(() => {
 });
 
 describe('UpdateChannelDialog — owner only', () => {
+    it('tells a photo it could not read apart from one over the size limit', async () => {
+        (prepareImage as jest.Mock).mockRejectedValueOnce(new Error('decode'));
+        mockChannel = { id: 'c1', name: '방', isOwner: true };
+        renderDialog();
+        const pick = (file: File) =>
+            act(async () => {
+                fireEvent.change(screen.getByTestId('photo-album-input'), { target: { files: [file] } });
+            });
+        const big = new File(['x'], 'big.png', { type: 'image/png' });
+        Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+        await pick(new File(['x'], 'small.png', { type: 'image/png' }));
+        expect(screen.getByText('photoSheet.readError')).toBeInTheDocument();
+        expect(screen.queryByText('placeEdit.imageSizeError')).not.toBeInTheDocument();
+
+        await pick(big);
+        expect(screen.getByText('placeEdit.imageSizeError')).toBeInTheDocument();
+        expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+    });
+
     it('lets the owner change the photo and the name, and sends only the name', async () => {
         mockChannel = { name: '방', thumbnail: '', isOwner: true, $join: undefined };
         renderDialog();

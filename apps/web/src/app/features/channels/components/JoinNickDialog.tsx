@@ -16,6 +16,7 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import { ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
+import { pickImageErrorKey, type PickImageError } from '../../../utils/pickImageError';
 import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { useMyProfile } from '../../../hooks';
@@ -63,7 +64,7 @@ export const JoinNickDialog = ({
 
     const [name, setName] = useState('');
     const [avatar, setAvatar] = useState<AvatarChange>();
-    const [imageSizeError, setImageSizeError] = useState(false);
+    const [imageError, setImageError] = useState<PickImageError | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const latestPick = useRef<File | null>(null);
     const seededRef = useRef(false);
@@ -73,12 +74,12 @@ export const JoinNickDialog = ({
             seededRef.current = true;
             setName(channel.$join?.nick ?? '');
             setAvatar(undefined);
-            setImageSizeError(false);
+            setImageError(null);
         } else if (!open) {
             seededRef.current = false;
             setName('');
             setAvatar(undefined);
-            setImageSizeError(false);
+            setImageError(null);
         }
     }, [open, channel]);
 
@@ -99,17 +100,17 @@ export const JoinNickDialog = ({
         latestPick.current = file;
         try {
             if (file.size > MAX_IMAGE_SIZE) {
-                setImageSizeError(true);
+                setImageError('tooLarge');
                 return;
             }
-            setImageSizeError(false);
+            setImageError(null);
             setAvatar(await prepareAvatar(file));
         } catch (error) {
             logger.warn('CHANNEL', 'self chat image encoding failed', {
                 error,
                 data: { sizeBytes: file.size, type: file.type },
             });
-            setImageSizeError(true);
+            if (latestPick.current === file) setImageError('unreadable');
         } finally {
             if (latestPick.current === file) input.value = '';
         }
@@ -210,9 +211,9 @@ export const JoinNickDialog = ({
                                         />
                                     )}
                                 </runtime.avatar.AvatarSource>
-                                {imageSizeError && (
+                                {imageError && (
                                     <Text className="text-[12px] text-destructive">
-                                        {t('placeEdit.imageSizeError')}
+                                        {t(pickImageErrorKey(imageError, 'placeEdit.imageSizeError'))}
                                     </Text>
                                 )}
                                 <input

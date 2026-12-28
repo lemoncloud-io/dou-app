@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
+import { pickImageErrorKey, type PickImageError } from '../../../utils/pickImageError';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { accountAvatar } from '@chatic/runtime-react';
@@ -30,7 +31,7 @@ export const ProfileEditPage = () => {
     const [baseline, setBaseline] = useState(() => baselineOf(profile));
     const [name, setName] = useState(baseline?.name ?? '');
     const [avatar, setAvatar] = useState<AvatarChange>();
-    const [imageSizeError, setImageSizeError] = useState(false);
+    const [imageError, setImageError] = useState<PickImageError | null>(null);
 
     if (!baseline && profile) {
         const seeded = baselineOf(profile);
@@ -81,9 +82,9 @@ export const ProfileEditPage = () => {
                     current={accountAvatar(profile)}
                     onChange={next => {
                         setAvatar(next);
-                        setImageSizeError(false);
+                        setImageError(null);
                     }}
-                    onError={() => setImageSizeError(true)}
+                    onError={setImageError}
                     glyph="user"
                     selectLabel={t('profileEdit.photoLabel')}
                     className="gap-4 px-[18px]"
@@ -96,9 +97,9 @@ export const ProfileEditPage = () => {
                             {t('profileEdit.photoOptional')}
                         </Text>
                     </div>
-                    {imageSizeError && (
+                    {imageError && (
                         <Text variant="caption" className="text-destructive">
-                            {t('profileEdit.imageSizeError')}
+                            {t(pickImageErrorKey(imageError, 'profileEdit.imageSizeError'))}
                         </Text>
                     )}
                 </PhotoField>

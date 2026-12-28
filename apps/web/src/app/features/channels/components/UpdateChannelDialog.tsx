@@ -7,6 +7,7 @@ import { Text, TextField, Textarea } from '@chatic/design-system-components-mobi
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { recordAvatar } from '@chatic/runtime-react';
 
+import { pickImageErrorKey, type PickImageError } from '../../../utils/pickImageError';
 import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { EditScreen } from '../../../ui/components/EditScreen';
 import { PhotoField } from '../../../ui/components/PhotoField';
@@ -39,7 +40,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const [name, setName] = useState('');
     const [desc, setDesc] = useState('');
     const [avatar, setAvatar] = useState<AvatarChange>();
-    const [imageSizeError, setImageSizeError] = useState(false);
+    const [imageError, setImageError] = useState<PickImageError | null>(null);
     const seededRef = useRef(false);
 
     useEffect(() => {
@@ -48,7 +49,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
             setName(channel.name ?? '');
             setDesc((channel.desc ?? '').trim());
             setAvatar(undefined);
-            setImageSizeError(false);
+            setImageError(null);
         } else if (!open) {
             seededRef.current = false;
         }
@@ -120,9 +121,9 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                     current={recordAvatar(channel)}
                     onChange={next => {
                         setAvatar(next);
-                        setImageSizeError(false);
+                        setImageError(null);
                     }}
-                    onError={() => setImageSizeError(true)}
+                    onError={setImageError}
                     glyph="group"
                     readOnly={!isOwner}
                     selectLabel={t('updateChannel.selectPhoto')}
@@ -144,9 +145,9 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                             </div>
                         </div>
                     )}
-                    {imageSizeError && (
+                    {imageError && (
                         <Text variant="caption" className="text-destructive">
-                            {t('placeEdit.imageSizeError')}
+                            {t(pickImageErrorKey(imageError, 'placeEdit.imageSizeError'))}
                         </Text>
                     )}
                 </PhotoField>
