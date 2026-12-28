@@ -1,0 +1,689 @@
+screen:
+    id: web.subscription.detail
+    kind: route
+    route: /subscription/detail
+    sources:
+        - apps/web/src/app/features/subscription/pages/SubscriptionDetailPage.tsx
+        - apps/web/src/app/features/subscription/components/PlanProductCard.tsx
+        - apps/web/src/app/features/subscription/components/cards/StatusBanner.tsx
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: boundary
+          reason: The screen takes no input.
+scenarios:
+    - id: web.subscription.detail.view-active
+      title: The detail shows the running plan and its information table
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner with a running, auto-renewing subscription; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running, auto-renewing subscription
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.status' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.period' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.nextPayment' }
+            assert: { visible: true }
+
+    - id: web.subscription.detail.change-plan
+      title: Change plan opens the plan picker
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the detail draws no change plan button. It also needs seed data, a running subscription bought on a store.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription bought on this device's store
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+          - actor: owner
+            do: press change plan
+            target: { role: button, name: 't:mypage.subscription.detail.changePlan' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { visible: true }
+
+    - id: web.subscription.detail.manage-in-store
+      title: Manage in store opens the store's subscription management
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the device's store opening its subscription management, an app-shell feature outside the page; stores do not work locally. It also needs a running store subscription as starting data. What opens is outside the page, so the body can only check that the detail is still there.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription bought on this device's store
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+          - actor: owner
+            do: press manage in store
+            target: { role: button, name: 't:mypage.subscription.detail.manageInStore' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.manageInStore' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.subscription.detail.manage-on-web
+      title: A web subscriber opens manage on the web
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a subscription the website bills, which only a real payment creates. The website list opens outside the app.'
+      actors: [owner]
+      seed: base
+      studio: { checkout: web }
+      given:
+          - owner is signed in on a host that sells on the web
+          - the running subscription is billed by the website
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+          - actor: owner
+            do: press manage on the web
+            target: { role: button, name: 't:mypage.subscription.detail.manageOnWeb' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.platformWeb' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-web-checkout.spec.ts
+
+    - id: web.subscription.detail.banner-opens-management
+      title: Tapping the status banner opens subscription management
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the device's store opening its subscription management; stores do not work locally. It also needs a running, auto-renewing store subscription as starting data.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running, auto-renewing subscription bought on this device's store
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+          - actor: owner
+            do: tap the status banner
+            target: { text: 't:mypage.subscription.banner.autoRenew.title' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.autoRenew.title' }
+            assert: { visible: true }
+
+    - id: web.subscription.detail.pending-change-card
+      title: A scheduled plan change shows a card with the day it applies and the day it is charged
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a running subscription with a plan change queued for the next renewal; no seed has a membership.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription with a downgrade queued
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.pendingTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.pendingHeader' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.scheduled' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.applyOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.chargeOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.detail.pendingDescription, vars: { date: '*', product: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.detail.keep-pick-button
+      title: The scheduled-change card leads to choosing the clouds to keep
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a queued downgrade whose allowance is below the number of owned clouds, with no cloud marked yet; no seed has a membership or a second cloud.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a downgrade queued
+          - owner holds more clouds than the new plan allows and has not chosen which to keep
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+          - actor: owner
+            do: press the button on the scheduled-change card
+            target: { role: button, name: 't:mypage.subscription.detail.keepPick' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.subscription.detail.resubscribe
+      title: An expired subscriber goes from subscribe again to the plan picker
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the detail draws no subscribe again button. It also needs seed data, an expired membership.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription has expired
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+          - actor: owner
+            do: press subscribe again
+            target: { role: button, name: 't:mypage.subscription.detail.resubscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.subscription.detail.trial-days-left
+      title: During a trial a chip shows the days left
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a subscription inside its free trial; no seed has a membership.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription is inside its free trial
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.subscription.trialRemaining, vars: { days: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.detail.no-subscription-redirect
+      title: With no subscription the detail sends the user back to the list
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open the subscription detail by address
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.changePlan' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.blocked-banner
+      title: A restricted subscription shows the restriction banner and no change plan button
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a membership an operator has blocked from the console; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and an operator has restricted the subscription
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.blocked.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.blockedNotice' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.changePlan' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.resubscribe' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.expired-within-hold
+      title: Within 30 days of expiry the banner says the clouds can be had back
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a membership that expired less than 30 days ago; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription expired less than 30 days ago
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.expired.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.expired.description' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.expiredOn' }
+            assert: { visible: true }
+
+    - id: web.subscription.detail.ending-banner
+      title: An ending subscription shows the last day and a days-left chip
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a running subscription with auto-renew turned off; no seed has a membership. The date and the days left are checked against the end date of the membership.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription is set to end at the close of its paid period
+      steps:
+          - actor: owner
+            do: open the subscription detail and read the banner's date and chip
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.ending.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.ending' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.endsOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.banner.ending.description, vars: { date: '*' } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.banner.ending.chip, vars: { days: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.detail.expired-past-hold
+      title: More than 30 days after expiry the banner makes no promise about the clouds
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a membership that expired more than 30 days ago; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription expired more than 30 days ago
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.expired.descriptionPastHold' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.expired.description' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.other-store-note
+      title: A subscription from the other store shows the store's name and a note, with no buttons
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so there is no device store for the purchase to differ from. It also needs seed data, a running subscription bought on the App Store.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through Google Play
+          - the running subscription was bought on the App Store
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.platformApple' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.changePlan' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.manageInStore' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-web-checkout.spec.ts
+
+    - id: web.subscription.detail.web-billed-in-app-note
+      title: In a store app a web subscription shows only a note with no link
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the host never counts as one that sells through a store. It also needs seed data, a running subscription the website bills.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the running subscription is billed by the website
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.webBilled' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.changePlan' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.manageOnWeb' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.manageInStore' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.web-lapsed-resubscribe
+      title: Once a web subscription has ended, a store app offers subscribe again
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the host never counts as one that sells through a store. It also needs seed data, an expired membership the website billed.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the subscription was billed by the website and has expired
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.resubscribe' }
+            assert: { visible: true, enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.manageInStore' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.admin-grant-row
+      title: A subscription an administrator granted shows the grant period row
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a membership with an active administrator grant; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and an administrator has granted the subscription
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.adminGrant' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.subscription.detail.mobile-only-line
+      title: With no store and no platform name the detail says subscriptions are app-only
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: "Needs a running store subscription whose membership names no platform; no seed has a membership. DoU Studio's default host sells through no store, as this case requires."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that does not sell through a store
+          - the running subscription has a live store receipt and its membership names no platform
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.mobileOnly' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.changePlan' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.load-failed-redirects
+      title: A membership that cannot be read sends the user back to the list
+      type: offline
+      priority: P2
+      status: undefined
+      note: No policy says what the detail does when the membership read fails; the code treats it as no subscription and redirects a subscriber to the list. Besides the missing policy, it would need a failed membership read, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+
+    - id: web.subscription.detail.restored-banner
+      title: Undoing a cancellation in the store shows the restored banner in this session
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the device's store, where the cancellation is undone while the session is open; stores do not work locally. It also needs an ending subscription as starting data.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has opened the detail of a subscription that is set to end
+          - owner then turns auto-renew back on in the store's subscription management
+      steps:
+          - actor: owner
+            do: come back to the app and open the subscription detail again
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.restored.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.ending.title' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.from-list-card
+      title: The subscription card of the list opens the detail
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner with a running subscription; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: tap the subscription card, the button that carries the plan name and its status word
+            target: { text: 't:mypage.subscription.state.active' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.infoTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.status' }
+            assert: { visible: true }
+
+    - id: web.subscription.detail.after-purchase-back
+      title: Back after a finished purchase does not return to the confirm screen
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a store purchase that completes; stores and payment do not work locally.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has just bought a plan and closed the purchase-done dialog, which landed on the detail
+      steps:
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.done.newTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.back
+      title: Back returns to the screen the detail was opened from
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs seed data, a running subscription.'
+      actors: [owner]
+      seed: base
+      studio: { checkout: web }
+      given:
+          - owner is signed in and has a running subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: tap the subscription card
+            target: { text: 't:mypage.subscription.state.active' }
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.changePlan' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.restored-banner-once
+      title: The restored banner does not show again after leaving the detail
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The restored banner only appears after a cancellation is undone in the device's store during the session; stores do not work locally. It also needs an ending subscription as starting data.
+      actors: [owner]
+      seed: base
+      given:
+          - owner undid a cancellation in the store during this session and the detail shows the restored banner
+      steps:
+          - actor: owner
+            do: press back in the header to leave the detail
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: open the subscription detail again
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.restored.title' }
+            assert: { count: 0 }
+
+    - id: web.subscription.detail.restored-not-after-reload
+      title: The restored banner does not show after a reload or on another device
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The starting point is a cancellation undone in the device's store; stores do not work locally. It also needs an ending subscription as starting data.
+      actors: [owner]
+      seed: base
+      given:
+          - owner undid a cancellation in the store, and the app was then reloaded or opened on another device
+      steps:
+          - actor: owner
+            do: open the subscription detail in the fresh session
+            path: /subscription/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.restored.title' }
+            assert: { count: 0 }

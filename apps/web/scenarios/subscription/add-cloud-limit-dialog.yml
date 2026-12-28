@@ -1,0 +1,351 @@
+screen:
+    id: web.subscription.add-cloud-limit-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/components/AddCloudLimitDialog.tsx
+        - apps/web/src/app/features/subscription/components/AddCloudFlowHost.tsx
+        - apps/web/src/app/ui/components/StepFlowDialog.tsx
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog holds no list.
+        - type: offline
+          reason: There is no handling of its own for a dropped connection.
+        - type: restore
+          reason: The add-cloud request lives in memory only.
+scenarios:
+    - id: web.subscription.add-cloud-limit-dialog.add-cloud-one-tap
+      title: Within the limit a cloud is created from the confirm step and the preparing step follows
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription whose tier allows more clouds than the account owns; the seeds have no subscription. The add button's name may carry the used and allowed count after its label, so it is found by its text. A development build sends the creation as a dry run, so whether the new cloud then gets past the preparing step locally is not confirmed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription that allows two clouds and owns one
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the add cloud button
+            target: { text: 't:mypage.cloudManage.addCloud' }
+          - actor: owner
+            do: press the create button of the confirm step
+            target: { role: button, name: 't:addCloud.create' }
+      expect:
+          - actor: owner
+            target: { text: 't:addCloud.preparingTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:addAccount.addFailed' }
+            assert: { count: 0 }
+
+    - id: web.subscription.add-cloud-limit-dialog.not-entitled-to-plans
+      title: Without a subscription, or with an expired or blocked one, adding a cloud goes to the plan picker
+      type: permission
+      priority: P0
+      status: ready
+      note: The body is the case with no subscription; the expired and blocked cases need seed data. The add button's name may carry a tier badge after its label, so it is found by its text. Its label here is the one shown while the setting feature.auth.guestCloudSave is on, its default; with it off the label is the key cloudSessionSheet.addAccount.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: press the button that creates a cloud
+            target: { text: 't:guestCloud.list.create' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:addCloud.confirmTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.add-cloud-limit-dialog.limit-reached-dialog
+      title: When the owned clouds reach the limit the limit dialog opens
+      type: boundary
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs seed data, a running subscription below the top tier whose allowance the owned clouds already fill.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription that allows one cloud, below the top tier, and owns one cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the add cloud button
+            target: { text: 't:mypage.cloudManage.addCloud' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:addAccount.limitDialog.changePlan' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:addCloud.confirmTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: addAccount.limitDialog.changeableDescription, vars: { max: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.add-cloud-limit-dialog.change-plan
+      title: The change plan button leads to the plan picker
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription below the top tier whose allowance the owned clouds already fill.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription that allows one cloud, below the top tier, and owns one cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the add cloud button
+            target: { text: 't:mypage.cloudManage.addCloud' }
+          - actor: owner
+            do: press change plan in the dialog
+            target: { role: button, name: 't:addAccount.limitDialog.changePlan' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.title' }
+            assert: { count: 0 }
+
+    - id: web.subscription.add-cloud-limit-dialog.make-failed-toast
+      title: A failed cloud creation shows the failure line and the confirm step stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the creation call, which the Studio tools cannot inject (net.offline only cuts the page's own requests, not the engine connection). It also needs seed data, a running subscription with room for another cloud.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription that allows two clouds and owns one
+          - the creation call fails with a server error
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the add cloud button
+            target: { text: 't:mypage.cloudManage.addCloud' }
+          - actor: owner
+            do: press the create button of the confirm step
+            target: { role: button, name: 't:addCloud.create' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.addFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addCloud.confirmTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:addCloud.preparingTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.add-cloud-limit-dialog.canceled-toast
+      title: A cancelled subscription shows a toast that no cloud can be added
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a subscription cancelled outright (a refund or a revocation) whose paid period still runs, so the server marks it not valid while the allowance stands. Whether cloud management shows the add button under the banner of that state is not confirmed; the home cloud switcher's create button raises the same request.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a subscription that was cancelled outright while its paid period still runs
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: press the button that creates a cloud
+            target: { text: 't:guestCloud.list.create' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.subscriptionCanceled' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:addCloud.confirmTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.add-cloud-limit-dialog.cancel-closes
+      title: Cancel closes the dialog
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription below the top tier whose allowance the owned clouds already fill.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription that allows one cloud, below the top tier, and owns one cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the add cloud button
+            target: { text: 't:mypage.cloudManage.addCloud' }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.addCloud' }
+            assert: { visible: true }
+
+    - id: web.subscription.add-cloud-limit-dialog.top-tier-manage
+      title: A top-tier user's manage subscription button leads to the subscription list
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs seed data, a running subscription on the top tier whose allowance the owned clouds already fill.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription on the top tier and owns as many clouds as it allows
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the add cloud button
+            target: { text: 't:mypage.cloudManage.addCloud' }
+          - actor: owner
+            do: press manage subscription in the dialog
+            target: { role: button, name: 't:addAccount.limitDialog.manageSubscription' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.topDescription' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: addAccount.limitDialog.topTitle, vars: { max: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.add-cloud-limit-dialog.limit-unknown-not-refused
+      title: When the limit is unknown the app does not refuse and leaves it to the server
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, an entitled membership whose allowance the catalog cannot resolve, such as an admin grant with no product. What the server answers to the create button is its own call, so the body stops at the confirm step.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has an entitled membership with no product the catalog can resolve
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: press the button that creates a cloud
+            target: { text: 't:guestCloud.list.create' }
+      expect:
+          - actor: owner
+            target: { text: 't:addCloud.confirmTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:addAccount.subscriptionCanceled' }
+            assert: { count: 0 }
+
+    - id: web.subscription.add-cloud-limit-dialog.other-device-used-last-slot
+      title: When another device used the last slot, the fresh read opens the limit dialog
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription below the top tier with exactly one free slot, and a second session of the same account to use it. A development build sends the creation as a dry run, so whether the second device's cloud counts locally is not confirmed.
+      actors: [owner, other-device]
+      seed: base
+      given:
+          - owner has a running subscription that allows two clouds, below the top tier, and owns one
+          - owner has cloud management open, read while one slot was free
+          - other-device is a second session of the same account
+      steps:
+          - actor: other-device
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: other-device
+            do: press the add cloud button
+            target: { text: 't:mypage.cloudManage.addCloud' }
+          - actor: other-device
+            do: press the create button of the confirm step, which uses the last slot
+            target: { role: button, name: 't:addCloud.create' }
+          - actor: other-device
+            do: wait for the preparing step, which shows the cloud was created
+            target: { text: 't:addCloud.preparingTitle' }
+          - actor: owner
+            do: press the add cloud button without reloading
+            target: { text: 't:mypage.cloudManage.addCloud' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.limitDialog.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:addCloud.confirmTitle' }
+            assert: { count: 0 }

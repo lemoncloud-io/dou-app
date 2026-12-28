@@ -1,0 +1,498 @@
+screen:
+    id: web.shared.place-profile-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/ui/components/PlaceProfileCreateDialog.tsx
+        - apps/web/src/app/ui/components/PlaceProfileFormDialog.tsx
+        - apps/web/src/app/ui/components/PlaceProfileForm.tsx
+        - apps/web/src/app/ui/components/PlaceProfileStep.tsx
+        - apps/web/src/app/ui/components/StepFlowDialog.tsx
+        - apps/web/src/app/ui/components/EditScreen.tsx
+        - apps/web/src/app/ui/components/PhotoField.tsx
+    docs: apps/web/docs/feature/home/place-profile.md
+    not_applicable:
+        - type: permission
+          reason: The screen that opens the dialog decides who may use it.
+        - type: offline
+          reason: There is no handling of its own for a dropped connection.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+scenarios:
+    - id: web.shared.place-profile-dialog.save-profile
+      title: Saving a profile with a name shows a finished screen whose button closes the dialog
+      type: happy
+      priority: P0
+      status: ready
+      note: Reached from the home banner of a new place whose profile was put off while creating it. The home place row with its add button shows only on a cloud other than the default one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the open cloud is their own and the home screen offers to add a place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press add place in the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: name the new place
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p ${run}'
+          - actor: owner
+            do: go on to the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: create the place and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: put the profile off for now
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: put the first group room off on the finished screen
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: press create profile on the home banner to open the dialog
+            target: { role: button, name: 't:placeProfileBanner.action' }
+          - actor: owner
+            do: type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'me ${run}'
+          - actor: owner
+            do: press create profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: confirm that the finished screen shows before going on
+            target: { text: 't:placeProfileCreate.doneTitle' }
+          - actor: owner
+            do: press the button of the finished screen
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileCreate.doneTitle' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.shared.place-profile-dialog.pick-photo
+      title: A user picks a profile photo
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The photo sheet ends in a file chooser, which the Studio tools cannot drive. The preview image has no accessible name, so the enabled done button is what is checked.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and already has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room settings
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: open your own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: open the profile settings
+            target: { text: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: press the photo button
+            target: { role: button, name: 't:placeProfileEdit.photoLabel' }
+          - actor: owner
+            do: choose from the album and pick an image file
+            target: { role: button, name: 't:photoSheet.album' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: true }
+
+    - id: web.shared.place-profile-dialog.submit-disabled-when-empty
+      title: The create profile button is off while the name is empty
+      type: empty
+      priority: P1
+      status: ready
+      note: Reached from the home banner of a new place whose profile was put off while creating it. The home place row with its add button shows only on a cloud other than the default one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the open cloud is their own and the home screen offers to add a place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press add place in the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: name the new place
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p ${run}'
+          - actor: owner
+            do: go on to the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: create the place and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: put the profile off for now
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: put the first group room off on the finished screen
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: press create profile on the home banner to open the dialog
+            target: { role: button, name: 't:placeProfileBanner.action' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            assert: { value: '' }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileCreate.save' }
+            assert: { enabled: false }
+
+    - id: web.shared.place-profile-dialog.save-failed
+      title: A failed save shows an error notice and the dialog stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the profile write to fail on the server, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the open cloud is their own and the home screen offers to add a place
+          - writing a profile fails with a server error
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press add place in the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: name the new place
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p ${run}'
+          - actor: owner
+            do: go on to the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: create the place and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: put the profile off for now
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: put the first group room off on the finished screen
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: press create profile on the home banner to open the dialog
+            target: { role: button, name: 't:placeProfileBanner.action' }
+          - actor: owner
+            do: type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'me ${run}'
+          - actor: owner
+            do: press create profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileCreate.saveError' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            assert: { value: 'me ${run}' }
+
+    - id: web.shared.place-profile-dialog.image-too-large
+      title: A photo over 10 MB shows a size error notice
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Choosing the file needs a file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and already has a profile in the seeded place
+          - an image file larger than 10 MB is at hand
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room settings
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: open your own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: open the profile settings
+            target: { text: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: press the photo button
+            target: { role: button, name: 't:placeProfileEdit.photoLabel' }
+          - actor: owner
+            do: choose from the album and pick the large image
+            target: { role: button, name: 't:photoSheet.album' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.imageSizeError' }
+            assert: { visible: true }
+
+    - id: web.shared.place-profile-dialog.name-over-20
+      title: A name over 20 characters marks the field as wrong and turns the create button off
+      type: boundary
+      priority: P1
+      status: ready
+      note: The error reuses the hint sentence and differs only in colour and the field's invalid state, which cannot be asserted; the character counter and the create button are checked instead. Reached from the home banner of a new place whose profile was put off while creating it. The home place row with its add button shows only on a cloud other than the default one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the open cloud is their own and the home screen offers to add a place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press add place in the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: name the new place
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p ${run}'
+          - actor: owner
+            do: go on to the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: create the place and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: put the profile off for now
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: put the first group room off on the finished screen
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: press create profile on the home banner to open the dialog
+            target: { role: button, name: 't:placeProfileBanner.action' }
+          - actor: owner
+            do: type a name of 21 characters
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'abcdefghijklmnopqrstu'
+      expect:
+          - actor: owner
+            target: { text: '21/20' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileCreate.save' }
+            assert: { enabled: false }
+
+    - id: web.shared.place-profile-dialog.needs-change
+      title: The done button turns on only after something differs from the starting values
+      type: boundary
+      priority: P2
+      status: ready
+      note: Uses the edit form of the dialog, which starts from the saved profile.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and already has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room settings
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: open your own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: open the profile settings
+            target: { text: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: check that the done button is off before anything changes
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: replace the name with a different one
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'n ${run}'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: true }
+            within_ms: 5000
+
+    - id: web.shared.place-profile-dialog.exit-guard-when-dirty
+      title: Leaving with unsaved changes asks before leaving
+      type: navigation
+      priority: P1
+      status: ready
+      note: Uses the edit form of the dialog, one of the openers that pass a leave confirmation.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and already has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room settings
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: open your own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: open the profile settings
+            target: { text: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: change the name
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'n ${run}'
+          - actor: owner
+            do: press the back button of the edit screen
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.exitTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.exitContinue' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+
+    - id: web.shared.place-profile-dialog.not-dismissible
+      title: A dialog opened as not dismissible has no close button
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Only the invite accept screens open the dialog as not dismissible, until a save fails. It needs a waiting invite for a user with no profile in the place, which no seed provides.
+      actors: [member]
+      seed: chatting
+      given:
+          - member holds an unaccepted invite to a place where they have no profile yet
+      steps:
+          - actor: member
+            do: open the invite and accept it until the profile dialog shows
+      expect:
+          - actor: member
+            target: { text: 't:placeProfileCreate.subtitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: button, name: 't:placeProfileCreate.close' }
+            assert: { count: 0 }
+
+    - id: web.shared.place-profile-dialog.close-clean
+      title: With nothing changed the dialog closes without asking
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and already has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room settings
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: open your own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: open the profile settings
+            target: { text: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: press the back button of the edit screen
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeProfileEdit.exitTitle' }
+            assert: { count: 0 }
+
+    - id: web.shared.place-profile-dialog.reseeded-on-open
+      title: Opening the dialog again brings back the starting values
+      type: restore
+      priority: P2
+      status: ready
+      note: The starting name depends on the seed, so the done button turning off again is what shows the values were restored.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and already has a profile in the seeded place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room settings
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: open your own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: open the profile settings
+            target: { text: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: change the name
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'n ${run}'
+          - actor: owner
+            do: press the back button of the edit screen
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+          - actor: owner
+            do: open your own row in the member list again
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: open the profile settings again
+            target: { text: 't:chat.settings.profileSettings' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: false }
+            within_ms: 5000

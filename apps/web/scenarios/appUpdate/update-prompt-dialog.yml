@@ -1,0 +1,287 @@
+screen:
+    id: web.appUpdate.update-prompt-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/appUpdate/components/UpdatePromptDialog.tsx
+        - apps/web/src/app/features/appUpdate/components/AppUpdatePromptHost.tsx
+    docs: apps/web/docs/feature/appUpdate/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog shows no data, so it has no empty state.
+        - type: boundary
+          reason: The dialog takes no input, so there is no limit to reach.
+        - type: offline
+          reason: A dropped network is handled the same way as a failed update check.
+        - type: multi
+          reason: No other user's or device's action reaches this dialog.
+scenarios:
+    - id: web.appUpdate.update-prompt-dialog.shown-for-newer-build
+      title: The dialog appears when the store has a newer build
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell answering the store update check with a newer live version (only the iOS shell reports one); a local run has no store build to report.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app
+          - the shell's store update check answers that a newer version is available
+          - that version has not been dismissed on this device
+      steps:
+          - actor: owner
+            do: open the app at the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:appUpdate.description' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:appUpdate.later' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:appUpdate.update' }
+            assert: { visible: true }
+
+    - id: web.appUpdate.update-prompt-dialog.update-opens-store
+      title: Pressing Update opens the store and closes the dialog
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell for the store update check and for opening the store listing; the store opening happens outside the page and only the closed dialog can be asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app
+          - the shell's store update check answers that a newer version is available and the dialog is open
+      steps:
+          - actor: owner
+            do: open the app at the home screen and wait for the update dialog
+            path: /
+          - actor: owner
+            do: press Update; the shell opens the store listing
+            target: { role: button, name: 't:appUpdate.update' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.appUpdate.update-prompt-dialog.later-dismisses
+      title: Pressing Later closes the dialog
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell answering the store update check with a newer live version; without it the dialog never opens.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app
+          - the shell's store update check answers that a newer version is available and the dialog is open
+      steps:
+          - actor: owner
+            do: open the app at the home screen and wait for the update dialog
+            path: /
+          - actor: owner
+            do: press Later
+            target: { role: button, name: 't:appUpdate.later' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: navigation }
+            assert: { visible: true }
+
+    - id: web.appUpdate.update-prompt-dialog.check-failed-keeps-status
+      title: A failed update check keeps the previous status and opens no new dialog
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell's store update check, and needs that check to fail on demand, which the Studio tools cannot inject either.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app
+          - the last store update check answered that no update is available, so no dialog is open
+          - the next store update check fails
+      steps:
+          - actor: owner
+            do: open the app at the home screen so the update check runs again and fails
+            path: /
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: navigation }
+            assert: { visible: true }
+
+    - id: web.appUpdate.update-prompt-dialog.browser-never-asks
+      title: In a browser no update check is made and the dialog does not appear
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the page runs where there is no store update to check, as in a browser
+      steps:
+          - actor: owner
+            do: open the app at the home screen and let it settle
+            path: /
+      expect:
+          - actor: owner
+            target: { role: navigation }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { count: 0 }
+
+    - id: web.appUpdate.update-prompt-dialog.esc-outside-dismiss
+      title: Escape and a press outside close the dialog the same way Later does
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell answering the store update check with a newer live version. It also needs the Escape key. The dialog is an alert dialog, so whether a press outside it closes it could not be confirmed in code; only Escape is written here.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app
+          - the shell's store update check answers that a newer version is available and the dialog is open
+      steps:
+          - actor: owner
+            do: open the app at the home screen and wait for the update dialog
+            path: /
+          - actor: owner
+            do: press the Escape key while the dialog is open
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+          - actor: owner
+            do: open the home screen again so the update check runs once more
+            path: /
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.appUpdate.update-prompt-dialog.same-version-not-asked-again
+      title: A dismissed version does not open the dialog again when it is checked again
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell answering the store update check with the same newer live version on every check.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app
+          - the shell's store update check answers that a newer version is available and the dialog is open
+      steps:
+          - actor: owner
+            do: open the app at the home screen and wait for the update dialog
+            path: /
+          - actor: owner
+            do: press Later
+            target: { role: button, name: 't:appUpdate.later' }
+          - actor: owner
+            do: open the home screen again so the update check runs once more and answers the same version
+            path: /
+      expect:
+          - actor: owner
+            target: { role: navigation }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { count: 0 }
+
+    - id: web.appUpdate.update-prompt-dialog.newer-version-reopens
+      title: A version newer than the dismissed one opens the dialog again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell's store update check, and on the store serving a second, newer live version after the first one was dismissed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app
+          - owner dismissed the update dialog for the version the store served then
+          - the store now serves a version newer than the dismissed one
+      steps:
+          - actor: owner
+            do: open the app at the home screen so the update check runs again
+            path: /
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.appUpdate.update-prompt-dialog.recheck-on-foreground
+      title: The update check runs again when the app returns to the foreground
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell for the store update check and for the foreground return; the Studio tools also cannot send the app to the background and back.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app and no update dialog is open
+          - while the app is in the background the store starts serving a newer version
+      steps:
+          - actor: owner
+            do: open the app at the home screen
+            path: /
+          - actor: owner
+            do: send the app to the background and bring it back to the foreground
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.appUpdate.update-prompt-dialog.update-tap-counts-as-dismiss
+      title: Pressing Update without updating does not ask again for the same version
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the phone app shell for the store update check and for opening the store listing.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside the phone app
+          - the shell's store update check answers that a newer version is available and the dialog is open
+      steps:
+          - actor: owner
+            do: open the app at the home screen and wait for the update dialog
+            path: /
+          - actor: owner
+            do: press Update, then come back from the store without updating
+            target: { role: button, name: 't:appUpdate.update' }
+          - actor: owner
+            do: open the home screen again so the update check runs once more and answers the same version
+            path: /
+      expect:
+          - actor: owner
+            target: { role: navigation }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:appUpdate.title' }
+            assert: { count: 0 }

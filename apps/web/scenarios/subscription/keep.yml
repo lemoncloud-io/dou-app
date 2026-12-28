@@ -1,0 +1,527 @@
+screen:
+    id: web.subscription.keep
+    kind: route
+    route: /subscription/keep
+    sources:
+        - apps/web/src/app/features/subscription/pages/KeepCloudsPage.tsx
+    overlays:
+        - keep-confirm-dialog
+    docs: apps/web/docs/feature/subscription/purchase-and-restore.md
+    not_applicable:
+        - type: permission
+          reason: Only the clouds of the viewer's own membership are listed.
+        - type: offline
+          reason: There is no handling of its own for a dropped connection.
+        - type: multi
+          reason: Another user's action does not reach this screen.
+scenarios:
+    - id: web.subscription.keep.pick-and-save
+      title: A user picks the clouds to keep, saves and lands on the subscription detail
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a tier that allows one cloud while the account owns two, none marked yet; the seeds have no subscription. Cloud rows are named by the cloud, so they are found by role only.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription with a downgrade queued to a one-cloud tier and owns two clouds
+          - no cloud is marked to give up yet
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the first cloud in the list
+            target: { role: radio }
+          - actor: owner
+            do: press the confirm button in the footer
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:common.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.saved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { count: 0 }
+
+    - id: web.subscription.keep.change-choice
+      title: A user changes a saved choice and saves again
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier, two owned clouds and one of them already marked to give up. Cloud rows are named by the cloud, so the unpicked one cannot be addressed by a target; the step says which one.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has already saved which one to keep
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the cloud that is not checked
+          - actor: owner
+            do: press the change button in the footer
+            target: { role: button, name: 't:mypage.subscription.keep.change' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:common.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.saved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.subscription.keep.first-visit-nothing-picked
+      title: On the first visit no cloud is picked
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked. The radio group checked state is read on the only checked-capable rows; with two rows the target is ambiguous by design and both must read unchecked.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has saved no choice
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio }
+            assert: { checked: false }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.selected' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.keep.headline, vars: { count: 1 } } }
+            assert: { visible: true }
+
+    - id: web.subscription.keep.save-failed
+      title: A failed save shows the failure toast and the screen stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the save, which the Studio tools cannot inject (net.offline only cuts the page's own requests, not the engine connection). It also needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier and owns two clouds
+          - the save call fails with a server error
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the first cloud in the list
+            target: { role: radio }
+          - actor: owner
+            do: press the confirm button in the footer
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:common.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.failed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.saved' }
+            assert: { count: 0 }
+
+    - id: web.subscription.keep.needs-exact-count
+      title: The button turns on only when as many clouds as the new limit are picked
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a two-cloud tier and three owned clouds, none marked. Cloud rows are named by the cloud, so the second pick has no target. The button is off after the first pick, which the step checks; the expectation reads the end state.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a two-cloud tier, owns three clouds and has saved no choice
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the first cloud in the list and check that the footer button is still off
+            target: { role: radio }
+          - actor: owner
+            do: pick the second cloud in the list
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+            assert: { enabled: true }
+
+    - id: web.subscription.keep.no-choice-needed-redirect
+      title: When no choice is needed the screen sends the user to the subscription detail
+      type: navigation
+      priority: P1
+      status: ready
+      note: With no subscription the detail then passes the user on to the subscription list, so the list's empty state is what ends up on screen. Seeing the detail itself needs a subscription with no downgrade queued.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription, so there is nothing to choose
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen by address
+            path: /subscription/keep
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { count: 0 }
+
+    - id: web.subscription.keep.from-done-dialog
+      title: A user enters from the choose button of the purchase-done dialog
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a store purchase, a downgrade that completes on a host that sells through a store; the purchase-done dialog only opens after it. It also needs seed data, a running store subscription and more clouds than the lower tier allows.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has just scheduled a downgrade and the purchase-done dialog is up
+          - owner owns more clouds than the lower tier allows
+      steps:
+          - actor: owner
+            do: press the button that leads to choosing the clouds to keep
+            target: { role: button, name: 't:mypage.subscription.detail.keepPick' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { visible: true }
+
+    - id: web.subscription.keep.from-detail-and-cloud-manage
+      title: A user enters from the choose button on the detail and on the cloud management banner
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a tier that allows fewer clouds than the account owns. The body takes the detail's way in; the cloud management banner carries the same button.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has saved no choice
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+          - actor: owner
+            do: press the choose-clouds button on the upcoming plan card
+            target: { role: button, name: 't:mypage.subscription.detail.keepPick' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { visible: true }
+
+    - id: web.subscription.keep.close
+      title: Close returns to the previous screen
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a tier that allows fewer clouds than the account owns; without it the screen redirects before the close button shows.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier and owns two clouds
+      steps:
+          - actor: owner
+            do: open the subscription detail
+            path: /subscription/detail
+          - actor: owner
+            do: press the choose-clouds button on the upcoming plan card
+            target: { role: button, name: 't:mypage.subscription.detail.keepPick' }
+          - actor: owner
+            do: press the close button in the header
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { count: 0 }
+
+    - id: web.subscription.keep.reopen-shows-saved
+      title: Reopening the screen shows the clouds the server will keep as picked
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked. Cloud rows are named by the cloud, so which row is checked cannot be asserted by name; the saved mark and the change button show that the saved choice was read back.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has saved no choice
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the first cloud in the list
+            target: { role: radio }
+          - actor: owner
+            do: press the confirm button in the footer
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:common.confirm' }
+          - actor: owner
+            do: open the keep-clouds screen again by address
+            path: /subscription/keep
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.selected' }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.change' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+            assert: { count: 0 }
+
+    - id: web.subscription.keep.saved-label
+      title: When changing a choice, the clouds kept now carry a selected mark
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier, two owned clouds and one of them already marked to give up.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has already saved which one to keep
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.selected' }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.change' }
+            assert: { visible: true }
+
+    - id: web.subscription.keep.over-limit-drops-oldest
+      title: Picking past the limit drops the cloud that was picked first
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a two-cloud tier and three owned clouds, none marked. Cloud rows are named by the cloud, so the later picks have no target and the first row's unchecked state cannot be asserted by name; the seed has to name the clouds for that. The footer button staying on shows that exactly two are still picked.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a two-cloud tier, owns three clouds and has saved no choice
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the first cloud in the list
+            target: { role: radio }
+          - actor: owner
+            do: pick the second cloud in the list
+          - actor: owner
+            do: pick the third cloud in the list and check that the first one is no longer checked
+      expect:
+          - actor: owner
+            target: { role: radio }
+            assert: { count: 3 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+            assert: { enabled: true }
+
+    - id: web.subscription.keep.limit-one-radio
+      title: With a limit of one only one cloud stays picked
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked. Cloud rows are named by the cloud, so the second pick has no target and which row ends up checked cannot be asserted by name.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has saved no choice
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the first cloud in the list
+            target: { role: radio }
+          - actor: owner
+            do: pick the second cloud in the list and check that the first one is no longer checked
+      expect:
+          - actor: owner
+            target: { role: radiogroup }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+            assert: { enabled: true }
+
+    - id: web.subscription.keep.change-needs-difference
+      title: The change button turns on only when the choice differs from the saved one
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier, two owned clouds and one of them already marked to give up. Cloud rows are named by the cloud, so the unpicked one cannot be addressed by a target. The button is off on arrival, which the first step checks; the expectation reads the end state.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has already saved which one to keep
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen and check that the change button is off
+            path: /subscription/keep
+          - actor: owner
+            do: pick the cloud that is not checked
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.change' }
+            assert: { enabled: true }
+
+    - id: web.subscription.keep.excludes-released
+      title: A released or expired cloud is not among the candidates
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier, two owned clouds in use and a third that is released or expired.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier and owns two clouds in use
+          - a third cloud of the same account is released or expired
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+      expect:
+          - actor: owner
+            target: { role: radio }
+            assert: { count: 2 }
+            within_ms: 5000
+
+    - id: web.subscription.keep.held-still-candidate
+      title: A cloud already on hold stays a candidate and can be picked again
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a subscription whose downgrade has landed with one of two owned clouds on hold and marked to give up, and the lower tier still queued or in force so the screen opens. Cloud rows are named by the cloud, so the held one cannot be addressed by a target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner owns two clouds on a one-cloud tier and one of them is on hold after a downgrade
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the cloud that is on hold
+      expect:
+          - actor: owner
+            target: { role: radio }
+            assert: { count: 2 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.change' }
+            assert: { enabled: true }
+
+    - id: web.subscription.keep.plan-param-fallback
+      title: Before the membership carries the queued plan, the plan in the address sets the limit
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The plan in the address is looked up among the plans this host's store sells, so it needs a host that sells through a store; in DoU Studio that list is empty and the screen redirects. It also needs seed data, a running store subscription with no downgrade read yet and more clouds than the lower tier allows.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running store subscription, no queued change on the membership yet, and owns two clouds
+          - the host sells through a store whose catalog has a one-cloud tier
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen by address with the one-cloud tier's plan id
+            path: /subscription/keep?plan=:planId
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radiogroup }
+            assert: { visible: true }
+
+    - id: web.subscription.keep.date-dash-until-known
+      title: Until the date of the change is known a dash stands in its place
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs seed data, a membership with a downgrade queued to a one-cloud tier, two owned clouds and no end-of-period date.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier and owns two clouds
+          - the membership carries no end-of-period date yet
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen and read the line under the headline, which shows a dash where the date goes
+            path: /subscription/keep
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.subscription.keep.description, vars: { date: '-' } } }
+            assert: { visible: true }

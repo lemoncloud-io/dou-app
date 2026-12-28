@@ -1,0 +1,534 @@
+screen:
+    id: web.subscription.list
+    kind: route
+    route: /subscription
+    sources:
+        - apps/web/src/app/features/subscription/pages/SubscriptionPage.tsx
+        - apps/web/src/app/features/subscription/components/PlanProductCard.tsx
+        - apps/web/src/app/features/subscription/components/HeldCloudsBanner.tsx
+    overlays:
+        - web-active-dialog
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: boundary
+          reason: The screen takes no input and an account has a single subscription.
+        - type: restore
+          reason: The screen keeps no state of its own and reads the membership from the server every time.
+scenarios:
+    - id: web.subscription.list.open-detail
+      title: Tapping the subscription card opens the detail
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs seed data, a running subscription bought on the website.'
+      actors: [owner]
+      seed: base
+      studio: { checkout: web }
+      given:
+          - owner is signed in and has a running subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: tap the subscription card, the button that carries the plan name and its status word
+            target: { text: 't:mypage.subscription.state.active' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.changePlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.infoTitle' }
+            assert: { visible: true }
+
+    - id: web.subscription.list.restore-purchases
+      title: Restore brings a store receipt back into the membership
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: "Leans on a store purchase held by the device's store and on the relay validating its receipt; stores do not work locally."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the store holds a purchase of this account that the membership does not show
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the restore link under the card
+            target: { role: button, name: 't:mypage.subscription.restore' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.restoreSuccess, vars: { count: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.list.status-line-by-state
+      title: The card shows the one line that fits its state (restricted, expired, ending, change scheduled, auto-renewing)
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a membership in each of the five states, run once per state; no seed has a membership. Only the restricted line is fixed copy. The expired, ending, change and auto-renew lines carry a date, a plan name or a price, so they cannot be written as keys; the body below checks the restricted state and the agent reads the other lines against the membership's own date.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and an operator has restricted the subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.blocked' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.blockedNotice' }
+            assert: { visible: true }
+
+    - id: web.subscription.list.held-clouds-banner
+      title: A banner tells how many clouds a downgrade put on hold
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs clouds the relay holds after a downgrade; no seed has a subscription or a held cloud.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and at least one owned cloud is on hold after a downgrade
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.heldDescription' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.excess.manage' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.list.heldTitle, vars: { count: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.list.no-subscription
+      title: With no subscription the list shows the empty state and a subscribe button
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyDescription' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.subscription.list.restore-nothing
+      title: A restore that finds no purchase shows a notice, not a failure
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the device's store answering the held-purchases request; stores do not work locally.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the store holds no purchase of this account
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the restore link
+            target: { role: button, name: 't:mypage.subscription.restore' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.restoreEmpty' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.restoreFailed' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.restore-failed
+      title: A restore that fails shows the failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the device's store, and on the store or the relay failing the restore; stores do not work locally and the Studio tools cannot inject a server failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the restore fails at the store or at the relay
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the restore link
+            target: { role: button, name: 't:mypage.subscription.restore' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.restoreFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.restore' }
+            assert: { enabled: true }
+
+    - id: web.subscription.list.restore-web-active
+      title: A restore stops at a running web subscription and opens the web subscription notice
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a store receipt the device's store holds and on a running subscription the website bills (payment); neither works locally. It also needs that membership as starting data.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through a store
+          - the account has a running subscription paid on the website
+          - the store holds a purchase of this account
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the restore link
+            target: { role: button, name: 't:mypage.subscription.restore' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.webActive.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.restoreFailed' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.plan-join-failed
+      title: A product the catalog does not list shows its product id where the plan name goes
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a membership whose product is missing from the plan catalog; no seed has a membership. The id shown is whatever that membership names, so the agent reads it from the starting data; the body checks only that the card is drawn.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription whose product the plan catalog does not list
+      steps:
+          - actor: owner
+            do: open the subscription list and read the name on the card
+            path: /subscription
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.guest-store-login
+      title: A guest in a store app sees the sign-in notice and a sign-in button
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so a guest gets the ordinary subscribe button instead of the sign-in notice.'
+      actors: [guest]
+      seed: base
+      given:
+          - guest has a guest session, not signed in
+          - the host sells through a store
+      steps:
+          - actor: guest
+            do: open the subscription list by address
+            path: /subscription
+      expect:
+          - actor: guest
+            target: { text: 't:mypage.subscription.loginRequired' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:mypage.subscription.loginCta' }
+            assert: { visible: true, enabled: true }
+          - actor: guest
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.guest-web-guide
+      title: A guest where the web sells goes from subscribe to the guide
+      type: permission
+      priority: P1
+      status: ready
+      note: 'That a guest session reaches the subscription screens was not confirmed by running it.'
+      actors: [guest]
+      seed: base
+      studio: { checkout: web }
+      given:
+          - guest has a guest session, not signed in
+          - the host sells on the web, not through a store
+      steps:
+          - actor: guest
+            do: open the subscription list
+            path: /subscription
+          - actor: guest
+            do: press subscribe
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.subscription.loginRequired' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.restore-hidden
+      title: Restore is not offered to a guest or where the web sells
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'The guest half needs a store host, where the guest would otherwise see restore; the web checkout mode covers only the half about a website host.'
+      actors: [guest]
+      seed: base
+      studio: { checkout: web }
+      given:
+          - guest has a guest session, not signed in
+          - the host sells through a store
+      steps:
+          - actor: guest
+            do: open the subscription list by address and wait for the empty state
+            path: /subscription
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:mypage.subscription.loginCta' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:mypage.subscription.restore' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.blocked-notice
+      title: A subscription an operator restricted shows the restriction line
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a membership an operator has blocked from the console; no seed has a membership.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and an operator has restricted the subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.blockedNotice' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.blocked' }
+            assert: { visible: true }
+
+    - id: web.subscription.list.load-failed-reads-empty
+      title: A membership that cannot be read shows the empty state
+      type: offline
+      priority: P2
+      status: undefined
+      note: No policy says what the list shows when the membership read fails; the code falls through to the empty state, which tells a subscriber they have no subscription. Besides the missing policy, it would need a failed membership read, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+
+    - id: web.subscription.list.other-store-no-price
+      title: A subscription bought on the other store shows without a price row
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so there is no device store for the purchase to differ from and no price shows for anyone. It also needs seed data, a running subscription.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host that sells through one store
+          - the running subscription was bought on the other store
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.price' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.web-purchase-same-account
+      title: A subscription bought on the web shows only in a tab signed in to the same account
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a purchase made on the website (payment), which does not work locally. It also needs a second session signed in to another account.
+      actors: [owner, guest]
+      seed: base
+      given:
+          - owner bought a subscription on the website with the account this session is signed in to
+          - guest has a guest session on another device
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: guest
+            do: open the subscription list
+            path: /subscription
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.subscription.list.from-mypage
+      title: The subscription row of My page opens the list
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open My page
+            path: /mypage
+          - actor: owner
+            do: press the subscription row
+            target: { role: button, name: 't:mypage.subscription.hubEntry' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.back' }
+            assert: { visible: true }
+
+    - id: web.subscription.list.empty-to-guide
+      title: Subscribe on the empty state opens the guide
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press subscribe
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.back
+      title: Back returns to the screen the list was opened from
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open My page
+            path: /mypage
+          - actor: owner
+            do: press the subscription row
+            target: { role: button, name: 't:mypage.subscription.hubEntry' }
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.hubEntry' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.emptyTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.list.held-to-cloud-manage
+      title: The held-clouds banner leads to cloud management
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs clouds the relay holds after a downgrade; no seed has a subscription or a held cloud.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and at least one owned cloud is on hold after a downgrade
+      steps:
+          - actor: owner
+            do: open the subscription list
+            path: /subscription
+          - actor: owner
+            do: press the link in the held-clouds banner
+            target: { role: button, name: 't:mypage.subscription.excess.manage' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.list.heldDescription' }
+            assert: { count: 0 }

@@ -1,0 +1,31 @@
+screen:
+    id: web.shared.limit-exceeded-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/ui/components/LimitExceededDialog.tsx
+    not_applicable:
+        - type: empty
+          reason: The dialog holds no data.
+        - type: error
+          reason: The dialog calls no server.
+        - type: permission
+          reason: The dialog makes no distinction between roles.
+        - type: boundary
+          reason: The screen that opens the dialog decides whether a limit is reached.
+        - type: offline
+          reason: The dialog calls no server.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: navigation
+          reason: No screen opens the dialog, so there is no way in or out to follow.
+        - type: restore
+          reason: The dialog is gone once closed and keeps nothing.
+scenarios:
+    - id: web.shared.limit-exceeded-dialog.shows-max-count
+      title: The maximum number of places or chat rooms and a confirm button are shown
+      type: happy
+      priority: P2
+      status: undefined
+      note: No screen in the app mounts this dialog, and whether it should be wired up or removed is not decided.
+      actors: [owner]
+      seed: base

@@ -1,0 +1,172 @@
+screen:
+    id: web.subscription.stand-in-card-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/pages/inAppCheckout/StandInCardDialog.tsx
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog holds no data.
+        - type: boundary
+          reason: The dialog has no input.
+        - type: offline
+          reason: The dialog itself calls no server.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: The dialog is gone once it is closed.
+scenarios:
+    - id: web.subscription.stand-in-card-dialog.register
+      title: Pressing register moves on to starting the subscription
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'The sandbox turns on only in a debug or dev-stage Studio. Whether the sandbox subscription then starts on the local backend is not confirmed, so only the dialog leaving without the not-registered notice is asserted. More than one plan row can match, so it is found by role.'
+      actors: [owner]
+      seed: base
+      studio: { checkout: web-sandbox }
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells, with the sandbox on
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch to a country that asks for no payer details
+            target: { role: button, name: US }
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: press the subscribe button, which opens the sandbox card dialog
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+          - actor: owner
+            do: press register in the dialog
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.standIn.register' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.standIn.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.notRegistered' }
+            assert: { count: 0 }
+
+    - id: web.subscription.stand-in-card-dialog.decline
+      title: Pressing decline shows the card-not-registered notice
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'The sandbox turns on only in a debug or dev-stage Studio.'
+      actors: [owner]
+      seed: base
+      studio: { checkout: web-sandbox }
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells, with the sandbox on
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch to a country that asks for no payer details
+            target: { role: button, name: US }
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: press the subscribe button, which opens the sandbox card dialog
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+          - actor: owner
+            do: press decline in the dialog
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.standIn.decline' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.notRegistered' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.standIn.title' }
+            assert: { count: 0 }
+
+    - id: web.subscription.stand-in-card-dialog.sandbox-only
+      title: With the sandbox off the payment provider's window opens instead of this dialog
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: "Needs the payment provider's own card window."
+      actors: [owner]
+      seed: base
+      studio: { checkout: web }
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells, with the sandbox off
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch to a country that asks for no payer details
+            target: { role: button, name: US }
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: press the subscribe button
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.standIn.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.sandboxBand' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.registerCard' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.subscription.stand-in-card-dialog.cancel-closes
+      title: Cancel closes the dialog and the checkout screen stays
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'The sandbox turns on only in a debug or dev-stage Studio.'
+      actors: [owner]
+      seed: base
+      studio: { checkout: web-sandbox }
+      given:
+          - owner is signed in as the account's main user and has no subscription
+          - the host declares that the website sells, with the sandbox on
+      steps:
+          - actor: owner
+            do: open the in-app checkout
+            path: /subscription/checkout
+          - actor: owner
+            do: switch to a country that asks for no payer details
+            target: { role: button, name: US }
+          - actor: owner
+            do: pick the first plan
+            target: { role: radio }
+          - actor: owner
+            do: press the subscribe button, which opens the sandbox card dialog
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.standIn.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.inAppCheckout.subscribe' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.done' }
+            assert: { count: 0 }

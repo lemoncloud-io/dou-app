@@ -1,0 +1,621 @@
+screen:
+    id: web.shared.in-app-push-banner
+    kind: overlay
+    sources:
+        - apps/web/src/app/hooks/useInAppPushMessage.tsx
+        - apps/web/src/app/ui/components/InAppNotificationCard.tsx
+        - apps/web/src/app/utils/resolveInAppPushRoute.ts
+        - apps/web/src/app/ui/transientUi.ts
+    docs: apps/web/docs/bridge/push-navigation.md
+    not_applicable:
+        - type: offline
+          reason: The banner draws only what the app shell hands over and calls no server to show.
+        - type: restore
+          reason: The banner lasts five seconds and is not there after a reload.
+scenarios:
+    - id: web.shared.in-app-push-banner.tap-opens-room
+      title: Tapping the banner opens its room and removes the banner
+      type: happy
+      priority: P0
+      status: ready
+      note: The banner lasts five seconds, so tap it right after the push.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat so that its room id is in the address
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: send a test push for that room
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}', room: ':channelId' } }
+          - actor: owner
+            do: tap the banner
+            target: { role: button, name: 'Push ${run}' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'Push ${run}' }
+            assert: { count: 0 }
+            within_ms: 2000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.shows-title-and-body
+      title: The banner shows the title, the body and the word for now
+      type: happy
+      priority: P1
+      status: ready
+      note: The banner lasts five seconds, so check it right after the push.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in on the home screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: send a test push without a room
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}' } }
+      expect:
+          - actor: owner
+            target: { text: 'Push ${run}' }
+            assert: { visible: true }
+            within_ms: 3000
+          - actor: owner
+            target: { text: 'body ${run}' }
+            assert: { visible: true }
+            within_ms: 1000
+          - actor: owner
+            target: { text: 't:notifications.inApp.now' }
+            assert: { visible: true }
+            within_ms: 1000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.silent-push-no-banner
+      title: A push with no title and no body shows no banner
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A test push must carry a title, so a push with neither a title nor a body cannot be sent.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in on the home screen with no banner showing
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: have the app shell deliver a push that carries neither a title nor a body
+      expect:
+          - actor: owner
+            target: { text: 't:notifications.inApp.now' }
+            assert: { count: 0 }
+            within_ms: 3000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.title-falls-back-to-room-name
+      title: A push without a title shows the room name as the banner title
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: A test push must carry a title and cannot carry a room name.
+      actors: [owner]
+      seed: chatting
+      studio: { notify: inapp }
+      given:
+          - owner is signed in on the home screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: have the app shell deliver a push with no title, a body and the name of the seeded group room
+      expect:
+          - actor: owner
+            target: { text: 't:notifications.inApp.now' }
+            assert: { visible: true }
+            within_ms: 3000
+          - actor: owner
+            target: { text: 'body ${run}' }
+            assert: { visible: true }
+            within_ms: 1000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.no-room-not-tappable
+      title: The banner of a push without a room cannot be tapped
+      type: error
+      priority: P2
+      status: ready
+      note: A banner with no room is not a button, so it is found by its text. Check it within its five seconds.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in on the home screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: send a test push without a room
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}' } }
+      expect:
+          - actor: owner
+            target: { text: 'Push ${run}' }
+            assert: { visible: true }
+            within_ms: 3000
+          - actor: owner
+            target: { role: button, name: 'Push ${run}' }
+            assert: { count: 0 }
+            within_ms: 1000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.unknown-room-goes-home
+      title: Tapping the banner of a room the user is not in lands on home
+      type: error
+      priority: P1
+      status: ready
+      note: The push is sent from another screen so that landing on home can be seen. Tap the banner within its five seconds.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the my page screen
+            path: /mypage
+          - actor: owner
+            do: send a test push for a room that does not exist
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}', room: 'no-such-room' } }
+          - actor: owner
+            do: tap the banner
+            target: { role: button, name: 'Push ${run}' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+            within_ms: 2000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.own-message-no-banner
+      title: A push for a message the user sent shows no banner on their own screen
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A test push carries no sender, so it cannot stand for the user's own message.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in on the home screen with no banner showing
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: have the app shell deliver a push whose sender is the owner
+      expect:
+          - actor: owner
+            target: { text: 't:notifications.inApp.now' }
+            assert: { count: 0 }
+            within_ms: 3000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.newest-replaces-older
+      title: When pushes follow one another only the last banner shows
+      type: boundary
+      priority: P1
+      status: ready
+      note: Send the second push and check within five seconds of the first one, or the first banner leaves on its own and the check proves nothing.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in on the home screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: send the first test push
+            studio: { push: { title: 'First ${run}' } }
+          - actor: owner
+            do: confirm that the first banner is showing before going on
+            target: { text: 'First ${run}' }
+          - actor: owner
+            do: send the second test push
+            studio: { push: { title: 'Second ${run}' } }
+      expect:
+          - actor: owner
+            target: { text: 'Second ${run}' }
+            assert: { visible: true }
+            within_ms: 2000
+          - actor: owner
+            target: { text: 'First ${run}' }
+            assert: { count: 0 }
+            within_ms: 1000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.auto-dismiss
+      title: A banner nobody taps disappears after five seconds
+      type: boundary
+      priority: P1
+      status: ready
+      note: The wait is longer than the five seconds the banner lasts. The timer pauses while the pointer is on the banner or the window is hidden, so keep the window shown and leave the banner alone.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in on the home screen and the window is shown
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: send a test push
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}' } }
+          - actor: owner
+            do: confirm that the banner is showing before going on
+            target: { text: 'Push ${run}' }
+      expect:
+          - actor: owner
+            target: { text: 'Push ${run}' }
+            assert: { count: 0 }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.viewing-room-no-banner
+      title: A push for the room on screen shows no banner
+      type: multi
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: A test push puts the room id only in its link and cannot carry channelId, which is what the web reads to hold the banner back, so the banner shows.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and stay in it
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: send a test push for the room on screen
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}', room: ':channelId' } }
+      expect:
+          - actor: owner
+            target: { text: 'Push ${run}' }
+            assert: { count: 0 }
+            within_ms: 3000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.viewing-thread-no-banner
+      title: A push for a room whose thread is on screen shows no banner
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A test push puts the room id only in its link and cannot carry channelId, which is what the web reads to hold the banner back, so the banner shows.
+      actors: [owner]
+      seed: chatting
+      studio: { notify: inapp }
+      given:
+          - owner is signed in and the seeded group room holds a message
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+          - actor: owner
+            do: open the thread of a message in the room and stay in it
+          - actor: owner
+            do: send a test push for the room on screen
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}', room: ':channelId' } }
+      expect:
+          - actor: owner
+            target: { text: 'Push ${run}' }
+            assert: { count: 0 }
+            within_ms: 3000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.open-clears-unread
+      title: Opening a room from the banner clears its unread count
+      type: multi
+      priority: P1
+      status: ready
+      note: The count badge has no accessible name, so it is found by its status role, which only holds while no other room has unread messages and the list has finished loading. Tap the banner within its five seconds.
+      actors: [owner, member]
+      seed: chatting
+      studio: { notify: inapp }
+      given:
+          - owner and member are both in the seeded group room
+          - no room on the owner's home list has an unread message
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room so that its room id is in the address
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'unread ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: confirm that the group room row shows an unread count of 1 before going on
+            target: { role: status }
+          - actor: owner
+            do: send a test push for that room
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}', room: ':channelId' } }
+          - actor: owner
+            do: tap the banner
+            target: { role: button, name: 'Push ${run}' }
+          - actor: owner
+            do: confirm that the room shows the message
+            target: { text: 'unread ${run}' }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { text: 'unread ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: status }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.real-message-arrives
+      title: A message from another person raises a banner outside the room, and tapping it opens the room with that message
+      type: multi
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: A push from a real server does not reach the local backend.
+      actors: [owner, member]
+      seed: chatting
+      studio: { notify: inapp }
+      given:
+          - owner and member are both in the seeded group room
+          - owner's device receives pushes
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'real ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: tap the banner that carries the message
+            target: { role: button, name: 'real ${run}' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'real ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.group-push-reaches-others
+      title: In a room of four the other three get the banner, and only the one who opens the room loses the unread count
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: A push from a real server does not reach the local backend. It also needs a room of four with a session for each member.
+      actors: [owner, member, member-2, member-3]
+      seed: chatting
+      studio: { notify: inapp }
+      given:
+          - all four are in one room and none of them has it open or has unread messages
+          - every device receives pushes
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: member-2
+            do: go to the home screen
+            path: /
+          - actor: member-3
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the room of four from the room list
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'group ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: confirm that the banner is showing
+            target: { role: button, name: 'group ${run}' }
+          - actor: member-3
+            do: confirm that the banner is showing
+            target: { role: button, name: 'group ${run}' }
+          - actor: member-2
+            do: tap the banner to open the room
+            target: { role: button, name: 'group ${run}' }
+          - actor: member-2
+            do: go back to the home screen
+            path: /
+      expect:
+          - actor: member
+            target: { role: button, name: 'group ${run}' }
+            assert: { count: 0 }
+            within_ms: 3000
+          - actor: member-2
+            target: { role: status }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: status }
+            assert: { text: '1' }
+            within_ms: 5000
+          - actor: member-3
+            target: { role: status }
+            assert: { text: '1' }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+          - actor: member
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+          - actor: member-2
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+          - actor: member-3
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.other-cloud-switches
+      title: Tapping the banner of another cloud moves to that cloud and opens the room
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A test push link carries only the room id and no cloud id, so no banner of another cloud can be raised.
+      actors: [owner]
+      seed: chatting
+      studio: { notify: inapp }
+      given:
+          - the owner has joined a second cloud that holds a room, and the first cloud is selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: have the app shell deliver a push for the room of the second cloud, with that cloud's id
+          - actor: owner
+            do: tap the banner
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 15000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }
+
+    - id: web.shared.in-app-push-banner.dismissed-on-screen-change
+      title: Moving to another screen removes the banner
+      type: navigation
+      priority: P2
+      status: ready
+      note: Move and check within five seconds of the push, or the banner leaves on its own and the check proves nothing.
+      actors: [owner]
+      seed: base
+      studio: { notify: inapp }
+      given:
+          - owner is signed in on the home screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: send a test push
+            studio: { push: { title: 'Push ${run}', body: 'body ${run}' } }
+          - actor: owner
+            do: confirm that the banner is showing before going on
+            target: { text: 'Push ${run}' }
+          - actor: owner
+            do: move to the my page tab
+            target: { testid: bottom-tab-my }
+      expect:
+          - actor: owner
+            target: { text: 'Push ${run}' }
+            assert: { count: 0 }
+            within_ms: 1000
+      cleanup:
+          - actor: owner
+            do: set the notification mode back to auto
+            studio: { notify: auto }

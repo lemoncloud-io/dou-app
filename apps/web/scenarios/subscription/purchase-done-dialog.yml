@@ -1,0 +1,332 @@
+screen:
+    id: web.subscription.purchase-done-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/components/PurchaseDoneDialog.tsx
+        - apps/web/src/app/features/subscription/pages/SubscriptionConfirmPage.tsx
+    docs: apps/web/docs/feature/subscription/purchase-and-restore.md
+    not_applicable:
+        - type: empty
+          reason: The dialog opens only after a purchase has finished.
+        - type: error
+          reason: The dialog is drawn only from a membership the relay validated.
+        - type: permission
+          reason: Only the person who bought sees the dialog.
+        - type: offline
+          reason: The dialog does not call the server again.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: The dialog is gone once it is closed.
+scenarios:
+    - id: web.subscription.purchase-done-dialog.new-done
+      title: A new subscription ends with the subscribed title and the period, payment day and price
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on a store purchase that completes and on the relay validating its receipt; stores and payment do not work locally. A plan card's name carries server data, so the pick step has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no subscription and is not offered a trial
+          - the host sells through a store and the store completes the purchase
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry tier, the plan card that carries no refusal line
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the buy button at the bottom of the confirm screen and complete the purchase in the store
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.subscription.done.newTitle' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.period' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.paidOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.price' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-purchase.spec.ts
+
+    - id: web.subscription.purchase-done-dialog.upgrade-done
+      title: An upgrade ends with the new plan's name and the store's notes
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on a store purchase that replaces a running subscription; stores and payment do not work locally. It also needs a running store subscription below the top tier as starting data.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription bought on this device's store
+          - the store completes the replacement
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the tier one step above the current one
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the buy button at the bottom of the confirm screen and complete the purchase in the store
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.done.addCloud' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.period' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.notice.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.subscription.done.newTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.done.changedTitle, vars: { product: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.purchase-done-dialog.downgrade-scheduled
+      title: A downgrade ends with the scheduled status and the day it applies
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on a store purchase that queues a downgrade; stores and payment do not work locally. It also needs a running store subscription above the entry tier as starting data.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription above the entry tier, bought on this device's store
+          - the store accepts the change
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the tier one step below the current one
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the schedule button at the bottom of the confirm screen and complete the change in the store
+            target: { role: button, name: 't:mypage.subscription.confirm.reserve' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.scheduled' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.applyOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.chargeOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.done.addCloud' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.done.scheduledDescription, vars: { product: '*', date: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.purchase-done-dialog.add-cloud-cta
+      title: The add cloud button carries on into creating a cloud
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a store purchase that completes; stores and payment do not work locally. A plan card's name carries server data, so the pick step has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no subscription and is not offered a trial
+          - the host sells through a store and the store completes the purchase
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry tier, the plan card that carries no refusal line
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the buy button at the bottom of the confirm screen and complete the purchase in the store
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+          - actor: owner
+            do: press the add cloud button of the dialog
+            target: { role: button, name: 't:mypage.subscription.done.addCloud' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.subscription.done.newTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:addCloud.confirmTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.subscription.purchase-done-dialog.downgrade-keep-pick
+      title: When clouds must be chosen, the dialog's button leads to choosing them
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a store purchase that queues a downgrade; stores and payment do not work locally. It also needs starting data no seed has, a running store subscription and more owned clouds than the lower tier allows.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription above the entry tier, bought on this device's store
+          - owner holds more clouds than the tier one step below allows
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the tier one step below the current one
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the schedule button at the bottom of the confirm screen and complete the change in the store
+            target: { role: button, name: 't:mypage.subscription.confirm.reserve' }
+          - actor: owner
+            do: press the choose clouds button of the dialog
+            target: { role: button, name: 't:mypage.subscription.detail.keepPick' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { visible: true }
+
+    - id: web.subscription.purchase-done-dialog.trial-end-row
+      title: A subscription started on a trial shows the day the trial ends, not a payment day
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on a store purchase that completes; stores and payment do not work locally. It also needs a catalog whose entry tier has trial days and an account that has not used its trial.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no subscription and has never used a trial
+          - the entry tier of the plan catalog offers trial days and the store completes the purchase
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry tier, the plan card with the trial badge
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the trial start button at the bottom of the confirm screen and complete the purchase in the store
+            target: { role: button, name: { t: mypage.subscription.cloudGuide.ctaWithTrial, vars: { days: '*' } } }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.subscription.done.newTitle' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.trialEndsOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.paidOn' }
+            assert: { count: 0 }
+
+    - id: web.subscription.purchase-done-dialog.downgrade-no-keep-needed
+      title: When the owned clouds fit the new allowance there is no choose button
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a store purchase that queues a downgrade; stores and payment do not work locally. It also needs a running store subscription above the entry tier, with no more owned clouds than the lower tier allows.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has a running subscription above the entry tier, bought on this device's store
+          - owner holds no more clouds than the tier one step below allows
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the tier one step below the current one
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the schedule button at the bottom of the confirm screen and complete the change in the store
+            target: { role: button, name: 't:mypage.subscription.confirm.reserve' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.scheduled' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.detail.keepPick' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:common.confirm' }
+            assert: { visible: true }
+
+    - id: web.subscription.purchase-done-dialog.close-replaces-to-detail
+      title: Closing lands on the detail, and back from there does not reach the confirm screen
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a store purchase that completes; stores and payment do not work locally. A plan card's name carries server data, so the pick step has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no subscription and is not offered a trial
+          - the host sells through a store and the store completes the purchase
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry tier, the plan card that carries no refusal line
+          - actor: owner
+            do: press the continue button at the bottom
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the buy button at the bottom of the confirm screen and complete the purchase in the store
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+          - actor: owner
+            do: close the dialog with the close button in its header
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: check the detail is shown, then press back in its header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.subscription.done.newTitle' }
+            assert: { count: 0 }

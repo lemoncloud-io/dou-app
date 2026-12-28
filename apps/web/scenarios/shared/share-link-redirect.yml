@@ -1,0 +1,135 @@
+screen:
+    id: web.shared.share-link-redirect
+    kind: route
+    route: /s
+    sources:
+        - apps/web/src/app/routes/ShareLinkRedirect.tsx
+        - apps/web/src/app/features/invite/utils/buildInviteEntryParams.ts
+    docs: apps/web/docs/shell/routing.md
+    not_applicable:
+        - type: empty
+          reason: The route draws no screen of its own.
+        - type: permission
+          reason: The conversion is the same whether or not the user is signed in.
+        - type: boundary
+          reason: There is no length check on the link.
+        - type: offline
+          reason: The conversion calls no server.
+        - type: multi
+          reason: Another user's action does not reach this route.
+        - type: restore
+          reason: The route draws no screen of its own.
+scenarios:
+    - id: web.shared.share-link-redirect.relay-code-only
+      title: A relay link that carries only a code turns into a relay invite entry
+      type: happy
+      priority: P0
+      status: ready
+      note: The rewritten address cannot be read with the page tools, so reaching the invite screen is what is checked. The code is made up, so the screen ends in a notice dialog; which notice the local backend causes is not asserted. The parameters are pinned by the route's unit test.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and onboarding is complete
+      steps:
+          - actor: owner
+            do: open a short invite link that carries only a code
+            path: /s?code=invt:1:${run}
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { count: 0 }
+
+    - id: web.shared.share-link-redirect.relay-flag
+      title: A link marked as relay turns into the same invite entry
+      type: happy
+      priority: P1
+      status: ready
+      note: The rewritten address cannot be read with the page tools, so reaching the invite screen is what is checked. The code is made up, so the screen ends in a notice dialog. The parameters are pinned by the route's unit test.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and onboarding is complete
+      steps:
+          - actor: owner
+            do: open a short invite link that carries a code and the relay mark
+            path: /s?code=invt:1:${run}&relay
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { count: 0 }
+
+    - id: web.shared.share-link-redirect.cloud-form
+      title: A cloud link turns into an invite entry with the server address assembled from its parts
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The link carries server coordinates, so the web assembles a real cloud server address and the invite read can leave the local backend. The assembled address cannot be read with the page tools and is pinned by the route's unit test.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and onboarding is complete
+      steps:
+          - actor: owner
+            do: open a short invite link that carries a code, a server id and a stage
+            path: /s?code=invt:1:${run}&api=example&stage=dev
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { count: 0 }
+
+    - id: web.shared.share-link-redirect.unconvertible-to-root
+      title: A link that cannot be converted goes to the root without its query
+      type: error
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and onboarding is complete
+      steps:
+          - actor: owner
+            do: open a short link that has no code
+            path: /s?nonsense=1
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { count: 0 }
+
+    - id: web.shared.share-link-redirect.replaces-history
+      title: The conversion replaces the history entry, so going back never returns to the short link
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Checking this needs the browser's back action and the current address; the page tools offer neither.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and on the home screen
+      steps:
+          - actor: owner
+            do: open a short link that has no code
+            path: /s?nonsense=1
+          - actor: owner
+            do: go back once in the browser history
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }

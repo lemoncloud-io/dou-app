@@ -1,0 +1,84 @@
+screen:
+    id: web.shared.unknown-path
+    kind: route
+    route: /*
+    sources:
+        - apps/web/src/app/routes/index.tsx
+        - apps/web/src/app/routes/PublicRoutes.tsx
+    docs: apps/web/docs/shell/routing.md
+    not_applicable:
+        - type: happy
+          reason: The only purpose of this route is to redirect.
+        - type: empty
+          reason: The route draws no screen of its own.
+        - type: error
+          reason: The redirect calls no server.
+        - type: boundary
+          reason: The redirect takes no input.
+        - type: offline
+          reason: The redirect calls no server.
+        - type: multi
+          reason: Another user's action does not reach this route.
+        - type: restore
+          reason: The route draws no screen of its own.
+scenarios:
+    - id: web.shared.unknown-path.signed-in-to-home
+      title: An unknown address in a signed-in session goes to home
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and onboarding is complete
+      steps:
+          - actor: owner
+            do: open an address that no screen has
+            path: /no-such-page-${run}
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.shared.unknown-path.signed-out-to-root
+      title: An unknown address in a signed-out session goes to the root
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The signed-out state lasts only until the background guest sign-in finishes; holding it needs that sign-in to fail, which the Studio tools cannot cause. The root then draws nothing and the address cannot be read with the page tools.
+      actors: [guest]
+      seed: base
+      given:
+          - guest has no session and the background guest sign-in does not finish
+      steps:
+          - actor: guest
+            do: open an address that no screen has, then read the address
+            path: /no-such-page-${run}
+      expect:
+          - actor: guest
+            target: { testid: bottom-tab-chat }
+            assert: { count: 0 }
+
+    - id: web.shared.unknown-path.replaces-history
+      title: The redirect replaces the history entry
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Checking this needs the browser's back action and the current address; the page tools offer neither.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and on the home screen
+      steps:
+          - actor: owner
+            do: open an address that no screen has
+            path: /no-such-page-${run}
+          - actor: owner
+            do: go back once in the browser history
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }

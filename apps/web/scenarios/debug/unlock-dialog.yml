@@ -1,0 +1,319 @@
+screen:
+    id: web.debug.unlock-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/debug/components/DebugUnlockDialog.tsx
+        - apps/web/src/app/features/debug/hooks/useDebugUnlock.ts
+        - apps/web/src/app/features/mypage/pages/LabPage.tsx
+    docs: apps/web/docs/feature/debug/README.md
+    not_applicable:
+        - type: offline
+          reason: The dialog makes no server call.
+        - type: multi
+          reason: No other user's or device's action reaches this screen.
+scenarios:
+    - id: web.debug.unlock-dialog.ten-taps-and-code
+      title: Ten taps within three seconds and the right code turn debug mode on
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
+          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
+          the app catalogs, and the unlock code is build configuration that is not written here.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has an unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+          - actor: owner
+            do: type the configured unlock code
+            target:
+                role: textbox
+          - actor: owner
+            do: press unlock
+      expect:
+          - actor: owner
+            target:
+                role: alertdialog
+            assert:
+                count: 0
+            within_ms: 5000
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                visible: true
+    - id: web.debug.unlock-dialog.submit-disabled-when-empty
+      title: The unlock button is off while the code is empty
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
+          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
+          the app catalogs, and the unlock code is build configuration that is not written here.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has an unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+      expect:
+          - actor: owner
+            target:
+                role: alertdialog
+            assert:
+                visible: true
+            within_ms: 5000
+    - id: web.debug.unlock-dialog.wrong-code
+      title: A wrong code shows an error and empties the input
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
+          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
+          the app catalogs, and the unlock code is build configuration that is not written here.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has an unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+          - actor: owner
+            do: type a wrong code
+            target:
+                role: textbox
+            input: wrong ${run}
+          - actor: owner
+            do: press unlock
+      expect:
+          - actor: owner
+            target:
+                role: textbox
+            assert:
+                value: ''
+            within_ms: 5000
+          - actor: owner
+            target:
+                role: alertdialog
+            assert:
+                visible: true
+    - id: web.debug.unlock-dialog.three-wrong-resets
+      title: Three wrong codes close the dialog and reset the tap count
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
+          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
+          the app catalogs, and the unlock code is build configuration that is not written here.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has an unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+          - actor: owner
+            do: submit a wrong code three times in a row
+            target:
+                role: textbox
+            input: wrong ${run}
+      expect:
+          - actor: owner
+            target:
+                role: alertdialog
+            assert:
+                count: 0
+            within_ms: 5000
+    - id: web.debug.unlock-dialog.no-code-configured
+      title: With no code configured in the build, ten taps do nothing
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a build without an unlock code. The tapped control also has no accessible name.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has no unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+      expect:
+          - actor: owner
+            target:
+                role: alertdialog
+            assert:
+                count: 0
+            within_ms: 5000
+    - id: web.debug.unlock-dialog.taps-reset-after-3s
+      title: Three seconds without a tap resets the tap count
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
+          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
+          the app catalogs, and the unlock code is build configuration that is not written here.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has an unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 9 times within three seconds
+          - actor: owner
+            do: wait more than three seconds, then tap once
+      expect:
+          - actor: owner
+            target:
+                role: alertdialog
+            assert:
+                count: 0
+            within_ms: 5000
+    - id: web.debug.unlock-dialog.trims-trailing-space
+      title: Spaces at the end of the code are dropped before it is compared
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
+          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
+          the app catalogs, and the unlock code is build configuration that is not written here.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has an unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+          - actor: owner
+            do: type the configured unlock code followed by a space
+            target:
+                role: textbox
+          - actor: owner
+            do: press unlock
+      expect:
+          - actor: owner
+            target:
+                role: alertdialog
+            assert:
+                count: 0
+            within_ms: 5000
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                visible: true
+    - id: web.debug.unlock-dialog.cancel-resets
+      title: Closing the dialog resets the tap and attempt counts
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
+          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
+          the app catalogs, and the unlock code is build configuration that is not written here.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has an unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+          - actor: owner
+            do: dismiss the dialog with the escape key
+          - actor: owner
+            do: tap the flask icon at the top of the screen 1 times within three seconds
+      expect:
+          - actor: owner
+            target:
+                role: alertdialog
+            assert:
+                count: 0
+            within_ms: 5000
+    - id: web.debug.unlock-dialog.emptied-on-close
+      title: The input is empty when the dialog is opened again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
+          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
+          the app catalogs, and the unlock code is build configuration that is not written here.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the build has an unlock code configured
+      steps:
+          - actor: owner
+            do: open the lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+          - actor: owner
+            do: type some text
+            target:
+                role: textbox
+            input: typed ${run}
+          - actor: owner
+            do: dismiss the dialog with the escape key
+          - actor: owner
+            do: tap the flask icon at the top of the screen 10 times within three seconds
+      expect:
+          - actor: owner
+            target:
+                role: textbox
+            assert:
+                value: ''
+            within_ms: 5000

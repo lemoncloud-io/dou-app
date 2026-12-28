@@ -1,0 +1,101 @@
+screen:
+    id: web.subscription.keep-confirm-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/pages/KeepCloudsPage.tsx
+    docs: apps/web/docs/feature/subscription/purchase-and-restore.md
+    not_applicable:
+        - type: empty
+          reason: The dialog holds no data.
+        - type: error
+          reason: A failure shows as a toast on the keep-clouds screen, not in the dialog.
+        - type: permission
+          reason: The dialog does not differ by role.
+        - type: boundary
+          reason: The dialog has no input.
+        - type: offline
+          reason: The dialog itself calls no server.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: The dialog is gone once it is closed.
+scenarios:
+    - id: web.subscription.keep-confirm-dialog.confirm-saves
+      title: Pressing OK saves the choice
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked; the seeds have no subscription.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has saved no choice
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the first cloud in the list
+            target: { role: radio }
+          - actor: owner
+            do: press the confirm button in the footer, which opens the dialog titled as keeping the selected clouds
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+          - actor: owner
+            do: press OK in the dialog
+            target: { role: button, name: 't:common.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.keepTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.saved' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.detail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.subscription.keep.dialogDescription, vars: { date: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.keep-confirm-dialog.cancel-keeps-picks
+      title: Cancelling leaves the picked clouds as they were
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs seed data, a running subscription with a downgrade queued to a one-cloud tier and two owned clouds, none marked. Cloud rows are named by the cloud, so the picked row's checked state cannot be asserted by name; the footer button staying on shows the pick was kept.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a queued downgrade to a one-cloud tier, owns two clouds and has saved no choice
+      steps:
+          - actor: owner
+            do: open the keep-clouds screen
+            path: /subscription/keep
+          - actor: owner
+            do: pick the first cloud in the list
+            target: { role: radio }
+          - actor: owner
+            do: press the confirm button in the footer
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.keepTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.section' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.keep.confirm' }
+            assert: { enabled: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.keep.saved' }
+            assert: { count: 0 }

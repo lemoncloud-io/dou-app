@@ -1,0 +1,603 @@
+screen:
+    id: web.subscription.confirm
+    kind: route
+    route: /subscription/confirm
+    sources:
+        - apps/web/src/app/features/subscription/pages/SubscriptionConfirmPage.tsx
+        - apps/web/src/app/features/subscription/components/WebCheckoutHandoff.tsx
+    overlays:
+        - purchase-done-dialog
+        - web-active-dialog
+    docs: apps/web/docs/feature/subscription/purchase-and-restore.md
+    not_applicable:
+        - type: empty
+          reason: The screen handles only the one plan that was picked.
+        - type: boundary
+          reason: The screen has no input.
+        - type: multi
+          reason: Another user's action does not reach this screen.
+scenarios:
+    - id: web.subscription.confirm.buy-new
+      title: A user pays for a new subscription and the membership becomes active
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a store purchase that completes; DoU Studio declares checkout none or web, so no plan can be picked or bought. The plan card is named by catalog data (plan name and store price), so its step has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with a linked social account and has no subscription
+          - the host sells through a store and the store lists the entry plan with a price
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry plan card
+          - actor: owner
+            do: continue to the confirm screen
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the subscribe button and complete the purchase in the store sheet
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.done.newTitle' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-purchase.spec.ts
+
+    - id: web.subscription.confirm.upgrade-now
+      title: A subscriber reads the current plan, the new plan and the period, then upgrades
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a store purchase that completes. It also needs seed data, a running store subscription one tier below the picked plan. The plan card is named by catalog data, so its step has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription billed by this host's store, below the top tier
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the plan card one tier above the current plan
+          - actor: owner
+            do: continue to the confirm screen
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: read the rows, then press the subscribe button and complete the purchase in the store sheet
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.current' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.next' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.period' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.active' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.subscription.confirm.downgrade-reserve
+      title: A subscriber reads the date the change applies and schedules a downgrade
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Needs a host that sells through a store and a store purchase that completes. It also needs seed data, a running store subscription one tier above the picked plan. The plan card is named by catalog data, so its step has no target.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription billed by this host's store, above the entry tier
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the plan card one tier below the current plan
+          - actor: owner
+            do: continue to the confirm screen
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: read the date rows, then press the schedule button and complete the change in the store sheet
+            target: { role: button, name: 't:mypage.subscription.confirm.reserve' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.downgradeHeadline' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.applyOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.chargeOn' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.state.scheduled' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: { t: mypage.subscription.confirm.downgradeDescription, vars: { date: '*', product: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.confirm.web-active-refused
+      title: With a running web subscription the purchase raises the web subscription dialog, not a payment failure
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a store charge whose receipt the server refuses because a website subscription is running. The picker already refuses every tier for a web subscriber it can read, so this case also needs the web subscription to start after the confirm screen opened (seed data).
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for the entry plan on a host that sells through a store
+          - a subscription paid on the website became active for the same account after the screen opened
+      steps:
+          - actor: owner
+            do: press the subscribe button and complete the purchase in the store sheet
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.webActive.title' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { count: 0 }
+
+    - id: web.subscription.confirm.guest-refused
+      title: A guest is refused with a sign-in message before the store opens
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store; in DoU Studio no plan is sold, so the confirm screen sends everyone back to the picker. The picker stops a guest with the sign-in dialog, so the guest opens this screen by address with the entry plan's id from the catalog.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in
+          - the host sells through a store and the store lists the entry plan with a price
+      steps:
+          - actor: guest
+            do: open the confirm screen by address with the entry plan's id
+            path: /subscription/confirm?plan=:planId
+          - actor: guest
+            do: press the subscribe button
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: guest
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.subscription.loginRequired' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: 't:mypage.subscription.confirm.processing' }
+            assert: { count: 0 }
+
+    - id: web.subscription.confirm.no-social-refused
+      title: An account with no linked social sign-in is refused before the store opens
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store. It also needs seed data, a signed-in account whose profile definitely has no social sign-in linked.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in without a linked social account and has no subscription
+          - the host sells through a store and the store lists the entry plan with a price
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry plan card
+          - actor: owner
+            do: continue to the confirm screen
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the subscribe button
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.socialLinkRequired' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.processing' }
+            assert: { count: 0 }
+
+    - id: web.subscription.confirm.charged-not-validated
+      title: A purchase whose validation was cut off after the charge is recovered with restore
+      type: offline
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: "Needs a host that sells through a store and a store charge. It is also blocked by tool, since net.offline only cuts the page's own requests, not the engine connection, so the validation cannot be cut between the charge and the server check."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for the entry plan on a host that sells through a store
+      steps:
+          - actor: owner
+            do: press the subscribe button and complete the purchase in the store sheet
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+          - actor: owner
+            do: cut the network before the receipt is validated
+            studio: { net: offline }
+          - actor: owner
+            do: bring the network back once the payment failure shows
+            studio: { net: online }
+          - actor: owner
+            do: press restore in the policy footer
+            target: { role: button, name: 't:mypage.subscription.restore' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.restoreFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.restoreSuccess, vars: { count: '*' } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.subscription.confirm.buy-with-trial
+      title: A trial-eligible user starts a subscription from the trial button
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a host that sells through a store and a store purchase that completes, plus a catalog whose entry plan has trial days.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has never subscribed and is eligible for a trial
+          - the host sells through a store and the entry plan has trial days
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry plan card
+          - actor: owner
+            do: continue to the confirm screen
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+          - actor: owner
+            do: press the footer button that offers the free trial and complete the purchase in the store sheet
+            target: { role: button, name: { t: mypage.subscription.cloudGuide.ctaWithTrial, vars: { days: '*' } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.done.newTitle' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.trialEndsOn' }
+            assert: { visible: true }
+
+    - id: web.subscription.confirm.store-error-toast
+      title: A store error shows the payment failure toast and nothing is validated
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a store sheet that answers with an error. That no validation request goes out is checked by the e2e spec; here only the screen is read.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for the entry plan on a host that sells through a store
+      steps:
+          - actor: owner
+            do: press the subscribe button and let the store sheet fail
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.processing' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+            assert: { enabled: true }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-purchase.spec.ts
+
+    - id: web.subscription.confirm.user-cancelled-silent
+      title: Cancelling in the store shows no message and the purchase can be tried again
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a store sheet the user can cancel.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for the entry plan on a host that sells through a store
+      steps:
+          - actor: owner
+            do: press the subscribe button and cancel in the store sheet
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.processing' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+            assert: { enabled: true }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-purchase.spec.ts
+
+    - id: web.subscription.confirm.already-owned-restores
+      title: A product the account already owns runs a restore instead of failing
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a store that answers the purchase with already-owned. What the restore then reports depends on the receipts the store holds, and its success toast carries a count (interpolated), so only the missing payment failure is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for a plan the store account already owns
+      steps:
+          - actor: owner
+            do: press the subscribe button
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.processing' }
+            assert: { count: 0 }
+            within_ms: 30000
+
+    - id: web.subscription.confirm.no-store-price
+      title: Without a store price the buy button is off and a notice line shows
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store whose catalog hands over the plan without its store price; in DoU Studio no plan is sold, so the screen cannot be reached.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has no subscription
+          - the host sells through a store and the store answers the entry plan without a display price
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the entry plan card
+          - actor: owner
+            do: continue to the confirm screen
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.unavailable' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { text: 't:mypage.subscription.info.scheduledPrice' }
+            assert: { count: 0 }
+
+    - id: web.subscription.confirm.invalid-plan-redirect
+      title: Opening the screen with a plan that cannot be picked returns to the plan picker
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+      steps:
+          - actor: owner
+            do: open the confirm screen by address with a plan id that is not in the catalog
+            path: /subscription/confirm?plan=no-such-plan
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { count: 0 }
+
+    - id: web.subscription.confirm.back-blocked-while-buying
+      title: The back button does nothing while a payment is in progress
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a store sheet that stays open, so the processing cover is up while back is pressed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for the entry plan on a host that sells through a store
+      steps:
+          - actor: owner
+            do: press the subscribe button and leave the store sheet unanswered
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.processing' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { visible: true }
+
+    - id: web.subscription.confirm.web-handoff-to-checkout
+      title: Where the website sells, this address is replaced by the in-app checkout
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      studio: { checkout: web }
+      given:
+          - owner is signed in and has no subscription
+          - the host declares that the website sells
+      steps:
+          - actor: owner
+            do: open the confirm screen by address
+            path: /subscription/confirm?plan=no-such-plan
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.inAppCheckout.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+
+    - id: web.subscription.confirm.store-notices
+      title: The change notices match the store that bills, Apple or Google
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a host that sells through a store, and seed data, a running store subscription below the top tier. This body is the App Store build; on the Google Play build the lines are the keys mypage.subscription.confirm.upgradeGoogle1 and upgradeGoogle2.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription billed by the App Store, below the top tier
+          - the host is the App Store build
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: pick the plan card one tier above the current plan
+          - actor: owner
+            do: continue to the confirm screen
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.notice.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.upgradeApple2' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.upgradeGoogle2' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.subscription.confirm.upgradeApple1, vars: { product: '*', current: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.confirm.pending-timeout
+      title: A payment that never finishes ends as a failure after 60 seconds
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a store sheet that never answers. The 60-second wait is longer than one expectation may wait (30 seconds), so the wait is a step. The wait itself lives in the host's checkout port and was confirmed from the e2e spec only.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for the entry plan on a host that sells through a store
+      steps:
+          - actor: owner
+            do: press the subscribe button and leave the store sheet unanswered
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+          - actor: owner
+            do: wait 60 seconds
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.processing' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/subscription-purchase.spec.ts
+
+    - id: web.subscription.confirm.missing-store-product
+      title: A plan the store does not list is refused with a notice
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store whose price catalog lists the plan but whose product list at purchase time does not match it, a configuration skew between the server catalog and the store.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for a plan the store no longer lists
+      steps:
+          - actor: owner
+            do: press the subscribe button
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.purchaseFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.subscription.productNotFound' }
+            assert: { visible: true }
+
+    - id: web.subscription.confirm.terms-frozen-during-buy
+      title: The terms shown stay the same when the membership is read again during a payment
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store and a purchase in progress while the membership refetch lands; the refetch turns the picked tier into the account's own, which would otherwise send the screen back to the picker.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on the confirm screen for the entry plan on a host that sells through a store
+      steps:
+          - actor: owner
+            do: press the subscribe button and complete the purchase in the store sheet
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.confirm.selected' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.picker.productsTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.subscription.done.newTitle' }
+            assert: { visible: true }
+            within_ms: 30000

@@ -1,0 +1,249 @@
+screen:
+    id: web.subscription.tier-refusal-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/subscription/components/subscription-select/TierRefusalDialog.tsx
+    docs: apps/web/docs/feature/subscription/README.md
+    not_applicable:
+        - type: permission
+          reason: The reason for the refusal is itself the split by role.
+        - type: offline
+          reason: The dialog calls no server.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: The dialog is gone once it is closed.
+scenarios:
+    - id: web.subscription.tier-refusal-dialog.pick-alternative
+      title: A user picks the nearby plan the dialog offers instead
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a host that sells through a store; DoU Studio declares checkout none or web, and on web the picker is replaced by the in-app checkout. Plan cards are named by catalog data, so the tap has no target. A plan card exposes no selected state, so the continue button turning on stands for the pick.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store whose catalog has at least two tiers
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap the second-tier plan card
+          - actor: owner
+            do: press the dialog button that selects the offered plan instead
+            target: { role: button, name: { t: mypage.subscription.refusal.selectInstead, vars: { plan: '*' } } }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.refusal.entryTier.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: true }
+
+    - id: web.subscription.tier-refusal-dialog.entry-tier
+      title: Tapping tier two or above without a subscription says a first subscription starts on tier one
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store; in DoU Studio the picker lists no plan to tap. Plan cards are named by catalog data, so the tap has no target. The dialog's body ends with a line that carries a plan name (interpolated), so the title is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells through a store whose catalog has at least two tiers
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap the second-tier plan card
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.refusal.entryTier.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: false }
+
+    - id: web.subscription.tier-refusal-dialog.tier-jump
+      title: Skipping two or more tiers says a plan moves one step at a time
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store. It also needs seed data, a running subscription billed by that store on a tier at least two steps from another. Plan cards are named by catalog data, so the tap has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription on tier one, billed by this host's store
+          - the store's catalog has at least three tiers
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap the third-tier plan card
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.refusal.tierJump.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+
+    - id: web.subscription.tier-refusal-dialog.cancel-closes
+      title: Cancel closes the dialog and leaves the selection as it was
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store; in DoU Studio the picker lists no plan to tap. Plan cards are named by catalog data, so the tap has no target. A plan card exposes no selected state, so the continue button staying off stands for the unchanged selection.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no subscription and has picked no plan
+          - the host sells through a store whose catalog has at least two tiers
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap the second-tier plan card
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.refusal.entryTier.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.picker.next' }
+            assert: { enabled: false }
+
+    - id: web.subscription.tier-refusal-dialog.no-alternative
+      title: With no plan to offer only the OK button shows
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store. It also needs seed data, an account no tier can be picked for, such as one with a running subscription paid on the website, where every tier is refused. Plan cards are named by catalog data, so the tap has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription paid on the website
+          - the host sells through a store, so every tier is refused
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap any plan card
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.refusal.otherStore.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.confirm' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { count: 0 }
+
+    - id: web.subscription.tier-refusal-dialog.resubscribe-same
+      title: A lapsed subscriber who taps another tier is told to come back on the previous tier
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that sells through a store. It also needs seed data, an expired subscription whose tier this store sells. Plan cards are named by catalog data, so the tap has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has an expired subscription that was on tier two
+          - the host sells through a store whose catalog has tier one and tier two
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap the first-tier plan card
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.refusal.resubscribeSame.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+
+    - id: web.subscription.tier-refusal-dialog.other-store
+      title: A subscriber billed by the other store sees a notice that names that store
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a host that sells through a store. It also needs seed data, a running subscription billed by the other store. Plan cards are named by catalog data, so the tap has no target.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription billed by the other store than this host's
+          - the host sells through a store
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap a plan card on a tier other than the subscribed one and read the store name in the dialog
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.refusal.otherStore.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.confirm' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.refusal.otherStore.description, vars: { store: '*' } } }
+            assert: { visible: true }
+
+    - id: web.subscription.tier-refusal-dialog.tie-goes-cheaper
+      title: When two tiers are equally near, the cheaper one is offered
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs a host that sells through a store. It also needs seed data, a running subscription billed by that store on a middle tier, so the tiers one below and one above are equally near when the current tier is tapped. Which plan the button names (tier two) is read by the agent. Plan cards are named by catalog data, so the tap has no target.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner has a running subscription on tier three, billed by this host's store
+          - the store's catalog has tiers two, three and four
+      steps:
+          - actor: owner
+            do: open the plan picker
+            path: /subscription/plans
+          - actor: owner
+            do: tap the third-tier plan card, the current plan, and read which plan the dialog offers; it is tier two
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.refusal.current.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.subscription.refusal.selectInstead, vars: { plan: '*' } } }
+            assert: { visible: true }

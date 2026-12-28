@@ -1,0 +1,511 @@
+screen:
+    id: web.debug.panel
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/debug/overlay/DebugOverlayHost.tsx
+        - apps/web/src/app/features/debug/overlay/DebugPanel.tsx
+        - apps/web/src/app/features/debug/overlay/DebugLauncher.tsx
+        - apps/web/src/app/features/debug/overlay/HomeMenu.tsx
+        - apps/web/src/app/features/debug/overlay/FloatingPanel.tsx
+        - apps/web/src/app/features/debug/overlay/screenManifest.ts
+    docs: apps/web/docs/feature/debug/README.md
+    not_applicable:
+        - type: empty
+          reason: Empty states belong to the individual panel screens, which are not split out here.
+        - type: offline
+          reason: The panel itself makes no server call.
+        - type: multi
+          reason: No other user's or device's action reaches this screen.
+scenarios:
+    - id: web.debug.panel.open-from-launcher
+      title: A developer opens the panel with the floating debug button
+      type: happy
+      priority: P2
+      status: ready
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+      expect:
+          - actor: owner
+            target:
+                role: tablist
+            assert:
+                visible: true
+            within_ms: 5000
+          - actor: owner
+            target:
+                role: button
+                name: close
+            assert:
+                visible: true
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                count: 0
+    - id: web.debug.panel.open-screen
+      title: A developer opens a screen from the home menu or the tab strip
+      type: happy
+      priority: P2
+      status: ready
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: press the state screen (first in the monitoring section) row in the panel's home menu
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: back
+            assert:
+                visible: true
+            within_ms: 5000
+    - id: web.debug.panel.convert-invite-link
+      title: A developer converts an encoded invite link and is told when it was cut short
+      type: happy
+      priority: P2
+      status: ready
+      note: The screen only rewrites the text. Do not press its redirect button, which would open the converted address and its real server coordinates.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+          - the encoded link is made up for this scenario and points to no real invite
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: press the invite link converter row in the panel's home menu
+          - actor: owner
+            do: make the panel full size
+            target:
+                role: button
+                name: expand
+          - actor: owner
+            do: type the link with its last ten characters cut off and check that no result appears
+            target:
+                label: https://app-dev.chatic.io/i?t=…
+            input: https://app-dev.chatic.io/i?t=eyJjIjoic2NlbmFyaW8tY29kZSIsImEiOiJzY2VuYXJpb2FwaSIsInMi
+          - actor: owner
+            do: replace it with the whole link
+            target:
+                label: https://app-dev.chatic.io/i?t=…
+            input: >-
+                https://app-dev.chatic.io/i?t=eyJjIjoic2NlbmFyaW8tY29kZSIsImEiOiJzY2VuYXJpb2FwaSIsInMiOiJkZXYifQ
+      expect:
+          - actor: owner
+            target:
+                text: code=scenario-code
+            assert:
+                visible: true
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/debug-invite-link-conversion.spec.ts
+    - id: web.debug.panel.log-buffer-json
+      title: The log screen lays out the JSON text the app sends for data and error
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: >-
+          Needs a queued log entry that carries both a data and an error value. No seed makes one; the e2e
+          spec supplies it from a fake shell.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+          - the log queue holds an entry with a data value and an error value
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: press the log buffer row in the panel's home menu
+          - actor: owner
+            do: open the entry that has data and error
+      expect:
+          - actor: owner
+            target:
+                text: '"name": "Error"'
+            assert:
+                visible: true
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/debug-log-queue.spec.ts
+    - id: web.debug.panel.shell-only-notice
+      title: A screen that needs the app shell shows only a notice in a browser
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: >-
+          The debug module keeps its own per-language strings, not the app catalogs, so this text cannot be
+          named in a target.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+          - no app shell is attached to the page
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: press the device info row in the panel's home menu
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: back
+            assert:
+                visible: true
+            within_ms: 5000
+    - id: web.debug.panel.overlay-crash-notice
+      title: A crash inside the panel shows a small notice with the error text
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The Studio tools cannot make the panel throw.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+          - a panel screen throws while it renders
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: open the screen that throws
+      expect:
+          - actor: owner
+            target:
+                text: 'debug overlay crashed:'
+            assert:
+                visible: true
+            within_ms: 5000
+    - id: web.debug.panel.prod-hidden-until-unlock
+      title: A production build shows no debug button until it is unlocked
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a production build; development and local builds turn debug mode on by policy.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a production build and debug mode was never unlocked
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                count: 0
+            within_ms: 5000
+    - id: web.debug.panel.dev-local-always-on
+      title: Development and local builds show the debug button without an unlock
+      type: permission
+      priority: P2
+      status: ready
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+          - debug mode has not been turned off in this profile
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                visible: true
+            within_ms: 5000
+    - id: web.debug.panel.forced-full-size
+      title: The cache test and upload test screens open at full size
+      type: boundary
+      priority: P2
+      status: ready
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: press the cache database test row in the panel's home menu
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: expand
+            assert:
+                count: 0
+            within_ms: 5000
+          - actor: owner
+            target:
+                role: button
+                name: minimize
+            assert:
+                visible: true
+    - id: web.debug.panel.back-then-close
+      title: Back returns from a screen to the home menu and close shuts the panel
+      type: navigation
+      priority: P2
+      status: ready
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: press the state screen row in the panel's home menu
+          - actor: owner
+            do: press back and see the home menu again
+            target:
+                role: button
+                name: back
+          - actor: owner
+            do: close the panel
+            target:
+                role: button
+                name: close
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                visible: true
+            within_ms: 5000
+          - actor: owner
+            target:
+                role: tablist
+            assert:
+                count: 0
+    - id: web.debug.panel.resize
+      title: A developer shrinks and grows the panel
+      type: navigation
+      priority: P2
+      status: ready
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: grow the panel to full size
+            target:
+                role: button
+                name: expand
+          - actor: owner
+            do: shrink it once
+            target:
+                role: button
+                name: minimize
+          - actor: owner
+            do: shrink it again, to the smallest size
+            target:
+                role: button
+                name: minimize
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: minimize
+            assert:
+                count: 0
+            within_ms: 5000
+          - actor: owner
+            target:
+                role: button
+                name: expand
+            assert:
+                visible: true
+      cleanup:
+          - actor: owner
+            do: close the panel
+            target:
+                role: button
+                name: close
+    - id: web.debug.panel.disable-from-home
+      title: Turning debug mode off from the home menu removes the panel and its button
+      type: navigation
+      priority: P2
+      status: ready
+      note: >-
+          Turning it off is stored on the device, so run this on a profile that can be thrown away or run it
+          last.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: press the floating debug button
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: press the turn-off-debug-mode button at the bottom of the home menu
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                count: 0
+            within_ms: 5000
+          - actor: owner
+            target:
+                role: tablist
+            assert:
+                count: 0
+    - id: web.debug.panel.launcher-position-kept
+      title: A dragged debug button stays where it was put after reopening
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a pointer drag, which the Studio tools do not offer.
+      actors:
+          - owner
+      seed: base
+      given:
+          - the app is a development or local build, so debug mode is on without an unlock
+      steps:
+          - actor: owner
+            do: open the home screen
+            path: /
+          - actor: owner
+            do: drag the debug button to another place
+            target:
+                role: button
+                name: Open debug panel
+          - actor: owner
+            do: reload the app at the home screen
+            path: /
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                visible: true
+            within_ms: 5000
+    - id: web.debug.panel.unlock-ends-with-tab
+      title: An unlock ends when the tab is closed
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: >-
+          Needs a production build, since development and local builds keep debug mode on by policy, and
+          closing the tab is not something the page tools do.
+      actors:
+          - owner
+      seed: base
+      given:
+          - a production build in which debug mode was unlocked
+      steps:
+          - actor: owner
+            do: close the tab and open the app again
+            path: /
+      expect:
+          - actor: owner
+            target:
+                role: button
+                name: Open debug panel
+            assert:
+                count: 0
+            within_ms: 5000
