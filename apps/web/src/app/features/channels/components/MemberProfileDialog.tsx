@@ -8,16 +8,19 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { ProfileAvatar } from '@chatic/design-system-components-mobile';
-import { ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
+import { ListRow, MenuCard, ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import { IconCheck } from '@chatic/design-system-assets/icons';
+import { runtime, type AvatarRef } from '@chatic/runtime-react';
 
+import { CopyEmailRow } from '../../../ui/components/CopyEmailRow';
+import { useMemberWorkEmail } from '../hooks/useMemberWorkEmail';
 import { ConfirmDialog } from './ConfirmDialog';
 import { RemoveMemberScopeSheet, type RemoveMemberScope } from './RemoveMemberScopeSheet';
 
 interface ProfileMember {
     id: string;
     name: string;
-    avatar?: string | null;
+    avatar?: AvatarRef;
 }
 
 interface MemberProfileDialogProps {
@@ -63,6 +66,7 @@ export const MemberProfileDialog = ({
     ];
     const canRemove = scopes.length > 0;
     const memberName = member?.name ?? '';
+    const workEmail = useMemberWorkEmail(open && !isSelf ? (member?.id ?? null) : null);
 
     const handleChooseScope = (scope: RemoveMemberScope) => {
         setScopeSheetOpen(false);
@@ -107,7 +111,9 @@ export const MemberProfileDialog = ({
 
                         <div className="flex flex-col items-center gap-3 pt-6">
                             <div className="relative">
-                                <ProfileAvatar src={member?.avatar ?? undefined} alt={member?.name ?? ''} size={86} />
+                                <runtime.avatar.AvatarSource avatar={member?.avatar}>
+                                    {src => <ProfileAvatar src={src} alt={member?.name ?? ''} size={86} />}
+                                </runtime.avatar.AvatarSource>
                                 {memberIsOwner && (
                                     <span className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full bg-main-accent shadow-[0px_1px_3px_0px_rgba(0,0,0,0.16)]">
                                         <IconCheck className="size-4 text-white" strokeWidth={3} />
@@ -118,6 +124,12 @@ export const MemberProfileDialog = ({
                                 {member?.name}
                             </span>
                         </div>
+
+                        {workEmail && (
+                            <MenuCard className="mx-4 mt-6">
+                                <CopyEmailRow label={t('workEmail.label')} email={workEmail} />
+                            </MenuCard>
+                        )}
 
                         {rows.length > 0 && (
                             <div data-testid="member-profile-actions" className="mt-6 flex flex-col">

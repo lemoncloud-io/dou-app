@@ -39,6 +39,7 @@ vi.mock('../../auth', () => ({
 vi.mock('../components', () => ({
     EditPlaceProfileDialog: () => null,
     PlaceChip: ({ name }: { name: string }) => <span>{name}</span>,
+    WorkEmailRow: ({ onRegister }: { onRegister: () => void }) => <button onClick={onRegister}>register email</button>,
 }));
 vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),
@@ -49,9 +50,24 @@ vi.mock('../../../shared', async () => ({
 
 import i18n from '../../../../i18n';
 import { useSiteProfilesStore } from '../../../shared';
+import { useEditPlaceProfileDialogStore } from '../stores';
 import { ProfilePage } from './ProfilePage';
 
 const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter>{children}</MemoryRouter>;
+
+describe('ProfilePage work email', () => {
+    it('opens the edit dialog on the email field', async () => {
+        useSiteProfilesStore.setState({ profiles: { u1: { nick: 'Kimmy' } } });
+        placeRead.load.mockResolvedValue(null);
+        render(<ProfilePage />, { wrapper });
+        fireEvent.click(await screen.findByText('register email'));
+
+        expect(useEditPlaceProfileDialogStore.getState()).toMatchObject({ isOpen: true, startsOnWorkEmail: true });
+        act(() => useEditPlaceProfileDialogStore.getState().close());
+        useSiteProfilesStore.setState({ profiles: {} });
+        cleanup();
+    });
+});
 
 describe('ProfilePage account name', () => {
     beforeEach(() => {

@@ -2,7 +2,7 @@ import React from 'react';
 import { act, render } from '@testing-library/react';
 
 import { SubWebViewScreen } from '../features/subWebView/SubWebViewScreen';
-import { SubWebViewService } from '../services/subWebView/SubWebViewService';
+import { SubWebViewService } from '@chatic/mini-app-host/mobile';
 import { decideSubWebViewNavigation } from './subWebViewNavigation';
 
 const mockManifestGet = jest.fn();
@@ -23,6 +23,7 @@ jest.mock('react-native', () => {
         StyleSheet: { create: (styles: unknown) => styles },
     };
 });
+jest.mock('../features/subWebView/SubWebViewLoadCover', () => ({ SubWebViewLoadCover: () => null }));
 jest.mock('react-native-safe-area-context', () => ({
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));

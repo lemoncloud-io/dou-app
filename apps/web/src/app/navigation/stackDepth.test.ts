@@ -1,4 +1,10 @@
-import { canGoBackInApp, noteRewindStarted, readHistoryIndex } from './stackDepth';
+import {
+    canGoBackInApp,
+    isAppRewindLanding,
+    noteAppRewindStarted,
+    noteRewindStarted,
+    readHistoryIndex,
+} from './stackDepth';
 
 const landRewind = () => window.dispatchEvent(new PopStateEvent('popstate'));
 
@@ -96,5 +102,58 @@ describe('rewinds in flight', () => {
 
         jest.advanceTimersByTime(1);
         expect(canGoBackInApp()).toBe(true);
+    });
+});
+
+describe('a rewind the app started', () => {
+    const landOn = (idx: number) => {
+        window.history.replaceState({ idx }, '');
+        const landing = isAppRewindLanding();
+        landRewind();
+        return landing;
+    };
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        window.history.pushState({ idx: 3 }, '');
+    });
+
+    afterEach(() => {
+        jest.advanceTimersByTime(1000);
+        jest.useRealTimers();
+    });
+
+    it('is recognised where it lands, and not before', () => {
+        noteAppRewindStarted(2);
+
+        expect(isAppRewindLanding()).toBe(false);
+        expect(landOn(1)).toBe(true);
+    });
+
+    it('leaves nothing behind once it has landed', () => {
+        noteAppRewindStarted(2);
+        landOn(1);
+
+        expect(landOn(1)).toBe(false);
+    });
+
+    it('does not take a back that lands somewhere else for its own, and still waits for its own', () => {
+        noteAppRewindStarted(2);
+
+        expect(landOn(2)).toBe(false);
+        expect(landOn(1)).toBe(true);
+    });
+
+    it('is forgotten when it never lands', () => {
+        noteAppRewindStarted(2);
+        jest.advanceTimersByTime(1000);
+
+        expect(landOn(1)).toBe(false);
+    });
+
+    it('is not what a back button, a device back or a swipe notes', () => {
+        noteRewindStarted();
+
+        expect(landOn(2)).toBe(false);
     });
 });

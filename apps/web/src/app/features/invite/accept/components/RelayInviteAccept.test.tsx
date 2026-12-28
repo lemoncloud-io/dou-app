@@ -32,6 +32,7 @@ jest.mock('../../../../ui/components/PlaceProfileCreateDialog', () => ({
         onSubmit,
         dismissible,
         exit,
+        entry,
     }: {
         placeName: string;
         onDone: () => void;
@@ -39,13 +40,15 @@ jest.mock('../../../../ui/components/PlaceProfileCreateDialog', () => ({
         onSubmit: (value: { nick: string }) => Promise<void>;
         dismissible?: boolean;
         exit?: unknown;
+        entry?: { request: () => Promise<boolean> };
     }) => (
         <div>
             <span>profile:{placeName}</span>
             <span>guard:{exit ? 'on' : 'off'}</span>
             <span>dismissible:{String(dismissible)}</span>
             <button onClick={() => onSubmit({ nick: 'n' }).catch(() => undefined)}>submit-profile</button>
-            <button onClick={onDone}>save-profile</button>
+            <button onClick={() => void entry?.request()}>save-profile</button>
+            <button onClick={onDone}>enter-room</button>
             <button onClick={onExit}>exit-profile</button>
         </div>
     ),
@@ -70,7 +73,9 @@ const flow = (over: Partial<RelayInviteFlow> = {}): RelayInviteFlow => ({
     isRejecting: false,
     close: jest.fn(),
     onVerified: jest.fn(),
-    onProfileSaved: jest.fn(),
+    onProfileSaved: jest.fn().mockResolvedValue(true),
+    acceptFailed: false,
+    enterAcceptedRoom: jest.fn(),
     skipProfile: jest.fn(),
     cancelStep: jest.fn(),
     dismissNotice: jest.fn(),
@@ -84,6 +89,19 @@ beforeEach(() => {
 });
 
 describe('RelayInviteAccept', () => {
+    it("shows the place's old image field and leaves an upload id alone, since nobody is signed in yet", () => {
+        const invite = (site$: object) => ({ ...flow().invite, site$ }) as RelayInviteFlow['invite'];
+        mockFlow = flow({ invite: invite({ name: 'HQ', thumbnail: 'https://img.test/place.png', uploadId: '7' }) });
+        const { container, rerender } = render(<RelayInviteAccept code={CODE} />);
+
+        expect(container.querySelector('img[src="https://img.test/place.png"]')).not.toBeNull();
+
+        mockFlow = flow({ invite: invite({ name: 'HQ', thumbnail: '', uploadId: '7' }) });
+        rerender(<RelayInviteAccept code={CODE} />);
+
+        expect(container.querySelector('[data-testid="invite-place-card"] img')).toBeNull();
+    });
+
     it('수락 화면에 초대자와 1:1 대화 라벨을 렌더한다', () => {
         render(<RelayInviteAccept code={CODE} />);
 
@@ -307,6 +325,18 @@ describe('RelayInviteAccept — 프로필 스텝 (ADR-0041)', () => {
 
         fireEvent.click(screen.getByText('save-profile'));
         expect(mockFlow.onProfileSaved).toHaveBeenCalledTimes(1);
+    });
+
+    it('enters the accepted room when the profile screen is done, and X leaves once the accept has failed', () => {
+        mockFlow = flow({ phase: 'profiling', acceptFailed: true });
+        render(<RelayInviteAccept code={CODE} />);
+
+        fireEvent.click(screen.getByText('enter-room'));
+        expect(mockFlow.enterAcceptedRoom).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByText('exit-profile'));
+        expect(mockFlow.close).toHaveBeenCalledTimes(1);
+        expect(mockFlow.skipProfile).not.toHaveBeenCalled();
     });
 
     it('offers no X until a save has failed, then X skips into the accept', async () => {

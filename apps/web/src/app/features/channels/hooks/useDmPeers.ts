@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import type { DomainChannel } from '@chatic/runtime-react';
+import { recordAvatar, type DomainChannel } from '@chatic/runtime-react';
 
 import { dmLineageOf } from '../lib';
 import { pickDmPeerId } from '../utils/dmPeer';
@@ -48,7 +48,7 @@ export const useDmPeers = (
                 id: peerId,
                 profileNick: profile?.nick,
                 cloudName: cloudNames.get(peerId),
-                thumbnail: profile?.thumbnail,
+                avatar: recordAvatar(profile),
             });
         }
         return map;

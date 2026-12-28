@@ -1,0 +1,58 @@
+name: structure harness smoke
+
+# Makes an example port and an example feature with the workspace's generators
+# (`nx g @chatic/tools:<name>`, docs/architecture/recipes.md), runs the gate over what they wrote, and
+# throws the result away: nothing is committed or pushed. It proves that a fresh port and a fresh feature
+# typecheck, lint and pass their tests on today's code, which the generators' own in-memory test cannot.
+
+on:
+    pull_request:
+        paths:
+            - 'tools/generators/**'
+            - 'libs/contracts/ports/**'
+            - 'libs/runtime/**'
+            - 'libs/host/node/**'
+            - 'apps/web/src/config/**'
+            - 'apps/web/tsconfig.spec.json'
+            - 'apps/desktop-web/src/config/**'
+            - 'apps/cli/jest.config.js'
+            - '.github/workflows/harness-smoke.yml'
+    push:
+        branches:
+            - develop
+        paths:
+            - 'tools/generators/**'
+            - '.github/workflows/harness-smoke.yml'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: harness-smoke-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    smoke:
+        name: generate a port and a feature, then gate them
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: ./.github/actions/setup-workspace
+
+            - name: Generate an example port
+              run: npx nx g @chatic/tools:port smokeProbe --no-interactive
+
+            - name: Generate an example feature
+              run: npx nx g @chatic/tools:feature smoke-probe --no-interactive
+
+            - name: What the generators wrote
+              run: git status --short
+
+            # `--base HEAD` measures from the checked-out commit and counts the uncommitted files the
+            # generators wrote. The ratchets are left out: they judge a change against develop's
+            # baselines, and the example is never meant to land.
+            - name: Gate the generated code
+              run: yarn gate --base HEAD --only checks,lint,typecheck,test

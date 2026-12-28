@@ -233,6 +233,16 @@ describe('gate modes, trailer and escape hatch', () => {
     it.each([
         ['a spawn error', { status: null, error: new Error('spawnSync yarn ETIMEDOUT') }, 'ETIMEDOUT'],
         ['a signal', { status: null, signal: 'SIGKILL' }, 'SIGKILL'],
+        ['a gate that ends on a signal', { status: 143, stdout: '✓ lint (1.0s)' }, 'SIGTERM'],
+        [
+            'a gate killed under yarn',
+            {
+                status: 1,
+                stdout: '✓ lint (1.0s)\ninfo Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.\n',
+                stderr: 'error Command failed with signal "SIGKILL".\n',
+            },
+            'SIGKILL',
+        ],
         ['a usage error', { status: 2, stdout: 'cannot resolve a merge base with origin/develop' }, 'merge base'],
     ])('notes instead of blocking when the gate could not run: %s', (_, result, text) => {
         const outcome = enforceWith(() => result);
@@ -251,6 +261,49 @@ describe('gate modes, trailer and escape hatch', () => {
         });
         expect(outcome.exit).toBe(0);
         expect(JSON.parse(outcome.stdout).hookSpecificOutput.additionalContext).toContain('yarn install');
+    });
+
+    it('blocks when a step had already failed before the gate was killed', () => {
+        const outcome = enforceWith(() => ({ status: 143, stdout: '✗ lint (1.0s)\n… test' }));
+        expect(outcome.exit).toBe(2);
+        expect(outcome.stderr).toContain('✗ lint');
+    });
+
+    it('does not take a killed command inside a failed step for a killed gate', () => {
+        const stdout =
+            '── script tests ──\nerror Command failed with signal "SIGKILL".\n\ngate: 1 of 14 step(s) failed\n';
+        expect(enforceWith(() => ({ status: 1, stdout })).exit).toBe(2);
+    });
+
+    it('names worktree:setup when it blocks and a workspace link is missing', () => {
+        const root = repoWith({ gate: 'x' });
+        fs.writeFileSync(
+            path.join(root, 'package.json'),
+            JSON.stringify({ scripts: { gate: 'x' }, workspaces: ['libs/*'] })
+        );
+        fs.mkdirSync(path.join(root, 'libs/a'), { recursive: true });
+        fs.writeFileSync(
+            path.join(root, 'libs/a/package.json'),
+            JSON.stringify({ name: '@chatic/a', version: '0.0.1' })
+        );
+        fs.mkdirSync(path.join(root, 'node_modules'));
+        const outcome = enforceWith(() => ({ status: 1, stdout: '✗ test (1.0s)' }), MSG, root);
+        expect(outcome.exit).toBe(2);
+        expect(outcome.stderr).toContain('yarn worktree:setup');
+    });
+
+    it.each([
+        ['blocks when only a workspace was added since the install', { 'x@^1': 'u1' }, 2],
+        ['notes when a package differs from yarn.lock', { 'x@^1': 'u0' }, 0],
+    ])('%s', (_, lockfileEntries, exit) => {
+        const root = repoWith({ gate: 'x' });
+        fs.writeFileSync(path.join(root, 'yarn.lock'), 'x@^1:\n  resolved "u1"\n');
+        fs.mkdirSync(path.join(root, 'node_modules'));
+        fs.writeFileSync(
+            path.join(root, 'node_modules/.yarn-integrity'),
+            JSON.stringify({ topLevelPatterns: ['@chatic/old@0.0.1'], lockfileEntries })
+        );
+        expect(enforceWith(() => ({ status: 1, stdout: '✗ test (1.0s)' }), MSG, root).exit).toBe(exit);
     });
 
     it('notes instead of blocking when typecheck fails on stale build output', () => {
@@ -492,10 +545,10 @@ describe('gate modes, trailer and escape hatch', () => {
             }
         };
 
-        it('hands that environment to the pass check, the gate and the install check', () => {
+        it('hands that environment to the pass check and the gate', () => {
             const { root, nvm } = setup({ nvmrc: '0.0.1', installed: ['0.0.1'] });
-            const { runGate, hasPassed, isInstallCurrent } = withNvm(nvm, () => commit(root));
-            for (const call of [hasPassed, runGate, isInstallCurrent]) {
+            const { runGate, hasPassed } = withNvm(nvm, () => commit(root));
+            for (const call of [hasPassed, runGate]) {
                 expect(call.mock.calls[0][1].PATH.startsWith(path.join(nvm, 'versions/node/v0.0.1/bin'))).toBe(true);
             }
         });

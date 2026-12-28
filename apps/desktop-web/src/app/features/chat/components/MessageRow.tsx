@@ -21,12 +21,12 @@ import {
     type DomainChat,
     RELAY_CLOUD_ID,
     runtime,
+    sameAvatar,
+    withoutLegacy,
+    type AvatarRef,
 } from '@chatic/runtime-react';
 import {
     cn,
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -45,12 +45,13 @@ import {
     hasMyReaction,
     isSendingImages,
     messageKeyOf,
+    messageRenderKeyOf,
     savedAttachmentOf,
     threadRootId,
     type MessageGroup,
     type ReactionTally,
 } from '../utils';
-import { UserProfilePopover, avatarStyle, messagePreview, useSavedItemsStore } from '../../../shared';
+import { UserProfilePopover, messagePreview, useSavedItemsStore, RecordAvatar } from '../../../shared';
 import { useMessageActions, useReactions } from '../hooks';
 import { QUICK_REACTIONS, useRecentEmojiStore } from '../stores';
 import { EmojiPicker } from './EmojiPicker';
@@ -79,7 +80,7 @@ const currentCloudId = (): string => runtime.session.getGlobalSessionContext().c
 export interface ThreadReplierView {
     key: string;
     name: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
     colorSeed: string;
 }
 
@@ -181,7 +182,7 @@ const sameGroup = (a: MessageGroup, b: MessageGroup): boolean =>
         a.ownerName === b.ownerName &&
         a.namePending === b.namePending &&
         a.isWebhook === b.isWebhook &&
-        a.avatar === b.avatar &&
+        sameAvatar(a.avatar, b.avatar) &&
         a.isMine === b.isMine &&
         a.colorSeed === b.colorSeed &&
         a.timestamp === b.timestamp &&
@@ -313,7 +314,7 @@ export const MessageRow = memo(
         const profileProps = {
             userId: group.ownerId ?? '',
             fallbackName: group.ownerName,
-            fallbackThumbnail: group.avatar,
+            fallbackAvatar: group.avatar,
             colorSeed: group.colorSeed,
             isMe: group.isMine,
         };
@@ -381,12 +382,15 @@ export const MessageRow = memo(
         );
 
         const avatarDisc = (
-            <Avatar className="h-9 w-9 shrink-0">
-                {group.avatar && <AvatarImage src={group.avatar} alt={group.ownerName} />}
-                <AvatarFallback className="text-caption font-semibold" style={avatarStyle(group.colorSeed)}>
-                    {initial}
-                </AvatarFallback>
-            </Avatar>
+            <RecordAvatar
+                avatar={group.avatar}
+                alt={group.ownerName}
+                className="h-9 w-9 shrink-0"
+                fallbackClassName="text-caption font-semibold"
+                colorSeed={group.colorSeed}
+            >
+                {initial}
+            </RecordAvatar>
         );
 
         return (
@@ -458,6 +462,7 @@ export const MessageRow = memo(
                             const isPending = message.isPending && !isStuck;
                             const isFailed = message.isFailed || isStuck;
                             const key = messageKeyOf(message);
+                            const renderKey = messageRenderKeyOf(message);
                             const { content, blocks, plain, card, builderUrl } = bodies[i];
                             // A deleted message keeps its `content` (soft delete), so the
                             // link would otherwise unfurl under "This message was deleted."
@@ -521,7 +526,7 @@ export const MessageRow = memo(
                             };
                             return (
                                 <div
-                                    key={key}
+                                    key={renderKey}
                                     ref={isEditing ? editingRowRef : undefined}
                                     data-chat-no={message.chatNo}
                                     data-message-key={key}
@@ -531,12 +536,12 @@ export const MessageRow = memo(
                                     data-roving-item=""
                                     role="article"
                                     aria-label={msgTime ? `${group.ownerName}, ${msgTime}` : group.ownerName}
-                                    onMouseEnter={() => setHoverKey(key)}
-                                    onMouseLeave={() => setHoverKey(curr => (curr === key ? null : curr))}
-                                    onFocus={() => setFocusKey(key)}
+                                    onMouseEnter={() => setHoverKey(renderKey)}
+                                    onMouseLeave={() => setHoverKey(curr => (curr === renderKey ? null : curr))}
+                                    onFocus={() => setFocusKey(renderKey)}
                                     onBlur={e => {
                                         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                                            setFocusKey(curr => (curr === key ? null : curr));
+                                            setFocusKey(curr => (curr === renderKey ? null : curr));
                                         }
                                     }}
                                     className={cn(
@@ -747,7 +752,12 @@ export const MessageRow = memo(
                                     {!isEditing && !message.hidden && hasActions && (
                                         <div
                                             data-row-actions=""
-                                            inert={canHover && !isToolbarPinned && hoverKey !== key && focusKey !== key}
+                                            inert={
+                                                canHover &&
+                                                !isToolbarPinned &&
+                                                hoverKey !== renderKey &&
+                                                focusKey !== renderKey
+                                            }
                                             className={cn(
                                                 'absolute -top-10 right-0 z-raised flex items-center gap-0.5 rounded-lg border border-hairline bg-elevated p-0.5 shadow-overlay transition-[opacity,transform] duration-150 ease-tactile motion-reduce:transition-none motion-reduce:translate-x-0',
                                                 isToolbarPinned
@@ -902,7 +912,7 @@ export const MessageRow = memo(
                                                                         // file-only message needs a line of its own.
                                                                         content: plain || messagePreview(message),
                                                                         ownerName: group.ownerName,
-                                                                        avatar: group.avatar,
+                                                                        avatar: withoutLegacy(group.avatar),
                                                                         colorSeed: group.colorSeed,
                                                                         ownerId: group.ownerId,
                                                                         placeId: currentPlaceId(),
@@ -1042,20 +1052,16 @@ export const MessageRow = memo(
                                             {meta.repliers.length > 0 ? (
                                                 <span className="flex shrink-0 items-center gap-0.5">
                                                     {meta.repliers.map(replier => (
-                                                        <Avatar key={replier.key} className="h-5 w-5">
-                                                            {replier.thumbnail && (
-                                                                <AvatarImage
-                                                                    src={replier.thumbnail}
-                                                                    alt={replier.name}
-                                                                />
-                                                            )}
-                                                            <AvatarFallback
-                                                                className="rounded text-nano font-semibold"
-                                                                style={avatarStyle(replier.colorSeed)}
-                                                            >
-                                                                {replier.name.charAt(0).toUpperCase() || '?'}
-                                                            </AvatarFallback>
-                                                        </Avatar>
+                                                        <RecordAvatar
+                                                            key={replier.key}
+                                                            avatar={replier.avatar}
+                                                            alt={replier.name}
+                                                            className="h-5 w-5"
+                                                            fallbackClassName="rounded text-nano font-semibold"
+                                                            colorSeed={replier.colorSeed}
+                                                        >
+                                                            {replier.name.charAt(0).toUpperCase() || '?'}
+                                                        </RecordAvatar>
                                                     ))}
                                                 </span>
                                             ) : (

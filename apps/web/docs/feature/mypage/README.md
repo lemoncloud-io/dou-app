@@ -36,6 +36,7 @@ plus feedback's, whose screen lives in another feature.
 | `MyKeysPage`                                                    | `/mypage/keys`                   | the access keys the signed-in user holds, by cloud                                                                                              |
 | `SettingsPage`                                                  | `/mypage/settings`               | device and app preferences, version, logout                                                                                                     |
 | `NotificationSettingsPage`                                      | `/mypage/settings/notifications` | push mute and message preview                                                                                                                   |
+| `AppPermissionsPage` ([permissions](../permissions/README.md))  | `/mypage/settings/permissions`   | the five device permissions and their state; the row is drawn only in an app that can say                                                       |
 | `LabPage`                                                       | `/mypage/settings/lab`           | experiments, the mini app card with DoU's games, debug-only pages, the debug unlock                                                             |
 | `PolicyListPage` · `TermsPage` · `PrivacyPage` · `LicensesPage` | `/mypage/policy/*`               | the legal text; terms and privacy read the published edition through `PolicyEditionView` and offer a retry when it cannot be read               |
 
@@ -215,7 +216,10 @@ by its own sync — the relay holds the catalog row and nothing below it. So `Cl
 with a retry on failure) and keeps the user there afterwards; `CloudSessionGate` holds the body until
 it is live. The rename does not switch: `cloud.update` is sent to the relay whichever cloud is
 active, because the name it changes is that catalog row, so `CloudEditPage` edits from wherever the
-session already is. The hub still disables both rows for a cloud that is not ready to be entered —
+session already is. It is drawn on the shared edit frame ([create and edit frames](../../shell/create-and-edit-frames.md)):
+the header's save is off until the name changes, and leaving with an unsaved name asks first. The
+save counts only when the answer carries the name that was sent, and the list cache takes the
+answered name ([subscription](../subscription/README.md) has the rule). The hub still disables both rows for a cloud that is not ready to be entered —
 one still provisioning, one that failed, one the relay holds — and keeps the information screen,
 which is where that state is explained and where the cloud is released.
 
@@ -401,7 +405,7 @@ failure the screen also reports with a toast:
 | A different language or font is picked (picking the one in use plays nothing)             | `selection` |
 | A destructive confirm opens — logout, releasing a cloud                                   | `warning`   |
 | The account profile or the cloud name is saved; a cloud is released                       | `success`   |
-| Saving the cloud name, releasing a cloud or changing push fails (each says so in a toast) | `error`     |
+| Saving the profile or cloud name, releasing a cloud or changing push fails (with a toast) | `error`     |
 
 Navigation rows play nothing: the page change is the feedback. The app icon sheet plays nothing
 either — iOS answers an icon change with its own alert. The pairing logout confirm that can follow

@@ -11,7 +11,7 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import type { InviteMessageChannel } from '../../invite/utils/sendInviteMessage';
-import { PermissionDeniedBanner } from './PermissionDeniedBanner';
+import { PermissionNotice, usePermissionGate } from '../../permissions';
 import {
     compareContactLabels,
     contactSearchText,
@@ -49,6 +49,9 @@ export const ContactInviteTab = ({
     const [search, setSearch] = useState('');
     const [contacts, setContacts] = useState<ContactInfo[]>([]);
     const [permissionDenied, setPermissionDenied] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [readCount, setReadCount] = useState(0);
+    const { status: contactsStatus, noteRefusal } = usePermissionGate('CONTACTS', isOnMobileApp && active);
     const [isWaitingForContacts, setIsWaitingForContacts] = useState(isOnMobileApp);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [isBatchInviting, setIsBatchInviting] = useState(false);
@@ -68,6 +71,7 @@ export const ContactInviteTab = ({
         if (!addressBook || !contactsRequested) return;
         let cancelled = false;
         setIsWaitingForContacts(true);
+        setLoadFailed(false);
         addressBook
             .read()
             .then(answer => {
@@ -77,16 +81,23 @@ export const ContactInviteTab = ({
                 setIsWaitingForContacts(false);
                 setContacts(received);
                 setPermissionDenied(permission === 'denied');
+                if (permission === 'denied') void noteRefusal();
             })
             .catch(() => {
                 if (cancelled) return;
                 setIsWaitingForContacts(false);
-                setPermissionDenied(true);
+                setLoadFailed(true);
             });
         return () => {
             cancelled = true;
         };
-    }, [contactsRequested]);
+    }, [contactsRequested, readCount, noteRefusal]);
+
+    const isContactsUsable = contactsStatus === 'GRANTED' || contactsStatus === 'LIMITED';
+    // ratchet-allow useEffect -- reads the contacts again once the person comes back with the permission on
+    useEffect(() => {
+        if (permissionDenied && isContactsUsable) setReadCount(count => count + 1);
+    }, [permissionDenied, isContactsUsable]);
 
     const listedContacts = useMemo(
         () =>
@@ -193,8 +204,8 @@ export const ContactInviteTab = ({
 
     if (!active) return null;
 
-    const showContactList = isOnMobileApp && !isWaitingForContacts && !permissionDenied;
-    const showGuide = !isOnMobileApp || (permissionDenied && !isWaitingForContacts);
+    const showContactList = isOnMobileApp && !isWaitingForContacts && !permissionDenied && !loadFailed;
+    const showGuide = !isOnMobileApp || ((permissionDenied || loadFailed) && !isWaitingForContacts);
     const isListEmpty = showContactList && filteredContacts.length === 0;
     const hasSelection = selectedIds.size > 0;
 
@@ -290,8 +301,23 @@ export const ContactInviteTab = ({
             {!showContactList && (
                 <div className="flex flex-1 flex-col overflow-y-auto pb-safe-bottom">
                     <CollapsePresence show={showGuide} className="flex flex-col">
-                        {isOnMobileApp ? (
-                            <PermissionDeniedBanner />
+                        {isOnMobileApp && loadFailed ? (
+                            <div role="alert" className="mx-5 mt-5 flex items-center justify-between gap-3">
+                                <p className="text-[15px] text-foreground">{t('inviteFriends.loadFailed.title')}</p>
+                                <button
+                                    type="button"
+                                    onClick={() => setReadCount(count => count + 1)}
+                                    className="min-h-11 shrink-0 text-[15px] font-semibold text-point-blue"
+                                >
+                                    {t('inviteFriends.loadFailed.retry')}
+                                </button>
+                            </div>
+                        ) : isOnMobileApp ? (
+                            <PermissionNotice
+                                kind="CONTACTS"
+                                className="mx-5 mt-5"
+                                alternative={{ label: t('permissions.alternatives.phone'), run: onRequestLink }}
+                            />
                         ) : (
                             <div className="flex flex-col gap-1 px-5 pb-2 pt-5">
                                 <span className="text-[17px] font-medium tracking-[-0.34px] text-foreground">

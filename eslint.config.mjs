@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import appCallPartAllowlist from './tools/eslint-rules/app-call-part-allowlist.js';
 import hostFactsAllowlist from './tools/eslint-rules/host-facts-allowlist.js';
 import featureHostCallsAllowlist from './tools/eslint-rules/feature-host-calls-allowlist.js';
+import { kindRulePorts } from './tools/eslint-rules/host-port-names.js';
 
 /**
  * The log areas, read out of `@chatic/logger`'s own list so this file never holds a second copy.
@@ -924,7 +925,7 @@ export default [
     {
         // A feature calls a host port's members; it does not ask which side (`kind`) does the work. The
         // declaration part (`src/config/`) builds the ports and may read it; tests play a host. Every
-        // port with a choice is listed (checkout's `kind` names its method, not a side).
+        // port but checkout comes from HOST_PORT_NAMES (checkout's `kind` names its method).
         files: ['**/*.ts', '**/*.tsx'],
         ignores: [
             '**/*.spec.ts',
@@ -937,10 +938,7 @@ export default [
         ],
         rules: {
             // tools/eslint-rules/host-port-kind.js
-            '@nx/workspace-host-port-kind': [
-                'error',
-                { ports: ['media', 'files', 'links', 'appShell', 'signIn', 'diagnostics', 'push'] },
-            ],
+            '@nx/workspace-host-port-kind': ['error', { ports: kindRulePorts() }],
         },
     },
     {

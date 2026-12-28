@@ -1,6 +1,6 @@
 # ADR-0404: Studio controls go through one shell state
 
-> Status: Accepted · Decided: 2026-12-07 · Builds on: [ADR-0400](./0400-the-tauri-app-is-one-desktop-app-whose-engine-holds-the-one-session.md), [ADR-0391](./0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md) · Scope: `apps/desktop-tauri/`
+> Status: Accepted · Decided: 2026-12-07 · Builds on: [ADR-0400](./0400-the-tauri-app-is-one-desktop-app-whose-engine-holds-the-one-session.md), [ADR-0391](./0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md) · Amended by: [ADR-0468](./0468-studio-agents-start-with-theme-app-settings-checkout-and-page-input-allowed.md) (the defaults in decision 3) · Scope: `apps/desktop-tauri/`
 
 ## Context
 

@@ -40,6 +40,14 @@ undefined`) and leaves a white screen in the production build only. Rollup chunk
   that, except `alert`. A new name also has to go into the `z` group of the UI kit's `cn`, or it will
   not override a kit class. What each level is for is in [shell layering](../shell/layering.md).
 
+## Tests
+
+Vitest runs `src/testing/drainTimers.ts` in every file. After the file's last test it waits one zero-length timer
+before jsdom is taken away. A Radix menu or dialog sends its unmount event from such a timer, and one that ran after
+jsdom had gone failed the whole run (`parameter 1 is not of type 'Event'`) with every test passing. Node runs timers
+of one length in the order they were set, so the wait always comes last. It keeps the real `setTimeout` from before
+the tests, so a file that leaves fake timers on does not hang.
+
 ## Fonts
 
 The UI draws with the Pretendard file this repository ships, under the family name `DoU Pretendard`; the

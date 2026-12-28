@@ -9,6 +9,7 @@ import type {
     OnFetchAppIconPayload,
     OnFirstScreenReadyPayload,
     OnGetContactsPayload,
+    OnGetPermissionStatusPayload,
     OnNavigatePayload,
     OnAckAppEventPayload,
     OnOpenCameraPayload,
@@ -39,6 +40,7 @@ export type SystemAppMessageDataMap = {
     OnOpenCamera: OnOpenCameraPayload;
     OnOpenPhotoLibrary: OnOpenPhotoLibraryPayload;
     OnRequestPermission: OnRequestPermissionPayload;
+    OnGetPermissionStatus: OnGetPermissionStatusPayload;
     OnOpenURL: OnOpenURLPayload;
     OnNavigate: OnNavigatePayload;
     OnDismissResumeOverlay: OnDismissResumeOverlayPayload;

@@ -48,6 +48,11 @@ describe('useNotificationAvatars', () => {
         ];
         const { result } = renderHook(() => useNotificationAvatars(items));
 
-        expect(items.map(result.current)).toEqual(['https://img.example/u1.png', undefined, undefined, undefined]);
+        expect(items.map(result.current)).toEqual([
+            { kind: 'inline', src: 'https://img.example/u1.png' },
+            { kind: 'none' },
+            { kind: 'none' },
+            undefined,
+        ]);
     });
 });

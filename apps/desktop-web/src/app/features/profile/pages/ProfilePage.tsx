@@ -4,12 +4,11 @@ import { useNavigate } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
 import type { DomainProfile } from '@chatic/runtime-react';
-import { Avatar, AvatarFallback, AvatarImage, Button } from '@chatic/design-system-primitives';
+import { Button } from '@chatic/design-system-primitives';
 import { Skeleton, useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
 import {
     PageShell,
-    avatarStyle,
     isPlaceholderName,
     resolveDisplay,
     useAccountName,
@@ -17,25 +16,28 @@ import {
     useMyProfile,
     useSiteProfileMap,
     useSiteProfiles,
+    RecordAvatar,
 } from '../../../shared';
 import { AppleIcon, GoogleIcon, isSocialLoginEnabled, phoneSignupNoteKey, useSocialLogin } from '../../auth';
-import { EditPlaceProfileDialog, PlaceChip } from '../components';
+import { EditPlaceProfileDialog, PlaceChip, WorkEmailRow } from '../components';
 import { useEditPlaceProfileDialogStore } from '../stores';
 
 interface ProfileFieldProps {
     label: string;
     value: string;
+    hint?: string;
     onCopy?: () => void;
     copied?: boolean;
     copyLabel?: string;
     copiedLabel?: string;
 }
 
-const ProfileField = ({ label, value, onCopy, copied, copyLabel, copiedLabel }: ProfileFieldProps) => (
+const ProfileField = ({ label, value, hint, onCopy, copied, copyLabel, copiedLabel }: ProfileFieldProps) => (
     <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 last:border-b-0">
         <div className="flex min-w-0 flex-col gap-1">
             <span className="text-overline uppercase text-muted-foreground">{label}</span>
             <span className="truncate text-callout text-foreground select-text">{value}</span>
+            {hint && <span className="break-keep text-caption text-muted-foreground">{hint}</span>}
         </div>
         {onCopy && (
             <Button variant="ghost" size="sm" onClick={onCopy} className="shrink-0 text-primary-ink">
@@ -53,7 +55,7 @@ export const ProfilePage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { userId } = runtime.session.useSessionIdentity();
-    const { photo } = runtime.session.useRuntimeProfile();
+    const { avatar } = runtime.session.useRuntimeProfile();
     const accountName = useAccountName();
     const accountUser = runtime.session.getRelaySessionUser() as {
         uid?: string;
@@ -65,6 +67,7 @@ export const ProfilePage = () => {
     const accountUid = accountUser?.uid ?? accountUser?.id;
     const [copied, copy] = useCopyToClipboard();
     const openEditPlaceProfile = useEditPlaceProfileDialogStore(s => s.open);
+    const openEditWorkEmail = useEditPlaceProfileDialogStore(s => s.openOnWorkEmail);
     const { start: startSocialLogin, isStarting } = useSocialLogin();
 
     useSiteProfiles();
@@ -98,11 +101,7 @@ export const ProfilePage = () => {
     const showSocialLogin = accountUser?.userRole === 'guest' && isSocialLoginEnabled();
     const phoneNoteId = useId();
 
-    const { name: displayName, thumbnail: displayPhoto } = resolveDisplay(
-        placeProfile,
-        accountName || fallback,
-        photo ?? undefined
-    );
+    const { name: displayName, avatar: displayAvatar } = resolveDisplay(placeProfile, accountName || fallback, avatar);
     const initial = (placeProfile?.nick?.trim() || accountName).charAt(0).toUpperCase() || '?';
 
     const handleCopyUid = () => {
@@ -118,35 +117,37 @@ export const ProfilePage = () => {
                         {placeName && <PlaceChip name={placeName} />}
                     </div>
                     {placeStateKnown ? (
-                        <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-5">
-                            <Avatar className="h-16 w-16 rounded-xl">
-                                {displayPhoto && (
-                                    <AvatarImage src={displayPhoto} alt={displayName} className="rounded-xl" />
-                                )}
-                                <AvatarFallback
-                                    className="rounded-xl text-title"
-                                    style={avatarStyle(userId || displayName)}
+                        <div className="overflow-hidden rounded-xl border border-border bg-card">
+                            <div className="flex items-center gap-4 p-5">
+                                <RecordAvatar
+                                    avatar={displayAvatar}
+                                    alt={displayName}
+                                    className="h-16 w-16 rounded-xl"
+                                    imageClassName="rounded-xl"
+                                    fallbackClassName="rounded-xl text-title"
+                                    colorSeed={userId || displayName}
                                 >
                                     {initial}
-                                </AvatarFallback>
-                            </Avatar>
-                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <span className="truncate text-title tracking-tight text-foreground">
-                                    {displayName}
-                                </span>
-                                <span className="text-caption text-muted-foreground">
-                                    {hasPlaceProfile
-                                        ? t('profile.thisPlaceHint', { place: placeLabel })
-                                        : t('profile.usingAccountHere')}
-                                </span>
+                                </RecordAvatar>
+                                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span className="truncate text-title tracking-tight text-foreground">
+                                        {displayName}
+                                    </span>
+                                    <span className="text-caption text-muted-foreground">
+                                        {hasPlaceProfile
+                                            ? t('profile.thisPlaceHint', { place: placeLabel })
+                                            : t('profile.usingAccountHere')}
+                                    </span>
+                                </div>
+                                <Button
+                                    variant={hasPlaceProfile ? 'outline' : 'default'}
+                                    size="sm"
+                                    onClick={openEditPlaceProfile}
+                                >
+                                    {hasPlaceProfile ? t('profile.editPlace') : t('profile.setUpPlace')}
+                                </Button>
                             </div>
-                            <Button
-                                variant={hasPlaceProfile ? 'outline' : 'default'}
-                                size="sm"
-                                onClick={openEditPlaceProfile}
-                            >
-                                {hasPlaceProfile ? t('profile.editPlace') : t('profile.setUpPlace')}
-                            </Button>
+                            <WorkEmailRow onRegister={openEditWorkEmail} />
                         </div>
                     ) : (
                         <div
@@ -178,7 +179,11 @@ export const ProfilePage = () => {
                 </div>
                 <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
                     <ProfileField label={t('profile.name')} value={name} />
-                    <ProfileField label={t('profile.email')} value={email} />
+                    <ProfileField
+                        label={t('profile.email')}
+                        value={email}
+                        hint={accountUser?.email ? t('profile.emailHint') : undefined}
+                    />
                     <ProfileField
                         label={t('profile.id')}
                         value={uid}

@@ -6,6 +6,7 @@ export interface DomainMiniApp {
     url: string;
     enabled: boolean;
     status: DomainMiniAppStatus;
+    addedBy?: string;
 }
 
 export interface MiniAppInput {

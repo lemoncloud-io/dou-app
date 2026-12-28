@@ -31,10 +31,10 @@ export const useJoinPositions = (
     const isReady = memberCount > 0 && cursorByUser.size > 0;
 
     const getReadCount = useCallback(
-        (chatNo: number): ReadCount => {
+        (chatNo: number, senderId?: string): ReadCount => {
             let readCount = 0;
             for (const userId of activeMemberIds) {
-                if ((cursorByUser.get(userId) ?? 0) >= chatNo) readCount++;
+                if (userId === senderId || (cursorByUser.get(userId) ?? 0) >= chatNo) readCount++;
             }
             return { readCount, unreadCount: Math.max(0, memberCount - readCount) };
         },

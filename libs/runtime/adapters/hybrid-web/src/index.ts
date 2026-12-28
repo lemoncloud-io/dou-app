@@ -66,9 +66,11 @@ export {
     resolvePushMethod,
     resolveShellOrBrowser,
     resolveSignIn,
+    hybridWebCheckout,
     readShellHarness,
     SHELL_HARNESS_GLOBAL,
     shellCheckoutUrl,
+    shellWebCheckout,
 } from './hostCapabilities';
 export type { DeclaredHost, OfferedCheckoutMethod, ShellHarness } from './hostCapabilities';
 

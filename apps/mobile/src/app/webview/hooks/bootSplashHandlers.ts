@@ -1,6 +1,6 @@
 import type { WebMessageData } from '@chatic/bridge-messages';
 
-import type { IBootSplashService } from '../../services/bootSplash';
+import type { IBootSplashService } from '@chatic/host-mobile';
 
 export const createBootSplashHandlers = (service: Pick<IBootSplashService, 'onFirstScreenReady'>) => {
     const handleFirstScreenReady = async (_message: WebMessageData<'FirstScreenReady'>) => {

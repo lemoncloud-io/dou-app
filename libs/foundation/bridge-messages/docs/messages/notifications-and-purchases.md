@@ -5,7 +5,9 @@ for conventions.
 
 ## Notifications and badge
 
-- **`FetchFcmToken`** (web→native) — the device's FCM token (`token`).
+- **`FetchFcmToken`** (web→native) — the device's push token (`token`). `prompt: false` never shows the OS
+  prompt: without the permission the request fails. Absent, or on an app that does not know it, the app
+  asks for the notification permission first.
 - **`DeleteFcmToken`** — delete it. Exists so the re-registration path can be exercised: `FetchFcmToken` is
   read-only and cannot stand in for it (debug panel).
 - **`OnReceiveNotification`** (native→web push) — a notification was received or opened; carries
@@ -20,6 +22,9 @@ for conventions.
 - **`SetBadgeCount`** — set the badge to `count`. `overlayIconDataUrl` is optional and Windows-only: a PNG data
   URL for the taskbar overlay icon, because Windows has no dock badge and Electron's `nativeImage` cannot draw
   SVG, so the renderer draws it to PNG (canvas) and passes it in. Ignored on macOS and Linux.
+- **`ClearRoomNotifications`** (web→native) — the room `channelId` of cloud `cid` was read, so its notifications
+  can go. The Android app cancels them and spreads the badge total over the ones left; iOS answers `success` and
+  does nothing. Sent one-way: the web does not wait, and an older app's `NOT_FOUND` changes nothing.
 - **`ShowNotification`** (since 2.2.0) — ask the shell to show an OS notification (`title`, `body`, optional
   `channelId` and `deeplink`). Used by the desktop, which has no FCM: when a live WebSocket sees a new message the
   web asks the shell to notify.

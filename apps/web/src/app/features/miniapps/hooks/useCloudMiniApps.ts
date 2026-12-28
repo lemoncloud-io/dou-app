@@ -42,6 +42,10 @@ export const useCloudMiniApps = () => {
     });
     const apps = query.data ?? [];
     const active = apps.filter(app => app.status === 'active');
+    const myUid = runtime.session.useUidInCloud(cloudId ?? '');
+    const isMine = (app: DomainMiniApp) => !!myUid && app.addedBy === myUid;
+    const mine = apps.filter(isMine);
+    const newestFirst = (isOwner ? apps : apps.filter(app => app.status === 'active' || isMine(app))).slice().reverse();
 
     const patchList = (forCloud: string, change: (list: DomainMiniApp[]) => DomainMiniApp[]) =>
         queryClient.setQueryData<DomainMiniApp[]>(miniAppsKey(forCloud), list => (list ? change(list) : list));
@@ -76,6 +80,9 @@ export const useCloudMiniApps = () => {
         apps,
         visible: isOwner ? apps : active,
         active,
+        mine,
+        newestFirst,
+        isMine,
         isLoading: cloudId !== null && query.isPending,
         isError: query.isError && query.data === undefined,
         retry: () => void query.refetch(),

@@ -121,6 +121,17 @@ export const featureModule: ConfigRegistryModule = {
         writableBy: ['local'],
         persist: 'session',
     },
+    'feature.miniApp.tabV2': {
+        title: 'Mini app tab, icon grid',
+        description:
+            'Draws the mini app tab as an icon grid with two-step registration open to every member. When off, the tab keeps its list.',
+        type: 'boolean',
+        defaultValue: false,
+        byStage: { LOCAL: true, DEV: true },
+        surface: 'dev',
+        writableBy: ['local'],
+        persist: 'session',
+    },
     'feature.subscription.dryRun': {
         title: 'Subscription payment dry run',
         description: 'Exercises the subscription flow without an actual charge.',

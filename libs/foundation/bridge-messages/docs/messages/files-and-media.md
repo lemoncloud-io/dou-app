@@ -161,7 +161,8 @@ the handshake lists `StartAudioRecording`. Since 2.13.0.
   is undecided, starts only when granted; one recording at a time. `maxDurationMs` is capped at five minutes
   (300,000): an absent or larger value means the cap, and each side keeps its own copy of that number. The
   reply's `startedAt` is epoch milliseconds, for the elapsed time the web shows, and `maxDurationMs` is the limit
-  the shell applied. Failures: `PERMISSION_DENIED` (refused now or before; the web points to Settings), `BUSY`,
+  the shell applied. Failures: `PERMISSION_DENIED` (refused now or before; `details.canAskAgain` says whether asking again
+  can still show a prompt, and older apps leave it out), `BUSY`,
   `INTERNAL`.
 - **`StopAudioRecording`** (reply `OnAudioRecordingEnded`) — `send` when the button is released, `cancel` when
   slid away or the screen is leaving. Failures: `NOT_RECORDING` (it already ended by itself and that end was

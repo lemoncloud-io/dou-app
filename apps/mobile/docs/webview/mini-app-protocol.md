@@ -1,6 +1,6 @@
 # The mini app protocol
 
-> `protocolVersion` 1, `BRIDGE_VERSION` 2.36.0. This document states the protocol as it stands. Which
+> `protocolVersion` 1, `BRIDGE_VERSION` 2.38.0. This document states the protocol as it stands. Which
 > bridge version brought each part is in [Version history](#version-history) at the end; an app built
 > before a version lacks what it brought, which a page learns from the handshake rather than from a
 > version number.
@@ -843,8 +843,9 @@ in the handshake, `OnSubWebViewCloseRequested` from `SetSubWebViewCloseGuard`.
 
 ### Opening
 
-The opener sends `OpenSubWebView { url, title?, params?, appId? }` — `appId` naming the app it
-resolved `url` from — and the shell shows the view full screen, reads the page's
+The opener sends `OpenSubWebView { url, title?, params?, appId?, miniApp? }` — `appId` naming the app it
+resolved `url` from, `miniApp` a mini app registered in the open cloud, which runs under the shell's
+bar whatever its `display` and is told `titled` — and the shell shows the view full screen, reads the page's
 [manifest](#manifest), and then loads the page under a floating close control alone — or, for a page
 whose manifest sets `display: titled`, under a bar with the title and a close control. Each page
 load — the first, a reload, a navigation — gets a fresh host, and the previous load's claims (title,

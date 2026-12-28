@@ -3,19 +3,19 @@ import { useTranslation } from 'react-i18next';
 
 import { AlertCircle, AudioLines, LoaderCircle, Pause, Play } from 'lucide-react';
 
-import { runtime } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 
 import { formatFileSize, formatPlaybackTime, type ChatFile } from '../../utils';
 import { CancelUploadButton } from './CancelUploadButton';
 import { FileActions } from './FileActions';
 import { FileName } from './FileName';
+import { UploadRing } from './UploadRing';
 import { useVoicePlayback } from './voicePlayback';
 
 interface VoiceCardProps {
     file: ChatFile;
     name: string;
-    messageId?: string;
+    progress?: number;
     onSave: () => void;
     onReply?: () => void;
     onDelete?: () => void;
@@ -31,7 +31,7 @@ const ROUND = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full';
 export const VoiceCard = ({
     file,
     name,
-    messageId,
+    progress,
     onSave,
     onReply,
     onDelete,
@@ -45,9 +45,7 @@ export const VoiceCard = ({
     const size = file.size !== undefined ? formatFileSize(file.size) : undefined;
 
     if (file.isUploading) {
-        return (
-            <UploadingVoice name={name} size={size} messageId={messageId} slot={file.slot} onCancel={onCancelUpload} />
-        );
+        return <UploadingVoice name={name} size={size} progress={progress} onCancel={onCancelUpload} />;
     }
 
     if (file.isFailed || !file.url) {
@@ -80,25 +78,21 @@ export const VoiceCard = ({
 const UploadingVoice = ({
     name,
     size,
-    messageId,
-    slot,
+    progress,
     onCancel,
 }: {
     name: string;
     size: string | undefined;
-    messageId: string | undefined;
-    slot: number | undefined;
+    progress: number | undefined;
     onCancel?: () => void;
 }) => {
     const { t } = useTranslation();
-    const ratios = runtime.data.useImageSendProgress(messageId);
-    const progress = slot === undefined ? undefined : ratios?.[slot];
     const percent = progress === undefined ? undefined : Math.round(progress * 100);
     const status = percent === undefined ? t('chat.voice.uploading') : t('chat.voice.uploadingPercent', { percent });
     return (
         <div className={CARD}>
             <span role="status" aria-label={t('chat.file.uploading', { name })} className={cn(ROUND, 'bg-muted')}>
-                <ProgressRing ratio={progress} />
+                <UploadRing ratio={progress} className="h-8 w-8" />
             </span>
             <Body name={name} meta={[status, size]} />
             {onCancel && <CancelUploadButton name={name} onCancel={onCancel} />}
@@ -259,30 +253,5 @@ const Meta = ({ parts, tone }: { parts: readonly (string | undefined)[]; tone?: 
         <p className={cn('truncate text-caption tabular-nums', tone ? 'text-destructive' : 'text-muted-foreground')}>
             {text}
         </p>
-    );
-};
-
-const RING_RADIUS = 13;
-
-const ProgressRing = ({ ratio }: { ratio: number | undefined }) => {
-    if (ratio === undefined) {
-        return <LoaderCircle size={18} aria-hidden className="animate-spin text-muted-foreground" />;
-    }
-    const circumference = 2 * Math.PI * RING_RADIUS;
-    return (
-        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden className="-rotate-90">
-            <circle cx="16" cy="16" r={RING_RADIUS} fill="none" strokeWidth="3" className="stroke-foreground/15" />
-            <circle
-                cx="16"
-                cy="16"
-                r={RING_RADIUS}
-                fill="none"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={circumference * (1 - ratio)}
-                className="stroke-foreground transition-[stroke-dashoffset] duration-200"
-            />
-        </svg>
     );
 };

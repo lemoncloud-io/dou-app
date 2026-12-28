@@ -1,34 +1,61 @@
 import { useCallback, useRef } from 'react';
 
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
+import { logger } from '@chatic/logger';
+
+import { usePermissionGate } from '../features/permissions/hooks/usePermissionGate';
+import { prepareAvatar, type PickedAvatar } from '../utils/prepareAvatar';
+
+import type { PickImageError } from '../utils/pickImageError';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const CAMERA_TAP_WINDOW_MS = 800;
 
 export interface PickImageOptions {
-    onPicked: (base64: string) => void;
-    onError: () => void;
+    onPicked: (avatar: PickedAvatar) => void;
+    onError: (error: PickImageError) => void;
+    onCameraLate?: () => void;
+    albumLabel?: string;
 }
 
-export const usePickImage = ({ onPicked, onError }: PickImageOptions) => {
+export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: PickImageOptions) => {
+    const camera = usePermissionGate('CAMERA', false);
     const inputRef = useRef<HTMLInputElement>(null);
+    const cameraRef = useRef<HTMLInputElement>(null);
+    const latestPick = useRef(new WeakMap<HTMLInputElement, File>());
 
     const open = useCallback(() => inputRef.current?.click(), []);
 
+    const openCamera = useCallback(() => {
+        const tappedAt = Date.now();
+        void camera.start({
+            onReady: () => {
+                if (Date.now() - tappedAt <= CAMERA_TAP_WINDOW_MS) cameraRef.current?.click();
+                else if (cameraRef.current) onCameraLate?.();
+            },
+            alternative: albumLabel ? { label: albumLabel, run: open } : undefined,
+        });
+    }, [camera, onCameraLate, albumLabel, open]);
+
     const handleChange = useCallback(
         async (event: React.ChangeEvent<HTMLInputElement>) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
+            const input = event.target;
+            const file = input.files?.[0];
             if (!file) return;
-            if (file.size > MAX_IMAGE_SIZE) {
-                onError();
-                return;
-            }
+            latestPick.current.set(input, file);
             try {
-                const { avatar } = await prepareImage(file, AVATAR_IMAGE);
-                if (!avatar) throw new Error('Failed to prepare avatar image');
-                onPicked(avatar);
-            } catch {
-                onError();
+                if (file.size > MAX_IMAGE_SIZE) {
+                    onError('tooLarge');
+                    return;
+                }
+                onPicked(await prepareAvatar(file));
+            } catch (error) {
+                logger.warn('PROFILE', 'image encoding failed', {
+                    error,
+                    data: { sizeBytes: file.size, type: file.type },
+                });
+                if (latestPick.current.get(input) === file) onError('unreadable');
+            } finally {
+                if (latestPick.current.get(input) === file) input.value = '';
             }
         },
         [onPicked, onError]
@@ -42,5 +69,7 @@ export const usePickImage = ({ onPicked, onError }: PickImageOptions) => {
         onChange: handleChange,
     };
 
-    return { open, inputProps };
+    const cameraInputProps = { ...inputProps, ref: cameraRef, capture: 'environment' as const };
+
+    return { open, openCamera, inputProps, cameraInputProps };
 };

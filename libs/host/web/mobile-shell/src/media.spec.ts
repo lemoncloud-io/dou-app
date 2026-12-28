@@ -2,10 +2,10 @@ import { browserImages } from '@chatic/host-web-browser';
 
 import type { ShellBridge } from './bridge';
 import {
+    CAPTURE_TIMEOUT_MS,
     KEEP_LIBRARY_VIDEO_TIMEOUT_MS,
     MANAGE_PHOTO_SELECTION_TIMEOUT_MS,
     mobileShellMedia,
-    PERMISSION_REQUEST_TIMEOUT_MS,
     PHOTO_LIST_TIMEOUT_MS,
     PHOTO_READ_TIMEOUT_MS,
     PICK_TIMEOUT_MS,
@@ -116,23 +116,6 @@ describe('mobileShellMedia — the phone app picks', () => {
         await expect(shell().photoLibrary?.keepVideo('v1')).rejects.toBe(refusal);
     });
 
-    it('asks the app for the camera and answers with its status, or null when it names none', async () => {
-        bridge.request.mockResolvedValueOnce({ data: { permission: 'CAMERA', status: 'BLOCKED' } });
-        await expect(shell().cameraPermission?.request()).resolves.toBe('BLOCKED');
-        expect(bridge.request).toHaveBeenCalledWith(
-            { type: 'RequestPermission', data: { permission: 'CAMERA' } },
-            { timeoutMs: PERMISSION_REQUEST_TIMEOUT_MS }
-        );
-        expect(PERMISSION_REQUEST_TIMEOUT_MS).toBe(60_000);
-
-        bridge.request.mockResolvedValueOnce({});
-        await expect(shell().cameraPermission?.request()).resolves.toBeNull();
-
-        const timeout = Object.assign(new Error('slow'), { code: 'TIMEOUT' });
-        bridge.request.mockRejectedValueOnce(timeout);
-        await expect(shell().cameraPermission?.request()).rejects.toBe(timeout);
-    });
-
     it('prepares images in the page, as a browser does', () => {
         expect(shell().images).toBe(browserImages);
     });
@@ -146,7 +129,11 @@ describe('mobileShellMedia — the phone app takes a photo', () => {
 
         await expect(shell().camera?.capture(request)).resolves.toEqual({ assets });
 
-        expect(bridge.request).toHaveBeenCalledWith({ type: 'OpenCamera', data: request });
+        expect(bridge.request).toHaveBeenCalledWith(
+            { type: 'OpenCamera', data: request },
+            { timeoutMs: CAPTURE_TIMEOUT_MS }
+        );
+        expect(CAPTURE_TIMEOUT_MS).toBe(30 * 60_000);
     });
 
     it('answers nothing when the app answers without data', async () => {

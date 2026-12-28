@@ -29,6 +29,7 @@ export const ROUTES = {
     miniApps: {
         root: '/miniapps',
         manage: '/miniapps/manage',
+        register: '/miniapps/register',
     },
 
     channels: {
@@ -58,6 +59,7 @@ export const ROUTES = {
         settingsDetail: (placeId: string) => `/place/${placeId}/settings/detail`,
         settingsEdit: (placeId: string) => `/place/${placeId}/settings/edit`,
         settingsProfile: (placeId: string) => `/place/${placeId}/settings/profile`,
+        settingsProfileEdit: (placeId: string) => `/place/${placeId}/settings/profile/edit`,
         settingsChannels: (placeId: string) => `/place/${placeId}/settings/channels`,
         settingsMembers: (placeId: string) => `/place/${placeId}/settings/members`,
     },
@@ -107,6 +109,7 @@ export const ROUTES = {
         settings: {
             root: '/mypage/settings',
             notifications: '/mypage/settings/notifications',
+            permissions: '/mypage/settings/permissions',
             lab: '/mypage/settings/lab',
         },
         policy: {

@@ -24,12 +24,13 @@ const tintOf = (id: string): string => {
     return TINTS[sum];
 };
 
-export const MiniAppTile = ({ app }: { app: Pick<DomainMiniApp, 'id' | 'name'> }) => (
+export const MiniAppTile = ({ app, className }: { app: Pick<DomainMiniApp, 'id' | 'name'>; className?: string }) => (
     <span
         aria-hidden="true"
         className={cn(
             'flex size-11 shrink-0 items-center justify-center rounded-[12px] text-[18px] font-bold',
-            tintOf(app.id)
+            tintOf(app.id),
+            className
         )}
     >
         {Array.from(app.name.trim())[0] ?? ''}

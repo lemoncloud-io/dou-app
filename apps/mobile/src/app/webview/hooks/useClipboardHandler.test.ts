@@ -1,5 +1,5 @@
 import type { IClipboardService } from '@chatic/host-mobile';
-import type { ILogService } from '../../services/log';
+import type { ILogService } from '@chatic/host-mobile/log';
 import { createClipboardHandlers } from './clipboardHandlers';
 
 const createClipboardServiceMock = (): jest.Mocked<IClipboardService> =>

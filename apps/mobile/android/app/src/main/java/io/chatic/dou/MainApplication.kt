@@ -8,6 +8,7 @@ import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import io.chatic.dou.bridge.AppIconManagerPackage
 import io.chatic.dou.bridge.AppRestartPackage
+import io.chatic.dou.bridge.AppSettingsPackage
 import io.chatic.dou.bridge.AttachmentPickerPackage
 import io.chatic.dou.bridge.BackNavigationPackage
 import io.chatic.dou.bridge.BadgeSyncPackage
@@ -35,6 +36,7 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
             add(AppIconManagerPackage())
             add(AppRestartPackage())
+            add(AppSettingsPackage())
             add(AttachmentPickerPackage())
             add(AudioRecorderPackage())
             add(BackNavigationPackage())

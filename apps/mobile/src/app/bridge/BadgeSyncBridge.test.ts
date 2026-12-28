@@ -3,11 +3,15 @@ import { Platform } from 'react-native';
 import { BadgeSyncBridge } from './BadgeSyncBridge';
 
 const mockSetBase = jest.fn().mockResolvedValue(true);
+const mockClearRoom = jest.fn().mockResolvedValue(true);
 
 jest.mock('react-native', () => ({
     Platform: { OS: 'android' },
     NativeModules: {
-        BadgeSync: { setBase: (count: number) => mockSetBase(count) },
+        BadgeSync: {
+            setBase: (count: number) => mockSetBase(count),
+            clearRoom: (cid: string, channelId: string) => mockClearRoom(cid, channelId),
+        },
     },
 }));
 
@@ -26,5 +30,23 @@ describe('BadgeSyncBridge.setBase — 네이티브 뱃지 base 동기화', () =>
         Platform.OS = 'ios';
         await BadgeSyncBridge.setBase(5);
         expect(mockSetBase).not.toHaveBeenCalled();
+    });
+});
+
+describe('BadgeSyncBridge.clearRoom', () => {
+    beforeEach(() => {
+        mockClearRoom.mockClear();
+        Platform.OS = 'android';
+    });
+
+    it('names the room by its cloud and id on Android', async () => {
+        await BadgeSyncBridge.clearRoom('cloud-a', 'room-1');
+        expect(mockClearRoom).toHaveBeenCalledWith('cloud-a', 'room-1');
+    });
+
+    it('does nothing on iOS', async () => {
+        Platform.OS = 'ios';
+        await BadgeSyncBridge.clearRoom('cloud-a', 'room-1');
+        expect(mockClearRoom).not.toHaveBeenCalled();
     });
 });

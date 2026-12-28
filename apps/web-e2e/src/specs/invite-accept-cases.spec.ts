@@ -5,6 +5,7 @@ import { pairedSession } from '../fixtures/pairing';
 import { CLOUD, CLOUD_ROOM, cloudInvitePath, installCloud } from '../fixtures/cloud';
 import { ACCEPT_TOKEN, INVITED_LAST4, INVITED_PHONE, installCloudAccess } from '../fixtures/cloudAccess';
 import { signedInMember } from '../fixtures/subscription';
+import { appModuleUrl } from '../support/appModules';
 import { currentPath } from '../support/app';
 import type { FakeShell } from '../support/fake-shell/fakeShell';
 import { expect, test } from '../support/test';
@@ -120,7 +121,7 @@ const WIDTHS = [
     { name: 'web', viewport: { width: 1280, height: 800 } },
 ] as const;
 
-const STORAGE_MODULE = '/src/app/storage/index.ts';
+const STORAGE_MODULE = appModuleUrl('storage');
 
 const guestCloudStore = (page: Page) =>
     page.evaluate(async modulePath => {

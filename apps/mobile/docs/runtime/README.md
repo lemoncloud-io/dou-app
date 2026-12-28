@@ -227,6 +227,9 @@ The runtime uses the ids the app injects into its pages — `DeviceInfo.getUniqu
 Firebase installation id — so the server sees one device whichever side holds the session. Push
 registration fetches the token the way the page's `FetchFcmToken` does (`acquirePushToken`: the APNs
 token on iOS, the FCM token elsewhere) and keeps its record in the same `pushRegistration` preference.
+It never shows the notification prompt itself: the page explains and asks. A grant through
+`RequestPermission` reaches the registration at once (`PermissionService.onGranted`), so the token is
+registered without waiting for the next return to the foreground.
 
 What the page keeps in its own storage does not move yet: the selected cloud, the cloud identities and
 the other plain session values start empty in the runtime's file. Carrying them over is not done: an install

@@ -66,7 +66,7 @@ export const ChannelListPanel = ({
             empty={{
                 icon: <Hash size={32} aria-hidden />,
                 title: t('lists.channels.empty'),
-                hint: t('lists.channels.emptyHint'),
+                hint: t(onCreateChannel ? 'lists.channels.emptyHint' : 'lists.channels.emptyHintInvited'),
             }}
             noMatch={t('lists.channels.noMatch', { query: query.trim() })}
             isEmpty={rooms.length === 0}

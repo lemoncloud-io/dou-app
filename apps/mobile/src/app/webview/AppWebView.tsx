@@ -12,7 +12,7 @@ import { hostCapabilities } from './utils/hostCapabilities';
 import { getLogUploadHoldScript, getSafeAreaScript, getSyncInjectionScript } from './utils/injectionScripts';
 import { toWebViewInsets } from './utils/webViewGeometry';
 import { buildDeviceInfoParams, type CachedDeviceInfo } from './utils/buildDeviceInfoParams';
-import { NATIVE_RUN_ID } from '../services/log/native/nativeLogContext';
+import { NATIVE_RUN_ID } from '@chatic/host-mobile/log';
 import { useWebMessageRouter } from './hooks/useWebMessageRouter';
 import { type CrashRecoveryGiveUpReason, useWebViewCrashRecovery } from './hooks/useWebViewCrashRecovery';
 import { STORAGE_MEDIA } from './utils/storageRequest.util';

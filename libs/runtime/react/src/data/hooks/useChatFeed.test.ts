@@ -886,6 +886,16 @@ describe('useChatFeed — gaps in the cached history', () => {
             expect(chatRefreshList).not.toHaveBeenCalled();
         });
 
+        it('counts the run from the page start, not from when the chat code loaded', async () => {
+            const fresh = { lastSyncedAt: performance.timeOrigin + 1, expiresAt: Date.now() + 60_000 };
+            seedChats(rows(70, 80).concat(chat({ id: 'c1:75', chatNo: 75, ownerId: 'u1', __cacheMeta: fresh })));
+            const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+            await act(async () => result.current.revalidateAround(75));
+
+            expect(chatRefreshList).not.toHaveBeenCalled();
+        });
+
         it('leaves a block a page already answered for alone', async () => {
             coverage.add('c1', 51, 100);
             seedChats(rows(70, 75, 80));

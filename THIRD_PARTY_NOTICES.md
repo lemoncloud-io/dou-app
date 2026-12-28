@@ -3,14 +3,16 @@
 Data and fonts from other projects that are committed to this repository, rather than installed as a dependency,
 and the notices their licences require to travel with it.
 
-## Emoji names — Unicode CLDR, via emojibase-data
+## Emoji names and search keywords — Unicode CLDR, via emojibase-data
 
-The emoji names the pickers show are the Unicode CLDR short names, as published in JSON by
-`emojibase-data@18.0.0`. `scripts/generate-emoji-names.js` (`yarn generate:emoji-names`) writes the
+The emoji names the pickers show are the Unicode CLDR short names, and the keywords the mobile picker
+searches are the CLDR keywords, as published in JSON by `emojibase-data@18.0.0`. `scripts/generate-emoji-names.js` (`yarn generate:emoji-names`) writes the
 subset the apps use into:
 
 - `apps/web/public/locales/ko/emoji.json`
 - `apps/web/public/locales/en/emoji.json`
+- `apps/web/public/locales/ko/emoji-keywords.json`
+- `apps/web/public/locales/en/emoji-keywords.json`
 - `apps/desktop-web/src/locales/emoji/ko.ts`
 - `apps/desktop-web/src/locales/emoji/en.ts`
 

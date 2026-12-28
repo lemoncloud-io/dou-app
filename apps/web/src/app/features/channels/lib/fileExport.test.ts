@@ -2,7 +2,7 @@ import type { DownloadResult } from '../../../runtime/transfer';
 import { exportFile, type FileExportDeps, type FileUse } from './fileExport';
 
 const file = { uri: 'file:///cache/transfer-download/d-1/report.pdf', size: 3, contentType: 'application/pdf' };
-const failure = (code: string) => Object.assign(new Error(code), { code });
+const failure = (code: string, details?: object) => Object.assign(new Error(code), { code, details });
 
 const makeDeps = (results: DownloadResult[], overrides: Partial<FileExportDeps> = {}) => {
     let store: string | undefined;
@@ -156,7 +156,14 @@ describe('exportFile', () => {
         const { deps } = makeDeps([fileResult], {
             save: jest.fn(async () => Promise.reject(failure('PERMISSION_DENIED'))),
         });
-        await expect(exportFile(input('save'), deps)).resolves.toEqual({ kind: 'permission' });
+        await expect(exportFile(input('save'), deps)).resolves.toEqual({ kind: 'permission', canAskAgain: false });
+    });
+
+    it('carries whether the storage permission can still be asked for', async () => {
+        const { deps } = makeDeps([fileResult], {
+            save: jest.fn(async () => Promise.reject(failure('PERMISSION_DENIED', { canAskAgain: true }))),
+        });
+        await expect(exportFile(input('save'), deps)).resolves.toEqual({ kind: 'permission', canAskAgain: true });
     });
 
     it('stays quiet on a timeout and logs the shell refusing its own file', async () => {

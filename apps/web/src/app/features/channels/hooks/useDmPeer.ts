@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import type { DomainProfile } from '@chatic/runtime-react';
+import { recordAvatar, type AvatarRef, type DomainProfile } from '@chatic/runtime-react';
 
 import type { ChannelMember, ClientChannelView } from '../types';
 import { peerCloudNameOf, pickDmPeerId } from '../utils/dmPeer';
@@ -9,7 +9,7 @@ export interface DmPeer {
     id: string;
     profileNick?: string;
     cloudName?: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
 }
 
 export const useDmPeer = (
@@ -37,7 +37,7 @@ export const useDmPeer = (
                 members.find(member => member.id === peerId),
                 peerId
             ),
-            thumbnail: profile?.thumbnail,
+            avatar: recordAvatar(profile),
         };
     }, [channel?.stereo, channel?.memberIds, members, profileMap, userId]);
 };

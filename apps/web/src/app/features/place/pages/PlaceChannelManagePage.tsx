@@ -3,12 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
-import { runtime, type DomainChannel, type DomainChat, isRelayCloud } from '@chatic/runtime-react';
+import {
+    runtime,
+    type AvatarRef,
+    type DomainChannel,
+    type DomainChat,
+    isRelayCloud,
+    recordAvatar,
+} from '@chatic/runtime-react';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { Badge, Button, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import { Badge, Button } from '@chatic/design-system-components-mobile';
 import { ManageChannelItem } from '@chatic/design-system-patterns-mobile';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { PageHeader } from '../../../ui';
 import { placeScopeKey } from '../../../stores/placeScope';
 import { usePinnedChannels } from '../../../stores/pinnedChannels';
@@ -253,7 +261,7 @@ export const PlaceChannelManagePage = () => {
                                 channel={channel}
                                 uid={uid ?? undefined}
                                 myNick={myProfile?.nick}
-                                myThumbnail={myProfile?.thumbnail}
+                                myAvatar={recordAvatar(myProfile)}
                                 joinNick={myJoins.get(channel.id)?.nick}
                                 dmPeer={dmPeers.get(channel.id)}
                                 lastChat={lastChats.get(channel.id)}
@@ -314,7 +322,7 @@ interface ManageChannelRowProps {
     channel: DomainChannel;
     uid?: string;
     myNick?: string;
-    myThumbnail?: string;
+    myAvatar?: AvatarRef;
     joinNick?: string;
     dmPeer?: DmPeer;
     lastChat?: DomainChat;
@@ -331,7 +339,7 @@ const ManageChannelRow = ({
     channel,
     uid,
     myNick,
-    myThumbnail,
+    myAvatar,
     joinNick,
     dmPeer,
     lastChat,
@@ -358,7 +366,7 @@ const ManageChannelRow = ({
         dmUnnamedLabel: t('chat.dm.unnamedPeer'),
     });
 
-    const { src: avatarSrc, glyph } = resolveChannelAvatar({ channel, myThumbnail, peerThumbnail: dmPeer?.thumbnail });
+    const { avatar, glyph } = resolveChannelAvatar({ channel, myAvatar, peerAvatar: dmPeer?.avatar });
 
     const activity = lastActivity ?? lastChat;
     const time = activity?.createdAt
@@ -370,13 +378,7 @@ const ManageChannelRow = ({
 
     return (
         <ManageChannelItem
-            leading={
-                avatarSrc ? (
-                    <ImageAvatar src={avatarSrc} alt="" size={42} />
-                ) : (
-                    <DefaultAvatar size={42} variant={glyph} />
-                )
-            }
+            leading={<RecordAvatar avatar={avatar} size={42} variant={glyph} />}
             title={
                 <>
                     {isSelf && (

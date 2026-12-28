@@ -83,7 +83,7 @@ export class FakeBackend {
 
     static async install(page: Page): Promise<FakeBackend> {
         const backend = new FakeBackend();
-        await page.route(new RegExp(`^(?!${escapeRegExp(E2E_BASE_URL)}/)`), route => backend.answerHttp(route));
+        await page.route(new RegExp(`^(?!blob:|${escapeRegExp(E2E_BASE_URL)}/)`), route => backend.answerHttp(route));
         const devHost = escapeRegExp(new URL(E2E_BASE_URL).host);
         await page.routeWebSocket(new RegExp(`^wss?://(?!${devHost}/)`), ws => backend.attach(ws));
         return backend;
@@ -410,6 +410,7 @@ const guestSocket = (backend: FakeBackend): Record<string, SocketHandler> => ({
     'auth.switch': () => registerDeviceAnswer(backend.deviceId),
     'user.my-site': () => ({ list: [], total: 0 }),
     'user.profile': () => guestProfile(backend.deviceId),
+    'user.get-profile': () => ({ id: GUEST.uid }),
     'profile.get-mine': () => guestRelayProfile,
     'profile.get': () => guestRelayProfile,
     'profile.sync': () => ({ profiles: {}, syncedAt: GUEST.createdAt }),

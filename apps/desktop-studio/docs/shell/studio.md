@@ -131,17 +131,19 @@ Calls from the Studio view may change anything, the table included. Calls from `
 | `logs`     | allowed | `logs_tail`                                                                                                        |
 | `events`   | allowed | `studio.events`                                                                                                    |
 | `shot`     | allowed | `screenshot`, `page.query`, `page.expect`, the panel covered unless `logs` and `events` allowed                    |
-| `theme`    | off     | `theme.*`                                                                                                          |
-| `app`      | off     | `app.*`                                                                                                            |
-| `checkout` | off     | `checkout.*`                                                                                                       |
+| `theme`    | allowed | `theme.*`                                                                                                          |
+| `app`      | allowed | `app.*`                                                                                                            |
+| `checkout` | allowed | `checkout.*`                                                                                                       |
 | `env`      | off     | `env.source`, `app_source` with `set` (`env.server` is panel only)                                                 |
-| `input`    | off     | `page.scroll`, `page.click`, `page.type`, `page.key`, `page.navigate`                                              |
+| `input`    | allowed | `page.scroll`, `page.click`, `page.type`, `page.key`, `page.navigate`                                              |
 | `eval`     | off     | `page.eval`, on a profile showing a local web only                                                                 |
 | `chat`     | off     | sending chat from the page (no method yet)                                                                         |
 
 `studio.get` is always allowed.
 
-`input` lets an agent operate this profile's DoU page with script events ([Page input](./README.md#page-input)). Typing into the composer and pressing Enter sends a message as the person, so turning it on in the Agent tab asks first and says so. `dou connect claude` also keeps `page_type` and `page_key` in Claude Code's `permissions.ask`, so each one is approved in the chat even with `input` on; `page_scroll` and `page_click` rely on the area alone.
+The defaults apply to a profile with no `studio.json` and to one whose file cannot be read. The file is written on the first Studio change with the table as it is then, so a profile that has one keeps its stored values when a default changes; the person turns an area on in the Agent tab. An area the file does not name, such as `input` in a file a Studio older than that area wrote, reads as the default, and the Agent tab shows its switch off until it is set once.
+
+`input` lets an agent operate this profile's DoU page with script events ([Page input](./README.md#page-input)). It is allowed by default, and typing into the composer and pressing Enter, or clicking Send, sends a message as the person without the room posting permission; turn it off in the Agent tab to stop that. Turning it back on asks first and says so. `dou connect claude` also keeps `page_type` and `page_key` in Claude Code's `permissions.ask`, so each one is approved in the chat even with `input` on; `page_scroll` and `page_click` rely on the area alone.
 
 `eval` lets an agent run its own script in this profile's DoU page ([Page script](./README.md#page-script)), which can read and change everything the profile's account and storage hold. Turning it on in the Agent tab asks first and says so. Even with it on, `page.eval` runs only while the profile shows a local web (`localhost` or `127.0.0.1`), and Claude Code asks before every `page_eval`. The account stays with the profile when its source changes, so turn it on for a test profile, not one signed in to a real account.
 

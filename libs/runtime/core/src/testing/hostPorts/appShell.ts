@@ -14,4 +14,5 @@ export const browserAppShell = (): AppShellPort => ({
     storeUpdate: null,
     selfUpdate: null,
     systemSettings: null,
+    permissions: null,
 });

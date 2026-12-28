@@ -8,6 +8,7 @@ import type { NotificationServiceOptions, PushCopyLocalizer } from './types';
 const mockPermissionCheck = jest.fn();
 const mockPermissionRequest = jest.fn();
 const mockMessagingRequest = jest.fn();
+const mockMessagingHas = jest.fn();
 const mockGetInitialNotification = jest.fn(async (..._args: unknown[]) => null);
 const mockApnsGetInitial = jest.fn(async (..._args: unknown[]) => null);
 jest.mock('react-native', () => ({
@@ -24,6 +25,7 @@ jest.mock('@react-native-firebase/messaging', () => ({
     default: jest.fn(() => ({
         onMessage: jest.fn(() => jest.fn()),
         requestPermission: () => mockMessagingRequest(),
+        hasPermission: () => mockMessagingHas(),
         getInitialNotification: (...args: unknown[]) => mockGetInitialNotification(...args),
     })),
     AuthorizationStatus: { AUTHORIZED: 1, PROVISIONAL: 2, NOT_DETERMINED: -1 },
@@ -218,6 +220,36 @@ describe('NotificationService permission prompt', () => {
 
         await expect(service.requestPermission()).resolves.toBe(true);
         expect(beforePrompt).not.toHaveBeenCalled();
+    });
+});
+
+describe('NotificationService isPermitted', () => {
+    const logger = { error: jest.fn(), info: jest.fn(), debug: jest.fn(), warn: jest.fn() };
+    const platform = Platform as { OS: string; Version: number };
+
+    beforeEach(() => jest.clearAllMocks());
+    afterEach(() => Object.assign(platform, { OS: 'android', Version: 34 }));
+
+    it.each([true, false])('reads the runtime permission on Android 13 and later: %s', async granted => {
+        mockPermissionCheck.mockResolvedValue(granted);
+
+        await expect(new NotificationService(logger, options()).isPermitted()).resolves.toBe(granted);
+        expect(mockPermissionRequest).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['ios', 26, 1, true],
+        ['ios', 26, 2, true],
+        ['ios', 26, 0, false],
+        ['ios', 26, -1, false],
+        ['android', 32, 1, true],
+        ['android', 32, 0, false],
+    ])('reads the messaging status on %s %s: %s is %s', async (OS, Version, status, permitted) => {
+        Object.assign(platform, { OS, Version });
+        mockMessagingHas.mockResolvedValue(status);
+
+        await expect(new NotificationService(logger, options()).isPermitted()).resolves.toBe(permitted);
+        expect(mockMessagingRequest).not.toHaveBeenCalled();
     });
 });
 

@@ -60,7 +60,7 @@ the uploader, and when they drift apart there's no single place to look.
 > `standDownNativeRelay()` was a safe cleanup, not a dangerous patch. This ADR's reason for choosing per-entry is the
 > listener-symmetry argument above alone, and the "listeners can't see it" reasoning is **withdrawn.**
 
-**⑤ Mobile storage bypasses the @mmkv module.** [persistence.ts](../../apps/mobile/src/app/services/log/uploadQueue/persistence.ts)
+**⑤ Mobile storage bypasses the @mmkv module.** [persistence.ts](../../libs/host/mobile/src/log/uploadQueue/persistence.ts)
 calls `createMMKV()` directly.
 
 **⑥ pub/sub has a hidden listener.** In [runtime.ts:17](../../libs/foundation/logger/src/runtime.ts:17), `CoreLogger` holds a

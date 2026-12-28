@@ -375,14 +375,50 @@ each other, so the request arrives through a store seam — `stores/useAddCloudR
 membership fetch. Both mount on `PrivateShell` rather than `AppRuntime`: the flow navigates and
 therefore needs router context, and `AppRuntime` is a sibling of the router, outside it.
 
-**Adding a cloud asks for no email.** A cloud reaches `active` with no email bound, so `useAddCloud`
-sends none and `AddCloudFlowHost` goes from the quota verdict straight to `make` — one tap, no
-dialog. With nothing for the user to do in between, the verdict is judged on fresh data only: the
-flow re-reads the clouds and the membership on mount, and waits for `useCloudQuota`'s `isFetching`
-to clear, because the cache it answers from meanwhile may be out of date (another device may have used
-the last slot) and would turn the limit dialog into a failed `make`. It asks once: `make` invalidates
-the queries the quota reads, and the re-read verdict (now "full", counting the new cloud) would
-otherwise ask again or flash the limit dialog over the success.
+**Adding a cloud is a stepped flow that asks for no email and no name up front.** A cloud reaches
+`active` with no email bound, so `useAddCloud` sends neither. `AddCloudFlowHost` draws the flow on
+the shared step frame ([create and edit frames](../../shell/create-and-edit-frames.md)):
+
+| Step      | What it shows                                                             | What it sends                           |
+| --------- | ------------------------------------------------------------------------- | --------------------------------------- |
+| confirm   | the plan, the cloud count before and after, and the setup time            | `make`, on the button                   |
+| preparing | that setup continues with the app closed; the only button closes the flow | nothing — it re-reads the cloud list    |
+| ready     | "name it", or later                                                       | nothing                                 |
+| failed    | a retry when `canRetryCloudSetup` allows one, otherwise where to look     | the relay's setup retry                 |
+| name      | a 1–20 character name                                                     | `cloud.update` with the id and the name |
+| done      | "create the first place", or later                                        | a cloud switch, then home's place flow  |
+
+The verdict behind the confirm step is judged on fresh data only: the flow re-reads the clouds and
+the membership on mount and waits for `useCloudQuota`'s `isFetching` to clear, because the cache it
+answers from meanwhile may be out of date (another device may have used the last slot). Once the
+person has pressed the button the quota is no longer consulted — `make` invalidates the queries the
+quota reads, and the re-read verdict (now "full", counting the new cloud) would otherwise flash the
+limit dialog over the flow. A refused `make` keeps the confirm step, says so there, and re-reads the
+clouds and the membership (`useRefreshCloudQuota`) so that a slot another device took in the meantime
+turns into the limit dialog rather than a second refusal, and the step counts from what it re-read. Once
+offered, the step stays up through later background re-reads, with its button off until they settle.
+
+The preparing step learns the outcome from the cloud's catalog row (`resolveCloudRowState`), which
+the `cloud.activated` runner refreshes and `useCloudSetupRecheck` re-reads every five seconds while
+the step is up. Nothing is announced as ready before that row says so, and closing the flow abandons
+nothing: the cloud keeps being set up and the switcher shows its state. After a retry the relay's list
+can still answer with the failure it had before; the flow ignores an `error` row whose `updatedAt` is
+the one it saw when the retry was pressed, and reads a retry answered with `error` or no status as
+refused. A retry whose answer was lost re-reads the list as well, and a row that is being set up again puts
+the flow back on the preparing step. An error belongs to the step that raised it and is not carried into the
+next one. The done step names the cloud only when a name was saved in this flow — the name the relay
+gives an unnamed cloud is an internal label.
+
+**A name counts as saved only when the answer carries it.** `useUpdateCloudProfile` compares the
+`name` in the `cloud.update` answer with the one it sent and fails the save when they differ or the
+answer has none — a relay that predates owner renames answers 200 and drops the name, and that must
+not read as success. On success the cloud list cache receives the answered name, not the typed one. The save itself re-reads no list, and drops one that was already out: the relay's list
+answers with the old name for up to about a second after a rename. A screen that mounts in that second
+reads the list on its own; the cloud lists and the switcher lay the locally saved name
+(`useCachedCloudNames`) over it, so they keep showing the new one.
+The name step keeps its field and reports the failure in place; skipping it leaves the name the relay
+gave the cloud.
+
 A cloud's recovery email is registered from cloud management only
 ([mypage](../mypage/README.md)), through `stores/useEmailBindRequest` and `EmailBindRequestHost`,
 whose `EmailVerifyDialog` always binds to an existing cloud (`check`, then `confirm` with its
@@ -449,7 +485,7 @@ interpolations. What they cannot catch:
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `IS_DEV` dry run           | `useAddCloud` passes `dryRun` in dev, mirroring the membership route, so no real infrastructure is provisioned. Cloud creation on tiers 2–5 is therefore not exercised in dev.                                                                                                                                                                                    |
 | Android plan order         | The Google strategy's `planOrder` (`libs/checkout/store/src/google.ts`, filled from `VITE_SUBSCRIPTION_IAP_PLANS_ANDROID` in `apps/mobile/src/config/families.ts`) derives an upgrade/downgrade rank from the env list's `indexOf`. If that order diverges from tier order, the direction flips — passing an exact `oldPlanId` is what keeps the judgement sound. |
-| `make` returns early       | `POST /clouds/0/make` returns once the model exists (`status=init`); workspace assignment and deploy follow asynchronously with no SLA. The success toast means accepted, not ready — the switcher shows the provisioning state.                                                                                                                                  |
+| `make` returns early       | `POST /clouds/0/make` returns once the model exists (`status=init`); workspace assignment and deploy follow asynchronously with no SLA. The flow's preparing step means accepted, not ready — it and the switcher show the provisioning state until the catalog row turns `active`.                                                                               |
 | One email per cloud, today | A recovery email is optional, but one address can back only one cloud (see `useCloudEmailGuard` above), so recovering all five clouds of tier 5 needs five addresses.                                                                                                                                                                                             |
 | The website's side         | `subscription-web-checkout.spec.ts` (web-e2e, browser mode) proves the hand-off leaves for the right address on the dev host, and answers that address itself. Whether the website's page is open there, and what the production host shows, is the landing app's to test.                                                                                        |
 

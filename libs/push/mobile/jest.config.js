@@ -1,5 +1,5 @@
 module.exports = {
-    testEnvironment: 'node',
+    testEnvironment: '<rootDir>/../../../tools/jest/jsdom-environment.js',
     watchman: false,
     moduleNameMapper: {
         '^@chatic/ports$': '<rootDir>/../../contracts/ports/src/index.ts',

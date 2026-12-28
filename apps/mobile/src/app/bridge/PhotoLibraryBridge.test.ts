@@ -35,6 +35,23 @@ describe('PhotoLibraryBridge on a module that keeps videos', () => {
     });
 });
 
+describe('PhotoLibraryBridge asking for the photos', () => {
+    it('hands the question to a module that asks with its own permission set', async () => {
+        const requestAccess = jest.fn().mockResolvedValue('limited');
+        const bridge = await load({ requestAccess });
+
+        expect(bridge.canRequestAccess).toBe(true);
+        await expect(bridge.requestAccess()).resolves.toBe('limited');
+    });
+
+    it('cannot ask through a module without it, as on iOS', async () => {
+        const bridge = await load({ listPhotos: jest.fn() });
+
+        expect(bridge.canRequestAccess).toBe(false);
+        await expect(bridge.requestAccess()).rejects.toMatchObject({ code: 'INTERNAL' });
+    });
+});
+
 describe('PhotoLibraryBridge on a module from before videos', () => {
     const module = () => ({
         listAlbums: jest.fn().mockResolvedValue({ access: 'granted', albums: [] }),

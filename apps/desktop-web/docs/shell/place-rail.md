@@ -118,8 +118,9 @@ The tile opens `CreatePlaceDialog`, which asks for a name of up to 20 characters
 photo. A photo over 10 MB is refused before it is read; one that cannot be encoded is refused after.
 Either way the dialog says so and keeps whatever photo was picked before. While a photo is being
 read the submit waits, so a place is never made without the photo the form goes on to show. The
-photo is resized the way a profile photo is (`prepareImage` with `AVATAR_IMAGE`) and goes out as the
-place's thumbnail in the create call.
+photo is resized the way a profile photo is (`prepareImage` with `AVATAR_IMAGE`) and is uploaded
+when the form is submitted, so the create call carries its upload id
+([avatars](../../../../libs/core/data/docs/uploads/avatars.md)).
 
 Submitting does two things in order, and they can fail apart:
 
@@ -142,7 +143,7 @@ always has someone to read it.
 
 Once the session is inside the new place, the dialog closes and the home page opens the place
 profile dialog (`EditPlaceProfileDialog`) for it — the name and photo the person goes by in that
-place. It opens only after the switch has landed, because a place profile is written into the place
+place, and the work email people in their rooms see. It opens only after the switch has landed, because a place profile is written into the place
 the session is in; opened earlier it would have edited the profile of the place being left. Unlike
 the mobile app, which holds the person on that step, it is the ordinary edit dialog and can be
 closed to keep the account profile.

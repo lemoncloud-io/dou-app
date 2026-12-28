@@ -6,6 +6,7 @@ const WORKFLOWS = {
     '.github/workflows/build-desktop.yml': ['@chatic/desktop', 'cli'],
     '.github/workflows/cli-windows.yml': ['cli'],
     '.github/workflows/desktop-studio.yml': ['desktop-studio'],
+    '.github/workflows/harness-smoke.yml': [],
     '.github/workflows/revert-ratchet.yml': [],
 };
 

@@ -34,6 +34,31 @@ describe('ImageTile', () => {
         expect(onOpen).not.toHaveBeenCalled();
     });
 
+    it('draws how far an upload has gone, and spins until that is known', () => {
+        const image = { id: 'i1', name: 'a.png', url: 'blob:a', isUploading: true };
+        renderTile({ image, progress: 0.4 });
+        expect(document.querySelector('[data-upload-ring]')).not.toBeNull();
+        expect(screen.getByText('40%')).toBeTruthy();
+        cleanup();
+        renderTile({ image });
+        expect(document.querySelector('[data-upload-ring]')).toBeNull();
+        expect(document.querySelector('.animate-spin')).not.toBeNull();
+    });
+
+    it('keeps the sent preview under the server image, and drops it when the tile fails', () => {
+        const image = { id: 'i1', name: 'a.png', url: 'https://s/o' };
+        renderTile({ image, sentPreview: 'blob:sent' });
+        expect([...document.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual([
+            'blob:sent',
+            'https://s/o',
+        ]);
+        fireEvent.load(document.querySelector('img[src="https://s/o"]') as Element);
+        expect(document.querySelector('[data-sent-preview]')).toBeNull();
+        cleanup();
+        renderTile({ image: { ...image, isFailed: true }, sentPreview: 'blob:sent' });
+        expect(document.querySelector('img')).toBeNull();
+    });
+
     it('copies from the More menu', async () => {
         const { onCopy } = renderTile();
         openMore();

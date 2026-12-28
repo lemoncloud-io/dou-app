@@ -1,5 +1,5 @@
 export type { ShellBridge } from './bridge';
-export { mobileShellAppShell } from './appShell';
+export { PERMISSION_REQUEST_TIMEOUT_MS, mobileShellAppShell } from './appShell';
 export type { MobileShellAppShellOptions } from './appShell';
 export { FETCH_PRODUCTS_TIMEOUT_MS, PURCHASE_TIMEOUT_MS, mobileShellStoreCheckout } from './checkout';
 export { mobileShellDiagnostics } from './diagnostics';
@@ -10,7 +10,6 @@ export type { MobileShellLinksOptions } from './links';
 export {
     KEEP_LIBRARY_VIDEO_TIMEOUT_MS,
     MANAGE_PHOTO_SELECTION_TIMEOUT_MS,
-    PERMISSION_REQUEST_TIMEOUT_MS,
     PHOTO_LIST_TIMEOUT_MS,
     PHOTO_READ_TIMEOUT_MS,
     PICK_TIMEOUT_MS,

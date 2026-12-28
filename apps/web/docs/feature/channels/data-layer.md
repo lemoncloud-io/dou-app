@@ -377,7 +377,8 @@ read it — derive them from `messages` and the material is already gone.
 newest committed message and marks again on foreground return. A just-sent message is read by
 definition, so the send path calls `markSent(chatNo)`. Only what the server accepted is recorded to
 `readMarkRegistry` — an optimistic value would make a failed read look like a cache that fell
-behind.
+behind. The same success clears the room's notifications from an Android phone (`iconBadge.clearRoom`), if
+the room is still open, visible and not read further since.
 
 **Neither stage waits for the socket.** Each mark is `join.readChat` on the room's own cloud's graph
 (`runtime.data.getCloudRepositories(cid)`): the repository moves the cursor the unread badge is
@@ -391,10 +392,10 @@ the socket up was not sent again at all. The hook's own guard
 is scoped to the room: the route keeps the page mounted from one room to the next, and a guard carried
 across skipped the next room's read whenever its head was below the last room's.
 
-`useJoinPositions.getReadCount(chatNo)` counts active members whose cursor (`max(readNo, chatNo)`
+`useJoinPositions.getReadCount(chatNo, senderId?)` counts active members whose cursor (`max(readNo, chatNo)`
 from `useChannelJoins`) has reached that row. A member whose join row has not synced counts as
-unread until it lands; a message's own sender never inflates the unread count, because sending
-advances their cursor.
+unread until it lands; a message's own sender never inflates the unread count: sending
+advances their cursor, and until that lands `senderId` counts them as having read it.
 
 ### Writes
 
@@ -464,8 +465,10 @@ Worth knowing before you call them:
 
 `useCreateChannel` and `useCreateInviteBatch` are thin wrappers over the two below them
 (`createChannel`, and `requestInvite` plus the SMS/clipboard hand-off).
-`useCreateChannel`'s payload adds `thumbnail` (the room photo) to the socket type, which does not declare
-it: the field goes out as-is, on the gateway forwarding the whole body unmodified.
+A room's photo is not part of either payload: `createChannel(payload, avatar?)` and
+`updateChannel(payload, avatar?)` take the picked image beside it, upload it to the room's cloud and send
+its `uploadId` ([avatars](../../../../../libs/core/data/docs/uploads/avatars.md)). An untouched image is
+left out, so a rename sends no image field.
 
 ## Usage
 
