@@ -1729,8 +1729,8 @@ scenarios:
       type: navigation
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Leans on push delivery and on the app shell handing the pressed notification to the page.
+      blocked_by: tool
+      note: Studio's test push carries no reply number, so no banner can point at a thread reply.
       actors: [owner, member]
       seed: chatting
       given:
