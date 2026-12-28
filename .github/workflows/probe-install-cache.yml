@@ -1,0 +1,81 @@
+name: probe install cache
+on:
+    push:
+        branches: [ci/probe-install-cache]
+permissions:
+    contents: read
+jobs:
+    fresh:
+        name: fresh ${{ matrix.n }}
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                n: [1, 2]
+        steps:
+            - uses: actions/checkout@v4
+              with: { fetch-depth: 0 }
+            - uses: ./.github/actions/setup-workspace
+              with:
+                  key-prefix: ${{ matrix.n == 1 && 'probe-installed' || 'probe-never' }}
+                  save: ${{ matrix.n == 1 }}
+            - run: node .github/probe/tree.js record tree.gz
+            - uses: actions/upload-artifact@v4
+              with: { name: 'tree-fresh-${{ matrix.n }}', path: tree.gz }
+    fresh-container:
+        name: fresh container
+        runs-on: ubuntu-latest
+        container: { image: 'mcr.microsoft.com/playwright:v1.64.0-noble' }
+        steps:
+            - uses: actions/checkout@v4
+              with: { fetch-depth: 0 }
+            - uses: ./.github/actions/setup-workspace
+              with: { key-prefix: probe-never }
+            - run: node .github/probe/tree.js record tree.gz
+            - uses: actions/upload-artifact@v4
+              with: { name: tree-fresh-container, path: tree.gz }
+    restored:
+        name: restored ${{ matrix.n }}
+        needs: fresh
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                n: [1, 2, 3, 4, 5, 6, 7, 8]
+        steps:
+            - uses: actions/checkout@v4
+              with: { fetch-depth: 0 }
+            - uses: ./.github/actions/setup-workspace
+              with: { key-prefix: probe-installed }
+            - if: ${{ matrix.n == 1 }}
+              run: node .github/probe/tree.js record tree.gz
+            - if: ${{ matrix.n == 1 }}
+              uses: actions/upload-artifact@v4
+              with: { name: tree-restored, path: tree.gz }
+    compare:
+        needs: [restored, fresh-container]
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/download-artifact@v4
+              with: { path: trees }
+            - run: |
+                  node .github/probe/tree.js diff trees/tree-fresh-1/tree.gz trees/tree-restored/tree.gz
+                  node .github/probe/tree.js diff trees/tree-fresh-1/tree.gz trees/tree-fresh-2/tree.gz
+                  node .github/probe/tree.js diff trees/tree-fresh-1/tree.gz trees/tree-fresh-container/tree.gz
+    e2e:
+        name: e2e ${{ matrix.project }} ${{ matrix.shard }}/4
+        needs: fresh
+        runs-on: ubuntu-latest
+        container: { image: 'mcr.microsoft.com/playwright:v1.64.0-noble' }
+        strategy:
+            fail-fast: false
+            matrix:
+                project: [webkit-ios, chromium-android]
+                shard: [1, 2, 3, 4]
+        defaults: { run: { shell: bash } }
+        steps:
+            - uses: actions/checkout@v4
+              with: { fetch-depth: 0 }
+            - uses: ./.github/actions/setup-workspace
+              with: { key-prefix: probe-installed }
+            - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            - run: npx nx run web-e2e:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
