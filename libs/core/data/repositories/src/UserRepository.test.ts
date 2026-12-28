@@ -122,8 +122,8 @@ describe('UserRepository', () => {
 
         expect(userLocalDataSource.cacheWriteMany).toHaveBeenCalledWith(
             [
-                { id: 'u1', cid: 'cloud-a' },
-                { id: 'u2', cid: 'cloud-a' },
+                { id: 'u1', cid: 'cloud-a', email: '' },
+                { id: 'u2', cid: 'cloud-a', email: '' },
             ],
             { cid: 'cloud-a', sid: 'site-1', uid: 'me' }
         );
@@ -227,6 +227,22 @@ describe('UserRepository', () => {
         await repository.syncChannelUsers({ channelId: 'ch-1' });
 
         expect(userLocalDataSource.cacheWriteMany).toHaveBeenCalledWith([member], expect.anything());
+    });
+
+    it('empties a deleted work email that a member answer leaves out, over the row already cached', async () => {
+        const { repository, userSocketDataSource, userLocalDataSource } = createRepository();
+        const cached = { id: 'u1', cid: 'cloud-a', email: 'lee@company.com' };
+        const answered = { id: 'u1', cid: 'cloud-a' };
+        userSocketDataSource.syncChannelUsers.mockResolvedValue({ users: [answered], joins: [], ids: [], syncedAt: 1 });
+        userSocketDataSource.fetchUsers.mockResolvedValue({ users: { list: [answered] }, joins: [] });
+
+        await repository.syncChannelUsers({ channelId: 'ch-1' });
+        await repository.refreshList({ channelId: 'ch-1' });
+
+        expect(userLocalDataSource.cacheWriteMany).toHaveBeenCalledTimes(2);
+        for (const [[written]] of userLocalDataSource.cacheWriteMany.mock.calls) {
+            expect({ ...cached, ...written }).toMatchObject({ id: 'u1', email: '' });
+        }
     });
 
     it('reads my work email without touching the cache, and as empty when none is registered', async () => {

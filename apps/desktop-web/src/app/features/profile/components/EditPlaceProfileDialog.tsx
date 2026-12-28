@@ -60,7 +60,12 @@ export const EditPlaceProfileDialog = () => {
     const startsOnWorkEmail = useEditPlaceProfileDialogStore(s => s.startsOnWorkEmail);
     const { isLoading, load } = useMyProfile();
     const { isSaving, save } = useSaveMyProfile();
-    const { status: emailStatus, email, save: saveWorkEmail } = runtime.data.useMyWorkEmail({ enabled: isOpen });
+    const {
+        status: emailStatus,
+        email,
+        save: saveWorkEmail,
+        retry: retryEmail,
+    } = runtime.data.useMyWorkEmail({ enabled: isOpen });
     const { placeName } = useCurrentPlace();
     const placeLabel = placeName || t('profile.thisPlaceFallback');
 
@@ -300,6 +305,19 @@ export const EditPlaceProfileDialog = () => {
                         >
                             {t(emailNote)}
                         </p>
+                    )}
+                    {emailStatus === 'error' && (
+                        <div role="alert" className="flex items-center justify-between gap-3">
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <span className="text-caption font-medium">{t('profile.workEmail.field')}</span>
+                                <span className="text-caption text-muted-foreground">
+                                    {t('profile.workEmail.loadFailed')}
+                                </span>
+                            </div>
+                            <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={retryEmail}>
+                                {t('profile.workEmail.retry')}
+                            </Button>
+                        </div>
                     )}
 
                     {hasActiveProfile && (

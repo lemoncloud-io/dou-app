@@ -11,8 +11,8 @@ import {
 } from '@chatic/design-system-patterns-mobile';
 import { IconPlus } from '@chatic/design-system-assets/icons';
 
-import { InlineAction } from '../../../ui';
 import { CopyEmailRow } from '../../../ui/components/CopyEmailRow';
+import { WorkEmailLoadError } from './WorkEmailLoadError';
 
 let lastShown: { key: string; email: string } | null = null;
 
@@ -53,10 +53,7 @@ export const WorkEmailSection = ({ onRegister }: { onRegister: () => void }) => 
     return (
         <MenuCard title={t('workEmail.sectionContact')}>
             {status === 'error' ? (
-                <div role="alert" className="flex min-h-[68px] items-center justify-between gap-3 px-4 py-3">
-                    <span className="text-[14px] leading-[1.4] text-description">{t('workEmail.loadError')}</span>
-                    <InlineAction label={t('workEmail.retry')} onClick={retry} enabled />
-                </div>
+                <WorkEmailLoadError onRetry={retry} />
             ) : ready ? (
                 <>
                     <CollapsePresence show={!shown}>

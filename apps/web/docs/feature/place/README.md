@@ -100,7 +100,8 @@ yet. `setMyProfile` still names its site, and uses it to check the answer — se
 see; it belongs to the cloud, not to one place, and comes from `runtime.data.useMyWorkEmail`. The
 sign-up email comes from the account and only I see it. My own row in the user cache is no source for
 either ([ADR-0464](../../../../../docs/adr/0464-the-work-email-is-read-on-its-own-and-never-from-my-cached-row.md)).
-Where the server has no work email the section and the field are absent.
+Where the server has no work email the section and the field are absent. When the read fails, both
+screens say so and offer a retry (`WorkEmailLoadError`), and the rest of the form stays editable.
 
 **The edit page sends only what changed, the email first.** `PlaceProfileForm` takes the email as its
 `extra` part. When the email is stored and the profile then fails, the page stays open and the retry

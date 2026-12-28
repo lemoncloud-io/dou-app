@@ -70,6 +70,8 @@ const withoutSignupEmail = <T extends Partial<DomainUser>>(user: T): Omit<T, 'em
     return rest;
 };
 
+const withAnsweredWorkEmail = (member: DomainUser): DomainUser => ({ ...member, email: member.email ?? '' });
+
 export class UserRepository extends BaseRepository implements IUserRepository {
     constructor(
         private readonly userSocketDataSource: IUserSocketDataSource,
@@ -147,7 +149,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
             },
             normalizedContext
         );
-        await this.userLocalDataSource.cacheWriteMany(users.list || [], requestContext);
+        await this.userLocalDataSource.cacheWriteMany((users.list || []).map(withAnsweredWorkEmail), requestContext);
 
         if (joins.length > 0) {
             await this.joinLocalDataSource.cacheWriteMany(joins, requestContext);
@@ -232,7 +234,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         const normalizedContext = this.getNormalizedContext(requestContext);
         const remote = await this.userSocketDataSource.syncChannelUsers(payload, normalizedContext);
 
-        await this.userLocalDataSource.cacheWriteMany(remote.users, requestContext);
+        await this.userLocalDataSource.cacheWriteMany(remote.users.map(withAnsweredWorkEmail), requestContext);
         if (remote.joins.length > 0) {
             await this.joinLocalDataSource.cacheWriteMany(remote.joins, requestContext);
         }

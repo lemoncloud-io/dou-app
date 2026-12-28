@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as BrowserModule from '@chatic/host-web-browser';
@@ -212,6 +212,16 @@ describe('EditPlaceProfileDialog work email', () => {
         workEmail.current = { ...workEmail.current, status: 'unavailable' };
         await openDialog();
         expect(screen.queryByLabelText('Work email (optional)')).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('says the email could not be read, and retries without closing', async () => {
+        workEmail.current = { ...workEmail.current, status: 'error' };
+        await openDialog();
+        expect(screen.queryByLabelText('Work email (optional)')).toBeNull();
+        fireEvent.click(within(screen.getByRole('alert')).getByRole('button'));
+        expect(workEmail.current.retry).toHaveBeenCalledTimes(1);
+        expect(useEditPlaceProfileDialogStore.getState().isOpen).toBe(true);
     });
 });
 

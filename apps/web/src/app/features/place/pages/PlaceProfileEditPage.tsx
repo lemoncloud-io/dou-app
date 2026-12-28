@@ -6,10 +6,15 @@ import { recordAvatar, runtime } from '@chatic/runtime-react';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
-import { PlaceProfileForm, type ProfileSaveFailure } from '../../../ui/components/PlaceProfileForm';
+import {
+    PlaceProfileForm,
+    type PlaceProfileExtra,
+    type ProfileSaveFailure,
+} from '../../../ui/components/PlaceProfileForm';
 import { useMyProfile, usePlaceProfileAbsent, useSetMyPlaceProfile } from '../../../hooks';
 import { PageHeader } from '../../../ui';
 import { WorkEmailField } from '../components/WorkEmailField';
+import { WorkEmailLoadError } from '../components/WorkEmailLoadError';
 
 const PlaceProfileEdit = () => {
     const { t } = useTranslation();
@@ -18,7 +23,7 @@ const PlaceProfileEdit = () => {
     const setMyPlaceProfile = useSetMyPlaceProfile();
     const { profile: myProfile } = useMyProfile();
     const { absent } = usePlaceProfileAbsent();
-    const { status, email, save: saveWorkEmail } = runtime.data.useMyWorkEmail();
+    const { status, email, save: saveWorkEmail, retry } = runtime.data.useMyWorkEmail();
     const [draft, setDraft] = useState<string | null>(null);
 
     const close = () => navigate(-1);
@@ -45,6 +50,28 @@ const PlaceProfileEdit = () => {
         }
     };
 
+    const emailPart: PlaceProfileExtra = {
+        field: saving => (
+            <WorkEmailField
+                disabled={saving}
+                value={workEmail}
+                valid={emailValid}
+                autoFocus={(location.state as { focus?: string } | null)?.focus === 'workEmail'}
+                onChange={setDraft}
+            />
+        ),
+        dirty: workEmail.trim() !== email,
+        valid: emailValid,
+        save: handleSaveWorkEmail,
+    };
+    const failedPart: PlaceProfileExtra = {
+        field: () => <WorkEmailLoadError onRetry={retry} />,
+        dirty: false,
+        valid: true,
+        save: async () => undefined,
+    };
+    const extra = status === 'ready' ? emailPart : status === 'error' ? failedPart : undefined;
+
     return (
         <PlaceProfileForm
             container="page"
@@ -67,24 +94,7 @@ const PlaceProfileEdit = () => {
                 leaveLabel: t('placeProfileEdit.exitLeave'),
                 continueLabel: t('placeProfileEdit.exitContinue'),
             }}
-            extra={
-                status === 'ready'
-                    ? {
-                          field: saving => (
-                              <WorkEmailField
-                                  disabled={saving}
-                                  value={workEmail}
-                                  valid={emailValid}
-                                  autoFocus={(location.state as { focus?: string } | null)?.focus === 'workEmail'}
-                                  onChange={setDraft}
-                              />
-                          ),
-                          dirty: workEmail.trim() !== email,
-                          valid: emailValid,
-                          save: handleSaveWorkEmail,
-                      }
-                    : undefined
-            }
+            extra={extra}
             onSubmit={setMyPlaceProfile}
             onDone={close}
             onExit={close}

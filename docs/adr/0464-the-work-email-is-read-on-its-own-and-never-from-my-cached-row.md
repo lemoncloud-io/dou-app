@@ -28,6 +28,8 @@ address I sign in with as the one everybody sees.
   and account for as long as a screen uses it.
 - **No screen shows an email from my own cached row.** A member's work email is read from the cache,
   and only when the member is not me.
+- **A member answer without `email` empties the cached one.** Rows are merged into the cache, so a field
+  left out after a delete would keep the old address on screen.
 - **The account answers and the session seed (`useSeedMyUserCache`) no longer write `email` to the user
   cache.** The returned value is unchanged.
 - **A save is judged by the address the server answers with.** A cloud on an older server drops the

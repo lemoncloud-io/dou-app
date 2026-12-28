@@ -38,7 +38,12 @@ jest.mock('../../../hooks', () => ({
     usePlaceProfileAbsent: () => ({ absent: mockAbsent, markPresent: jest.fn() }),
     useSetMyPlaceProfile: () => setMyPlaceProfile,
 }));
-jest.mock('../../../ui', () => ({ PageHeader: ({ title }: { title: string }) => <div>header:{title}</div> }));
+jest.mock('../../../ui', () => ({
+    PageHeader: ({ title }: { title: string }) => <div>header:{title}</div>,
+    InlineAction: ({ label, onClick }: { label: string; onClick: () => void }) => (
+        <button onClick={onClick}>{label}</button>
+    ),
+}));
 jest.mock('../../../ui/components/PlaceProfileForm', () => ({
     PlaceProfileForm: (props: PlaceProfileFormProps) => {
         mockForm = props;
@@ -160,9 +165,20 @@ describe('PlaceProfileEditPage — the work email in the form', () => {
         await expect(mockForm?.extra?.save()).rejects.toMatchObject({ userMessage: 'workEmail.saveError' });
     });
 
-    it.each(['unavailable', 'error', 'loading'])('has no email field while the email is %s', status => {
+    it.each(['unavailable', 'loading'])('has no email field while the email is %s', status => {
         mockWorkEmail = { ...mockWorkEmail, status };
         render(<PlaceProfileEditPage />);
         expect(mockForm?.extra).toBeUndefined();
+    });
+
+    it('says the email could not be read, offers a retry, and leaves the profile editable', () => {
+        mockWorkEmail = { ...mockWorkEmail, status: 'error' };
+        render(<PlaceProfileEditPage />);
+
+        expect(screen.queryByLabelText('work-email')).not.toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('workEmail.loadError');
+        expect(mockForm?.extra).toMatchObject({ dirty: false, valid: true });
+        fireEvent.click(screen.getByRole('button', { name: 'workEmail.retry' }));
+        expect(mockWorkEmail.retry).toHaveBeenCalledTimes(1);
     });
 });
