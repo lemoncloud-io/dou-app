@@ -10,13 +10,14 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 
 import { usePickImage } from '../../hooks/usePickImage';
 
+import type { PickImageError } from '../../utils/pickImageError';
 import type { AvatarChange } from '../../utils/prepareAvatar';
 
 export interface PhotoFieldProps {
     change: AvatarChange;
     current?: AvatarRef;
     onChange: (next: AvatarChange) => void;
-    onError: () => void;
+    onError: (error: PickImageError) => void;
     selectLabel: string;
     glyph?: ProfileAvatarProps['glyph'];
     readOnly?: boolean;

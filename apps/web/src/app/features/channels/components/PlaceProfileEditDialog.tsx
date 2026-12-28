@@ -66,7 +66,6 @@ export const PlaceProfileEditDialog = ({ open, placeName, onClose, profileAbsent
             submitLabel={t('placeProfileEdit.done')}
             successToast={t('placeProfileEdit.successToast')}
             saveError={t('placeProfileEdit.saveError')}
-            imageSizeError={t('placeProfileEdit.imageSizeError')}
             nameLabel={t('placeProfileEdit.nameLabel')}
             nameHint={t('placeProfileEdit.nameHint')}
             namePlaceholder={t('placeProfileEdit.namePlaceholder')}

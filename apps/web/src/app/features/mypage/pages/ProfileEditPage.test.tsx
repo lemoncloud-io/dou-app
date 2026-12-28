@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import { prepareImage } from '@chatic/host-web-browser';
 
 import { ProfileEditPage } from './ProfileEditPage';
 
@@ -43,6 +45,25 @@ beforeEach(() => {
 });
 
 describe('ProfileEditPage', () => {
+    it('tells a photo it could not read apart from one over the size limit', async () => {
+        (prepareImage as jest.Mock).mockRejectedValueOnce(new Error('decode'));
+        render(<ProfileEditPage />);
+        const pick = (file: File) =>
+            act(async () => {
+                fireEvent.change(screen.getByTestId('photo-album-input'), { target: { files: [file] } });
+            });
+        const big = new File(['x'], 'big.png', { type: 'image/png' });
+        Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+        await pick(new File(['x'], 'small.png', { type: 'image/png' }));
+        expect(screen.getByText('photoSheet.readError')).toBeInTheDocument();
+        expect(screen.queryByText('profileEdit.imageSizeError')).not.toBeInTheDocument();
+
+        await pick(big);
+        expect(screen.getByText('profileEdit.imageSizeError')).toBeInTheDocument();
+        expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+    });
+
     it('states the real name limit, 30 characters', () => {
         render(<ProfileEditPage />);
 

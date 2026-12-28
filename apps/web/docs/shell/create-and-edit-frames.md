@@ -45,6 +45,9 @@ asked has worn off (about 0.8 s), the click would no longer count as a user gest
 toasts "Tap again".
 The input is cleared only once the picked file has been read, whether or not the read worked, so the same
 file can be picked again. A newer pick made during a read stays in the input.
+A failed pick calls `onError` with what went wrong: `tooLarge` for a file over 10 MB, `unreadable` for one that
+could not be decoded. A failed read that a newer pick has replaced is logged but not reported. The caller turns it into text with `pickImageErrorKey` (`app/utils`), which takes the screen's
+own size message and gives every screen the same `photoSheet.readError` for the other case.
 
 ## `EditScreen`
 

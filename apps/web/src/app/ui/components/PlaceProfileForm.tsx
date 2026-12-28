@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
 import { Text, TextField } from '@chatic/design-system-components-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { NO_AVATAR, type AvatarRef } from '@chatic/runtime-react';
 
+import { pickImageErrorKey } from '../../utils/pickImageError';
 import { EditScreen } from './EditScreen';
 import { PhotoField } from './PhotoField';
 
@@ -42,7 +44,6 @@ export interface PlaceProfileFormProps {
     submitLabel: string;
     successToast: string;
     saveError: string;
-    imageSizeError: string;
     nameLabel: string;
     nameHint: string;
     namePlaceholder?: string;
@@ -65,7 +66,6 @@ export const PlaceProfileForm = ({
     submitLabel,
     successToast,
     saveError,
-    imageSizeError,
     nameLabel,
     nameHint,
     namePlaceholder,
@@ -77,6 +77,7 @@ export const PlaceProfileForm = ({
     onDone,
     onExit,
 }: PlaceProfileFormProps) => {
+    const { t } = useTranslation();
     const { toast } = useToast();
     const seededRef = useRef(false);
 
@@ -150,7 +151,12 @@ export const PlaceProfileForm = ({
                     change={avatar}
                     current={initialAvatar}
                     onChange={setAvatar}
-                    onError={() => toast({ title: imageSizeError, variant: 'destructive' })}
+                    onError={error =>
+                        toast({
+                            title: t(pickImageErrorKey(error, 'placeProfileEdit.imageSizeError')),
+                            variant: 'destructive',
+                        })
+                    }
                     selectLabel={photoLabel}
                     className="gap-4 px-[18px]"
                 >

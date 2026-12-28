@@ -2894,7 +2894,7 @@
         "nameHint": "{{max}}글자 이내로 입력해 주세요.",
         "nameTooLong": "{{max}}글자 이내로 입력해 주세요.",
         "photoOptional": "[선택]",
-        "imageSizeError": "이미지를 불러오지 못했어요. 다른 사진을 골라 주세요",
+        "imageSizeError": "이미지는 10MB 이하만 올릴 수 있어요.",
         "saveError": "저장에 실패했어요. 다시 시도해 주세요",
         "cloud": {
             "title": "나만의 클라우드를\n만들어 주세요",
@@ -3623,7 +3623,8 @@
         "album": "앨범에서 선택",
         "camera": "카메라로 촬영",
         "remove": "사진 지우기",
-        "tapAgain": "다시 눌러 주세요"
+        "tapAgain": "다시 눌러 주세요",
+        "readError": "이미지를 불러오지 못했어요. 다른 사진을 골라 주세요."
     },
     "stepFlow": {
         "progress": "{{step}}/{{total}}",

@@ -5,12 +5,14 @@ import { logger } from '@chatic/logger';
 import { usePermissionGate } from '../features/permissions/hooks/usePermissionGate';
 import { prepareAvatar, type PickedAvatar } from '../utils/prepareAvatar';
 
+import type { PickImageError } from '../utils/pickImageError';
+
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const CAMERA_TAP_WINDOW_MS = 800;
 
 export interface PickImageOptions {
     onPicked: (avatar: PickedAvatar) => void;
-    onError: () => void;
+    onError: (error: PickImageError) => void;
     onCameraLate?: () => void;
     albumLabel?: string;
 }
@@ -42,7 +44,7 @@ export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: Pi
             latestPick.current.set(input, file);
             try {
                 if (file.size > MAX_IMAGE_SIZE) {
-                    onError();
+                    onError('tooLarge');
                     return;
                 }
                 onPicked(await prepareAvatar(file));
@@ -51,7 +53,7 @@ export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: Pi
                     error,
                     data: { sizeBytes: file.size, type: file.type },
                 });
-                onError();
+                if (latestPick.current.get(input) === file) onError('unreadable');
             } finally {
                 if (latestPick.current.get(input) === file) input.value = '';
             }

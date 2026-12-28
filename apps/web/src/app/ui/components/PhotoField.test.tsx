@@ -148,7 +148,8 @@ describe('PhotoField', () => {
     it('hands over the resized picture, and reports a picture over 10 MB without resizing it', async () => {
         const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
         prepare.mockResolvedValue({ avatar: 'data:small', file: { file, width: 150, height: 150 } });
-        const { onChange, onError } = renderField();
+        const onError = jest.fn();
+        const { onChange } = renderField({ onError });
 
         await act(async () => {
             fireEvent.change(albumInput(), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } });
@@ -158,7 +159,7 @@ describe('PhotoField', () => {
         const big = new File(['x'], 'big.png', { type: 'image/png' });
         Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
         fireEvent.change(albumInput(), { target: { files: [big] } });
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError.mock.calls).toEqual([['tooLarge']]);
         expect(prepare).toHaveBeenCalledTimes(1);
     });
 

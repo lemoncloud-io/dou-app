@@ -207,8 +207,8 @@ A tap on the photo opens the photo sheet — album, camera, and remove when ther
 keyboard is up (`useKeyboardOpen`) the photo hint folds away and the gaps tighten, the same motion as
 `PlaceEditPage`; Done sits in the top bar, so it stays in view above the keyboard. The picker resizes
 images to base64 and caps them at 10MB.
-A photo that cannot be encoded (a codec failure) shows the same "too large" message as an oversized one, so the log
-records the file's size and type to tell them apart and never its contents. `JoinNickDialog`'s self-chat photo
+A photo that cannot be read (a codec failure) shows its own message, `photoSheet.readError`, apart from the size one, and
+the log records the error with the file's size and type, never its contents. `JoinNickDialog`'s self-chat photo
 follows the same rule.
 
 It once had a second mode, for an invited member, whose name field saved **my `join.nick`** as a

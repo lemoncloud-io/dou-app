@@ -98,6 +98,25 @@ describe('JoinNickDialog', () => {
     });
 
     describe("the self chat's photo", () => {
+        it('tells a photo it could not read apart from one over the size limit', async () => {
+            mockPrepareImage.mockRejectedValueOnce(new Error('decode'));
+            render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
+            const pick = (file: File) =>
+                act(async () => {
+                    fireEvent.change(screen.getByTestId('self-chat-photo-input'), { target: { files: [file] } });
+                });
+            const big = new File(['x'], 'big.png', { type: 'image/png' });
+            Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+            await pick(new File(['x'], 'small.png', { type: 'image/png' }));
+            expect(screen.getByText('photoSheet.readError')).toBeInTheDocument();
+            expect(screen.queryByText('placeEdit.imageSizeError')).not.toBeInTheDocument();
+
+            await pick(big);
+            expect(screen.getByText('placeEdit.imageSizeError')).toBeInTheDocument();
+            expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+        });
+
         it('saves a picked photo on the channel without touching the name', async () => {
             const onOpenChange = jest.fn();
             render(<JoinNickDialog open onOpenChange={onOpenChange} channelId="c1" />);
@@ -132,6 +151,23 @@ describe('JoinNickDialog', () => {
 
             await act(async () => failRead(new Error('decode')));
             expect(cleared).toHaveBeenCalledWith('');
+        });
+
+        it('stays quiet about a failed read once a newer photo was picked', async () => {
+            render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
+            let failRead: (error: Error) => void = () => undefined;
+            mockPrepareImage.mockReturnValue(new Promise((_, reject) => (failRead = reject)));
+            const pick = (file: File) =>
+                fireEvent.change(screen.getByTestId('self-chat-photo-input'), { target: { files: [file] } });
+            const big = new File(['x'], 'big.png', { type: 'image/png' });
+            Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+            pick(new File(['x'], 'first.png', { type: 'image/png' }));
+            pick(big);
+            await act(async () => failRead(new Error('decode')));
+
+            expect(screen.getByText('placeEdit.imageSizeError')).toBeInTheDocument();
+            expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
         });
 
         it('leaves a newer pick in the input when an earlier read ends', async () => {

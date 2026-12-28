@@ -60,7 +60,7 @@ describe('usePickImage', () => {
         expect(cleared).not.toHaveBeenCalled();
 
         await act(async () => failRead(new Error('decode')));
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError.mock.calls).toEqual([['unreadable']]);
         expect(cleared).toHaveBeenCalledWith('');
     });
 
@@ -72,7 +72,7 @@ describe('usePickImage', () => {
         pick(big);
 
         await waitFor(() => expect(cleared).toHaveBeenCalledWith(''));
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError.mock.calls).toEqual([['tooLarge']]);
         expect(mockPrepareAvatar).not.toHaveBeenCalled();
     });
 
@@ -86,6 +86,20 @@ describe('usePickImage', () => {
         await act(async () => failRead(new Error('decode')));
 
         expect(cleared).toHaveBeenCalledWith('');
+    });
+
+    it('stays quiet about a failed read once a newer photo was picked', async () => {
+        let failRead: (error: Error) => void = () => undefined;
+        mockPrepareAvatar.mockReturnValue(new Promise((_, reject) => (failRead = reject)));
+        const { pick } = renderPicker();
+        const big = photo('big.png');
+        Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
+
+        pick(photo('first.png'));
+        pick(big);
+        await act(async () => failRead(new Error('decode')));
+
+        expect(onError.mock.calls).toEqual([['tooLarge']]);
     });
 
     it('leaves a newer pick in the input when an earlier read ends', async () => {

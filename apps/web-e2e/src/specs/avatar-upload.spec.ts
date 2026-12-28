@@ -131,3 +131,31 @@ test('a refused upload leaves the account alone and says so', async ({ page, she
     expect(await currentPath(page)).toBe('/mypage/edit');
     await evidence.shot('Upload refused');
 });
+
+test('a photo that cannot be read says so, and only an oversize one names the limit', async ({
+    page,
+    shell,
+    backend,
+    evidence,
+}) => {
+    answerUploads(backend, { isPublic: true });
+    await openProfileEdit(page, shell);
+    const unreadable = page.getByText('That image could not be loaded. Please pick another.');
+    const tooLarge = page.getByText('Image must be less than 10MB');
+    const pick = (buffer: Buffer) =>
+        page.getByTestId('photo-album-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer });
+
+    await pick(Buffer.from('not a picture'));
+    await expect(unreadable).toBeVisible();
+    await expect(tooLarge).toHaveCount(0);
+    await evidence.shot('Unreadable photo');
+
+    await pick(Buffer.alloc(10 * 1024 * 1024 + 1));
+    await expect(tooLarge).toBeVisible();
+    await expect(unreadable).toHaveCount(0);
+    await evidence.shot('Oversize photo');
+
+    await pickPicture(page);
+    await expect(tooLarge).toHaveCount(0);
+    expect(backend.sent('upload.start')).toHaveLength(0);
+});

@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
 import { cn } from '@chatic/design-system-primitives';
+import { pickImageErrorKey, type PickImageError } from '../../../utils/pickImageError';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
@@ -39,7 +40,7 @@ export const PlaceEditPage = () => {
     const [name, setName] = useState('');
     const [desc, setDesc] = useState('');
     const [avatar, setAvatar] = useState<AvatarChange>();
-    const [imageSizeError, setImageSizeError] = useState(false);
+    const [imageError, setImageError] = useState<PickImageError | null>(null);
 
     const initialName = place?.name ?? '';
     const initialDesc = place?.desc ?? '';
@@ -141,9 +142,9 @@ export const PlaceEditPage = () => {
                     current={recordAvatar(place)}
                     onChange={next => {
                         setAvatar(next);
-                        setImageSizeError(false);
+                        setImageError(null);
                     }}
-                    onError={() => setImageSizeError(true)}
+                    onError={setImageError}
                     glyph="place"
                     selectLabel={t('placeEdit.changeImage')}
                     className={cn('px-[18px] transition-[gap]', SHRINK_TRANSITION, isTyping ? 'gap-0' : 'gap-4')}
@@ -167,9 +168,9 @@ export const PlaceEditPage = () => {
                             </div>
                         </div>
                     </div>
-                    {imageSizeError && (
+                    {imageError && (
                         <Text variant="caption" className="text-destructive">
-                            {t('placeEdit.imageSizeError')}
+                            {t(pickImageErrorKey(imageError, 'placeEdit.imageSizeError'))}
                         </Text>
                     )}
                 </PhotoField>
