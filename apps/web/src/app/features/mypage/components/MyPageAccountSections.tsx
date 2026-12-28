@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { runtime } from '@chatic/runtime-react';
+import { accountAvatar, runtime, type AvatarRef } from '@chatic/runtime-react';
 import { Button, DefaultAvatar } from '@chatic/design-system-components-mobile';
 import { GroupLabel, ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
 import { IconCheck, IconChevronRight, IconUserOutline } from '@chatic/design-system-assets/icons';
@@ -29,13 +29,17 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
     </section>
 );
 
-const ProfileAvatar = ({ photo }: { photo?: string }) => (
+const ProfileAvatar = ({ avatar }: { avatar: AvatarRef }) => (
     <span className="flex size-[52px] items-center justify-center overflow-hidden rounded-full border border-avatar-ring bg-muted">
-        {photo ? (
-            <img src={photo} alt="" className="size-full object-cover" />
-        ) : (
-            <IconUserOutline size={24} className="text-placeholder" />
-        )}
+        <runtime.avatar.AvatarSource avatar={avatar}>
+            {src =>
+                src ? (
+                    <img src={src} alt="" className="size-full object-cover" />
+                ) : (
+                    <IconUserOutline size={24} className="text-placeholder" />
+                )
+            }
+        </runtime.avatar.AvatarSource>
     </span>
 );
 
@@ -168,7 +172,7 @@ export const SignedInSections = ({ entries }: { entries: MyPageEntries }) => {
             <MenuCard>
                 <ListRow
                     data-testid="mypage-signed-in"
-                    leading={<ProfileAvatar photo={myUser?.photo} />}
+                    leading={<ProfileAvatar avatar={accountAvatar(myUser)} />}
                     title={<span className="text-[17px] font-bold">{myUser?.name}</span>}
                     subtitle={
                         primary
@@ -213,7 +217,7 @@ export const PairedSections = ({ entries }: { entries: MyPageEntries }) => {
             <MenuCard>
                 <ListRow
                     data-testid="mypage-paired"
-                    leading={<ProfileAvatar photo={myUser?.photo} />}
+                    leading={<ProfileAvatar avatar={accountAvatar(myUser)} />}
                     title={<span className="text-[17px] font-bold">{myUser?.name}</span>}
                     wrapSubtitle
                     subtitle={t('mypage.accountScreens.profile.paired')}

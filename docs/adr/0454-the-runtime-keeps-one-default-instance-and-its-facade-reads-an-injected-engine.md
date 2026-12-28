@@ -1,7 +1,8 @@
 # ADR-0454: The runtime keeps one default instance, and its facade reads an injected engine
 
-> Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Partly implemented: decisions 1 (except the host
-> ports), 2 and 3
+> Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Implemented: option A complete, except the host
+> ports' 13 slots, which stay by owner decision (see Consequences) · Amended: 2026-12-28 (the slots are temporary;
+> no new module state in runtime core)
 > · Scope: `@chatic/runtime` (`libs/runtime/core`), `@chatic/runtime-react` (`libs/runtime/react`), the runtime
 > adapters, and the core packages the engine configures (`@chatic/session`, `@chatic/auth`,
 > `@chatic/transport`, `@chatic/sync`, `@chatic/data-repositories`)
@@ -210,8 +211,14 @@ accounts or profiles.
    one module slot keeps it, and `createRuntime` and `startRuntime` fill it. `logoutCallbacks.ts` reads the
    instance instead of its own copy of the engine. As built, the instance is created when its module loads
    and kept in a constant, not built by `createRuntime`: the platform facts and the host ports are handed in
-   before `createRuntime` runs. The host ports' 13 slots move with decision 5, because `runtime.<port>` is a
-   live binding that has to stay the very object the entry point published.
+   before `createRuntime` runs. The host ports' 13 slots stay module `let` bindings in
+   `api/host/hostPorts.ts`, read through the group namespaces as ES module live bindings. Two things keep
+   them there. A port is the very object the entry point published (`runtime.checkout` is
+   `host.ports.checkout`), a guarantee the public-surface tests pin; a forwarding proxy, which could replace
+   the seven object ports without a call-site change, would give it up. The push group's six members include
+   values that are `null` on a host without them and the string `kind`, which no proxy can stand in for; an
+   object of getters could, but runtime-react's push group would then have to build one beside its hooks, and
+   runtime-react holds no logic outside hooks and components.
 2. **An injectable facade.** runtime-react gains a `RuntimeProvider` that takes an engine; hooks read the
    provided engine and fall back to the default instance, and the non-hook facade calls read the default
    instance. No call site changes. As built, only the hooks that build from the engine directly take the
@@ -224,12 +231,17 @@ accounts or profiles.
 4. **The core packages keep their singletons.** Session, auth, transport, sync and data-repositories state stays
    one per process; pushing the instance into them is option B and is not part of this decision.
 5. **runtime-react's surface becomes a list.** `index.ts` and `facade.ts` export named groups and an explicit
-   list of the headless names, with no `export *` whose names are shadowed; `public-surface.test.ts` holds it,
+   list of the headless names (the domain's names through `@chatic/runtime/api/domain`, itself a list), with
+   no `export *` whose names are shadowed; `public-surface.test.ts` holds it,
    and no app import changes.
 
 ## Consequences
 
-- A9 goes from 25 to 1; the ratchet baseline follows in the change that does it.
+- A9 goes from 25 to 13, not 1, and closes at 13 by owner decision (2026-12-23). The 13 left are the host
+  ports' live bindings: moving the seven object ports would break the guarantee that `runtime.<port>` is the
+  very object the entry point published, and moving the six push members would need logic in runtime-react
+  outside its hooks and components (decision 1). The rest of the runtime's state sits in the default
+  instance.
 - Behaviour and bridge messages do not change; the change stays inside `libs/runtime/core` and
   `libs/runtime/react`, about 15 files.
 - Two engines in one process would still share sessions, sockets and caches. An in-process multi-runtime need
@@ -237,3 +249,20 @@ accounts or profiles.
   instance object this decision creates and moves into the core packages one package at a time, each its own
   decision.
 - Option B is not rejected for good; it is not worth its risk without a need.
+
+## Amendment (2026-12-28): the host-port slots are temporary, and runtime core takes no new module state
+
+- The 13 host-port slots in `api/host/hostPorts.ts` are a deliberate, temporary trade-off, not the end state.
+  They stay for the reasons in decision 1 while one window runs one account and one process runs the runtime
+  once.
+- Moving them into a runtime instance (`createRuntime()` returns an instance that holds the ports, and it is
+  passed to the code that reads them) becomes the plan when any of these happens:
+    - one window must hold two accounts or two clouds at once;
+    - one process must run the runtime more than once;
+    - parallel tests keep leaking slot state from one test into another.
+- Until then, new code adds no module-level state to `libs/runtime/core/src`: state goes into the default
+  `RuntimeInstance`, or into an object the caller creates and holds. The `runtimeModuleState` ratchet
+  (`node scripts/ratchet.js check --only runtimeModuleState`, run by `yarn gate` and by CI) enforces this: it
+  fails a change that raises A9 above its committed baseline of 13, and a change that lowers A9 lowers the
+  baseline. The avatar host, its image loader and the upload memo, which a later feature had added as three
+  module `let` bindings (A9 16), moved into the default instance under this rule, and A9 is back at 13.

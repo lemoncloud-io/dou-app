@@ -235,6 +235,20 @@ describe('useChannelMutations — the rest', () => {
         ]);
     });
 
+    it('sends an upload id alone, and empties both image fields when the image was removed', async () => {
+        const { result } = renderHook(() => useChannelMutations());
+
+        await act(async () => {
+            await result.current.updateChannel({ channelId: 'C1', uploadId: '9' } as never);
+            await result.current.updateChannel({ channelId: 'C1' } as never, null);
+        });
+
+        expect(channel.updateChannel.mock.calls).toEqual([
+            [{ channelId: 'C1', uploadId: '9' }],
+            [{ channelId: 'C1', uploadId: '', thumbnail: '' }],
+        ]);
+    });
+
     it('refuses an update with nothing to change', async () => {
         const { result } = renderHook(() => useChannelMutations());
 

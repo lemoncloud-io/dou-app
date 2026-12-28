@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
-import { runtime, type DomainPlace, type DomainPlaceMember } from '@chatic/runtime-react';
+import { firstAvatar, recordAvatar, runtime, type DomainPlace, type DomainPlaceMember } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { GroupLabel } from '@chatic/design-system-patterns-mobile';
@@ -109,7 +109,7 @@ export const PlaceMembersPage = () => {
                                 <PlaceMemberRow
                                     key={member.id}
                                     name={name}
-                                    avatar={profileMap.get(member.id)?.thumbnail || member.thumbnail || undefined}
+                                    avatar={firstAvatar(recordAvatar(profileMap.get(member.id)), recordAvatar(member))}
                                     isOwner={!!member.isOwner}
                                     isMe={isMe(member.id)}
                                     onRemove={

@@ -25,6 +25,7 @@ const BARRELS = [
     'sync/index.ts',
     'push/index.ts',
     'report/index.ts',
+    'avatar/index.ts',
 ];
 
 const nonReexports = (file: string): string[] => {

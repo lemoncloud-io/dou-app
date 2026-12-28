@@ -3,6 +3,8 @@ screen:
     kind: overlay
     sources:
         - apps/web/src/app/features/channels/components/UpdateChannelDialog.tsx
+        - apps/web/src/app/ui/components/EditScreen.tsx
+        - apps/web/src/app/ui/components/PhotoField.tsx
     docs: apps/web/docs/feature/channels/channel-settings.md
     not_applicable:
         - type: offline
@@ -109,7 +111,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a file upload from the device, and the page tools cannot drive the file chooser that the photo button opens.
+      note: Leans on a file upload from the device, and the page tools cannot drive the file chooser that the album row of the photo sheet opens.
       actors: [owner]
       seed: chatting
       given:
@@ -128,8 +130,11 @@ scenarios:
           - actor: owner
             do: tap the room name row at the top of the list (the row with the chevron)
           - actor: owner
-            do: tap the photo and pick the image in the file chooser
+            do: tap the photo
             target: { role: button, name: 't:updateChannel.selectPhoto' }
+          - actor: owner
+            do: choose the album row of the photo sheet and pick the image in the file chooser
+            target: { role: button, name: 't:photoSheet.album' }
           - actor: owner
             do: save with the done button
             target: { role: button, name: 't:updateChannel.done' }
@@ -226,16 +231,16 @@ scenarios:
             assert: { enabled: false }
       cleanup:
           - actor: owner
-            do: close the dialog without saving
-            target: { role: button, name: 't:common.close' }
+            do: leave the dialog with the back button; an emptied name is not a change, so nothing is asked
+            target: { role: button, name: 't:common.back' }
 
     - id: web.channels.update-channel-dialog.photo-too-large
-      title: A photo over 10 MB or one that cannot be converted is refused as too large
+      title: A photo over 10 MB is refused as too large
       type: error
       priority: P2
       status: blocked
       blocked_by: tool
-      note: The page tools cannot drive the file chooser that the photo button opens.
+      note: The page tools cannot drive the file chooser that the album row of the photo sheet opens. A file that cannot be read shows its own line, not this one.
       actors: [owner]
       seed: chatting
       given:
@@ -254,8 +259,11 @@ scenarios:
           - actor: owner
             do: tap the room name row at the top of the list (the row with the chevron)
           - actor: owner
-            do: tap the photo and pick the oversized image in the file chooser
+            do: tap the photo
             target: { role: button, name: 't:updateChannel.selectPhoto' }
+          - actor: owner
+            do: choose the album row of the photo sheet and pick the oversized image in the file chooser
+            target: { role: button, name: 't:photoSheet.album' }
       expect:
           - actor: owner
             target: { text: 't:placeEdit.imageSizeError' }
@@ -341,8 +349,11 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the dialog without saving
-            target: { role: button, name: 't:common.close' }
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
 
     - id: web.channels.update-channel-dialog.description-250
       title: The description stops at 250 characters and its count shows under the field
@@ -382,8 +393,11 @@ scenarios:
                 }
       cleanup:
           - actor: owner
-            do: close the dialog without saving
-            target: { role: button, name: 't:common.close' }
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
 
     - id: web.channels.update-channel-dialog.unchanged-disabled
       title: With nothing changed the done button is off
@@ -474,11 +488,14 @@ scenarios:
             assert: { enabled: true }
       cleanup:
           - actor: owner
-            do: close the dialog without saving
-            target: { role: button, name: 't:common.close' }
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
 
     - id: web.channels.update-channel-dialog.close-only
-      title: The close button closes the dialog without saving
+      title: Leaving with the back button and confirming closes the dialog without saving
       type: navigation
       priority: P1
       status: ready
@@ -504,8 +521,11 @@ scenarios:
             target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
             input: 'unsaved ${run}'
           - actor: owner
-            do: tap the close button of the top bar
-            target: { role: button, name: 't:common.close' }
+            do: tap the back button of the top bar
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
@@ -519,12 +539,12 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.channels.update-channel-dialog.done-above-keyboard
-      title: The done button stays above the keyboard when it is up
+      title: The done button in the top bar stays visible when the keyboard is up
       type: navigation
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the on-screen keyboard of a touch device, which the page tools cannot raise; where the button sits is layout and cannot be judged beyond its being visible.
+      note: Needs the on-screen keyboard of a touch device, which the page tools cannot raise; where the button sits is layout and cannot be judged beyond its being visible. The done button now sits in the top bar, not above the keyboard.
       actors: [owner]
       seed: chatting
       given:

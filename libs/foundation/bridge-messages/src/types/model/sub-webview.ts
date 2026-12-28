@@ -1,4 +1,11 @@
-import type { SubWebViewClosed, SubWebViewCloseReason, SubWebViewOpenScope, SubWebViewParams } from '@chatic/ports';
+import type {
+    SubWebViewClosed,
+    SubWebViewCloseReason,
+    SubWebViewMenuAction,
+    SubWebViewMiniApp,
+    SubWebViewOpenScope,
+    SubWebViewParams,
+} from '@chatic/ports';
 
 import type { RuntimeWireValue } from './runtime';
 
@@ -83,7 +90,7 @@ export type OnSubWebViewRuntimeHelloPayload = {
     allowed: { calls: string[]; streams: string[] };
 };
 
-export type { SubWebViewCloseReason };
+export type { SubWebViewCloseReason, SubWebViewMenuAction, SubWebViewMiniApp };
 
 export type { SubWebViewParams };
 
@@ -109,6 +116,7 @@ export type OpenSubWebViewPayload = {
     title?: string;
     params?: SubWebViewParams;
     appId?: string;
+    miniApp?: SubWebViewMiniApp;
 };
 
 export type MiniAppLaunchParams = {

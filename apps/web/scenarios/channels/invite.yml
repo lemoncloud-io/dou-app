@@ -6,7 +6,7 @@ screen:
         - apps/web/src/app/features/channels/pages/InvitePage.tsx
         - apps/web/src/app/features/channels/components/PlaceInviteTab.tsx
         - apps/web/src/app/features/channels/components/ContactInviteTab.tsx
-        - apps/web/src/app/features/channels/components/PermissionDeniedBanner.tsx
+        - apps/web/src/app/features/permissions/components/PermissionNotice.tsx
         - apps/web/src/app/features/channels/hooks/useInviteCandidates.ts
     overlays:
         - add-friend-sheet
@@ -386,7 +386,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { text: 't:inviteFriends.permissionDenied.title' }
+            target: { text: 't:permissions.contacts.offTitle' }
             assert: { count: 0 }
 
     - id: web.channels.invite.contacts-all-numberless
@@ -529,12 +529,12 @@ scenarios:
             within_ms: 10000
 
     - id: web.channels.invite.contacts-read-failed
-      title: A contact read that fails or times out shows the permission banner
+      title: A contact read that fails or times out says so and offers a retry
       type: error
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's device contacts and on a tool that can make that read fail or time out.
+      note: Leans on the app shell's device contacts and on a tool that can make that read fail. The app gives a read up to sixty seconds before it counts as failed.
       actors: [owner]
       seed: chatting
       given:
@@ -554,9 +554,12 @@ scenarios:
             target: { role: tab, name: 't:inviteFriends.tabContact' }
       expect:
           - actor: owner
-            target: { role: button, name: 't:inviteFriends.permissionDenied.action' }
+            target: { text: 't:inviteFriends.loadFailed.title' }
             assert: { visible: true }
             within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.loadFailed.retry' }
+            assert: { visible: true }
 
     - id: web.channels.invite.owner-only-entry
       title: Only the owner of a group room is offered a way in to inviting
@@ -618,16 +621,16 @@ scenarios:
             path: /channels/:channelId/invite
 
     - id: web.channels.invite.contacts-denied-banner
-      title: A refused contacts permission shows a banner and a settings button
+      title: A refused contacts permission shows a notice and a settings button
       type: permission
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's device contacts and on a tool that can answer the OS contacts prompt.
+      note: Leans on the app shell's device contacts and on a tool that can set the OS contacts permission. Where the OS would still ask again, the notice's button allows instead of opening the settings.
       actors: [owner]
       seed: chatting
       given:
-          - owner owns the seeded group room in an app shell that has not been given contact access
+          - owner owns the seeded group room in an app shell where contact access is turned off for good in the OS
       steps:
           - actor: owner
             do: go to the home screen
@@ -639,13 +642,16 @@ scenarios:
             do: open the room's invite screen by address
             path: /channels/:channelId/invite
           - actor: owner
-            do: switch to the contacts tab and refuse access
+            do: switch to the contacts tab
             target: { role: tab, name: 't:inviteFriends.tabContact' }
       expect:
           - actor: owner
-            target: { role: button, name: 't:inviteFriends.permissionDenied.action' }
+            target: { text: 't:permissions.contacts.offTitle' }
             assert: { visible: true }
             within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:permissions.actions.openSettings' }
+            assert: { visible: true }
           - actor: owner
             target: { role: button, name: 't:inviteFriends.sendLink' }
             assert: { visible: true }
@@ -680,7 +686,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 30000
           - actor: owner
-            target: { text: 't:inviteFriends.permissionDenied.title' }
+            target: { text: 't:permissions.contacts.offTitle' }
             assert: { count: 0 }
 
     - id: web.channels.invite.room-cap-100
@@ -803,7 +809,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 30000
           - actor: owner
-            target: { text: 't:inviteFriends.permissionDenied.title' }
+            target: { text: 't:permissions.contacts.offTitle' }
             assert: { count: 0 }
 
     - id: web.channels.invite.place-list-paging
@@ -1029,7 +1035,7 @@ scenarios:
       type: navigation
       priority: P1
       status: ready
-      note: The steps create a group room, so the seed data changes; cleanup deletes it.
+      note: The steps create a group room through its step flow (name, photo and description, friends, done), so the seed data changes; cleanup deletes it.
       actors: [owner]
       seed: chatting
       given:
@@ -1049,8 +1055,17 @@ scenarios:
             target: { label: 't:createChannel.nameLabel' }
             input: 'e ${run}'
           - actor: owner
-            do: press done and wait for the new room to open
-            target: { role: button, name: 't:createChannel.done' }
+            do: go on to the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: leave the photo and description empty and go on to the friends step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: pick nobody and create the group room
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: wait for the done screen and start chatting to open the new room
+            target: { role: button, name: 't:createChannel.start' }
           - actor: owner
             do: press the invite friends button in the room introduction
             target: { role: button, name: 't:chat.room.emptyState.inviteButton' }

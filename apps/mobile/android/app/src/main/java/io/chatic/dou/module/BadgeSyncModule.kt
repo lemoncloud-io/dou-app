@@ -5,6 +5,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import io.chatic.dou.push.BadgeStore
+import io.chatic.dou.push.ChatNotifications
 
 /**
  * Bridges the web's authoritative badge total into the native [BadgeStore] so a later background
@@ -23,10 +24,20 @@ class BadgeSyncModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
     fun setBase(count: Double, promise: Promise) {
         try {
             // RN marshals JS numbers as Double; the badge count is a whole number.
-            BadgeStore.setCount(reactApplicationContext, count.toInt())
+            ChatNotifications.setTotal(reactApplicationContext, count.toInt())
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("BADGE_SYNC_FAILED", e.message)
+        }
+    }
+
+    @ReactMethod
+    fun clearRoom(cid: String, channelId: String, promise: Promise) {
+        try {
+            ChatNotifications.clearRoom(reactApplicationContext, cid, channelId)
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("BADGE_SYNC_FAILED", e.javaClass.simpleName)
         }
     }
 
@@ -34,7 +45,7 @@ class BadgeSyncModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
      * Reads the shared counter back.
      *
      * The counter is the only place on Android that knows the real badge value: notifee's badge API
-     * is iOS-only, and the launcher number is driven by the posted notification rather than by
+     * is iOS-only, and the launcher number is driven by the posted notifications rather than by
      * anything readable. Without this the web can write the badge but never check it, which is why
      * a badge that disagreed with the in-app unread count left no evidence (ADR-0099).
      */

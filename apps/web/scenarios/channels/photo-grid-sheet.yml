@@ -4,6 +4,7 @@ screen:
     sources:
         - apps/web/src/app/features/channels/components/ChatImageAttach.tsx
         - apps/web/src/app/features/channels/hooks/usePhotoPicker.ts
+        - apps/web/src/app/features/channels/components/AttachPhotosCard.tsx
         - libs/design-system/patterns/mobile/src/media/PhotoGridSheet.tsx
     overlays:
         - photo-editor
@@ -24,6 +25,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds at least two photos and has photo access
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -66,6 +68,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds photos in two albums
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -99,6 +102,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds at least two photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -139,6 +143,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds a photo
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -202,6 +207,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds many photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -229,6 +235,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds more than three screens of photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -283,6 +290,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell with a large photo library
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -310,6 +318,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds a photo with no preview
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -336,6 +345,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds a good photo and one that cannot be read
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -373,6 +383,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds a photo the page cannot draw an edit of
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -406,6 +417,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the Android app shell, which holds a video that is not H.264 mp4
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -431,29 +443,36 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library and on a tool that can answer the OS permission dialog.
+      note: Leans on the app shell's photo library and on a tool that can set the OS photo permission. With access off the recent row and its see all button give way to a card with a turn-on button, which opens the photo guide.
       actors: [owner]
       seed: chatting
       given:
-          - owner is in the app shell, which was refused photo access
+          - owner is in the app shell, where photo access is turned off for good in the OS
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat and its attach panel
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
             target: { role: button, name: 't:chat.attach.open' }
           - actor: owner
-            do: ask for the full photo grid
-            target: { role: button, name: 't:chat.attach.seeAll' }
+            do: press the turn on button of the photo card
+            target: { role: button, name: 't:chat.attach.photosOff.turnOn' }
       expect:
           - actor: owner
-            target: { text: 't:chat.attach.permission.photosTitle' }
+            target: { role: dialog, name: 't:permissions.photos.headline' }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { role: button, name: 't:chat.attach.permission.settings' }
+            target: { role: button, name: 't:permissions.actions.openSettings' }
             assert: { visible: true }
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
 
     - id: web.channels.photo-grid-sheet.android-video-access
       title: Android shows videos only after video access is granted
@@ -461,7 +480,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library on Android and on a tool that can answer the OS permission dialog.
+      note: Leans on the app shell's photo library on Android and on a tool that can answer the OS permission dialog. With no readable item the recent row, and its see all button, is replaced by a card, so the grid is opened from the photos entry.
       actors: [owner]
       seed: chatting
       given:
@@ -471,8 +490,8 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat, its attach panel and the full photo grid
-            target: { role: button, name: 't:chat.attach.seeAll' }
+            do: open the self chat and its attach panel, then open the full photo grid from the photos entry
+            target: { role: button, name: 't:chat.attach.photo' }
           - actor: owner
             do: allow video access in the OS dialog and check the video tiles appear
       expect:
@@ -495,6 +514,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds at least eleven photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -525,6 +545,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds a video
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -552,6 +573,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds at least two photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -582,6 +604,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds more than one page of photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -609,6 +632,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the iOS app shell, which holds a video stored only in iCloud
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -638,6 +662,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds a photo
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -654,8 +679,8 @@ scenarios:
             do: close the grid
             target: { role: button, name: 't:chat.attach.viewerClose' }
           - actor: owner
-            do: close the attach panel
-            target: { role: button, name: 't:chat.attach.close' }
+            do: press the text field to lower the attach panel, which keeps the pick
+            target: { testid: composer-input }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.edit.edited' }
@@ -676,6 +701,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds more than a screen of photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -703,6 +729,8 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds a photo
+          - DoU has photo access there
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -740,6 +768,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds at least two photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen
@@ -786,6 +815,7 @@ scenarios:
       seed: chatting
       given:
           - owner is in the app shell, which holds many photos
+          - DoU has photo access there
       steps:
           - actor: owner
             do: go to the home screen

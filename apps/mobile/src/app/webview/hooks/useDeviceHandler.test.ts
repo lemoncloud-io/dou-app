@@ -7,7 +7,7 @@ const deviceService = {
     openDocument: jest.fn(async () => [
         { uri: 'file:///doc/report.pdf', name: 'report.pdf', type: 'application/pdf', size: 42 },
     ]),
-    openSettings: jest.fn(async () => true),
+    openSettings: jest.fn(async (_target?: string) => true),
     openCamera: jest.fn(async (_options?: unknown) => [] as unknown[]),
 };
 const logService = { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() };
@@ -69,9 +69,23 @@ describe('useDeviceHandler handleOpenDocument', () => {
         const res: any = await renderHook(() => useDeviceHandler()).result.current.handleOpenSettings({
             type: 'OpenSettings',
             data: {},
-        } as any);
+        } as never);
 
         expect(res).toEqual({ type: 'OnOpenSettings', success: true });
+    });
+
+    it.each([
+        ['notifications', 'notifications'],
+        ['app', 'app'],
+        [undefined, 'app'],
+        ['somewhere-else', 'app'],
+    ])('opens the settings page named by %s as %s', async (target, page) => {
+        await renderHook(() => useDeviceHandler()).result.current.handleOpenSettings({
+            type: 'OpenSettings',
+            data: { target },
+        } as never);
+
+        expect(deviceService.openSettings).toHaveBeenLastCalledWith(page);
     });
 
     it('reports when the system settings cannot be opened', async () => {
@@ -80,7 +94,7 @@ describe('useDeviceHandler handleOpenDocument', () => {
         const res: any = await renderHook(() => useDeviceHandler()).result.current.handleOpenSettings({
             type: 'OpenSettings',
             data: {},
-        } as any);
+        } as never);
 
         expect(res.success).toBe(false);
         expect(res.error.code).toBe('SETTINGS_ERROR');

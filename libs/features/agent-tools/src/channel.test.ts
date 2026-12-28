@@ -33,6 +33,11 @@ describe('channelNotice', () => {
         expect(channelNotice({ ...event(['mention', 'room']), own: true }, () => true)).toBeNull();
     });
 
+    it('pushes nothing for a status change', () => {
+        const status = { state: 'disconnected' as const, scope: { cloudId: 'c1', userId: 'u1' } };
+        expect(channelNotice({ seq: 3, kind: 'status', status }, () => true)).toBeNull();
+    });
+
     it('pushes nothing for a coverage gap', () => {
         const gap = { channelId: 'r1', from: 2, to: 70, reason: 'capped' as const };
         expect(channelNotice({ seq: 5, kind: 'gap', gap }, () => true)).toBeNull();

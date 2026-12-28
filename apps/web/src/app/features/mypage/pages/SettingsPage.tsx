@@ -5,6 +5,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 
 import { runtime } from '@chatic/runtime-react';
 import { haptics } from '../../../bridge/haptics';
+import { useShellSupports } from '../../../bridge/shellCapabilities';
 import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
 import { Switch } from '@chatic/design-system-components-mobile';
 import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
@@ -43,6 +44,7 @@ export const SettingsPage = () => {
     const isGuest = guestCloudSave || accountScreens ? isAccountGuest : isProfileGuest;
     const deviceOnlyCount = useDeviceOnlyCloudCount();
 
+    const canReadPermissions = useShellSupports('GetPermissionStatus');
     const { setTheme, isDarkTheme } = useTheme();
     const { deviceInfo, versionInfo } = useDeviceInfo();
     const { resetOnboarding } = useOnboarding();
@@ -103,6 +105,14 @@ export const SettingsPage = () => {
                         trailing={<Chevron />}
                         onClick={() => navigate(ROUTES.mypage.settings.notifications)}
                     />
+                    {canReadPermissions && (
+                        <ListRow
+                            data-testid="settings-permissions"
+                            title={t('mypage.settings.appPermissions')}
+                            trailing={<Chevron />}
+                            onClick={() => navigate(ROUTES.mypage.settings.permissions)}
+                        />
+                    )}
                 </MenuCard>
 
                 <MenuCard title={t('mypage.settings.sections.app')}>

@@ -107,7 +107,7 @@ export const imageHost = (): { handlers: Record<string, HttpHandler>; served: st
 
 const colourOf = (n: number): [number, number, number] => [(n * 47) % 256, (n * 97) % 256, (n * 151) % 256];
 
-const solidPng = (width: number, height: number, [r, g, b]: [number, number, number]): Buffer => {
+export const solidPng = (width: number, height: number, [r, g, b]: [number, number, number]): Buffer => {
     const row = Buffer.alloc(1 + width * 3);
     for (let x = 0; x < width; x += 1) row.set([r, g, b], 1 + x * 3);
     const raw = Buffer.concat(Array.from({ length: height }, () => row));

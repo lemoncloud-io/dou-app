@@ -4,6 +4,8 @@ screen:
     sources:
         - apps/web/src/app/features/channels/components/PlaceProfileEditDialog.tsx
         - apps/web/src/app/ui/components/PlaceProfileForm.tsx
+        - apps/web/src/app/ui/components/EditScreen.tsx
+        - apps/web/src/app/ui/components/PhotoField.tsx
     docs: apps/web/docs/feature/channels/channel-settings.md
     not_applicable:
         - type: error
@@ -104,11 +106,11 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the dialog
-            target: { role: button, name: 't:placeProfileEdit.close' }
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
 
     - id: web.channels.place-profile-edit-dialog.loading-until-seed
-      title: Until there is a value to fill the form a loading screen with the same top bar shows
+      title: Until there is a value to fill the form a loading screen with the profile header and a close button shows
       type: empty
       priority: P2
       status: blocked
@@ -142,6 +144,9 @@ scenarios:
             within_ms: 5000
           - actor: owner
             target: { text: 't:placeProfileEdit.header' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.close' }
             assert: { visible: true }
           - actor: owner
             target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
@@ -179,7 +184,7 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.channels.place-profile-edit-dialog.close
-      title: Closing returns to the settings screen
+      title: The back button returns to the settings screen
       type: navigation
       priority: P1
       status: ready
@@ -204,8 +209,8 @@ scenarios:
             do: tap profile settings
             target: { role: button, name: 't:chat.settings.profileSettings' }
           - actor: owner
-            do: tap the close button of the top bar without changing anything
-            target: { role: button, name: 't:placeProfileEdit.close' }
+            do: tap the back button of the top bar without changing anything
+            target: { role: button, name: 't:common.back' }
       expect:
           - actor: owner
             target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
@@ -280,5 +285,8 @@ scenarios:
             assert: { enabled: true }
       cleanup:
           - actor: owner
-            do: close the dialog and choose to stop in the dialog that asks
-            target: { role: button, name: 't:placeProfileEdit.close' }
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to stop in the dialog that asks
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }

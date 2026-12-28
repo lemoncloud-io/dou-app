@@ -25,6 +25,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the self chat holds no attachments
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -178,6 +179,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -255,6 +257,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -306,6 +309,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -376,6 +380,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -417,6 +422,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -458,6 +464,7 @@ scenarios:
       seed: chatting
       given:
           - the self chat holds no attachments or links
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -495,6 +502,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -537,6 +545,7 @@ scenarios:
       seed: chatting
       given:
           - the self chat holds no attachments or links
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -578,6 +587,7 @@ scenarios:
       seed: chatting
       given:
           - the clipboard refuses writes and the self chat holds a link
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -630,6 +640,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -733,6 +744,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -779,6 +791,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -822,6 +835,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -863,6 +877,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -907,6 +922,7 @@ scenarios:
       seed: chatting
       given:
           - the self chat holds only a few messages
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -945,6 +961,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -976,6 +993,7 @@ scenarios:
       seed: chatting
       given:
           - the self chat holds a link sent while online
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -1120,6 +1138,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -1185,6 +1204,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the self chat holds a link
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -1223,6 +1243,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -1262,6 +1283,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -1317,6 +1339,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -1364,6 +1387,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen

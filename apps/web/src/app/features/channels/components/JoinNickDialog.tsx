@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 
 import { logger } from '@chatic/logger';
-import { runtime } from '@chatic/runtime-react';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
+import { draftAvatar, recordAvatar, runtime, type AvatarRef } from '@chatic/runtime-react';
 import { Button } from '@chatic/design-system-primitives/components/ui/button';
 import {
     Dialog,
@@ -14,11 +13,14 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { DefaultAvatar, ImageAvatar, ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
+import { ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
+import { pickImageErrorKey, type PickImageError } from '../../../utils/pickImageError';
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { useMyProfile } from '../../../hooks';
+import { prepareAvatar, type AvatarChange } from '../../../utils/prepareAvatar';
 import { useChannel, useChannelMutations, useJoinMutations } from '../hooks';
 import { resolveChannelAvatar } from '../lib/resolveChannelAvatar';
 
@@ -28,7 +30,7 @@ interface JoinNickDialogProps {
     channelId?: string;
     variant?: 'self' | 'dm';
     fallbackName?: string;
-    peerThumbnail?: string | null;
+    peerAvatar?: AvatarRef;
     peerHasLeft?: boolean;
     onReinvite?: () => void;
 }
@@ -43,7 +45,7 @@ export const JoinNickDialog = ({
     channelId,
     variant = 'self',
     fallbackName,
-    peerThumbnail,
+    peerAvatar,
     peerHasLeft = false,
     onReinvite,
 }: JoinNickDialogProps) => {
@@ -61,54 +63,56 @@ export const JoinNickDialog = ({
     const placeholderName = fallbackName ?? profile?.nick;
 
     const [name, setName] = useState('');
-    const [thumbnail, setThumbnail] = useState('');
-    const [imageSizeError, setImageSizeError] = useState(false);
+    const [avatar, setAvatar] = useState<AvatarChange>();
+    const [imageError, setImageError] = useState<PickImageError | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const latestPick = useRef<File | null>(null);
     const seededRef = useRef(false);
 
     useEffect(() => {
         if (open && channel && !seededRef.current) {
             seededRef.current = true;
             setName(channel.$join?.nick ?? '');
-            setThumbnail(channel.thumbnail ?? '');
-            setImageSizeError(false);
+            setAvatar(undefined);
+            setImageError(null);
         } else if (!open) {
             seededRef.current = false;
             setName('');
-            setThumbnail('');
-            setImageSizeError(false);
+            setAvatar(undefined);
+            setImageError(null);
         }
     }, [open, channel]);
 
     const isNameDirty = name.trim() !== (channel?.$join?.nick ?? '').trim();
-    const isPhotoDirty = !isDm && thumbnail !== (channel?.thumbnail ?? '');
+    const isPhotoDirty = !isDm && avatar !== undefined;
     const isSaving = isPending.update || isChannelPending.update;
     const canSubmit = (isNameDirty || isPhotoDirty) && !isSaving;
 
-    const { src: avatarSrc } = resolveChannelAvatar({
-        channel: { stereo: 'self', thumbnail },
-        myThumbnail: profile?.thumbnail,
+    const { avatar: selfAvatar } = resolveChannelAvatar({
+        channel: { ...channel, stereo: 'self' },
+        myAvatar: recordAvatar(profile),
     });
 
     const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
+        const input = event.target;
+        const file = input.files?.[0];
         if (!file) return;
-        if (file.size > MAX_IMAGE_SIZE) {
-            setImageSizeError(true);
-            return;
-        }
-        setImageSizeError(false);
+        latestPick.current = file;
         try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setThumbnail(base64);
+            if (file.size > MAX_IMAGE_SIZE) {
+                setImageError('tooLarge');
+                return;
+            }
+            setImageError(null);
+            setAvatar(await prepareAvatar(file));
         } catch (error) {
             logger.warn('CHANNEL', 'self chat image encoding failed', {
                 error,
                 data: { sizeBytes: file.size, type: file.type },
             });
-            setImageSizeError(true);
+            if (latestPick.current === file) setImageError('unreadable');
+        } finally {
+            if (latestPick.current === file) input.value = '';
         }
     };
 
@@ -123,7 +127,7 @@ export const JoinNickDialog = ({
 
         if (isPhotoDirty) {
             try {
-                await updateChannel({ channelId, thumbnail } as never);
+                await updateChannel({ channelId }, avatar);
             } catch (error) {
                 logger.error('CHAT', 'Failed to update self chat photo', { error, data: { channelId } });
                 toast({ title: t('selfChat.name.infoError'), variant: 'destructive' });
@@ -186,11 +190,7 @@ export const JoinNickDialog = ({
                                     {t(`${copy}.privateNote`)}
                                 </p>
                                 <div className="flex flex-col items-center gap-2">
-                                    {peerThumbnail ? (
-                                        <ImageAvatar src={peerThumbnail} alt={placeholderName ?? ''} size={86} />
-                                    ) : (
-                                        <DefaultAvatar size={86} />
-                                    )}
+                                    <RecordAvatar avatar={peerAvatar} alt={placeholderName ?? ''} size={86} />
                                     {peerHasLeft && (
                                         <p className="text-[14px] leading-[1.45] tracking-[-0.07px] text-description">
                                             {t('chat.settings.leftRoom')}
@@ -201,15 +201,19 @@ export const JoinNickDialog = ({
                         )}
                         {!isDm && (
                             <div className="flex flex-col items-center gap-1.5">
-                                <ProfileAvatar
-                                    src={avatarSrc}
-                                    glyph="user"
-                                    onSelect={() => fileInputRef.current?.click()}
-                                    selectLabel={t('updateChannel.selectPhoto')}
-                                />
-                                {imageSizeError && (
+                                <runtime.avatar.AvatarSource avatar={draftAvatar(avatar, selfAvatar)}>
+                                    {src => (
+                                        <ProfileAvatar
+                                            src={src}
+                                            glyph="user"
+                                            onSelect={() => fileInputRef.current?.click()}
+                                            selectLabel={t('updateChannel.selectPhoto')}
+                                        />
+                                    )}
+                                </runtime.avatar.AvatarSource>
+                                {imageError && (
                                     <Text className="text-[12px] text-destructive">
-                                        {t('placeEdit.imageSizeError')}
+                                        {t(pickImageErrorKey(imageError, 'placeEdit.imageSizeError'))}
                                     </Text>
                                 )}
                                 <input

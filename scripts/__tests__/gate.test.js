@@ -66,6 +66,9 @@ describe('gate steps', () => {
             'jscpd',
             'testTypecheck',
             'boundaryDisable',
+            'platformApi',
+            'webDesktopDuplication',
+            'runtimeModuleState',
         ]);
         checks.forEach(step => expect(step.cmd.slice(-2)).toEqual(['--reference', 'abc']));
         expect(
@@ -78,7 +81,14 @@ describe('gate steps', () => {
     it('lets the per-file ratchets lower their baselines and no other', () => {
         const steps = buildSteps({ scope: ['run-many'], base: 'abc', only: ['ratchets'] });
         const lowering = steps.filter(step => step.cmd.includes('--lower')).map(step => step.cmd[4]);
-        expect(lowering).toEqual(['source', 'testTypecheck', 'boundaryDisable']);
+        expect(lowering).toEqual([
+            'source',
+            'testTypecheck',
+            'boundaryDisable',
+            'platformApi',
+            'webDesktopDuplication',
+            'runtimeModuleState',
+        ]);
         LOWERED_BASELINES.forEach(file => expect(fs.existsSync(path.resolve(__dirname, '../..', file))).toBe(true));
     });
 
@@ -408,9 +418,15 @@ describe('gate run, end to end in a stub repository', () => {
         ['gate.js', 'heavy-slot.js'].forEach(name =>
             write(`scripts/${name}`, fs.readFileSync(path.resolve(__dirname, '..', name), 'utf8'))
         );
-        ['check-doc-links', 'check-doc-korean', 'check-code-korean', 'check-internal-paths', 'ratchet'].forEach(name =>
-            write(`scripts/${name}.js`, '')
-        );
+        [
+            'check-doc-links',
+            'check-doc-korean',
+            'check-code-korean',
+            'check-internal-paths',
+            'check-instructions-size',
+            'check-env',
+            'ratchet',
+        ].forEach(name => write(`scripts/${name}.js`, ''));
         write('bin/npx', '#!/bin/sh\neval "$STUB_NPX"\n');
         fs.chmodSync(path.join(root, 'bin/npx'), 0o755);
         write('.github/workflows/verify.yml', '-t typecheck --exclude=a\n');

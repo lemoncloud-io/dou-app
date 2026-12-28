@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "DoU uses the camera to take photos you send and to scan QR codes.";
+"NSMicrophoneUsageDescription" = "DoU uses the microphone to record voice messages.";
+"NSPhotoLibraryUsageDescription" = "DoU uses your photos so you can pick photos and videos to send.";
+"NSPhotoLibraryAddUsageDescription" = "DoU saves photos and videos you receive to your library.";
+"NSContactsUsageDescription" = "DoU uses your contacts so you can choose friends to invite.";

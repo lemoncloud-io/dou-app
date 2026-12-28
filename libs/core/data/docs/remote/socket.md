@@ -106,7 +106,8 @@ the screens and drops it here. The single link on the cloud record (`fetchMiniAp
   sent: the cap is 10, the server's page size.
 - **The wire types are declared in `MiniAppSocketDataSource.ts`.** The SDK leaves the answers as
   `unknown` (they belong to the backend types this app is pinned below), so `MiniAppWireView` names
-  only the fields the app reads. The answer also carries `uid` (who added it); nothing reads it yet.
+  only the fields the app reads. The answer also carries `uid` (who added it), read into
+  `addedBy` when it is non-empty text and left out otherwise; no request sends it.
 - **`enabled` is the owner's switch** (`state$.use === 'on'`); `status` is what to show. A held mini
   app can be enabled and still not `active`, so screens branch on `status`.
 - **Bodies are built field by field, never by spreading a read mini app.** The server refuses a

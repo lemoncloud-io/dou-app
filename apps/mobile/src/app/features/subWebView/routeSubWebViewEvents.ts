@@ -1,6 +1,6 @@
 import type { NavigationContainerRefWithCurrent } from '@react-navigation/native';
 
-import type { ISubWebViewService } from '../../services/subWebView/types';
+import type { ISubWebViewService } from '@chatic/mini-app-host/mobile';
 import type { RootStackParamList } from '../core/navigation/type';
 
 export const routeSubWebViewEvents = (

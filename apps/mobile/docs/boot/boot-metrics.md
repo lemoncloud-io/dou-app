@@ -1,6 +1,6 @@
 # Boot metrics
 
-`BootMetricsService` (`src/app/services/perf/BootMetricsService.ts`) times the app launch, from
+`BootMetricsService` (`@chatic/host-mobile`, [`src/perf/BootMetricsService.ts`](../../../../libs/host/mobile/src/perf/BootMetricsService.ts)) times the app launch, from
 process start to WebView interactivity, on both the native and web sides, and persists one record per
 boot into an MMKV ring buffer. See also [../webview/README.md](../webview/README.md) and [../native/service.md](../native/service.md).
 
@@ -70,7 +70,7 @@ monitor, and the trace does not replace it.
 
 `boot` ends at WebAppReady, which is the web saying it has started, not that anything is painted.
 What a person waits for is the launch splash lifting onto a real screen (the reveal, see
-`services/bootSplash`). `BootMetricsService.recordReveal` records that moment as a `first_screen`
+`@chatic/host-mobile`'s `BootSplashService`). `BootMetricsService.recordReveal` records that moment as a `first_screen`
 sample: `value_ms` from the same baseline as `boot`, and `web_app_ready` beside it when the session
 reached it, so the stretch between the two — the web rendering its first route — is one subtraction.
 

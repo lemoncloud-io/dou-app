@@ -30,3 +30,27 @@ export const noteRewindStarted = (): void => {
     clearTimeout(forgetRewinds);
     forgetRewinds = setTimeout(stopTrackingRewinds, REWIND_LANDING_LIMIT_MS);
 };
+
+let appRewindTarget: number | null = null;
+let forgetAppRewind: ReturnType<typeof setTimeout> | undefined;
+
+export const isAppRewindLanding = (): boolean => appRewindTarget !== null && readHistoryIndex() === appRewindTarget;
+
+const clearAppRewind = () => {
+    appRewindTarget = null;
+    clearTimeout(forgetAppRewind);
+    window.removeEventListener('popstate', onAppRewindPop);
+};
+
+const onAppRewindPop = () => {
+    if (isAppRewindLanding()) clearAppRewind();
+};
+
+export const noteAppRewindStarted = (steps: number): void => {
+    clearAppRewind();
+    const index = readHistoryIndex();
+    if (index === null) return;
+    appRewindTarget = index - steps;
+    window.addEventListener('popstate', onAppRewindPop);
+    forgetAppRewind = setTimeout(clearAppRewind, REWIND_LANDING_LIMIT_MS);
+};

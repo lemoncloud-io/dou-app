@@ -33,6 +33,7 @@ describe('browserAppShell — a browser tab', () => {
             storeUpdate: null,
             selfUpdate: null,
             systemSettings: null,
+            permissions: null,
         });
     });
 });
@@ -112,7 +113,6 @@ describe('browserMedia — a browser picks with its own input', () => {
             picker: null,
             photoLibrary: null,
             videoConverter: null,
-            cameraPermission: null,
             camera: null,
             images: browserImages,
         });

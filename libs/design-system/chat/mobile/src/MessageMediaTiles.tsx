@@ -15,6 +15,7 @@ export interface MessageMediaTileItem {
     key: string;
     kind: MessageMediaKind;
     preview?: string;
+    placeholder?: string;
     frameUrl?: string;
     state: MessageMediaTileState;
     progress?: number;
@@ -52,6 +53,7 @@ export const MessageMediaTiles = ({
     ref,
 }: MessageMediaTilesProps) => {
     const progressIdBase = useId();
+    const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
     const all = items.slice(0, MESSAGE_IMAGE_RENDER_MAX);
     if (all.length === 0) return null;
     const visible = all.slice(0, MESSAGE_IMAGE_VISIBLE_MAX);
@@ -69,12 +71,25 @@ export const MessageMediaTiles = ({
                 const video = item.kind === 'video';
                 const content = (
                     <>
+                        {item.placeholder && item.state !== 'broken' && !(item.preview && loaded.has(item.preview)) && (
+                            <img
+                                src={item.placeholder}
+                                alt=""
+                                data-media-placeholder=""
+                                className="absolute inset-0 size-full object-cover"
+                                draggable={false}
+                            />
+                        )}
                         {item.preview && item.state !== 'broken' ? (
                             <img
                                 src={item.preview}
                                 alt=""
-                                className="size-full object-cover"
+                                className="relative size-full object-cover"
                                 draggable={false}
+                                onLoad={() => {
+                                    const { preview, placeholder } = item;
+                                    if (preview && placeholder) setLoaded(previous => new Set(previous).add(preview));
+                                }}
                                 onError={() => onImageError?.(index)}
                             />
                         ) : video && item.state !== 'broken' && item.frameUrl ? (

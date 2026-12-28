@@ -28,6 +28,7 @@
 		E8526592B556118E622D7751 /* TransferCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04EA8F32D8C92209A3B7693B /* TransferCore.swift */; };
 		ED270CD00B93BC058B841610 /* Pods_Chatic.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7217888ACC081748F8F0C215 /* Pods_Chatic.framework */; };
 		F73CA1372FAEFF8A00005559 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = F73CA1352FAEFF8A00005559 /* Localizable.strings */; };
+		A7C3E1072FC4D01000ADA001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A7C3E1052FC4D01000ADA001 /* InfoPlist.strings */; };
 		F756627C2FD9233500100E59 /* ChaticNotificationServiceExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F75662752FD9233500100E59 /* ChaticNotificationServiceExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F76029852F346C870009C3A7 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F76029842F346C870009C3A7 /* StoreKit.framework */; };
 /* End PBXBuildFile section */
@@ -91,7 +92,9 @@
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F1ADAF0DE5B6C92A2CF01257 /* Pods-Chatic.release dev.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Chatic.release dev.xcconfig"; path = "Target Support Files/Pods-Chatic/Pods-Chatic.release dev.xcconfig"; sourceTree = "<group>"; };
 		F73CA1362FAEFF8A00005559 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A7C3E1062FC4D01000ADA001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		F73CA1382FAEFFA400005559 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A7C3E1082FC4D01000ADA001 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		F75662752FD9233500100E59 /* ChaticNotificationServiceExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ChaticNotificationServiceExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F76029842F346C870009C3A7 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		F7846D5F2F7DFC12004E135B /* ChaticProd.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ChaticProd.entitlements; sourceTree = "<group>"; };
@@ -238,6 +241,7 @@
 			isa = PBXGroup;
 			children = (
 				F73CA1352FAEFF8A00005559 /* Localizable.strings */,
+				A7C3E1052FC4D01000ADA001 /* InfoPlist.strings */,
 				13B07FAE1A68108700A75B9A /* Chatic */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				F75662762FD9233500100E59 /* ChaticNotificationServiceExtension */,
@@ -467,6 +471,7 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				F73CA1372FAEFF8A00005559 /* Localizable.strings in Resources */,
+				A7C3E1072FC4D01000ADA001 /* InfoPlist.strings in Resources */,
 				D9351215330C67867100EA0F /* PrivacyInfo.xcprivacy in Resources */,
 				17023709F2F7461BA3E1CE4C /* Colors.xcassets in Resources */,
 			);
@@ -681,6 +686,15 @@
 				F73CA1382FAEFFA400005559 /* ko */,
 			);
 			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		A7C3E1052FC4D01000ADA001 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A7C3E1062FC4D01000ADA001 /* en */,
+				A7C3E1082FC4D01000ADA001 /* ko */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

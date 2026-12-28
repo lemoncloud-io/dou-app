@@ -49,6 +49,8 @@ export interface IUserSocketDataSource {
     fetchUsers(payload: UserFetchUsersInput, context: DataContext): Promise<ChannelUsersFetchResult>;
     getMyProfile(context: DataContext): Promise<UserProfileResult>;
     updateProfile(payload: UserUpdateProfilePayload, context: DataContext): Promise<DomainUser>;
+    getMyWorkEmail(): Promise<string | undefined>;
+    updateMyWorkEmail(email: string): Promise<string | undefined>;
     requestInvite(payload: UserRequestInviteInput): Promise<MyInviteView>;
     inviteBatch(payload: UserInviteBatchPayload): Promise<ListResult<MyInviteView>>;
     syncChannelUsers(payload: UserSyncChannelUsersInput, context: DataContext): Promise<ChannelUsersSyncResult>;
@@ -87,6 +89,16 @@ export class UserSocketDataSource implements IUserSocketDataSource {
     public async updateProfile(payload: UserUpdateProfilePayload, context: DataContext): Promise<DomainUser> {
         const remote = await this.gateway.update<UserView>(payload);
         return toDomainUser((remote || {}) as UserView, context);
+    }
+
+    public async getMyWorkEmail(): Promise<string | undefined> {
+        const remote = await this.gateway.getProfile<UserView>();
+        return remote?.email;
+    }
+
+    public async updateMyWorkEmail(email: string): Promise<string | undefined> {
+        const remote = await this.gateway.updateProfile<UserView>({ email });
+        return remote?.email;
     }
 
     public async requestInvite(payload: UserRequestInviteInput): Promise<MyInviteView> {

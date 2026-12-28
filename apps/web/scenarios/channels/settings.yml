@@ -7,6 +7,8 @@ screen:
         - apps/web/src/app/features/channels/components/MemberListItem.tsx
         - apps/web/src/app/features/channels/components/RoomFilesEntry.tsx
         - apps/web/src/app/features/channels/components/ChannelWebhooksSection.tsx
+        - apps/web/src/app/ui/components/PlaceProfileCreateDialog.tsx
+        - apps/web/src/app/ui/components/PlaceProfileStep.tsx
     overlays:
         - notify-mode-sheet
         - update-channel-dialog
@@ -92,6 +94,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -509,8 +512,11 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            target: { role: button, name: 't:placeProfileCreate.save' }
             assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.later' }
+            assert: { visible: true }
           - actor: owner
             target: { role: dialog, name: 't:chat.settings.profileHeader' }
             assert: { count: 0 }
@@ -1163,6 +1169,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -1417,6 +1424,7 @@ scenarios:
       seed: chatting
       given:
           - the input lock experiment is off, as it is by default
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: open the Lab screen
@@ -1943,8 +1951,11 @@ scenarios:
             assert: { enabled: true }
       cleanup:
           - actor: owner
-            do: close the dialog without saving
-            target: { role: button, name: 't:common.close' }
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
 
     - id: web.channels.settings.from-room-more
       title: The more button of the room opens its settings

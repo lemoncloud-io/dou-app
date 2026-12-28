@@ -328,6 +328,19 @@ pub fn window_title(lang: Lang, entry: &Entry) -> String {
     }
 }
 
+pub fn names_notifications(hosted: usize, entry: &Entry) -> bool {
+    hosted > 1 || shows_name(entry)
+}
+
+pub fn notification_name(app: &AppHandle, root: &Path) -> Option<String> {
+    let default_root = default_root(app)?;
+    let entry = list_all(&default_root, &[root.to_path_buf()])
+        .into_iter()
+        .find(|entry| same(&entry.root, root))?;
+    let hosted = crate::profile_host::all(app).len();
+    names_notifications(hosted, &entry).then(|| display_name(locale::current(app), &entry))
+}
+
 #[cfg(unix)]
 pub fn running(root: &Path) -> bool {
     std::os::unix::net::UnixStream::connect(Paths::new(root).shell_sock()).is_ok()
@@ -1089,6 +1102,26 @@ mod tests {
         save_name(&root, Some("업무"));
         assert!(shows_name(&entry));
         assert_eq!(window_title(Lang::Ko, &entry), "DoU — 업무");
+    }
+
+    #[test]
+    fn a_notification_names_its_profile_unless_it_is_the_only_unnamed_default_one() {
+        let home = tempfile::tempdir().expect("dir");
+        let root = home.path().join("prod");
+        std::fs::create_dir_all(&root).expect("mkdir");
+        let default = Entry {
+            root: root.clone(),
+            kind: Kind::Default,
+        };
+        let numbered = Entry {
+            root: home.path().join("prod-7"),
+            kind: Kind::Numbered(7),
+        };
+        assert!(!names_notifications(1, &default));
+        assert!(names_notifications(2, &default));
+        assert!(names_notifications(1, &numbered));
+        save_name(&root, Some("업무"));
+        assert!(names_notifications(1, &default));
     }
 
     #[test]

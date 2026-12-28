@@ -4,12 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ImagePlus } from 'lucide-react';
 
 import { logger } from '@chatic/logger';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
-import { runtime } from '@chatic/runtime-react';
+import { draftAvatar, NO_AVATAR, runtime } from '@chatic/runtime-react';
 import {
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     Button,
     Dialog,
     DialogContent,
@@ -21,7 +17,7 @@ import {
     toast,
 } from '@chatic/design-system-primitives';
 
-import { toastFailure } from '../../../shared';
+import { toastFailure, RecordAvatar, prepareAvatar, type PickedAvatar } from '../../../shared';
 import { useCreatePlaceDialogStore } from '../stores';
 import { PLACE_IMAGE_MAX_BYTES, PLACE_NAME_MAX, placeFailure, type PlaceFailure } from '../utils';
 
@@ -50,7 +46,8 @@ export const CreatePlaceDialog = ({ onEnter, onEntered }: CreatePlaceDialogProps
     const { createPlace } = runtime.data.useCreatePlace();
 
     const [name, setName] = useState('');
-    const [thumbnail, setThumbnail] = useState<string | undefined>(undefined);
+    const [avatar, setAvatar] = useState<PickedAvatar | undefined>(undefined);
+    const shown = draftAvatar(avatar, NO_AVATAR);
     const fileRef = useRef<HTMLInputElement>(null);
     const [encoding, setEncoding] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -65,7 +62,7 @@ export const CreatePlaceDialog = ({ onEnter, onEntered }: CreatePlaceDialogProps
         if (isOpen) return;
         session.current += 1;
         setName('');
-        setThumbnail(undefined);
+        setAvatar(undefined);
         setEncoding(false);
         setSubmitting(false);
         setFailure(null);
@@ -89,9 +86,8 @@ export const CreatePlaceDialog = ({ onEnter, onEntered }: CreatePlaceDialogProps
         const startedIn = session.current;
         setEncoding(true);
         try {
-            const { avatar } = await prepareImage(file, AVATAR_IMAGE);
-            if (!avatar) throw new Error('Failed to prepare place image');
-            if (session.current === startedIn) setThumbnail(avatar);
+            const picked = await prepareAvatar(file);
+            if (session.current === startedIn) setAvatar(picked);
         } catch (error) {
             logger.warn('PLACE', '[CreatePlace] image failed', { error });
             if (session.current === startedIn) setFailure('imageFailed');
@@ -111,7 +107,7 @@ export const CreatePlaceDialog = ({ onEnter, onEntered }: CreatePlaceDialogProps
         let placeId = unenteredPlaceId;
         if (!placeId) {
             try {
-                placeId = (await createPlace({ name: trimmed, thumbnail })).id;
+                placeId = (await createPlace({ name: trimmed, avatar })).id;
                 if (closed()) return;
                 setUnenteredPlaceId(placeId);
             } catch (error) {
@@ -150,12 +146,14 @@ export const CreatePlaceDialog = ({ onEnter, onEntered }: CreatePlaceDialogProps
                 <DialogDescription>{t('place.create.description')}</DialogDescription>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-2">
                     <div className="flex items-center gap-3">
-                        <Avatar className="h-14 w-14 rounded-xl">
-                            {thumbnail && <AvatarImage src={thumbnail} alt={trimmed} />}
-                            <AvatarFallback className="rounded-xl bg-muted text-muted-foreground">
-                                <ImagePlus className="h-5 w-5" aria-hidden />
-                            </AvatarFallback>
-                        </Avatar>
+                        <RecordAvatar
+                            avatar={shown}
+                            alt={trimmed}
+                            className="h-14 w-14 rounded-xl"
+                            fallbackClassName="rounded-xl bg-muted text-muted-foreground"
+                        >
+                            <ImagePlus className="h-5 w-5" aria-hidden />
+                        </RecordAvatar>
                         <div className="flex gap-2">
                             <Button
                                 type="button"
@@ -164,15 +162,15 @@ export const CreatePlaceDialog = ({ onEnter, onEntered }: CreatePlaceDialogProps
                                 disabled={locked || encoding}
                                 onClick={() => fileRef.current?.click()}
                             >
-                                {t(thumbnail ? 'place.create.changePhoto' : 'place.create.photo')}
+                                {t(avatar ? 'place.create.changePhoto' : 'place.create.photo')}
                             </Button>
-                            {thumbnail && (
+                            {avatar && (
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="sm"
                                     disabled={locked || encoding}
-                                    onClick={() => setThumbnail(undefined)}
+                                    onClick={() => setAvatar(undefined)}
                                 >
                                     {t('place.create.removePhoto')}
                                 </Button>

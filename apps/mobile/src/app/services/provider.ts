@@ -1,5 +1,13 @@
-import type { ILogService } from './log';
-import { LogService, LogUploadQueueService } from './log';
+import type { ILogService, ILogUploadQueueService } from '@chatic/host-mobile/log';
+import {
+    LogService,
+    LogUploadQueueService,
+    MmkvLogUploadQueuePersistence,
+    attachNativeLogContext,
+    attachNativeLoggerBridge,
+    readNativeLogContext,
+    setLogSessionOwnerSource,
+} from '@chatic/host-mobile/log';
 import { createConsoleListener, logHub } from '@chatic/logger';
 import {
     FanOutPerfTraceBackend,
@@ -7,43 +15,49 @@ import {
     SESSION_OWNER_ATTRIBUTE,
     configurePerfTraces,
 } from '@chatic/perf';
-import { MmkvLogUploadQueuePersistence } from './log/uploadQueue/persistence';
-import { attachNativeLoggerBridge } from './log/native/nativeLoggerBridge';
-import { attachNativeLogContext, readNativeLogContext, setLogSessionOwnerSource } from './log/native/nativeLogContext';
 import { launchSessionOwner, settledSessionOwner } from './runtime/launchSessionOwner';
 import type {
+    IBootMetricsService,
+    IBootSplashService,
     IClipboardService,
+    IConfigKvService,
     IDeeplinkService,
     IDeviceService,
     IDynamicAppIconService,
+    INativeStorageService,
     IPendingReportQueueService,
     IPermissionService,
+    IPreferenceService,
     ISmsService,
     IUnfurlService,
     IVersionService,
     RejectionTrackingConfig,
 } from '@chatic/host-mobile';
 import {
+    BootMetricsService,
+    BootSplashService,
     ClipboardService,
+    ConfigKvService,
     DeepLinkManager,
     DeeplinkService,
     DeviceService,
     DynamicAppIconService,
+    NativeStorageService,
     PendingReportQueueService,
     PermissionService,
+    PreferenceService,
     SmsService,
     UnfurlService,
     VersionService,
     checkCrashOnPreviousExecution,
+    createNativeTelemetryRecorder,
     installNativeErrorDetection,
 } from '@chatic/host-mobile';
 import crashlytics from '@react-native-firebase/crashlytics';
 import type { INotificationService, IPushEventManager } from '@chatic/push-mobile';
-import { NotificationService, PushEventManager } from '@chatic/push-mobile';
+import { NotificationService, PushAvatarProfileDataSource, PushEventManager } from '@chatic/push-mobile';
 import type { IOAuthService } from '@chatic/host-mobile/signIn';
 import { OAuthService } from '@chatic/host-mobile/signIn';
-import type { IBootSplashService } from './bootSplash';
-import { BootSplashService } from './bootSplash';
 import { BootSplashBridge } from '../bridge/BootSplashBridge';
 import { AppIconBridge } from '../bridge/AppIconBridge';
 import type { IFirebaseCrashlyticsService, IFirebaseInstallationService } from './firebase';
@@ -51,22 +65,17 @@ import { FirebaseCrashlyticsService, FirebaseInstallationService, FirebasePerfTr
 import type { ISubscriptionIapService } from '@chatic/checkout-store';
 import { SubscriptionIapService } from '@chatic/checkout-store';
 import { pushBadgeMirror, pushCopy, signInOptions, storeCheckout } from '../../config/families';
-import type { IConfigKvService } from './config';
-import { ConfigKvService } from './config';
-import type { IPreferenceService } from './preference';
-import { PreferenceService } from './preference';
-import type { IBootMetricsService } from './perf';
-import { BootMetricsService, createNativeTelemetryRecorder } from './perf';
-import type { ISubWebViewService, SubWebViewManifestStore } from './subWebView';
-import { createSubWebViewManifestStore, SubWebViewService } from './subWebView';
+import type { SubWebViewManifestStore } from '@chatic/mini-app-host';
+import { createSubWebViewManifestStore } from '@chatic/mini-app-host';
+import type { ISubWebViewService } from '@chatic/mini-app-host/mobile';
+import { SubWebViewService } from '@chatic/mini-app-host/mobile';
 import DeviceInfo from 'react-native-device-info';
+import { NativeModules } from 'react-native';
 import type { ISecureStorageService } from '@chatic/storage-keychain';
 import { SecureStorageService } from '@chatic/storage-keychain';
 import type { IKeyValueStorage } from '@chatic/storage-mmkv';
 import { MmkvSecureStorageInstallFlag, MmkvStorage } from '@chatic/storage-mmkv';
 
-import type { INativeStorageService } from './storage';
-import { NativeStorageService } from './storage';
 import type { CacheProfileView, ProfileQueryOptions } from '@chatic/bridge-messages';
 import type { ICacheCrudService, ICacheDataSource, ICacheSearchService, ISqliteDatabase } from '@chatic/db-sqlite';
 import {
@@ -86,9 +95,8 @@ import {
     UserDataSource,
 } from '@chatic/db-sqlite';
 import { openSqliteDatabase } from '@chatic/db-sqlite-op';
-import type { ILogUploadQueueService } from './log/uploadQueue/types';
 import type * as NativeRuntimeModule from './runtime/nativeRuntime';
-import { clearPushAvatars, PushAvatarProfileDataSource, pushAvatarStore, startPushAvatarSync } from './pushAvatar';
+import { clearPushAvatars, pushAvatars } from '../../config/pushAvatars';
 
 const nativeEngineUids = (): string[] | null => {
     if (launchSessionOwner() !== 'native') return [];
@@ -98,7 +106,7 @@ const nativeEngineUids = (): string[] | null => {
 };
 
 const withPushAvatars = (source: ProfileDataSource): ICacheDataSource<CacheProfileView, ProfileQueryOptions> => {
-    const store = pushAvatarStore();
+    const store = pushAvatars.store();
     return store ? new PushAvatarProfileDataSource(source, store) : source;
 };
 
@@ -194,10 +202,10 @@ class DependencyProvider {
         setLogSessionOwnerSource(launchSessionOwner);
         if (__DEV__) logHub.subscribe(createConsoleListener({ timestamps: true }));
         this.logUploadQueueService.init();
-        attachNativeLoggerBridge();
+        attachNativeLoggerBridge(NativeModules.ChaticNativeLogger);
 
         this.secureStorageService.start();
-        startPushAvatarSync({
+        pushAvatars.startSync({
             vaultValues: async () => {
                 const vault = await this.secureStorageService.get();
                 return vault.status === 'available' ? vault.values : null;

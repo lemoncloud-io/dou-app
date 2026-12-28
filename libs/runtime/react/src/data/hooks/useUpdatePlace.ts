@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import type { DomainPlace } from '@chatic/data-model';
+import { selectedCloudAvatar, type AvatarChange } from '@chatic/runtime/api/avatar';
 
 import { useRuntimeRepositories } from './useRuntimeRepositories';
 
@@ -9,6 +10,7 @@ export interface UpdatePlaceInput {
     name?: string;
     thumbnail?: string;
     desc?: string;
+    avatar?: AvatarChange;
 }
 
 export const useUpdatePlace = () => {
@@ -16,10 +18,10 @@ export const useUpdatePlace = () => {
     const [isPending, setIsPending] = useState(false);
 
     const updatePlace = useCallback(
-        async (input: UpdatePlaceInput): Promise<DomainPlace> => {
+        async ({ avatar, ...fields }: UpdatePlaceInput): Promise<DomainPlace> => {
             setIsPending(true);
             try {
-                return await placeRepository.updatePlace(input);
+                return await placeRepository.updatePlace({ ...fields, ...(await selectedCloudAvatar(avatar)) });
             } finally {
                 setIsPending(false);
             }

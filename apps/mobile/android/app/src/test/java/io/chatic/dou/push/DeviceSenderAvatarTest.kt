@@ -4,7 +4,10 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.util.Base64
 import java.util.concurrent.Executors
 
@@ -15,6 +18,9 @@ class DeviceSenderAvatarTest {
     private val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3)
     private val dataUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(png)
     private val decode: (String) -> ByteArray = { Base64.getDecoder().decode(it) }
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     @After
     fun tearDown() {
@@ -133,5 +139,95 @@ class DeviceSenderAvatarTest {
         )
         assertEquals("c", senderThumbnailOf(rows, key))
         assertEquals("s1@u2", deviceProfileRowId(key))
+    }
+
+    private val face = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 9)
+
+    private fun received(bytes: ByteArray, at: DeviceAvatarKey = key): File =
+        pushAvatarFile(folder.root, at).apply {
+            parentFile?.mkdirs()
+            writeBytes(bytes)
+        }
+
+    private fun withFiles(source: DeviceProfileThumbnailSource) = DeviceSenderAvatar(
+        source,
+        executor,
+        PUSH_THUMBNAIL_MAX_BYTES,
+        decode,
+        PushAvatarFileSource(PUSH_THUMBNAIL_MAX_BYTES, { it.contentEquals(face) }) { folder.root },
+    )
+
+    @Test
+    fun aReceivedUploadIsShownInsteadOfTheOlderThumbnail() {
+        received(face)
+        var asked = false
+        assertArrayEquals(face, withFiles { asked = true; dataUrl }.load(key, 1_000))
+        assertEquals(false, asked)
+    }
+
+    @Test
+    fun theOlderThumbnailIsShownUntilTheUploadIsReceived() {
+        assertArrayEquals(png, withFiles { dataUrl }.load(key, 1_000))
+        received(face)
+        assertArrayEquals(face, withFiles { dataUrl }.load(key, 1_000))
+    }
+
+    @Test
+    fun noFileAndNoThumbnailGiveNoImage() {
+        assertNull(withFiles { null }.load(key, 1_000))
+    }
+
+    @Test
+    fun anEmptyOrOversizedFileFallsBackToTheThumbnail() {
+        received(ByteArray(0))
+        assertArrayEquals(png, withFiles { dataUrl }.load(key, 1_000))
+        received(ByteArray(PUSH_THUMBNAIL_MAX_BYTES + 1))
+        assertArrayEquals(png, withFiles { dataUrl }.load(key, 1_000))
+    }
+
+    @Test
+    fun aFileThatIsNoImageFallsBackToTheThumbnail() {
+        received(byteArrayOf(1, 2, 3))
+        assertArrayEquals(png, withFiles { dataUrl }.load(key, 1_000))
+    }
+
+    @Test
+    fun anUnreadableFolderFallsBackToTheThumbnail() {
+        val avatar = DeviceSenderAvatar(
+            { dataUrl },
+            executor,
+            PUSH_THUMBNAIL_MAX_BYTES,
+            decode,
+            PushAvatarFileSource(PUSH_THUMBNAIL_MAX_BYTES, { it.contentEquals(face) }) { throw IllegalStateException("no storage") },
+        )
+        assertArrayEquals(png, avatar.load(key, 1_000))
+    }
+
+    @Test
+    fun aFileOfAnotherCloudAccountPlaceOrPersonIsNotUsed() {
+        for (other in listOf(key.copy(cid = "c2"), key.copy(uid = "you"), key.copy(sid = "s2"), key.copy(ownerId = "u3"))) {
+            received(face, other)
+        }
+        assertArrayEquals(png, withFiles { dataUrl }.load(key, 1_000))
+    }
+
+    @Test
+    fun showingAFileMarksItAsRecentlyUsed() {
+        val file = received(face).apply { setLastModified(1_000_000) }
+        withFiles { null }.load(key, 1_000)
+        assert(file.lastModified() > 1_000_000)
+    }
+
+    @Test
+    fun theFileSitsWhereTheAppWritesIt() {
+        assertEquals(
+            listOf(
+                "push-avatars",
+                "2744ccd10c7533bd736ad890f9dd5cab2adb27b07d500b9493f29cdc420cb2e0",
+                "d0f631ca1ddba8db3bcfcb9e057cdc98d0379f1bee00e75a545147a27dadd982",
+                "e27a03705218d2f9e0772dd9112bbd1031183ab42c1d0f9931cc5539ad0c3f8d",
+            ).joinToString("/"),
+            pushAvatarFile(folder.root, key).relativeTo(folder.root).path
+        )
     }
 }

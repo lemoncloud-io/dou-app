@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { usePermissionStore } from '../../permissions/stores/usePermissionStore';
 import { PairingApprovePage } from './PairingApprovePage';
 
 const navigate = jest.fn();
@@ -38,7 +39,6 @@ const approval = {
     reset: jest.fn(),
 };
 const scanPairingQr = jest.fn();
-const openSettings = jest.fn();
 let mockLive = false;
 
 jest.mock('react-i18next', () => ({
@@ -52,13 +52,13 @@ jest.mock('../../../navigation/usePageTransition', () => ({
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
+        settings: { get: () => undefined, set: () => ({ ok: true }), useConfigValue: () => undefined },
         session: {
             useIsPairedSession: () => mockPaired,
             useSessionSelection: () => ({ selectedCloudId: mockSelected }),
         },
         appShell: {
             ...require('@chatic/runtime-react/testing').browserAppShell(),
-            systemSettings: { open: () => openSettings() },
         },
         get signIn() {
             const tab = require('@chatic/runtime-react/testing').browserSignIn();
@@ -105,6 +105,7 @@ const CHECK = {
 };
 
 beforeEach(() => {
+    usePermissionStore.setState({ statuses: {}, guide: null, isGuideOpen: false });
     jest.clearAllMocks();
     mockNative = true;
     mockPaired = false;
@@ -174,38 +175,26 @@ describe('PairingApprovePage', () => {
             expect(approval.setCode).toHaveBeenCalledWith('07344168');
         });
 
-        it('takes a refused camera as the answer: a note, no photo camera', () => {
+        it('takes a refused camera to the permission guide, and opens no photo camera', async () => {
             render(<PairingApprovePage />);
 
             fireEvent.click(screen.getByTestId('pairing-approve-scan'));
             fireEvent.click(screen.getByText('live-denied'));
+            await act(async () => undefined);
 
-            expect(screen.getByText('pairing.approve.scanDenied')).not.toBeNull();
+            expect(usePermissionStore.getState().guide).toMatchObject({ kind: 'CAMERA', variant: 'settings' });
             expect(scanPairingQr).not.toHaveBeenCalled();
         });
 
-        it('offers Settings for a refused camera, the only place it can be allowed again', () => {
-            render(<PairingApprovePage />);
-
-            fireEvent.click(screen.getByTestId('pairing-approve-scan'));
-            fireEvent.click(screen.getByText('live-denied'));
-            expect(screen.getByText('pairing.approve.cameraRefused.title')).not.toBeNull();
-            fireEvent.click(screen.getByRole('button', { name: 'pairing.approve.cameraRefused.settings' }));
-
-            expect(openSettings).toHaveBeenCalledTimes(1);
-            expect(screen.queryByText('pairing.approve.cameraRefused.title')).toBeNull();
-            expect(screen.getByText('pairing.approve.scanDenied')).not.toBeNull();
-        });
-
-        it('does not offer Settings when the camera failed for another reason', async () => {
+        it('shows no guide when the camera failed for another reason', async () => {
             scanPairingQr.mockResolvedValue({ kind: 'cancel' });
             render(<PairingApprovePage />);
 
             fireEvent.click(screen.getByTestId('pairing-approve-scan'));
             fireEvent.click(screen.getByText('live-failed'));
-            await Promise.resolve();
+            await act(async () => undefined);
 
-            expect(screen.queryByText('pairing.approve.cameraRefused.title')).toBeNull();
+            expect(usePermissionStore.getState().guide).toBeNull();
         });
     });
 

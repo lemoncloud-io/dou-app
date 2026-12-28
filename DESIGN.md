@@ -371,7 +371,9 @@ icons from a bold "Solar" style set; in code they are the lucide equivalents.
   Button, Switch and dialog close button draw the same geometry (`ring-2` behind a 2px
   `ring-offset-background` gap) from `--ring`, which points at `--focus-ring`.
 - **Press**: `.tactile` scales to 0.97 over 140ms with `ease-tactile`
-  (`cubic-bezier(0.16, 1, 0.3, 1)`). Transform only, no layout.
+  (`cubic-bezier(0.16, 1, 0.3, 1)`). Transform only, no layout. In
+  `apps/desktop-web` it goes through Tailwind's scale, so a control placed with a translate utility
+  stays under the pointer while pressed.
 - **Transitions**: colour changes use `transition-colors ease-tactile`. Panels animate
   width with `duration-200`.
 - **Keyframes**: slide-in / slide-out (300ms), fade (200ms), `cloud-bounce` (600ms) for

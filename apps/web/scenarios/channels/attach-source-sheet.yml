@@ -28,6 +28,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -66,6 +67,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -99,6 +101,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -137,6 +140,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in on an app shell whose picker cannot copy the chosen file
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -172,6 +176,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -205,6 +210,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -238,6 +244,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in on an app shell that cannot read one of the chosen photos
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -271,6 +278,7 @@ scenarios:
       seed: chatting
       given:
           - the page runs in an iOS WebKit browser
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -301,6 +309,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -334,6 +343,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen
@@ -427,6 +437,7 @@ scenarios:
       seed: chatting
       given:
           - owner is signed in on an app shell whose picker is slow to appear
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen

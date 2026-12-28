@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
-import { runtime, type DomainPlace } from '@chatic/runtime-react';
+import { recordAvatar, runtime, type AvatarRef, type DomainPlace } from '@chatic/runtime-react';
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { DefaultAvatar, Divider, ImageAvatar, Switch } from '@chatic/design-system-components-mobile';
+import { Divider, Switch } from '@chatic/design-system-components-mobile';
 import { GroupLabel, ListRow } from '@chatic/design-system-patterns-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -67,7 +68,7 @@ const firstLine = (desc: string | undefined): string =>
 interface SelectedMember {
     id: string;
     name: string;
-    avatar?: string | null;
+    avatar?: AvatarRef;
 }
 
 export const ChannelSettingsPage = () => {
@@ -298,16 +299,12 @@ export const ChannelSettingsPage = () => {
         !isMe(selectedMember.id) &&
         !isMemberRoomOwner(selectedMember.id);
 
-    const { src: roomAvatarSrc, glyph } = resolveChannelAvatar({
+    const { avatar, glyph } = resolveChannelAvatar({
         channel: channel ?? {},
-        myThumbnail: userId ? profileMap.get(userId)?.thumbnail : undefined,
-        peerThumbnail: dmPeer?.thumbnail,
+        myAvatar: recordAvatar(userId ? profileMap.get(userId) : undefined),
+        peerAvatar: dmPeer?.avatar,
     });
-    const roomAvatar = roomAvatarSrc ? (
-        <ImageAvatar src={roomAvatarSrc} alt={roomTitle} size={40} />
-    ) : (
-        <DefaultAvatar size={40} variant={glyph} />
-    );
+    const roomAvatar = <RecordAvatar avatar={avatar} alt={roomTitle} size={40} variant={glyph} />;
 
     const memberById = useMemo(() => {
         const map = new Map<string, (typeof members)[number]>();
@@ -345,7 +342,7 @@ export const ChannelSettingsPage = () => {
             const memberView = {
                 id: memberId,
                 name: memberName,
-                avatar: memberProfile?.thumbnail ?? null,
+                avatar: recordAvatar(memberProfile),
             };
 
             return (
@@ -463,7 +460,7 @@ export const ChannelSettingsPage = () => {
                 channelId={channelId}
                 variant={isSelfChat ? 'self' : 'dm'}
                 fallbackName={isSelfChat ? undefined : dmPeer?.profileNick || channel?.name || t('chat.dm.unnamedPeer')}
-                peerThumbnail={dmPeer?.thumbnail}
+                peerAvatar={dmPeer?.avatar}
                 peerHasLeft={dmInviteState.kind !== 'present'}
                 onReinvite={
                     isDmChat && !isGuest && channelId && canReinviteDm(dmInviteState)

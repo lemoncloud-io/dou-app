@@ -11,6 +11,7 @@ import { getCloudRepositories } from '@chatic/runtime/engine';
 import { beginMediaSendTiming } from '@chatic/runtime/engine';
 import { holdCloud } from '@chatic/runtime/api/data/dataCommands';
 import { useImageSendProgress } from './imageSendProgress';
+import { SENT_PREVIEW_HOLD_MS, useSentImagePreviews } from './sentImagePreviews';
 import { useSendImages, type PreparedShellVideo, type UseSendImagesInput } from './useSendImages';
 
 jest.mock('@chatic/runtime/engine/data/cloudChat', () => ({ getCloudRepositories: jest.fn() }));
@@ -2246,6 +2247,61 @@ describe('useSendImages — progress', () => {
             await sending;
         });
         progress.unmount();
+        unmount();
+    });
+});
+
+describe('useSendImages — the previews of a sent message', () => {
+    const sendThrough = () =>
+        mockSendImageMessage.mockImplementation(
+            async (_files: unknown, ports: SendImagePorts<ChatAttachmentSource>): Promise<SendImageResult> => {
+                try {
+                    await ports.send({ uploadIds: ['up-1'] });
+                    return sent;
+                } catch (error) {
+                    return { status: 'failed', reason: 'socket', error };
+                }
+            }
+        );
+    const render = () =>
+        renderHook(() => ({
+            send: useBound({ cid: 'cloud-a', channelId: 'ch-1' }),
+            previews: useSentImagePreviews(`row-${rowSeq}`),
+        }));
+
+    afterEach(() => jest.useRealTimers());
+
+    it('keeps them past the send and frees them when the hold runs out', async () => {
+        jest.useFakeTimers();
+        sendThrough();
+        chat.sendPendingImageChat.mockResolvedValue({ id: 'c1', upload$$: [{ id: 'up-1', orgUrl: 'https://s/o' }] });
+        const { result, rerender, unmount } = render();
+
+        await act(() => result.current.send.sendImages([new File(['a'], 'a.jpg')]));
+        rerender();
+        const kept = result.current.previews;
+
+        expect(kept).toHaveLength(1);
+        expect(revoked).not.toContain(kept?.[0]);
+
+        act(() => void jest.advanceTimersByTime(SENT_PREVIEW_HOLD_MS));
+
+        expect(result.current.previews).toBeUndefined();
+        expect(revoked).toContain(kept?.[0]);
+        unmount();
+    });
+
+    it('drops them when the answer never got its addresses, or the send failed', async () => {
+        sendThrough();
+        chat.sendPendingImageChat.mockResolvedValueOnce({ id: 'c1', upload$$: [{ id: 'up-1' }] });
+        chat.sendPendingImageChat.mockRejectedValueOnce(new Error('socket'));
+        const { result, rerender, unmount } = render();
+
+        for (let i = 0; i < 2; i += 1) {
+            await act(() => result.current.send.sendImages([new File(['a'], 'a.jpg')]));
+            rerender();
+            expect(result.current.previews).toBeUndefined();
+        }
         unmount();
     });
 });

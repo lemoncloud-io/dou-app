@@ -28,6 +28,7 @@ scenarios:
       seed: chatting
       given:
           - owner has two audio files on the device
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
             do: go to the home screen

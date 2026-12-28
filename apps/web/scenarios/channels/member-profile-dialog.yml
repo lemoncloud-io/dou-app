@@ -145,7 +145,8 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the profile editor without saving
+            do: leave the profile editor with the back button without saving
+            target: { role: button, name: 't:common.back' }
 
     - id: web.channels.member-profile-dialog.remove-opens-scope
       title: The remove row opens the sheet that asks how far to remove
@@ -225,7 +226,7 @@ scenarios:
       type: empty
       priority: P2
       status: ready
-      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that assumes the start row is offered under the seed. In the 1:1 the other person's profile has neither the start row nor the remove row. The member rows are named by profile names, so they have no target.
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that assumes the start row is offered under the seed. In the 1:1 the other person's profile has neither the start row nor the remove row. The member rows are named by profile names, so they have no target. A member who registered a work email also gets an email card under the name; the seed gives none.
       actors: [owner]
       seed: chatting
       given:

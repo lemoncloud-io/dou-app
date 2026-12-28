@@ -2,9 +2,12 @@ screen:
     id: web.channels.media-permission-dialog
     kind: overlay
     sources:
+        - apps/web/src/app/features/permissions/components/PermissionGuideScreen.tsx
+        - apps/web/src/app/features/permissions/components/PermissionGuideHost.tsx
+        - apps/web/src/app/features/permissions/lib/permissionGate.ts
         - apps/web/src/app/features/channels/components/ChatImageAttach.tsx
         - apps/web/src/app/features/channels/hooks/useVoiceMessage.tsx
-    docs: apps/web/docs/feature/channels/image-send.md
+    docs: apps/web/docs/feature/permissions/README.md
     not_applicable:
         - type: empty
           reason: The dialog is a notice with fixed wording.
@@ -23,11 +26,11 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on the app shell and on a tool that can answer the OS permission prompt and see the settings app.
+      note: Leans on the app shell and on a tool that can set the OS permission and see the settings app. The guide is a full-screen dialog named by its headline and it stays open while the settings are shown. A turned-off camera tile is named with the off word after it, so it is targeted by its visible label.
       actors: [owner]
       seed: chatting
       given:
-          - owner is in the app shell, which was refused camera access
+          - owner is in the app shell, where camera access is turned off for good in the OS
       steps:
           - actor: owner
             do: go to the home screen
@@ -37,14 +40,14 @@ scenarios:
             target: { role: button, name: 't:chat.attach.open' }
           - actor: owner
             do: choose the camera
-            target: { role: button, name: 't:chat.attach.camera' }
+            target: { text: 't:chat.attach.camera' }
           - actor: owner
-            do: press the settings button
-            target: { role: button, name: 't:chat.attach.permission.settings' }
+            do: press the open settings button, then come back to the app without changing anything
+            target: { role: button, name: 't:permissions.actions.openSettings' }
       expect:
           - actor: owner
-            target: { text: 't:chat.attach.permission.cameraTitle' }
-            assert: { count: 0 }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { visible: true }
             within_ms: 5000
 
     - id: web.channels.media-permission-dialog.dismiss
@@ -53,11 +56,11 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on the app shell and on a tool that can answer the OS permission prompt.
+      note: Leans on the app shell and on a tool that can set the OS permission.
       actors: [owner]
       seed: chatting
       given:
-          - owner is in the app shell, which was refused camera access
+          - owner is in the app shell, where camera access is turned off for good in the OS
       steps:
           - actor: owner
             do: go to the home screen
@@ -67,13 +70,13 @@ scenarios:
             target: { role: button, name: 't:chat.attach.open' }
           - actor: owner
             do: choose the camera
-            target: { role: button, name: 't:chat.attach.camera' }
+            target: { text: 't:chat.attach.camera' }
           - actor: owner
-            do: press cancel
-            target: { role: button, name: 't:chat.attach.permission.cancel' }
+            do: press the close button of the guide
+            target: { role: button, name: 't:common.close' }
       expect:
           - actor: owner
-            target: { text: 't:chat.attach.permission.cameraTitle' }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
@@ -86,27 +89,27 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell and on a tool that can answer the OS permission prompts. The photo and microphone titles are reached from the photo grid and the voice sheet.
+      note: Leans on the app shell and on a tool that can set the OS permissions. With photo access off the recent row gives way to a card whose turn-on button opens the photo guide. A turned-off voice tile opens the microphone guide without the recording sheet.
       actors: [owner]
       seed: chatting
       given:
-          - owner is in the app shell, which was refused camera, photo and microphone access
+          - owner is in the app shell that records, where camera, photo and microphone access are turned off for good in the OS
       steps:
           - actor: owner
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat and its attach panel, choose the camera, read the title and close
-            target: { role: button, name: 't:chat.attach.camera' }
+            do: open the self chat and its attach panel, choose the camera, check the headline names the camera and close the guide
+            target: { text: 't:chat.attach.camera' }
           - actor: owner
-            do: open the full photo grid, read the title and close
-            target: { role: button, name: 't:chat.attach.seeAll' }
+            do: press the turn on button of the photo card, check the headline names photos and close the guide
+            target: { role: button, name: 't:chat.attach.photosOff.turnOn' }
           - actor: owner
-            do: open the voice item and press record
-            target: { role: button, name: 't:chat.attach.voice.record' }
+            do: choose the voice item
+            target: { text: 't:chat.attach.voice.entry' }
       expect:
           - actor: owner
-            target: { text: 't:chat.attach.permission.microphoneTitle' }
+            target: { role: dialog, name: 't:permissions.microphone.headline' }
             assert: { visible: true }
             within_ms: 10000
 
@@ -116,29 +119,29 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell and on a tool that can see and answer the OS camera prompt.
+      note: Leans on the app shell on Android and on a tool that can see and answer the OS camera prompt. The first refusal only shows a toast; the app remembers it, and the next tap shows the guide with an allow button. On iOS a refusal is final and the guide offers the settings instead.
       actors: [owner]
       seed: chatting
       given:
-          - owner is in the app shell, which has not been asked for the camera
+          - owner is in the Android app shell, which has not been asked for the camera
       steps:
           - actor: owner
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat and its attach panel, choose the camera and refuse
+            do: open the self chat and its attach panel, choose the camera and refuse the OS prompt
             target: { role: button, name: 't:chat.attach.camera' }
           - actor: owner
-            do: close the dialog
-            target: { role: button, name: 't:chat.attach.permission.cancel' }
-          - actor: owner
-            do: choose the camera again and allow it in the settings or prompt that follows
-            target: { role: button, name: 't:chat.attach.camera' }
+            do: choose the camera again
+            target: { text: 't:chat.attach.camera' }
       expect:
           - actor: owner
-            target: { testid: composer-input }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
             assert: { visible: true }
             within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:permissions.actions.allow' }
+            assert: { visible: true }
 
     - id: web.channels.media-permission-dialog.late-answer-dropped
       title: A permission answer that arrives after leaving the room shows no dialog
@@ -146,7 +149,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell and on a tool that can leave the OS prompt open while the room is left.
+      note: Leans on the app shell and on a tool that can leave the OS prompt open while the room is left. A plain refusal only shows a toast. An Android answer that blocks further asking opens the settings guide wherever the person is by then, so the refusal here must not be that one.
       actors: [owner]
       seed: chatting
       given:
@@ -163,7 +166,7 @@ scenarios:
             path: /
       expect:
           - actor: owner
-            target: { text: 't:chat.attach.permission.cameraTitle' }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
             assert: { count: 0 }
             within_ms: 5000
 
@@ -173,7 +176,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell and on a tool that can see the OS camera prompt and close the camera.
+      note: Leans on the app shell and on a tool that can see the OS camera prompt and close the camera. The app reads the permission from the OS at each tap.
       actors: [owner]
       seed: chatting
       given:
@@ -190,6 +193,6 @@ scenarios:
             target: { role: button, name: 't:chat.attach.camera' }
       expect:
           - actor: owner
-            target: { text: 't:chat.attach.permission.cameraTitle' }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
             assert: { count: 0 }
             within_ms: 5000

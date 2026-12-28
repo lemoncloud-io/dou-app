@@ -6,7 +6,6 @@ import type { CloudView } from '@lemoncloud/chatic-backend-api';
 
 const navigate = jest.fn();
 const updateCloudName = jest.fn();
-const setQueriesData = jest.fn();
 const toast = jest.fn();
 const switchCloud = jest.fn();
 let clouds: Partial<CloudView>[] = [];
@@ -15,16 +14,17 @@ jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('react-router-dom', () => ({ useParams: () => ({ cloudId: 'CL1' }) }));
+jest.mock('react-router-dom', () => ({
+    useParams: () => ({ cloudId: 'CL1' }),
+    unstable_useBlocker: () => ({ state: 'unblocked' }),
+}));
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
-jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ setQueriesData }) }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
-        data: { cloudsKeys: { lists: () => ['clouds', 'list'] } },
         session: {
             useSessionSelection: () => ({ selectedCloudId: 'OTHER' }),
             useRuntimeProfile: () => ({ isCloudActive: false }),
@@ -80,30 +80,6 @@ describe('CloudEditPage', () => {
         expect(mockHaptic.mock.calls).toEqual([['success']]);
     });
 
-    it('patches the new name into the relay catalog query after the save', async () => {
-        render(<CloudEditPage />);
-
-        fireEvent.change(nameBox(), { target: { value: 'Orange' } });
-        fireEvent.click(save());
-
-        await waitFor(() => expect(setQueriesData).toHaveBeenCalled());
-        const [filter, patch] = setQueriesData.mock.calls[0];
-        expect(filter).toEqual({ queryKey: ['clouds', 'list'] });
-        expect(
-            patch({
-                list: [
-                    { id: 'CL1', name: 'Lemon' },
-                    { id: 'CL2', name: 'Lime' },
-                ],
-            })
-        ).toEqual({
-            list: [
-                { id: 'CL1', name: 'Orange' },
-                { id: 'CL2', name: 'Lime' },
-            ],
-        });
-    });
-
     it('keeps the form and reports the failure when the rename is refused', async () => {
         updateCloudName.mockRejectedValue(new Error('403 FORBIDDEN'));
         render(<CloudEditPage />);
@@ -114,7 +90,6 @@ describe('CloudEditPage', () => {
         await waitFor(() =>
             expect(toast).toHaveBeenCalledWith({ title: 'profileEdit.cloudSaveError', variant: 'destructive' })
         );
-        expect(setQueriesData).not.toHaveBeenCalled();
         expect(navigate).not.toHaveBeenCalledWith(-1);
         expect(mockHaptic.mock.calls).toEqual([['error']]);
     });
@@ -125,6 +100,16 @@ describe('CloudEditPage', () => {
         render(<CloudEditPage />);
 
         expect(nameBox()).toHaveValue('Orange');
+    });
+
+    it('keeps a twenty emoji name whole — a name is counted by its characters', () => {
+        clouds = [{ id: 'CL1', name: '😀'.repeat(20), status: 'active' }];
+
+        render(<CloudEditPage />);
+        expect(nameBox()).toHaveValue('😀'.repeat(20));
+
+        fireEvent.change(nameBox(), { target: { value: '🍋'.repeat(21) } });
+        expect(nameBox()).toHaveValue('🍋'.repeat(20));
     });
 
     it('does not offer a save until the name changes', () => {
@@ -139,5 +124,19 @@ describe('CloudEditPage', () => {
         render(<CloudEditPage />);
 
         expect(navigate).toHaveBeenCalledWith('/mypage/cloud-manage/CL1', { replace: true });
+    });
+
+    it('asks before leaving with an unsaved name, and leaves at once with none', () => {
+        render(<CloudEditPage />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'common.back' }));
+        expect(navigate).toHaveBeenCalledWith(-1);
+
+        navigate.mockClear();
+        fireEvent.change(nameBox(), { target: { value: 'Orange' } });
+        fireEvent.click(screen.getByRole('button', { name: 'common.back' }));
+
+        expect(navigate).not.toHaveBeenCalled();
+        expect(screen.getByText('mypage.cloudManage.edit.exitTitle')).toBeInTheDocument();
     });
 });

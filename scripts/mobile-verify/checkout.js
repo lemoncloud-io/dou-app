@@ -12,7 +12,7 @@ const { probe } = require('./proc');
 const ROOT = path.resolve(__dirname, '..', '..');
 
 /**
- * Files git does not carry. Each names the platforms that need it; `web: 'local'` marks the one a
+ * Files git does not carry. Each names the platforms that need it; `web: 'local'` marks the ones a
  * `--web dev` run can do without.
  */
 const LOCAL_FILES = [
@@ -27,6 +27,12 @@ const LOCAL_FILES = [
         platforms: ['ios', 'android'],
         web: 'local',
         why: "the env of this checkout's web dev server (the default --web local; --web dev loads the deployed dev web and does not need it)",
+    },
+    {
+        file: '.env.serve',
+        platforms: ['ios', 'android'],
+        web: 'local',
+        why: "the backend addresses this checkout's web dev server talks to; without them the guest sign-in fails and home stays blank",
     },
     {
         file: 'apps/mobile/ios/Firebase/GoogleService-Info-Dev.plist',
