@@ -8,6 +8,7 @@ import type {
     FetchAppIconPayload,
     FirstScreenReadyPayload,
     GetContactsPayload,
+    GetPermissionStatusPayload,
     OpenCameraPayload,
     OpenDocumentPayload,
     OpenPhotoLibraryPayload,
@@ -32,6 +33,7 @@ export type SystemWebMessagePayloadMap = {
     OpenCamera: OpenCameraPayload;
     OpenPhotoLibrary: OpenPhotoLibraryPayload;
     RequestPermission: RequestPermissionPayload;
+    GetPermissionStatus: GetPermissionStatusPayload;
     OpenURL: OpenURLPayload;
     SendSms: SendSmsPayload;
     FetchAppIcon: FetchAppIconPayload;

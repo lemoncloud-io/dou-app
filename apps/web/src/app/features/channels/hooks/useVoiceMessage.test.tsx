@@ -6,6 +6,7 @@ import type { OnAudioRecordingEndedPayload } from '@chatic/bridge-messages';
 import type { ChatAttachmentSource } from '@chatic/runtime-react';
 
 import type { audioRecorder, StartRecordingResult } from '../../../bridge/audioRecorder';
+import { usePermissionStore } from '../../permissions/stores/usePermissionStore';
 import { useVoiceMessage } from './useVoiceMessage';
 
 const toast = jest.fn();
@@ -14,11 +15,11 @@ jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const openSettings = jest.fn();
 jest.mock('@chatic/runtime-react', () => {
     const testing = require('@chatic/runtime-react/testing');
     return testing.fakeRuntimeModule({
-        appShell: { ...testing.browserAppShell(), systemSettings: { open: () => openSettings() } },
+        appShell: testing.browserAppShell(),
+        settings: { get: () => undefined, set: () => ({ ok: true }), useConfigValue: () => undefined },
     });
 });
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: jest.fn() } }));
@@ -77,7 +78,7 @@ const Harness = ({
     const voice = useVoiceMessage({ sendImages, recorder, canRecord, disabled, scope, now });
     return (
         <div>
-            <button type="button" onClick={voice.open}>
+            <button type="button" onClick={() => voice.open()}>
                 voice-entry
             </button>
             <span data-testid="can-record">{String(voice.canRecord)}</span>
@@ -98,7 +99,7 @@ describe('useVoiceMessage', () => {
     beforeEach(() => {
         clock = 0;
         toast.mockReset();
-        openSettings.mockReset();
+        usePermissionStore.setState({ statuses: {}, guide: null, isGuideOpen: false });
     });
 
     it('offers no entry where the app does not record, nor on a locked composer', async () => {
@@ -228,7 +229,7 @@ describe('useVoiceMessage', () => {
         expect(recordButton()).toBeInTheDocument();
     });
 
-    it('offers the way to Settings when the microphone is refused', async () => {
+    it('closes the sheet and guides to the microphone permission when it is refused', async () => {
         const fake = fakeRecorder();
         render(<Harness recorder={fake.recorder} sendImages={jest.fn()} />);
 
@@ -237,8 +238,7 @@ describe('useVoiceMessage', () => {
         await fake.refused('PERMISSION_DENIED');
 
         expect(sheetTitle()).not.toBeInTheDocument();
-        await tap('chat.attach.permission.settings');
-        expect(openSettings).toHaveBeenCalledTimes(1);
+        expect(usePermissionStore.getState().guide).toMatchObject({ kind: 'MICROPHONE', variant: 'settings' });
     });
 
     it('says the recorder failed when the shell could not start', async () => {

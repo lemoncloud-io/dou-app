@@ -1504,8 +1504,16 @@
         },
     };
 
+    const refreshMe = () => {
+        const asked = profile;
+        invoke('agent_state')
+            .then(state => asked === profile && mounted() && renderMe(state))
+            .catch(() => null);
+    };
+
     listen('agent-state', () => {
         if (current === 'connection') render();
+        else if (mounted()) refreshMe();
     }).catch(fail);
     listen('studio-changed', () => {
         if (current === 'studio') render();

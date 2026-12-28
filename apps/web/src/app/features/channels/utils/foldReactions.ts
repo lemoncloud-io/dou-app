@@ -7,7 +7,7 @@ export interface ReactionTally {
     mine: boolean;
 }
 
-const reactionKey = (emoji: string): string => emoji.normalize('NFC').replace(/\uFE0F/g, '');
+export const reactionKey = (emoji: string): string => emoji.normalize('NFC').replace(/\uFE0F/g, '');
 
 interface ReactionEvent {
     targetId: string;

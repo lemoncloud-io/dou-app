@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 
+import { recordAvatar } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { ROUTES } from '../../../routes/paths';
@@ -33,7 +34,7 @@ export const InviteLinkPage = () => {
         <InviteLinkView
             inviteLink={inviteLink}
             name={channel?.name ?? ''}
-            avatarSrc={channel?.thumbnail ?? undefined}
+            avatar={recordAvatar(channel)}
             onClose={() => navigate(-roomDistance)}
         />
     );

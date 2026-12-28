@@ -17,7 +17,7 @@ import { launchSessionOwner, launchSessionOwnerChoice } from './launchSessionOwn
 import { restartOnSessionEnd } from './restartOnSessionEnd';
 import { runtimeHold } from './runtimeHold';
 import { openRuntimeStorageFiles } from './runtimeStorageFiles';
-import { clearPushAvatars } from '../pushAvatar';
+import { clearPushAvatars } from '../../../config/pushAvatars';
 
 const PUSH_RECORD_KEY = 'pushRegistration' as const;
 
@@ -35,7 +35,12 @@ const createDeviceIds = (): NativeRuntimeRunOptions['deviceIds'] => {
 const deviceIds = createDeviceIds();
 
 const pushDelegate: NonNullable<NativeRuntimeRunOptions['push']> = {
-    fetchDeviceToken: () => acquirePushToken(provider.notificationService, Platform.OS).catch(() => null),
+    fetchDeviceToken: () =>
+        acquirePushToken(provider.notificationService, Platform.OS, { prompt: false }).catch(() => null),
+    subscribeTokenChange: onChange =>
+        provider.permissionService.onGranted(permission => {
+            if (permission === 'NOTIFICATIONS') onChange();
+        }),
     platform: Platform.OS,
     application: 'chatic',
     nativeRecordMirror: {

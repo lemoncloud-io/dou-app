@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { recordAvatar } from '@chatic/runtime-react';
+
 import { Loader2 } from 'lucide-react';
 
 import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
@@ -60,17 +62,15 @@ export const PlaceProfileEditDialog = ({ open, placeName, onClose, profileAbsent
             title={title}
             header={header}
             initialNick={myProfile?.nick ?? ''}
-            initialThumbnail={myProfile?.thumbnail ?? ''}
+            initialAvatar={recordAvatar(myProfile)}
             submitLabel={t('placeProfileEdit.done')}
             successToast={t('placeProfileEdit.successToast')}
             saveError={t('placeProfileEdit.saveError')}
-            imageSizeError={t('placeProfileEdit.imageSizeError')}
             nameLabel={t('placeProfileEdit.nameLabel')}
             nameHint={t('placeProfileEdit.nameHint')}
             namePlaceholder={t('placeProfileEdit.namePlaceholder')}
             photoLabel={t('placeProfileEdit.photoLabel')}
             photoOptional={t('placeProfileEdit.photoOptional')}
-            closeLabel={t('placeProfileEdit.close')}
             exit={{
                 title: t('placeProfileEdit.exitTitle'),
                 description: t('placeProfileEdit.exitDescription'),

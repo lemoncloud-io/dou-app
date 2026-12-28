@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { runtime } from '@chatic/runtime-react';
+import { accountAvatar, runtime } from '@chatic/runtime-react';
 
 import { cn } from '@chatic/design-system-primitives';
 import { DefaultAvatar } from '@chatic/design-system-components-mobile';
@@ -36,15 +36,18 @@ export const MyPage = () => {
     const entries = { canOpenSubscription, canApprovePairing, canListDevices };
 
     const displayName = myUser?.name;
-    const displayImageUrl = myUser?.photo;
 
     const profileAvatar = (
         <span className="flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full border border-avatar-ring bg-muted">
-            {displayImageUrl ? (
-                <img src={displayImageUrl} alt="Profile" className="h-full w-full object-cover" />
-            ) : (
-                <IconUserOutline size={26} className="text-placeholder" />
-            )}
+            <runtime.avatar.AvatarSource avatar={accountAvatar(myUser)}>
+                {src =>
+                    src ? (
+                        <img src={src} alt="Profile" className="h-full w-full object-cover" />
+                    ) : (
+                        <IconUserOutline size={26} className="text-placeholder" />
+                    )
+                }
+            </runtime.avatar.AvatarSource>
         </span>
     );
 

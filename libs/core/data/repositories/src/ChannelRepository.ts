@@ -284,7 +284,7 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
             return domain;
         } catch (error) {
             if (existing) {
-                await this.channelLocalDataSource.cacheWrite(existing, requestContext);
+                await this.channelLocalDataSource.cacheWrite(this.undoing(payload, existing), requestContext);
             }
             throw error;
         }

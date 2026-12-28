@@ -147,8 +147,8 @@ jest.mock('../../../ui/hooks/useChromeInsets', () => ({
 }));
 jest.mock('../stores/useRecentEmojiStore', () => ({ useRecentEmojiStore: () => jest.fn() }));
 jest.mock('../components/ChannelMessageRow', () => ({
-    MemoChannelMessageRow: ({ message, onRetry, onDelete, onLongPress }: any) => (
-        <div>
+    MemoChannelMessageRow: ({ message, showTimeAndStatus, onRetry, onDelete, onLongPress }: any) => (
+        <div data-testid={`row-${message.id}`} data-status={String(showTimeAndStatus)}>
             <button data-testid={`retry-${message.id}`} onClick={onRetry} />
             <button data-testid={`delete-${message.id}`} onClick={onDelete} />
             <button data-testid={`press-${message.id}`} onClick={onLongPress} />
@@ -1198,6 +1198,33 @@ describe('ChannelRoomPage — a sent message stacking onto the list', () => {
 
         expect(screen.getByTestId('retry-c1')).toBeInTheDocument();
         expect(mockStackInMounts).toEqual([true]);
+    });
+});
+
+describe('ChannelRoomPage — texts a closed app left unsent', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('gives each its own status the moment it has been pending for a minute, with nothing else updating', () => {
+        jest.useFakeTimers({ now: new Date(2026, 0, 1, 12, 0, 10) });
+        const left = (id: string): Partial<ClientChatView> =>
+            failedRow({
+                id,
+                tempId: id,
+                isFailed: false,
+                isPending: true,
+                createdAtMs: Date.now(),
+                timestamp: new Date(),
+            });
+        mockMessages = [left('left-1'), left('left-2')];
+        render(<ChannelRoomPage />);
+
+        act(() => jest.advanceTimersByTime(59_000));
+        expect(screen.getByTestId('row-left-1')).toHaveAttribute('data-status', 'false');
+        expect(screen.getByTestId('row-left-2')).toHaveAttribute('data-status', 'true');
+
+        act(() => jest.advanceTimersByTime(2_000));
+        expect(screen.getByTestId('row-left-1')).toHaveAttribute('data-status', 'true');
+        expect(screen.getByTestId('row-left-2')).toHaveAttribute('data-status', 'true');
     });
 });
 

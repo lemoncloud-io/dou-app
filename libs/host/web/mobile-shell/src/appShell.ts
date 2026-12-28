@@ -2,6 +2,8 @@ import type { AppShellPort, ShellOrBrowser } from '@chatic/ports';
 
 import type { ShellBridge } from './bridge';
 
+export const PERMISSION_REQUEST_TIMEOUT_MS = 60_000;
+
 export interface MobileShellAppShellOptions {
     readonly edgeSwipe: ShellOrBrowser;
 }
@@ -40,6 +42,7 @@ export const mobileShellAppShell =
                 }
             },
             set: count => bridge.post({ type: 'SetBadgeCount', data: { count } }),
+            clearRoom: (cid, channelId) => bridge.post({ type: 'ClearRoomNotifications', data: { cid, channelId } }),
         },
         dockBadge: null,
         appIcon: {
@@ -65,5 +68,25 @@ export const mobileShellAppShell =
             openStore: () => bridge.post({ type: 'OpenStore', data: {} }),
         },
         selfUpdate: null,
-        systemSettings: { open: () => bridge.post({ type: 'OpenSettings', data: {} }) },
+        systemSettings: {
+            open: target => bridge.post({ type: 'OpenSettings', data: target ? { target } : {} }),
+        },
+        permissions: {
+            asksOnce: base.os === 'ios',
+            status: async permission => {
+                try {
+                    const response = await bridge.request({ type: 'GetPermissionStatus', data: { permission } });
+                    return response.data?.status ?? null;
+                } catch {
+                    return null;
+                }
+            },
+            request: async permission =>
+                (
+                    await bridge.request(
+                        { type: 'RequestPermission', data: { permission } },
+                        { timeoutMs: PERMISSION_REQUEST_TIMEOUT_MS }
+                    )
+                ).data?.status ?? null,
+        },
     });

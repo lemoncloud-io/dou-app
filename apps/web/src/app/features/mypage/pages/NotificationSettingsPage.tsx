@@ -8,10 +8,13 @@ import { useBlurLastMessage } from '../../../hooks';
 import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { haptics } from '../../../bridge/haptics';
+import { PermissionNotice, usePermissionStatus } from '../../permissions';
 
 export const NotificationSettingsPage = () => {
     const { t } = useTranslation();
     const { pushEnabled, setPushEnabled, isSupported: pushSupported } = useDevicePushMute();
+    const { status } = usePermissionStatus('NOTIFICATIONS', pushSupported);
+    const isOff = status === 'DENIED' || status === 'BLOCKED';
     const { blurLastMessage, setBlurLastMessage } = useBlurLastMessage();
 
     return (
@@ -21,6 +24,12 @@ export const NotificationSettingsPage = () => {
             </div>
 
             <div className="flex flex-col gap-[18px] px-4 pb-8 pt-4">
+                {isOff && (
+                    <PermissionNotice
+                        kind="NOTIFICATIONS"
+                        alternative={{ label: t('permissions.alternatives.later') }}
+                    />
+                )}
                 <MenuCard>
                     <ListRow
                         title={t('mypage.pushNotifications')}
@@ -28,12 +37,12 @@ export const NotificationSettingsPage = () => {
                         subtitle={pushSupported ? undefined : t('mypage.push.appOnly')}
                         trailing={
                             <Switch
-                                checked={pushEnabled}
+                                checked={pushEnabled && !isOff}
                                 onCheckedChange={on => {
                                     haptics.play('selection');
                                     setPushEnabled(on);
                                 }}
-                                disabled={!pushSupported}
+                                disabled={!pushSupported || isOff}
                             />
                         }
                     />

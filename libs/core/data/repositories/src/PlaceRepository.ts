@@ -129,8 +129,7 @@ export class PlaceRepository extends BaseRepository implements IPlaceRepository 
             return domain;
         } catch (error) {
             if (existing) {
-                const cleared = Object.fromEntries(Object.keys(normalized as object).map(key => [key, undefined]));
-                await this.placeLocalDataSource.cacheWrite({ ...cleared, ...existing }, requestContext);
+                await this.placeLocalDataSource.cacheWrite(this.undoing(normalized, existing), requestContext);
             }
             throw error;
         }

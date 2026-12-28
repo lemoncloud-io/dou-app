@@ -49,7 +49,8 @@ unmounted, the shortcut would walk an order frozen at the last Home render and â
   canonical row owns the scroll anchor. Favorites are scoped to the active place.
 - Every section keeps its heading while empty (unfiltered) and says what goes there, so the first
   channel or 1:1 has a section and a "+" to start from. A filter shows only the sections it matched.
-  On the Default Cloud there is no "+" for channels, and a 1:1 starts from a phone number, which only
+  Only the cloud's owner gets a "+" for channels ([create-channel.md](./create-channel.md#who-is-offered-one)); on
+  the Default Cloud there is none, and a 1:1 starts from a phone number, which only
   the mobile app does, so the empty line points there instead of leaving a heading with no way in.
 - While the first names of the place's people are loading, the DM section is one block of
   placeholder rows. Drawn row by row it would re-sort as each name arrived.

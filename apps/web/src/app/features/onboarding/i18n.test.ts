@@ -37,6 +37,14 @@ describe('설정 위자드 문구', () => {
         expect(KEYS.filter(k => typeof read(bundle, `setupWizard.${k}`) !== 'string')).toEqual([]);
     });
 
+    it.each(LOCALES)('%s names the limit only for an oversize photo', locale => {
+        const bundle = load(locale);
+        expect(read(bundle, 'setupWizard.imageSizeError')).toContain('10MB');
+        const readError = read(bundle, 'photoSheet.readError');
+        expect(typeof readError).toBe('string');
+        expect(readError).not.toContain('10MB');
+    });
+
     it.each(LOCALES)('%s가 치환 변수를 유지한다', locale => {
         const bundle = load(locale);
         expect(read(bundle, 'setupWizard.nameHint')).toContain('{{max}}');

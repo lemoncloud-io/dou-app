@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 
 import { MOTION_DURATION_MS, MOTION_EASING } from '@chatic/design-system-patterns-mobile';
 
+import { useNewestRowHeight } from './useNewestRowHeight';
 import { useStackIn } from './useStackIn';
 
 type FakeAnimation = { cancel: jest.Mock; onfinish: (() => void) | null; oncancel: (() => void) | null };
@@ -115,5 +116,21 @@ describe('useStackIn', () => {
         expect(animation.cancel).toHaveBeenCalled();
         expect(row.style.display).toBe('');
         expect(content.style.clipPath).toBe('');
+    });
+});
+
+describe('useStackIn after a row that gave up its meta line', () => {
+    it('starts as tall as what the row above lost, so the feed never drops first', () => {
+        const { row, animate, rowRef, contentRef } = setup();
+        const previous = document.createElement('div');
+        let height = 80;
+        Object.defineProperty(previous, 'offsetHeight', { get: () => height });
+        row.after(previous);
+        renderHook(() => useNewestRowHeight({ current: previous }, true));
+        height = 58;
+
+        renderHook(() => useStackIn(rowRef, contentRef, true));
+
+        expect(animate.mock.calls[0][0][0]['marginTop']).toBe('10px');
     });
 });

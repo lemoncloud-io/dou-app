@@ -8,7 +8,8 @@ import { MentionSuggestions } from './MentionSuggestions';
 import type { MentionCandidate } from '../utils/mentionInput';
 
 const EVERYONE: MentionCandidate = { id: '@everyone', label: 'all', everyone: true };
-const MINSU: MentionCandidate = { id: 'u2', label: 'Minsu', thumbnail: 'https://example.test/minsu.png' };
+const PHOTO = 'https://example.test/minsu.png';
+const MINSU: MentionCandidate = { id: 'u2', label: 'Minsu', avatar: { kind: 'inline', src: PHOTO } };
 const RAIN: MentionCandidate = { id: 'u3', label: '레인' };
 
 describe('MentionSuggestions', () => {
@@ -33,7 +34,7 @@ describe('MentionSuggestions', () => {
     it('shows a member photo when there is one', () => {
         render(<MentionSuggestions candidates={[MINSU]} onPick={jest.fn()} />);
 
-        expect(screen.getByRole('option').querySelector('img')).toHaveAttribute('src', MINSU.thumbnail);
+        expect(screen.getByRole('option').querySelector('img')).toHaveAttribute('src', PHOTO);
     });
 
     it('reports the tapped row', () => {

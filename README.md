@@ -188,6 +188,7 @@ dou-app/
 │   └── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
+├── tools/generators/        # The workspace's own Nx generators (`nx g @chatic/tools:<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls
 ├── tools/harness-eval/      # Whether coding agents place new code along the intended structure (B1–B5)
 ├── plugins/dou/             # Claude plugin: skills that walk a person through connecting DoU
@@ -498,11 +499,12 @@ yarn check:doc-links        # Fail on a dead markdown link, or an ADR link whose
 yarn check:doc-korean       # Fail on untranslated Korean prose in a markdown file (AGENTS.md's English policy)
 yarn check:code-korean      # Fail on untranslated Korean prose in a source code comment (same policy)
 yarn check:env              # Fail when apps' local env files disagree on a backend (values never printed)
-yarn ratchet:check         # Fail on more comments, escape hatches, useEffect, unused code, copy-paste or module-boundary disables than a file's baseline
+yarn check:instructions-size # Fail when AGENTS.md or a skill's SKILL.md is over its line budget (scripts/instructions-size-budget.json)
+yarn ratchet:check         # Fail on more comments, escape hatches, useEffect, unused code, copy-paste, module-boundary disables or feature platform calls than a file's baseline, or more web ↔ desktop-web copies than the total
 yarn ratchet:update        # Lower the ratchet baselines to today's counts (never raises); see tools/eslint-rules/README.md
-yarn arch:metrics           # Print the architecture metrics (A1–A9) a structural PR quotes before and after; see scripts/architecture-metrics/README.md
+yarn arch:metrics           # Print the architecture metrics (A1–A10) a structural PR quotes before and after; see scripts/architecture-metrics/README.md
 yarn arch:harness-eval      # Run agents on past changes and score placement (B1–B5); see tools/harness-eval/README.md
-yarn gate                   # What CI's verify job runs, for the projects changed since origin/develop: checks, ratchets, lint, tsc -b, test; lowers and stages source/test-typecheck/boundary-disable baselines that went down
+yarn gate                   # What CI's verify job runs, for the projects changed since origin/develop: checks (instruction size and env files included), ratchets, lint, tsc -b, test; lowers and stages the source, test-typecheck, boundary-disable, platform-API and web ↔ desktop-web baselines that went down
 yarn worktree:setup         # In a fresh git worktree: link/copy env and Firebase files like the main checkout, clone and sync node_modules, turn the nx daemon off, add .watchmanconfig, nx sync (--all: daemon and watchman settings for every worktree)
 yarn worktree:gc            # Preview the worktrees whose pull request merged or closed and that hold no unsaved work; --apply removes them
 yarn harness:footprint      # Disk, memory and CPU the worktrees, caches and dev daemons take on this machine; --json / --out for a before-after record

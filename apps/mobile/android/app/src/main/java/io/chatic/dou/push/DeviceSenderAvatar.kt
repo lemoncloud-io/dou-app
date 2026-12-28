@@ -3,6 +3,7 @@ package io.chatic.dou.push
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 
@@ -65,14 +66,46 @@ internal fun <T> runWithin(
     }
 }
 
+internal const val PUSH_AVATAR_DIR = "push-avatars"
+
+private fun sha256Hex(value: String): String =
+    MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+
+internal fun pushAvatarFile(root: File, key: DeviceAvatarKey): File =
+    File(root, "$PUSH_AVATAR_DIR/${sha256Hex(key.uid)}/${sha256Hex(key.cid)}/${sha256Hex("${key.sid}\n${key.ownerId}")}")
+
+internal fun interface DeviceAvatarFileSource {
+    fun image(key: DeviceAvatarKey): ByteArray?
+}
+
+internal class PushAvatarFileSource(
+    private val maxBytes: Int,
+    private val isImage: (ByteArray) -> Boolean,
+    private val root: () -> File,
+) : DeviceAvatarFileSource {
+    override fun image(key: DeviceAvatarKey): ByteArray? = try {
+        val file = pushAvatarFile(root(), key)
+        if (!file.isFile || file.length() !in 1..maxBytes) {
+            null
+        } else {
+            file.readBytes().takeIf(isImage)?.also { file.setLastModified(System.currentTimeMillis()) }
+        }
+    } catch (e: Exception) {
+        null
+    }
+}
+
 internal class DeviceSenderAvatar(
     private val source: DeviceProfileThumbnailSource,
     private val executor: ExecutorService,
     private val maxBytes: Int,
     private val base64: (String) -> ByteArray,
+    private val received: DeviceAvatarFileSource = DeviceAvatarFileSource { null },
 ) {
     fun load(key: DeviceAvatarKey, timeoutMs: Long): ByteArray? =
-        runWithin(executor, timeoutMs) { decodeImageDataUrl(source.thumbnail(key), maxBytes, base64) }
+        runWithin(executor, timeoutMs) {
+            received.image(key) ?: decodeImageDataUrl(source.thumbnail(key), maxBytes, base64)
+        }
 }
 
 internal class SqliteProfileThumbnailSource(private val databaseFile: () -> File) : DeviceProfileThumbnailSource {

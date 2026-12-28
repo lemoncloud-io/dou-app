@@ -103,7 +103,19 @@
                 "device": { "type": "string", "minLength": 1 },
                 "net": { "enum": ["online", "offline"] },
                 "latency_ms": { "type": "integer", "minimum": 0, "maximum": 30000 },
-                "checkout": { "enum": ["none", "web", "web-sandbox"] }
+                "checkout": { "enum": ["none", "web", "web-sandbox"] },
+                "notify": { "enum": ["auto", "inapp"] },
+                "push": { "$ref": "#/definitions/push" }
+            }
+        },
+        "push": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title"],
+            "properties": {
+                "title": { "type": "string", "pattern": "\\S" },
+                "body": { "type": "string", "minLength": 1 },
+                "room": { "type": "string", "pattern": "^(:channelId|[A-Za-z0-9_.-][A-Za-z0-9_.:-]*)$" }
             }
         },
         "step": {

@@ -52,4 +52,14 @@ describe('useSaveMyProfile', () => {
         });
         expect(result.current.isSaving).toBe(false);
     });
+
+    it('empties the image fields when the image was removed, and leaves them out when it was not touched', async () => {
+        const { result } = renderHook(() => useSaveMyProfile());
+
+        await act(async () => void (await result.current.save({ nick: 'Raine' } as never, null)));
+        expect(setMyProfile).toHaveBeenLastCalledWith({ nick: 'Raine', uploadId: '', thumbnail: '' }, 'place-a');
+
+        await act(async () => void (await result.current.save({ nick: 'Rain' } as never)));
+        expect(setMyProfile).toHaveBeenLastCalledWith({ nick: 'Rain' }, 'place-a');
+    });
 });

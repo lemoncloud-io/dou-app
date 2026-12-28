@@ -1,7 +1,7 @@
 {
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "outDir": "../../../dist/out-tsc",
+        "outDir": "../../../dist/out-tsc/design-system-theme",
         "declaration": true,
         "types": ["node"],
         "jsx": "react-jsx"

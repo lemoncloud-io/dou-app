@@ -9,7 +9,7 @@ mod prefs;
 mod push;
 mod record;
 mod runtime;
-mod simple;
+pub mod simple;
 mod storage;
 pub mod subview;
 mod unfurl;

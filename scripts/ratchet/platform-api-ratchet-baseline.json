@@ -1,0 +1,18 @@
+{
+    "apps/block-kit-builder/src/app/features/payload/CopyPayloadButton.tsx": 1,
+    "apps/desktop-web/src/app/features/settings/hooks/useDevicePushMute.ts": 1,
+    "apps/web/src/app/features/channels/pages/RoomFilesPage.tsx": 1,
+    "apps/web/src/app/features/debug/hooks/usePushRegistration.ts": 1,
+    "apps/web/src/app/features/debug/lib/webStorage.ts": 1,
+    "apps/web/src/app/features/debug/overlay/screens/BridgeScreen.tsx": 1,
+    "apps/web/src/app/features/debug/overlay/screens/CacheTestScreen.tsx": 1,
+    "apps/web/src/app/features/debug/overlay/screens/DeeplinkScreen.tsx": 1,
+    "apps/web/src/app/features/debug/overlay/screens/IapScreen.tsx": 1,
+    "apps/web/src/app/features/debug/overlay/screens/LogBufferScreen.tsx": 1,
+    "apps/web/src/app/features/debug/overlay/screens/PushScreen.tsx": 1,
+    "apps/web/src/app/features/debug/overlay/screens/StorageScreen.tsx": 1,
+    "apps/web/src/app/features/debug/overlay/screens/UploadTestScreen.tsx": 1,
+    "apps/web/src/app/features/debug/overlay/useShellPresence.ts": 1,
+    "apps/web/src/app/features/mypage/hooks/useDevicePushMute.ts": 1,
+    "apps/web/src/app/features/pairing/lib/liveQrScanner.ts": 1
+}

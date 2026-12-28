@@ -1,5 +1,6 @@
 import type {
     OnCheckAppUpdatePayload,
+    OnClearRoomNotificationsPayload,
     OnDeleteFcmTokenPayload,
     OnFetchBadgeBasePayload,
     OnFetchBadgeCountPayload,
@@ -29,6 +30,7 @@ export type NotificationsAndPurchasesAppMessageDataMap = {
     OnFetchBadgeBase: OnFetchBadgeBasePayload;
     OnFetchPushMarks: OnFetchPushMarksPayload;
     OnSetBadgeCount: OnSetBadgeCountPayload;
+    OnClearRoomNotifications: OnClearRoomNotificationsPayload;
     OnShowNotification: OnShowNotificationPayload;
     OnFetchUrlMetadata: OnFetchUrlMetadataPayload;
     OnFetchCurrentPurchases: OnFetchCurrentPurchasesPayload;

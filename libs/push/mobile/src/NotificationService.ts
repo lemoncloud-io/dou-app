@@ -90,6 +90,14 @@ export class NotificationService implements INotificationService {
         return authStatus === AuthorizationStatus.AUTHORIZED || authStatus === AuthorizationStatus.PROVISIONAL;
     }
 
+    async isPermitted(): Promise<boolean> {
+        if (Platform.OS === 'android' && Platform.Version >= 33) {
+            return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+        }
+        const status = await messaging().hasPermission();
+        return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
+    }
+
     private async wouldPrompt(): Promise<boolean> {
         try {
             if (Platform.OS === 'android') {

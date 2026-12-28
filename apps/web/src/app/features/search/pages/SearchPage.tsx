@@ -3,8 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Cloud, MessageSquare } from 'lucide-react';
 
+import { hasAvatar, type AvatarRef, runtime } from '@chatic/runtime-react';
+
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { DefaultAvatar, ImageAvatar, SearchInput, UnreadBadge } from '@chatic/design-system-components-mobile';
+import { ImageAvatar, SearchInput, UnreadBadge } from '@chatic/design-system-components-mobile';
 import { IconImageSolid } from '@chatic/design-system-assets/icons';
 
 import { resolveThreadTarget } from '../../../bridge/navigation/resolveThreadTarget';
@@ -26,19 +29,17 @@ import { useSearchNavigate } from '../hooks/useSearchNavigate';
 
 const AVATAR_SIZE = 42;
 
-const RowAvatar = ({ thumbnail, variant = 'user' }: { thumbnail?: string; variant?: 'user' | 'group' }) =>
-    thumbnail ? (
-        <ImageAvatar src={thumbnail} alt="" size={AVATAR_SIZE} />
-    ) : (
-        <DefaultAvatar size={AVATAR_SIZE} variant={variant} />
-    );
-
-const PlaceRowAvatar = ({ thumbnail }: { thumbnail?: string }) =>
-    thumbnail ? (
-        <ImageAvatar src={thumbnail} alt="" size={AVATAR_SIZE} />
-    ) : (
-        <IconImageSolid size={AVATAR_SIZE} className="text-brand-ink dark:text-white/80" />
-    );
+const PlaceRowAvatar = ({ avatar }: { avatar?: AvatarRef }) => (
+    <runtime.avatar.AvatarSource avatar={avatar}>
+        {src =>
+            src ? (
+                <ImageAvatar src={src} alt="" size={AVATAR_SIZE} />
+            ) : (
+                <IconImageSolid size={AVATAR_SIZE} className="text-brand-ink dark:text-white/80" />
+            )
+        }
+    </runtime.avatar.AvatarSource>
+);
 
 export const SearchPage = () => {
     const { t, i18n } = useTranslation();
@@ -185,7 +186,7 @@ export const SearchPage = () => {
                                 {rows.places.map(place => (
                                     <ResultRow
                                         key={`${place.cid}:${place.placeId}`}
-                                        leading={<PlaceRowAvatar thumbnail={place.thumbnail} />}
+                                        leading={<PlaceRowAvatar avatar={place.avatar} />}
                                         title={<HighlightText text={place.name} query={trimmed} />}
                                         onClick={() => openPlace(place)}
                                     />
@@ -201,7 +202,13 @@ export const SearchPage = () => {
                                 {rows.channels.map(channel => (
                                     <ResultRow
                                         key={`${channel.cid}:${channel.channelId}`}
-                                        leading={<RowAvatar thumbnail={channel.thumbnail} variant={channel.glyph} />}
+                                        leading={
+                                            <RecordAvatar
+                                                avatar={channel.avatar}
+                                                size={AVATAR_SIZE}
+                                                variant={channel.glyph}
+                                            />
+                                        }
                                         title={<HighlightText text={channel.name} query={trimmed} />}
                                         badge={
                                             (channel.memberNo ?? 0) > 1 ? (
@@ -231,8 +238,8 @@ export const SearchPage = () => {
                                     <ResultRow
                                         key={`${chat.cid}:${chat.chatId}`}
                                         leading={
-                                            chat.senderThumbnail || chat.senderName ? (
-                                                <RowAvatar thumbnail={chat.senderThumbnail} />
+                                            hasAvatar(chat.senderAvatar) || chat.senderName ? (
+                                                <RecordAvatar avatar={chat.senderAvatar} size={AVATAR_SIZE} />
                                             ) : (
                                                 <span className="flex size-9 items-center justify-center rounded-full bg-secondary text-foreground">
                                                     <MessageSquare size={18} />

@@ -29,4 +29,5 @@ export const desktopShellAppShell =
             restart: () => bridge.post({ type: 'RestartToUpdate', data: {} }),
         },
         systemSettings: null,
+        permissions: null,
     });

@@ -1,9 +1,7 @@
 import type { ShareAction } from 'react-native';
 
-import { memoryStorageFile } from '../services/subWebView/memoryStorageFile';
-import { SubWebViewService } from '../services/subWebView/SubWebViewService';
-import { SubWebViewStorage } from '../services/subWebView/subWebViewStorage';
-import type { SubWebViewEvent } from '../services/subWebView/types';
+import { memoryStorageFile, SubWebViewService, SubWebViewStorage } from '@chatic/mini-app-host/mobile';
+import type { SubWebViewEvent } from '@chatic/mini-app-host/mobile';
 import { createSubBridgeHandlers, PERMISSION_REQUESTS, permittedSubBridgeHandlers } from './subBridgeHandlers';
 import { deriveSubWebViewUserKey } from './subWebViewUserKey';
 

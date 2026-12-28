@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { E2E_BASE_URL, E2E_PORT, WEB_SERVER_ENV } from './src/support/env';
+import { BUILT_APP, E2E_BASE_URL, E2E_PORT, WEB_SERVER_ENV } from './src/support/env';
 import type { E2EOptions } from './src/support/test';
 
 const CI = !!process.env['CI'];
@@ -11,7 +11,7 @@ const appUserAgent = (prefix: string, platform: string) => `(${prefix}; DoU E2E/
 
 export default defineConfig<E2EOptions>({
     testDir: './src/specs',
-    globalSetup: './src/support/warm-up.ts',
+    globalSetup: BUILT_APP ? undefined : './src/support/warm-up.ts',
     outputDir: '../../dist/.playwright/apps/web-e2e/test-results',
     snapshotPathTemplate: '{testDir}/{testFileDir}/{testFileName}-snapshots/{arg}-{projectName}{ext}',
     expect: {
@@ -53,11 +53,13 @@ export default defineConfig<E2EOptions>({
         },
     ],
     webServer: {
-        command: `npx vite --port ${E2E_PORT} --strictPort`,
+        command: BUILT_APP
+            ? `npx vite build --config ../web-e2e/vite.built.config.mts && npx vite preview --port ${E2E_PORT} --strictPort`
+            : `npx vite --port ${E2E_PORT} --strictPort`,
         cwd: '../web',
         url: E2E_BASE_URL,
         env: WEB_SERVER_ENV,
         reuseExistingServer: !CI,
-        timeout: 180_000,
+        timeout: BUILT_APP ? 420_000 : 180_000,
     },
 });

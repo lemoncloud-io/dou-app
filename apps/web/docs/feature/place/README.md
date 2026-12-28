@@ -12,10 +12,10 @@ place from the URL rather than from the active session.
 
 ## Layout
 
-Six screens; six components — the channel-sort bottom sheet, `PlaceMemberRow`, the place confirm
+Seven screens; eight components — the channel-sort bottom sheet, `PlaceMemberRow`, the place confirm
 `PlaceConfirmDialog` (leave, remove) and the delete confirm built on it, `PlaceDeleteDialog`, the
-one-button `PlaceNoticeDialog`, and `PlaceDeletedNotice`, which the private shell mounts above every
-screen; two hooks (`usePlaceOwnerProfile`, `usePlaceMembers`) and a `lib/` of two pure functions:
+one-button `PlaceNoticeDialog`, `PlaceDeletedNotice`, which the private shell mounts above every
+screen, and `WorkEmailSection` and `WorkEmailField`, the work email read and edited; two hooks (`usePlaceOwnerProfile`, `usePlaceMembers`) and a `lib/` of two pure functions:
 `orderPlaceMembers` (the member screen's order) and `placeActionFailure` (which sentence a failed
 leave, delete or removal gets). The dialogs set Korean so a line wraps between words, never inside
 one, and keep the line breaks the copy carries (`PLACE_DIALOG_TEXT`). There is no `types/`: the edit path reuses `runtime.data.useUpdatePlace`, the profile form is the shared
@@ -41,15 +41,16 @@ is why several rows simply do not exist on the relay's default place.
 `edit` writes and `detail` reads — apart from its one action row at the foot, below. The word `info` is not used anywhere — in a file name, a route, or
 an i18n key — because it reads as both.
 
-| Page                     | Route (`ROUTES.place.*`)            | Who can open it                  |
-| ------------------------ | ----------------------------------- | -------------------------------- |
-| `PlaceSettingsHubPage`   | `/place/:placeId/settings`          | Anyone in the place              |
-| `PlaceDetailPage`        | `/place/:placeId/settings/detail`   | Anyone — leave / delete at foot  |
-| `PlaceDetailPage`        | `/place/:placeId`                   | Same page, `ROUTES.place.detail` |
-| `PlaceEditPage`          | `/place/:placeId/settings/edit`     | Owner only                       |
-| `PlaceProfilePage`       | `/place/:placeId/settings/profile`  | Anyone — edits their own nick    |
-| `PlaceChannelManagePage` | `/place/:placeId/settings/channels` | Anyone in the place              |
-| `PlaceMembersPage`       | `/place/:placeId/settings/members`  | Anyone in the place              |
+| Page                     | Route (`ROUTES.place.*`)                | Who can open it                  |
+| ------------------------ | --------------------------------------- | -------------------------------- |
+| `PlaceSettingsHubPage`   | `/place/:placeId/settings`              | Anyone in the place              |
+| `PlaceDetailPage`        | `/place/:placeId/settings/detail`       | Anyone — leave / delete at foot  |
+| `PlaceDetailPage`        | `/place/:placeId`                       | Same page, `ROUTES.place.detail` |
+| `PlaceEditPage`          | `/place/:placeId/settings/edit`         | Owner only                       |
+| `PlaceProfilePage`       | `/place/:placeId/settings/profile`      | Anyone — reads their own profile |
+| `PlaceProfileEditPage`   | `/place/:placeId/settings/profile/edit` | Anyone — nick, photo, work email |
+| `PlaceChannelManagePage` | `/place/:placeId/settings/channels`     | Anyone in the place              |
+| `PlaceMembersPage`       | `/place/:placeId/settings/members`      | Anyone in the place              |
 
 The hub holds two cards — **Settings** (my profile, place profile, place information, members) and
 **Chats** (sort, manage). The design also draws a place-notifications switch; place push has no
@@ -94,6 +95,21 @@ active place and refuses while a site switch is in flight: the switch pre-applie
 before `auth.switch` commits, so in that window the selection names a place the session is not on
 yet. `setMyProfile` still names its site, and uses it to check the answer — see
 [`@chatic/data-*`](../../../../../libs/core/data/docs/repositories/domains.md).
+
+**My profile page shows two emails and never mixes them.** The work email is what people in my rooms
+see; it belongs to the cloud, not to one place, and comes from `runtime.data.useMyWorkEmail`. The
+sign-up email comes from the account and only I see it. My own row in the user cache is no source for
+either ([ADR-0467](../../../../../docs/adr/0467-the-work-email-is-read-on-its-own-and-never-from-my-cached-row.md)).
+Where the server has no work email the section and the field are absent. When the read fails, both
+screens say so and offer a retry (`WorkEmailLoadError`), and the rest of the form stays editable.
+
+**The edit page sends only what changed, the email first.** `PlaceProfileForm` takes the email as its
+`extra` part. When the email is stored and the profile then fails, the page stays open and the retry
+sends the profile alone. A malformed address blocks saving at once, but its message waits until the
+field is left.
+
+**The register row turns into the address after the way back.** `WorkEmailSection` keeps showing what
+it last showed until the page transition is over, then swaps the two rows with `CollapsePresence`.
 
 ### What the server actually sends
 
@@ -209,14 +225,20 @@ finishes it.
 ### Editing rules
 
 `PlaceEditPage` holds name, introduction and image in local state, seeds them once per place id, and
-sends only what changed:
+sends only what changed. Its chrome is the shared edit frame
+([shell/create-and-edit-frames.md](../../shell/create-and-edit-frames.md)):
+`EditScreen` as a page — back on the left, the save as a text button on the right of the top bar, a
+leave guard when something changed — and `PhotoField` for the photo sheet (album, camera, remove). A
+save toasts and goes back.
 
-- Name is 1–20 characters and gates the submit button; introduction is clamped to 100 characters in
+- Name is 1–20 characters (not blank) and gates the save button; introduction is clamped to 100 characters in
   `onChange` (`Textarea` deliberately has no counter and no hard cap of its own); an image is
-  ≤ 10 MB of jpeg, png or webp and is resized to 150 px square base64 before it goes out.
-- `desc` and `thumbnail` ride the payload **only when dirty**, so a partial update never erases the
+  ≤ 10 MB of jpeg, png or webp and is resized to a 150 px square JPEG,
+  uploaded when the form is saved ([avatars](../../../../../libs/core/data/docs/uploads/avatars.md)).
+- `desc` and the image ride the payload **only when dirty**, so a partial update never erases the
   other field. Clearing the introduction is therefore an explicit `desc: ''`, which the server
-  treats as a clear.
+  treats as a clear. A removed photo goes out the same way, as `avatar: null`, which empties
+  both the upload id and the inline image.
 - Seeding happens inside the same guarded block that latches the place id. Outside it, a background
   re-emit of the place row would overwrite what the user is typing.
 - `id` is required on `place.update` and equals `sid` for a place. The repository normalizes a
@@ -251,7 +273,7 @@ sends only what changed:
   are invited that way; a custom cloud invites through the cloud invite flow. The gate is on rendering,
   not on the fetch. They are outside the selection: an invite id is not a channel id and the delete-or-leave
   branch does not apply; tapping one goes to the waiting screen, which owns cancel and reissue.
-- **`PlaceProfilePage` waits for what it seeds from.** The shared form seeds its fields exactly once, so the
+- **`PlaceProfileEditPage` waits for what it seeds from.** The shared form seeds its fields exactly once, so the
   page renders the form only when the read has settled (`usePlaceProfileAbsent` is not `undefined`) and,
   when a profile exists, when its row has arrived. The absent flag resolves from a direct read while the row
   comes through the observer, whose re-emit after the cache write is debounced, so on a cold row the flag
@@ -263,7 +285,7 @@ sends only what changed:
   animates a `0fr`/`1fr` grid row instead of unmounting, because a removed node cannot animate and a `max-h`
   cap animates toward the cap rather than the caption's real height. The introduction box is 116 px tall (96 cut off the last line),
   sized so a full 100 characters still fits unscrolled in the worst case (all CJK wraps to four lines).
-  The scaffold does not pad above `PageHeader`, which frosts its own notch strip.
+  The scaffold does not pad above the top bar, which frosts its own notch strip.
 - **The information screen keys its name off the URL's place**, never the session's selected cloud.
   `resolvePlaceDisplayName` ORs its default-cloud flag with the id check, so passing the session's flag
   would brand any place row viewed while the relay is active, including a cloud place reached by direct
@@ -293,9 +315,12 @@ screens. `/place/:placeId` reaches the detail screen directly.
 
 The dropdown entry is disabled when no place is active, because every route here is keyed by a place
 id. The per-place profile has two front doors and one implementation: this group's
-`PlaceProfilePage` renders `ui/components/PlaceProfileForm` with `container="page"`, and channel
+`PlaceProfileEditPage` renders `ui/components/PlaceProfileForm` with `container="page"`, and channel
 settings renders the same form as a dialog. State and validation live in the form and both callers
-save through `useSetMyPlaceProfile`, so only the chrome differs.
+save through `useSetMyPlaceProfile`, so only the chrome differs. The form is edit-only and sits on
+`EditScreen` with `PhotoField`: a save toasts and closes, a failure toasts and stays, and removing a
+photo the profile had is sent as `avatar: null` (an untouched photo is not sent). Creating a first profile is a different component, the step flow
+`PlaceProfileCreateDialog` ([home/place-profile](../home/place-profile.md)).
 
 ### Adding a field to the place record
 
@@ -345,7 +370,8 @@ Traps:
 
 - **The `ui` barrel cannot be imported in these tests.** `app/ui/index.ts` pulls in
   `PrivateLayout → CloudLogo → @chatic/assets`, which jest cannot parse. Mock it, or import the
-  concrete module — `PlaceProfileForm` imports `PageHeader` by direct path for this reason.
+  concrete module — `PlaceProfileForm` imports `EditScreen` and `PhotoField` by direct path for this
+  reason.
 - **An owner cloud session is not reproducible locally.** The photo avatar, the owner name label and
   the owner row only render with a real owner session; the unit tests are the coverage for those
   four combinations.

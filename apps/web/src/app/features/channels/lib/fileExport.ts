@@ -10,7 +10,7 @@ export type FileExportOutcome =
     | { kind: 'shared' }
     | { kind: 'saved'; location: string }
     | { kind: 'save-dismissed' }
-    | { kind: 'permission' }
+    | { kind: 'permission'; canAskAgain: boolean }
     | { kind: 'save-update-required' }
     | { kind: 'cancelled' }
     | { kind: 'timed-out' }
@@ -39,6 +39,9 @@ export interface FileExportInput {
 
 const codeOf = (error: unknown) => (error as { code?: string } | null)?.code;
 
+const canAskAgain = (error: unknown): boolean =>
+    (error as { details?: { canAskAgain?: boolean } } | null)?.details?.canAskAgain === true;
+
 class StepError extends Error {
     constructor(
         readonly step: FileUse,
@@ -55,7 +58,7 @@ const fromDownload = (result: Exclude<DownloadResult, { kind: 'file' }>): FileEx
 const fromStepError = ({ step, cause }: StepError): FileExportOutcome => {
     switch (codeOf(cause)) {
         case 'PERMISSION_DENIED':
-            return step === 'save' ? { kind: 'permission' } : { kind: 'failed' };
+            return step === 'save' ? { kind: 'permission', canAskAgain: canAskAgain(cause) } : { kind: 'failed' };
         case 'TIMEOUT':
             return { kind: 'timed-out' };
         default:

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { SubWebViewMenuAction, SubWebViewMiniApp } from '@chatic/bridge-messages';
 import { logger } from '@chatic/logger';
 import { runtime, type DomainMiniApp } from '@chatic/runtime-react';
 import { buildMiniAppLaunchParams, subWebViewTrustOf, type SubWebViewTrust } from '@chatic/mini-app-protocol';
@@ -45,6 +46,11 @@ export interface PendingConsent {
     url: string;
 }
 
+interface Launch extends PendingConsent {
+    id: string | null;
+    miniApp?: SubWebViewMiniApp;
+}
+
 interface Options {
     cloudId: string | null;
     cloudName: string;
@@ -52,9 +58,18 @@ interface Options {
     active: readonly DomainMiniApp[];
     onOpened?: (outcome: MiniAppOpenOutcome) => void;
     onAddRequested?: () => void;
+    onMenuAction?: (id: string, action: SubWebViewMenuAction) => void;
 }
 
-export const useMiniAppOpener = ({ cloudId, cloudName, isOwner, active, onOpened, onAddRequested }: Options) => {
+export const useMiniAppOpener = ({
+    cloudId,
+    cloudName,
+    isOwner,
+    active,
+    onOpened,
+    onAddRequested,
+    onMenuAction,
+}: Options) => {
     const { selectedSiteId } = runtime.session.useSessionSelection();
     const { places } = useActiveCloudPlaces();
     const place = places.find(candidate => candidate.id === selectedSiteId);
@@ -63,7 +78,7 @@ export const useMiniAppOpener = ({ cloudId, cloudName, isOwner, active, onOpened
     const placeNick = useMyProfile().profile?.nick;
     const profileName = realName(runtime.session.useRuntimeProfile().userName);
 
-    const [pending, setPending] = useState<{ cloudId: string | null; consent: PendingConsent | null }>({
+    const [pending, setPending] = useState<{ cloudId: string | null; consent: Launch | null }>({
         cloudId,
         consent: null,
     });
@@ -72,13 +87,24 @@ export const useMiniAppOpener = ({ cloudId, cloudName, isOwner, active, onOpened
 
     const opening = useRef(false);
     const openedHub = useRef<{ viewId: string; cloudId: string } | null>(null);
+    const openedApp = useRef<{ viewId: string; cloudId: string; id: string } | null>(null);
     const onOpenedRef = useRef(onOpened);
     onOpenedRef.current = onOpened;
     const answerHub = useRef<(hubCloudId: string, request: HubRequest) => void>(() => undefined);
 
+    const answerMenu = useRef<(appCloudId: string, id: string, action: SubWebViewMenuAction) => void>(() => undefined);
+    answerMenu.current = (appCloudId, id, action) => {
+        if (appCloudId === cloudId) onMenuAction?.(id, action);
+    };
+
     useEffect(
         () =>
             runtime.links.subWebView?.onClosed(closed => {
+                const opened = openedApp.current;
+                if (closed && closed.viewId === opened?.viewId) {
+                    openedApp.current = null;
+                    if (closed.action) answerMenu.current(opened.cloudId, opened.id, closed.action);
+                }
                 const hub = openedHub.current;
                 if (!closed || closed.viewId !== hub?.viewId) return;
                 openedHub.current = null;
@@ -88,7 +114,7 @@ export const useMiniAppOpener = ({ cloudId, cloudName, isOwner, active, onOpened
     );
 
     const launch = useCallback(
-        async (url: string, trust: SubWebViewTrust) => {
+        async ({ id, url, miniApp }: Launch, trust: SubWebViewTrust) => {
             if (!cloudId || opening.current) return;
             if (!uid) {
                 onOpenedRef.current?.('failed');
@@ -106,9 +132,15 @@ export const useMiniAppOpener = ({ cloudId, cloudName, isOwner, active, onOpened
                 trust
             );
             try {
-                const opened: SubWebViewOpening = await openSubWebView({ url, params });
+                const opened: SubWebViewOpening = await openSubWebView({
+                    url,
+                    params,
+                    ...(miniApp ? { miniApp } : {}),
+                });
                 openedHub.current =
                     opened.via === 'subWebView' && trust === 'firstParty' ? { viewId: opened.viewId, cloudId } : null;
+                openedApp.current =
+                    opened.via === 'subWebView' && id && miniApp ? { viewId: opened.viewId, cloudId, id } : null;
                 onOpenedRef.current?.(opened.via === 'subWebView' ? 'opened' : 'outside');
             } catch (error) {
                 logger.error('router.mini_app_open_failed', 'A mini app could not be opened', {
@@ -124,18 +156,19 @@ export const useMiniAppOpener = ({ cloudId, cloudName, isOwner, active, onOpened
     );
 
     const open = useCallback(
-        (app: DomainMiniApp | null) => {
+        (app: DomainMiniApp | null, miniApp?: SubWebViewMiniApp) => {
             const url = app?.url ?? miniAppHubUrl(isDevBuild() ? 'dev' : 'prod');
+            const launching: Launch = { id: app?.id ?? null, name: app?.name ?? '', url, miniApp };
             const trust = subWebViewTrustOf(url);
             if (!trust) {
                 onOpenedRef.current?.('failed');
                 return;
             }
             if (trust === 'external' && app && !hasConsent(accountId, hostOf(url))) {
-                setPending({ cloudId, consent: { name: app.name, url } });
+                setPending({ cloudId, consent: launching });
                 return;
             }
-            void launch(url, trust);
+            void launch(launching, trust);
         },
         [launch, accountId, cloudId]
     );
@@ -160,7 +193,7 @@ export const useMiniAppOpener = ({ cloudId, cloudName, isOwner, active, onOpened
             setPending({ cloudId, consent: null });
             if (!agreed || !consent) return;
             writeConsent(accountId, hostOf(consent.url));
-            void launch(consent.url, 'external');
+            void launch(consent, 'external');
         },
         [pendingConsent, launch, accountId, cloudId]
     );

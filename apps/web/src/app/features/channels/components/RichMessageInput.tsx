@@ -36,6 +36,8 @@ import {
     type ComposerMarkdownWithCaret,
     readComposerMarkdownWithCaret,
 } from '@chatic/design-system-chat-core';
+import { Loader2 } from 'lucide-react';
+
 import { IconSend } from '@chatic/design-system-assets/icons';
 import type { MessageInputProps } from '@chatic/design-system-components-mobile';
 import { cn } from '@chatic/design-system-primitives';
@@ -47,6 +49,7 @@ const COMPOSER_FONT = IS_SAFARI || IS_IOS || IS_APPLE_WEBKIT ? undefined : '[fon
 
 export interface RichMessageInputProps extends Omit<MessageInputProps, 'onKeyDown'> {
     onEnterKey?: (event: KeyboardEvent) => boolean;
+    sendBusyLabel?: string;
 }
 
 const PILL_MAX_HEIGHT = 48;
@@ -283,6 +286,7 @@ const Field = ({
     inputRef,
     leadingSlot,
     sendReady = false,
+    sendBusyLabel,
     className,
     emitted,
 }: RichMessageInputProps & { emitted: React.MutableRefObject<string> }) => {
@@ -332,6 +336,7 @@ const Field = ({
 
     const hasText = !disabled && value.trim().length > 0;
     const canSend = hasText || (!disabled && sendReady);
+    const isSendBusy = !!sendBusyLabel && !canSend;
 
     const keepCaretOnField = (event: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) => {
         if (!(event.target instanceof Node && scrollRef.current?.contains(event.target))) event.preventDefault();
@@ -394,14 +399,19 @@ const Field = ({
                 data-testid="composer-send"
                 disabled={disabled}
                 aria-disabled={!canSend}
-                aria-label={sendLabel}
+                aria-busy={isSendBusy || undefined}
+                aria-label={isSendBusy ? sendBusyLabel : sendLabel}
                 className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-full p-[9px] transition-colors',
-                    canSend ? 'bg-brand-ink' : 'bg-control-idle',
+                    canSend || isSendBusy ? 'bg-brand-ink' : 'bg-control-idle',
                     !canSend && 'cursor-not-allowed'
                 )}
             >
-                <IconSend className="size-[18px] text-white" strokeWidth={2.5} />
+                {isSendBusy ? (
+                    <Loader2 className="size-[18px] shrink-0 animate-spin text-white" aria-hidden />
+                ) : (
+                    <IconSend className="size-[18px] text-white" strokeWidth={2.5} />
+                )}
             </button>
         </div>
     );

@@ -214,6 +214,9 @@ sit on the icon indefinitely.
   was backgrounded the native badge drifts (iOS zeroes it when the app becomes active, and both
   platforms add one per push), so re-sending overwrites the drift and resets the native increment
   base for the next background session.
+- **A room that falls from unread to zero has its notifications cleared** (`iconBadge.clearRoom`), which covers a
+  room read on another device while this one saw it unread; the open room is cleared by `useReadMarker`. Only a fall seen in the active cloud
+  counts: a room at zero on the first render was not read just now, and a total of 0 never clears everything.
 - **Divergence is checked against the last value pushed, never the current total.** The question is
   "is the device still showing what we told it?"; comparing a fresh total to the icon would flag every
   ordinary read as a mismatch. The icon is read before it is overwritten, which is the moment the

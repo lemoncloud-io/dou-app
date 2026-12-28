@@ -5,6 +5,7 @@ const { spawnSync } = require('child_process');
 
 const { readInput, modeOf, decideBlock, record, loadState, BLOCKS_BEFORE_ESCAPE } = require('./lib.cjs');
 const { nodeEnv } = require('../../scripts/gate.js');
+const { nodeModulesDrift, planWorkspaceLinks } = require('../../scripts/worktree-setup.js');
 
 const COMMIT =
     /(?:^|&&|\|\||[;|(\n])\s*((?:\w+=(?:"[^"]*"|'[^']*'|\S+)\s+)*)(?:\S*\/)?git((?:\s+(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)|-c\s+\S+|--[\w-]+(?:=\S+)?))*)\s+commit(?=\s|$)/;
@@ -171,15 +172,26 @@ const failedSteps = output =>
 
 const yarnEnv = (env = process.env) => ({ ...env, NODE_AUTH_TOKEN: env.NODE_AUTH_TOKEN || 'unused' });
 
-const installCurrent = (root, env) =>
-    !fs.existsSync(path.join(root, 'yarn.lock')) ||
-    spawnSync('yarn', ['check', '--integrity'], { cwd: root, env: yarnEnv(env), encoding: 'utf8', timeout: 120_000 })
-        .status === 0;
+const installCurrent = root => !fs.existsSync(path.join(root, 'yarn.lock')) || nodeModulesDrift(root).inSync;
 
 const SLOT_WAIT_MIN = 20;
 const GATE_RUN_MIN = 25;
 const NO_SLOT = 75;
 const TIMED_OUT = 124;
+const KILLED = { 129: 'SIGHUP', 130: 'SIGINT', 137: 'SIGKILL', 143: 'SIGTERM' };
+const YARN_KILLED = /(?:^|\n)error Command failed with signal "(SIG\w+)"\.?\s*(?:\ninfo Visit[^\n]*)?\s*$/;
+
+const killedBy = (result, output) => result.signal || KILLED[result.status] || output.match(YARN_KILLED)?.[1];
+
+const linksHint = root => {
+    try {
+        return planWorkspaceLinks(root).plans?.length
+            ? '\nnode_modules lacks links to some workspace packages; run `yarn worktree:setup` if a @chatic package was not found.'
+            : '';
+    } catch {
+        return '';
+    }
+};
 
 const gateEnv = (env = process.env) => ({
     ...yarnEnv(env),
@@ -220,8 +232,9 @@ const gateProblems = (root, runGate, isInstallCurrent = installCurrent, hasPasse
         const failed = steps.length ? ` Failed before the limit: ${steps.join(', ')}.` : '';
         return { problems: [], notes: [`yarn gate could not finish in ${root} (${why}); run it by hand before pushing.${failed}`], unrun: why, steps };
     }
-    if (result.error || result.signal || (result.status === 2 && /cannot resolve a merge base/.test(output))) {
-        const why = result.error ? result.error.message : result.signal ? `killed by ${result.signal}` : `exit 2: ${tail.split('\n').pop()}`;
+    const signal = steps.length ? undefined : killedBy(result, output);
+    if (result.error || signal || (result.status === 2 && /cannot resolve a merge base/.test(output))) {
+        const why = result.error ? result.error.message : signal ? `killed by ${signal}` : `exit 2: ${tail.split('\n').pop()}`;
         return { problems: [], notes: [`yarn gate could not run in ${root} (${why}); run it by hand before pushing.`], unrun: why, steps };
     }
     if (/error TS6305/.test(output)) {
@@ -234,15 +247,15 @@ const gateProblems = (root, runGate, isInstallCurrent = installCurrent, hasPasse
             steps,
         };
     }
-    if (!isInstallCurrent(root, env)) {
+    if (!isInstallCurrent(root)) {
         return {
             problems: [],
-            notes: [`yarn gate failed in ${root}, but \`yarn check --integrity\` says node_modules does not match yarn.lock, so the failure may be the install; run \`yarn install\` and \`yarn gate\` before pushing.\n${tail}`],
+            notes: [`yarn gate failed in ${root}, but node_modules does not hold the packages yarn.lock names, so the failure may be the install; run \`yarn install\` and \`yarn gate\` before pushing.\n${tail}`],
             unrun: 'node_modules does not match yarn.lock',
             steps,
         };
     }
-    return { problems: [`yarn gate failed in ${root} (exit ${result.status}):\n${tail}`], notes: [], steps };
+    return { problems: [`yarn gate failed in ${root} (exit ${result.status}):\n${tail}${linksHint(root)}`], notes: [], steps };
 };
 
 const WIP = /^\s*wip\b/i;

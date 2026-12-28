@@ -30,6 +30,14 @@ there, because the installed native shell has to be able to build one and it com
 vocabulary alone. Everything here is behaviour: matching a reply to its caller, buffering until the
 channel exists, giving up on a timeout, answering a message nobody handles.
 
+## Contract
+
+The bridge carries no port of its own: it is how a page's host ports reach a shell (see
+[`libs/host/`](../host/README.md)). What it carries is checked in two places: most payload types are aliases of
+the port types in `@chatic/ports`, and `libs/runtime/core/src/api/host/contractShapes.spec.ts` pins the two that are
+composed instead; and `apps/desktop-studio/scripts/check-bridge-contract.mjs` (CI's `checks` job) checks that the
+desktop shells answer the messages the phone shell does.
+
 ## Purpose
 
 Consumers see the two barrels and nothing else. `tsconfig.base.json` maps `@chatic/bridge-client` and
@@ -489,7 +497,7 @@ is what these samples measure, before anything is built to prevent it (ADR-0167)
 web runtime                             apps/web · apps/desktop-web
   └─ webClient                          libs/bridge/client/src/provider.ts — module singleton
        ├─ new NativeBridgeAdapter()     binds window+document 'message' on first subscribe
-       ├─ version  BRIDGE_VERSION ('2.36.0')
+       ├─ version  BRIDGE_VERSION ('2.38.0')
        ├─ timeoutMs 15000               overrides the class default of 10000
        └─ pendingBuffer new MessageQueue()
   └─ setupBridgeLogger()                apps/web/src/main.tsx — no-op unless isNative()
@@ -693,7 +701,7 @@ npx nx run-many -t typecheck --exclude=block-kit-builder,@chatic/mobile,chatic-d
 
 ## Versioning
 
-`BRIDGE_VERSION` in `version.ts` is `2.36.0` and `package.json` says `2.1.0`. They are different
+`BRIDGE_VERSION` in `version.ts` is `2.38.0` and `package.json` says `2.1.0`. They are different
 numbers on purpose: the package version is npm's, and `BRIDGE_VERSION` is the runtime protocol the
 WebView contract speaks. There is one protocol constant; `BRIDGE_VERSION_INFO` carries it twice, as
 `bridgeVersion` and `protocolVersion`, because the web's debug screen prints both rows.
@@ -720,7 +728,10 @@ more (`FetchSafeArea`, `FetchBackgroundStatus` and the four `*AppLogBuffer` requ
 the deployed web rather than a copy it was installed with, so once the web sources stop sending a
 message no production shell receives it, and the handshake stops listing them. A custom bundle loaded
 on purpose (the phone's non-PROD web zip, the desktop custom UI) can be older and still send one; it
-gets `NOT_FOUND`, which is accepted (ADR-0226).
+gets `NOT_FOUND`, which is accepted (ADR-0226). `2.37.0` added `GetPermissionStatus`, which never shows a
+prompt, `target` on `OpenSettings` and `prompt` on `FetchFcmToken`; a web build asks the handshake's list
+before it draws a permission's state. `2.38.0` added `ClearRoomNotifications`, which the web sends without
+waiting for an answer: a shell without it answers `NOT_FOUND` and keeps the read room's notifications.
 
 ## Constraints worth knowing
 

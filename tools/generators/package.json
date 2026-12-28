@@ -1,0 +1,10 @@
+{
+    "name": "@chatic/tools",
+    "version": "0.0.1",
+    "private": true,
+    "generators": "./generators.json",
+    "exports": {
+        ".": "./generators.json",
+        "./package.json": "./package.json"
+    }
+}

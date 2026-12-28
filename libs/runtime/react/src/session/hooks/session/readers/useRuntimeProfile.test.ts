@@ -100,6 +100,24 @@ describe('useRuntimeProfile', () => {
         expect(result.current.isGuest).toBe(false);
     });
 
+    it('shows the account image, not an older thumbnail left on the cached row', () => {
+        setSession({ userId: 'me', sessionUser: { uploadId: '9' }, hasCloud: false });
+        emit({ cid: 'default', name: 'Cache', thumbnail: 'data:old' });
+
+        const { result } = renderHook(() => useRuntimeProfile());
+
+        expect(result.current.avatar).toEqual({ kind: 'upload', cid: 'default', uploadId: '9' });
+    });
+
+    it('shows no image after a removal, even with an older thumbnail on the cached row', () => {
+        setSession({ userId: 'me', sessionUser: { uploadId: '', photo: '' }, hasCloud: false });
+        emit({ cid: 'default', name: 'Cache', thumbnail: 'data:old' });
+
+        const { result } = renderHook(() => useRuntimeProfile());
+
+        expect(result.current.avatar).toEqual({ kind: 'none' });
+    });
+
     it('falls back to Unknown with no session and no uid', () => {
         setSession({ userId: null });
 

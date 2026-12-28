@@ -119,4 +119,20 @@ describe('UploadSocketDataSource', () => {
 
         await expect(dataSource.start(startPayload)).rejects.toBe(error);
     });
+
+    it('sends upload.read for one id and returns the checked address', async () => {
+        mockGateways.upload.read.mockResolvedValue({
+            id: 'up-1',
+            status: 'stored',
+            url: 'https://s3/r',
+            name: 'a.jpg',
+        });
+
+        await expect(dataSource.read({ id: 'up-1' })).resolves.toEqual({
+            id: 'up-1',
+            status: 'stored',
+            url: 'https://s3/r',
+        });
+        expect(mockGateways.upload.read).toHaveBeenCalledWith({ id: 'up-1' });
+    });
 });

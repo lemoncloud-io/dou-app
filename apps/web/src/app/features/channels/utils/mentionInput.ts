@@ -1,4 +1,4 @@
-import type { ChatMentionBody } from '@chatic/runtime-react';
+import type { AvatarRef, ChatMentionBody } from '@chatic/runtime-react';
 
 export const EVERYONE_ALIASES: readonly string[] = ['all', '전체', 'channel', 'here', 'everyone'];
 
@@ -15,7 +15,7 @@ export interface MentionPick {
 export interface MentionCandidate {
     id: string;
     label: string;
-    thumbnail?: string;
+    avatar?: AvatarRef;
     everyone?: boolean;
     keywords?: readonly string[];
 }
@@ -127,7 +127,7 @@ interface MentionCandidateSources {
     memberIds: readonly string[];
     me: string | null | undefined;
     nameOf: (id: string) => string;
-    avatarOf: (id: string) => string | undefined;
+    avatarOf: (id: string) => AvatarRef;
     unknownLabel: string;
     everyoneKeyword: string;
     everyoneLabel: string;
@@ -144,7 +144,7 @@ export const buildMentionCandidates = ({
 }: MentionCandidateSources): MentionCandidate[] => {
     const people = memberIds
         .filter(id => !!id)
-        .map(id => ({ id, label: nameOf(id), thumbnail: avatarOf(id) }))
+        .map(id => ({ id, label: nameOf(id), avatar: avatarOf(id) }))
         .filter(person => person.label !== unknownLabel)
         .sort((a, b) => Number(a.id === me) - Number(b.id === me) || a.label.localeCompare(b.label));
     return [

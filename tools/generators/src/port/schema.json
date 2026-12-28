@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/schema",
+    "$id": "ChaticPort",
+    "title": "Add a host port",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "description": "The port's name as features read it, runtime.<name> (camelCase, e.g. backSwipe)",
+            "$default": { "$source": "argv", "index": 0 }
+        },
+        "skipFormat": { "type": "boolean", "default": false }
+    },
+    "required": ["name"]
+}

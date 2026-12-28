@@ -62,8 +62,10 @@ jest.mock('../components/AddFriendSheet', () => ({
         </div>
     ),
 }));
-jest.mock('../components/PermissionDeniedBanner', () => ({
-    PermissionDeniedBanner: () => <div data-testid="permission-banner" />,
+const mockNoteRefusal = jest.fn();
+jest.mock('../../permissions', () => ({
+    PermissionNotice: () => <div data-testid="permission-banner" />,
+    usePermissionGate: () => ({ status: undefined, isOff: false, noteRefusal: mockNoteRefusal }),
 }));
 jest.mock('@chatic/design-system-components-mobile', () => ({
     SearchInput: ({ value, onChange, trailing }: any) => (
@@ -181,7 +183,7 @@ describe('InvitePage (native)', () => {
     });
 
     it('shows the permission banner when contacts are denied', async () => {
-        getContacts.mockRejectedValueOnce(new Error('denied'));
+        getContacts.mockResolvedValueOnce({ data: { contacts: [], permission: 'denied' } });
         renderOnContactTab();
         expect(await screen.findByTestId('permission-banner')).toBeInTheDocument();
     });
@@ -256,7 +258,7 @@ describe('share-link availability', () => {
     });
 
     it('offers the link CTA from the permission-denied state too', async () => {
-        getContacts.mockRejectedValueOnce(new Error('denied'));
+        getContacts.mockResolvedValueOnce({ data: { contacts: [], permission: 'denied' } });
         renderOnContactTab();
         await screen.findByTestId('permission-banner');
 

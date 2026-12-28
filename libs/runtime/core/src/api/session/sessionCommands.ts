@@ -63,5 +63,5 @@ export const forgetRefusedPairedCloud = (cloudId: string, error: unknown): boole
 
 export const fetchAccountProfile = (): Promise<UserProfile$> => sessionCommands().fetchAccountProfile();
 
-export const updateAccountProfile = (patch: { name?: string; photo?: string }): Promise<UserView> =>
+export const updateAccountProfile = (patch: { name?: string; photo?: string; uploadId?: string }): Promise<UserView> =>
     sessionCommands().updateAccountProfile(patch);

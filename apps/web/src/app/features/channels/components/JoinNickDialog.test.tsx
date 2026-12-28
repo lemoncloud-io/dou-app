@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { JoinNickDialog } from './JoinNickDialog';
 
@@ -48,8 +48,8 @@ describe('JoinNickDialog', () => {
 
     const doneButton = (copy = 'selfChat') => screen.getByText(`${copy}.name.done`).closest('button')!;
     const pickPhoto = (base64: string) => {
-        mockPrepareImage.mockResolvedValue({ avatar: base64 });
         const file = new File(['x'], 'photo.png', { type: 'image/png' });
+        mockPrepareImage.mockResolvedValue({ avatar: base64, file: { file, width: 150, height: 150 } });
         fireEvent.change(screen.getByTestId('self-chat-photo-input'), { target: { files: [file] } });
     };
 
@@ -98,6 +98,25 @@ describe('JoinNickDialog', () => {
     });
 
     describe("the self chat's photo", () => {
+        it('tells a photo it could not read apart from one over the size limit', async () => {
+            mockPrepareImage.mockRejectedValueOnce(new Error('decode'));
+            render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
+            const pick = (file: File) =>
+                act(async () => {
+                    fireEvent.change(screen.getByTestId('self-chat-photo-input'), { target: { files: [file] } });
+                });
+            const big = new File(['x'], 'big.png', { type: 'image/png' });
+            Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+            await pick(new File(['x'], 'small.png', { type: 'image/png' }));
+            expect(screen.getByText('photoSheet.readError')).toBeInTheDocument();
+            expect(screen.queryByText('placeEdit.imageSizeError')).not.toBeInTheDocument();
+
+            await pick(big);
+            expect(screen.getByText('placeEdit.imageSizeError')).toBeInTheDocument();
+            expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+        });
+
         it('saves a picked photo on the channel without touching the name', async () => {
             const onOpenChange = jest.fn();
             render(<JoinNickDialog open onOpenChange={onOpenChange} channelId="c1" />);
@@ -107,17 +126,79 @@ describe('JoinNickDialog', () => {
             fireEvent.click(doneButton());
 
             await waitFor(() =>
-                expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', thumbnail: 'data:image/png;base64,AAA' })
+                expect(updateChannel).toHaveBeenCalledWith(
+                    { channelId: 'c1' },
+                    expect.objectContaining({ dataUrl: 'data:image/png;base64,AAA' })
+                )
             );
             expect(updateJoin).not.toHaveBeenCalled();
             expect(mockToast).toHaveBeenCalledWith({ title: 'selfChat.name.infoSuccess' });
             expect(onOpenChange).toHaveBeenCalledWith(false);
         });
 
+        it('keeps the input until the photo has been read, then clears it', async () => {
+            render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
+            const input = screen.getByTestId('self-chat-photo-input');
+            const cleared = jest.fn();
+            Object.defineProperty(input, 'value', { configurable: true, get: () => '', set: cleared });
+            const file = new File(['x'], 'photo.png', { type: 'image/png' });
+            let failRead: (error: Error) => void = () => undefined;
+            mockPrepareImage.mockReturnValue(new Promise((_, reject) => (failRead = reject)));
+
+            fireEvent.change(input, { target: { files: [file] } });
+            expect(mockPrepareImage).toHaveBeenCalledTimes(1);
+            expect(cleared).not.toHaveBeenCalled();
+
+            await act(async () => failRead(new Error('decode')));
+            expect(cleared).toHaveBeenCalledWith('');
+        });
+
+        it('stays quiet about a failed read once a newer photo was picked', async () => {
+            render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
+            let failRead: (error: Error) => void = () => undefined;
+            mockPrepareImage.mockReturnValue(new Promise((_, reject) => (failRead = reject)));
+            const pick = (file: File) =>
+                fireEvent.change(screen.getByTestId('self-chat-photo-input'), { target: { files: [file] } });
+            const big = new File(['x'], 'big.png', { type: 'image/png' });
+            Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+            pick(new File(['x'], 'first.png', { type: 'image/png' }));
+            pick(big);
+            await act(async () => failRead(new Error('decode')));
+
+            expect(screen.getByText('placeEdit.imageSizeError')).toBeInTheDocument();
+            expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+        });
+
+        it('leaves a newer pick in the input when an earlier read ends', async () => {
+            render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
+            const input = screen.getByTestId('self-chat-photo-input');
+            const cleared = jest.fn();
+            Object.defineProperty(input, 'value', { configurable: true, get: () => '', set: cleared });
+            const reads: (() => void)[] = [];
+            mockPrepareImage.mockImplementation(
+                (file: File) =>
+                    new Promise(resolve =>
+                        reads.push(() => resolve({ avatar: 'data:,', file: { file, width: 1, height: 1 } }))
+                    )
+            );
+            const pick = (name: string) =>
+                fireEvent.change(input, { target: { files: [new File(['x'], name, { type: 'image/png' })] } });
+
+            pick('first.png');
+            pick('second.png');
+            await act(async () => reads[0]());
+            expect(cleared).not.toHaveBeenCalled();
+
+            await act(async () => reads[1]());
+            expect(cleared).toHaveBeenCalledTimes(1);
+        });
+
         it('saves the photo and then the name when both changed', async () => {
             render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
 
             pickPhoto('data:image/png;base64,BBB');
+            await waitFor(() => expect(document.querySelector('img[src$="BBB"]')).not.toBeNull());
             fireEvent.change(screen.getByRole('textbox'), { target: { value: '새이름' } });
             await waitFor(() => expect(doneButton()).toBeEnabled());
             fireEvent.click(doneButton());
@@ -125,7 +206,10 @@ describe('JoinNickDialog', () => {
             await waitFor(() =>
                 expect(updateJoin).toHaveBeenCalledWith({ channelId: 'c1', userId: 'me-join', nick: '새이름' })
             );
-            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', thumbnail: 'data:image/png;base64,BBB' });
+            expect(updateChannel).toHaveBeenCalledWith(
+                { channelId: 'c1' },
+                expect.objectContaining({ dataUrl: 'data:image/png;base64,BBB' })
+            );
             expect(mockToast).toHaveBeenCalledWith({ title: 'selfChat.name.infoSuccess' });
         });
 
@@ -135,6 +219,7 @@ describe('JoinNickDialog', () => {
             render(<JoinNickDialog open onOpenChange={onOpenChange} channelId="c1" />);
 
             pickPhoto('data:image/png;base64,CCC');
+            await waitFor(() => expect(document.querySelector('img[src$="CCC"]')).not.toBeNull());
             fireEvent.change(screen.getByRole('textbox'), { target: { value: '새이름' } });
             await waitFor(() => expect(doneButton()).toBeEnabled());
             fireEvent.click(doneButton());

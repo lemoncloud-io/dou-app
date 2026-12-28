@@ -164,6 +164,7 @@ export const toDomainPlaceMember = (
     if (view.name) member.name = view.name;
     if (view.nick) member.nick = view.nick;
     if (view.photo) member.thumbnail = view.photo;
+    if (view.uploadId != null) member.uploadId = view.uploadId;
     if (view.isOwner != null) member.isOwner = !!view.isOwner;
     if (view.leaveStatus === 'leaved' || view.leaveStatus === 'banned') member.leaveStatus = view.leaveStatus;
     return member;
