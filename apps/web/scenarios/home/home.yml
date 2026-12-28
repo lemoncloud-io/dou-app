@@ -212,26 +212,191 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs a member who belongs to two places; joining a second place takes an invite, and accepting one needs a phone verification code, which the local backend cannot send.
-      actors: [owner, member]
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee]
       seed: chatting
       given:
-          - member is on home in the owner's cloud and belongs to two of its places, with the second one selected
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
+          - the steps give invitee a second place in that cloud
       steps:
-          - actor: member
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: press the button that enters the new place
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter the same number invitee was invited with
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: invitee
             do: go to the home screen and keep it open on the second place
             path: /
           - actor: owner
-            do: remove member from the second place on its member list
+            do: remove invitee from the second place on its member list
       expect:
-          - actor: member
+          - actor: invitee
             target: { role: group, name: 't:homePage.places' }
             assert: { visible: true }
-          - actor: member
+          - actor: invitee
             target: { text: 't:homePage.noPlaceTitle' }
             assert: { count: 0 }
             within_ms: 10000
-          - actor: member
+          - actor: invitee
             target: { role: tab, name: 't:homePage.tabs.all' }
             assert: { visible: true }
 
@@ -404,14 +569,59 @@ scenarios:
       title: Tapping a sent invite row on the relay home opens its waiting screen
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
-      seed: invite-waiting
+      seed: base
       given:
-          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form, one that no earlier run used
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: send the invite and wait for the waiting screen
+            target: { role: button, name: 't:contactInvite.submit' }
           - actor: owner
             do: go to the home screen
             path: /
@@ -738,12 +948,77 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a cloud joined without signing in, which takes a phone verification code the local backend cannot send, and on the guest cloud save flag being on.
-      actors: [guest]
-      seed: invite-waiting
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, guest]
+      seed: chatting
       given:
-          - guest joined a cloud through an invite without signing in and has not closed the card
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - guest is on a device that is not signed in and has joined nothing
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: guest
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: guest
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: guest
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: guest
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: guest
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
           - actor: guest
             do: go to the home screen
             path: /
@@ -1264,21 +1539,187 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs another person's message in a second place; getting a member into a second place takes an invite, and accepting one needs a phone verification code, which the local backend cannot send.
-      actors: [owner, member]
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee]
       seed: chatting
       given:
-          - owner is on home with the first of two places selected
-          - member is in a group room of the second place
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
+          - the steps give invitee a second place with a group room
       steps:
           - actor: owner
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: press the button that enters the new place
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter the same number invitee was invited with
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: select the first place in the place row
+          - actor: invitee
             do: type a message in the room of the second place
             target: { testid: composer-input }
             input: 'elsewhere ${run}'
-          - actor: member
+          - actor: invitee
             do: send it
             target: { testid: composer-send }
           - actor: owner

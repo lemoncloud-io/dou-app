@@ -88,26 +88,60 @@ scenarios:
       title: A phone sign-in starts with the proved number filled in and links the cloud
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Leans on a phone verification code, which cannot be sent on the local backend; it also needs a cloud joined on this device without signing in whose invite proved a number, which no seed holds.
+      status: ready
       actors: [guest]
-      seed: base
+      seed: invite-waiting
       given:
-          - guest joined a cloud on this device without signing in and proved a phone number on the accept
-          - home shows the card that offers sign-in for that cloud
+          - 'guest joins the cloud of the seed invite on this device without signing in, proving the invited number'
+          - 'home then shows the card that offers sign-in for that cloud'
+          - 'the run is on the local backend'
       steps:
           - actor: guest
-            do: go to the home screen
-            path: /
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: guest
-            do: open the sign-in screen from the home card
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: guest
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: guest
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: guest
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: 'go to the home screen'
+            path: '/'
+          - actor: guest
+            do: 'open the sign-in screen from the home card'
             target: { role: button, name: 't:guestCloud.card.signIn' }
           - actor: guest
-            do: choose the phone number sign-in and check that the number field already holds the proved number
+            do: 'choose the phone number sign-in and check that the number field already holds the proved number'
             target: { role: button, name: 't:guestCloud.signIn.phone' }
           - actor: guest
-            do: ask for the code, type it and confirm
+            do: 'the sheet has sent a test run that carries no code, so uncheck the developer dry-run box'
+            target: { label: 't:phoneVerify.devDryRun' }
+          - actor: guest
+            do: 'wait 15 seconds, then ask for the code again'
+            target: { role: button, name: 't:phoneVerify.resend' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
       expect:
           - actor: guest
             target: { text: 't:guestCloud.move.linked' }
@@ -257,8 +291,8 @@ scenarios:
       type: navigation
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
+      blocked_by: tool
+      note: 'Needs the system back, and Studio has no back key.'
       actors: [guest]
       seed: base
       given:
@@ -440,8 +474,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send. The run also needs an Android device in Studio and its hardware back button.
+      blocked_by: tool
+      note: 'Needs an Android device in Studio and its hardware back button, which Studio has no key for.'
       actors: [guest]
       seed: base
       given:
@@ -475,32 +509,80 @@ scenarios:
       title: A reload or a killed app drops the link that was waiting for a sign-in
       type: restore
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send. That the link is gone shows only when a later sign-in links nothing, and that sign-in cannot finish on the local backend.
+      status: ready
       actors: [guest]
-      seed: base
+      seed: invite-waiting
       given:
-          - guest joined a cloud on this device without signing in
-          - home shows the card that offers sign-in for that cloud
+          - 'guest joins the cloud of the seed invite on this device without signing in, proving the invited number'
+          - 'home then shows the card that offers sign-in for that cloud'
+          - 'the run is on the local backend'
       steps:
           - actor: guest
-            do: go to the home screen
-            path: /
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: guest
-            do: open the sign-in screen from the home card
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: guest
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: guest
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: guest
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: 'go to the home screen'
+            path: '/'
+          - actor: guest
+            do: 'open the sign-in screen from the home card'
             target: { role: button, name: 't:guestCloud.card.signIn' }
           - actor: guest
-            do: start the phone number sign-in, which arms the link, and close its sheet
+            do: 'start the phone number sign-in, which arms the link'
             target: { role: button, name: 't:guestCloud.signIn.phone' }
           - actor: guest
-            do: reload the app
+            do: 'close its sheet'
+            target: { role: button, name: 't:common.close' }
           - actor: guest
-            do: open the login screen and sign in there
-            path: /mypage/login
+            do: 'reload the app, with a real reload and not only a change of address'
           - actor: guest
-            do: go to the home screen
-            path: /
+            do: 'open the login screen'
+            path: '/mypage/login'
+          - actor: guest
+            do: 'choose to sign in with a phone number'
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: guest
+            do: 'if a sheet asks about other accounts, say it is the first time and continue with the number'
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: guest
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: guest
+            do: 'if the linking screen opens, put it off with later'
+            target: { role: button, name: 't:linkClouds.later' }
+          - actor: guest
+            do: 'go to the home screen'
+            path: '/'
       expect:
           - actor: guest
             target: { text: 't:guestCloud.move.linked' }
@@ -513,25 +595,49 @@ scenarios:
       title: A closed home card stays closed after a restart and My page still shows the cloud
       type: restore
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
+      status: ready
       actors: [guest]
-      seed: base
+      seed: invite-waiting
       given:
-          - guest joined a cloud on this device without signing in
-          - home shows the card that offers sign-in for that cloud
+          - 'guest joins the cloud of the seed invite on this device without signing in, proving the invited number'
+          - 'home then shows the card that offers sign-in for that cloud'
+          - 'the run is on the local backend'
       steps:
           - actor: guest
-            do: go to the home screen
-            path: /
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: guest
-            do: close the home card with its close button
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: guest
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: guest
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: guest
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: 'go to the home screen'
+            path: '/'
+          - actor: guest
+            do: 'close the home card with its close button'
             target: { role: button, name: 't:common.close' }
           - actor: guest
-            do: reload the app and wait for home
+            do: 'reload the app and wait for home'
           - actor: guest
-            do: open My page
+            do: 'open My page'
             target: { testid: bottom-tab-my }
       expect:
           - actor: guest
@@ -548,19 +654,67 @@ scenarios:
       title: An app start that is already signed in does not open the link screen
       type: restore
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
+      status: ready
       actors: [member]
-      seed: base
+      seed: invite-waiting
       given:
-          - member is signed in and this device still holds a cloud joined without signing in
+          - 'member first joins the cloud of the seed invite without signing in, then signs in without linking it'
+          - 'the run is on the local backend'
       steps:
           - actor: member
-            do: reload the app
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: member
-            do: go to the home screen
-            path: /
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: member
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: member
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: member
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: member
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: member
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: member
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: member
+            do: 'open the login screen'
+            path: '/mypage/login'
+          - actor: member
+            do: 'choose to sign in with a phone number'
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: member
+            do: 'if a sheet asks about other accounts, say it is the first time and continue with the number'
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: member
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: member
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: member
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: member
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: member
+            do: 'put the linking screen off with later'
+            target: { role: button, name: 't:linkClouds.later' }
+          - actor: member
+            do: 'reload the app'
+          - actor: member
+            do: 'go to the home screen'
+            path: '/'
       expect:
           - actor: member
             target: { testid: bottom-tab-chat }

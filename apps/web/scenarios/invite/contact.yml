@@ -17,15 +17,50 @@ scenarios:
       title: Entering a number and sending the invite leads to the waiting screen
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - owner is signed in with a verified phone number and has a profile on DoU Home
-          - owner's home shows a cloud they own
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
           - actor: owner
             do: go to the home screen
             path: /
@@ -175,18 +210,111 @@ scenarios:
       title: A reinvite from a 1:1 room fills in the number and returns to that room after sending
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a 1:1 room whose other member has left; no seed holds one, and making one means accepting a relay invite with a phone verification code, which the local backend cannot send.
-      actors: [owner]
-      seed: chatting
+      status: ready
+      actors: [owner, invitee]
+      seed: base
       given:
-          - owner is signed in and has a 1:1 room whose other member has left, with the number on record on this device
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet
+          - invitee is a guest on another device
       steps:
           - actor: owner
-            do: open that 1:1 room
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: open the debug panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: owner
+            do: open the Quick invite screen and turn its switch on
+            target: { role: switch }
+          - actor: owner
+            do: issue a DoU Home 1:1 invite there, note the number and the link it shows, then close the panel
+          - actor: invitee
+            do: open the invite link's code on the app's own address
+            path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: invitee
+            do: accept the invitation
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the 1:1 room with the invited person
+            target: { testid: room-row }
+          - actor: invitee
+            do: open the settings of the 1:1 room
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: invitee
+            do: press leave room
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: invitee
+            do: confirm leaving
+            target: { role: button, name: 't:chat.settings.dmLeaveDialog.confirm' }
           - actor: owner
             do: press the invite again button in the room footer and wait for the prefilled number
+            target: { role: button, name: 't:chat.dm.footer.reinvite' }
           - actor: owner
             do: send the invite
             target: { role: button, name: 't:contactInvite.submit' }
@@ -203,12 +331,11 @@ scenarios:
       title: A guest who verifies their number sees the invite form
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code to be sent, which the local backend cannot do.
+      status: ready
       actors: [guest]
       seed: base
       given:
+          - the run is on the local backend
           - guest is on a device that is not signed in
       steps:
           - actor: guest
@@ -218,17 +345,27 @@ scenarios:
             do: start the phone verification
             target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
           - actor: guest
-            do: type a phone number into the sheet
+            do: type a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
             target: { label: 't:phoneVerify.phoneLabel' }
           - actor: guest
-            do: ask for the code
+            do: ask for the verification code
             target: { role: button, name: 't:phoneVerify.sendCode' }
           - actor: guest
-            do: type the received code
+            do: read the newest code sent to the number and type it
             target: { label: 't:phoneVerify.codeLabel' }
           - actor: guest
-            do: finish the verification
+            do: finish the verification if the button still shows
             target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: guest
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: guest
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
       expect:
           - actor: guest
             target: { label: 't:contactInvite.phoneLabel' }
@@ -269,15 +406,51 @@ scenarios:
       title: A badly formed number shows an error under the field
       type: error
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - owner is signed in with a verified phone number and has a profile on the place in session
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
           - the device has resolved a country for the number field
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
           - actor: owner
             do: open the contact invite screen by address
             path: /invite/contact
@@ -334,8 +507,8 @@ scenarios:
       type: error
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs the server to answer the issue with 403 twice, which the Studio tools cannot cause, and finishing the sheet takes a verification code the local backend cannot send.
+      blocked_by: tool
+      note: Needs the server to answer the issue with 403 twice, which the Studio tools cannot cause.
       actors: [owner]
       seed: base
       given:
@@ -369,14 +542,58 @@ scenarios:
       title: With no place profile the profile creation form shows instead of the invite form
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - owner is signed in with a verified phone number and home shows a cloud they own
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
           - actor: owner
             do: go to the home screen
             path: /
@@ -423,8 +640,8 @@ scenarios:
       type: multi
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs a 1:1 room whose other member left and a live invite that the other person accepts with a phone verification code, which the local backend cannot send.
+      blocked_by: tool
+      note: An invite issued into an existing room goes only to the clipboard or the SMS composer, which the tools cannot read, so the other person cannot accept it.
       actors: [owner, member]
       seed: chatting
       given:
@@ -487,14 +704,50 @@ scenarios:
       title: Entering a number already invited from this device opens a reinvite notice
       type: restore
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - owner is signed in with a verified phone number and has a profile on the place in session
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
           - actor: owner
             do: open the contact invite screen by address
             path: /invite/contact
@@ -533,15 +786,51 @@ scenarios:
       title: The developer button issues an invite to a fictional number and opens the waiting screen
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - owner is signed in with a verified phone number and has a profile on the place in session
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
           - the debug panel is available on this build
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
           - actor: owner
             do: open the debug panel's Quick invite screen and turn its switch on
             target: { role: switch }
@@ -575,15 +864,51 @@ scenarios:
       title: On a device with no record the number field opens empty
       type: empty
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - owner is signed in with a verified phone number and has a profile on the place in session
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
           - this device has sent no invite
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
           - actor: owner
             do: open the contact invite screen by address
             path: /invite/contact
@@ -658,16 +983,111 @@ scenarios:
       title: A reinvite into an existing room has no developer quick issue button
       type: permission
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs a 1:1 room whose other member left; making one means accepting a relay invite with a phone verification code, which the local backend cannot send.
-      actors: [owner]
-      seed: chatting
+      status: ready
+      actors: [owner, invitee]
+      seed: base
       given:
-          - owner has a 1:1 room whose other member has left, and the quick invite switch is on
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet
+          - invitee is a guest on another device
       steps:
           - actor: owner
-            do: open that 1:1 room and press the invite again button in the footer
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: open the debug panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: owner
+            do: open the Quick invite screen and turn its switch on
+            target: { role: switch }
+          - actor: owner
+            do: issue a DoU Home 1:1 invite there, note the number and the link it shows, then close the panel
+          - actor: invitee
+            do: open the invite link's code on the app's own address
+            path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: invitee
+            do: accept the invitation
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the 1:1 room with the invited person
+            target: { testid: room-row }
+          - actor: invitee
+            do: open the settings of the 1:1 room
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: invitee
+            do: press leave room
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: invitee
+            do: confirm leaving
+            target: { role: button, name: 't:chat.settings.dmLeaveDialog.confirm' }
+          - actor: owner
+            do: press the invite again button in the room footer and wait for the prefilled number
+            target: { role: button, name: 't:chat.dm.footer.reinvite' }
       expect:
           - actor: owner
             target: { label: 't:contactInvite.phoneLabel' }
@@ -683,7 +1103,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs a paste from the clipboard. The form is also drawn only for an inviter with a verified phone number, and adding one takes a verification code the local backend cannot send.
+      note: Needs a paste from the clipboard.
       actors: [owner]
       seed: base
       given:
@@ -706,8 +1126,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: env
-      note: The form and its quick issue button are drawn only for an inviter with a verified phone number, and adding one takes a verification code the local backend cannot send.
+      blocked_by: seed
+      note: Needs a live invite on every one of the hundred fictional numbers, which no seed holds.
       actors: [owner]
       seed: base
       given:
@@ -729,14 +1149,50 @@ scenarios:
       title: The form says how long the invite link stays valid
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - owner is signed in with a verified phone number and has a profile on the place in session
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
           - actor: owner
             do: open the contact invite screen by address
             path: /invite/contact
@@ -800,14 +1256,58 @@ scenarios:
       title: Closing the profile form goes home and issues no invite
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - owner is signed in with a verified phone number and home shows a cloud they own
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
           - actor: owner
             do: go to the home screen
             path: /
@@ -852,23 +1352,41 @@ scenarios:
       title: The verification sheet is not redrawn when verifying turns a guest into a member
       type: restore
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code to be sent, which the local backend cannot do.
+      status: ready
       actors: [guest]
       seed: base
       given:
-          - guest has the verification sheet open on the contact invite screen
+          - the run is on the local backend
+          - guest is on a device that is not signed in
       steps:
           - actor: guest
-            do: type a phone number into the sheet
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: guest
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: guest
+            do: type a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
             target: { label: 't:phoneVerify.phoneLabel' }
           - actor: guest
-            do: ask for the code
+            do: ask for the verification code
             target: { role: button, name: 't:phoneVerify.sendCode' }
           - actor: guest
-            do: type the received code and finish the verification
+            do: read the newest code sent to the number and type it
             target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: guest
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: guest
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.sheetTitle' }

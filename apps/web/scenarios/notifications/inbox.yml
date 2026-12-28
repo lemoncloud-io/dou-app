@@ -319,14 +319,97 @@ scenarios:
       title: Signing out clears the read and delete marks so the next account starts fresh
       type: restore
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Leans on signing in again after the logout (Google, Apple or a phone code, none of which finish on the local backend) to see the inbox of the next account.
+      status: ready
       actors: [owner, member]
       seed: chatting
       given:
-          - owner has a deleted notification of a mention from member
+          - the run is on the local backend
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+          - owner has no phone number on the account yet
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: press delete in the action bar
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 1 } } }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:notifications.inbox.deleteConfirm.confirm' }
           - actor: owner
             do: open the settings screen
             path: /mypage/settings
@@ -337,7 +420,43 @@ scenarios:
             do: confirm the logout
             target: { role: button, name: 't:mypage.logoutDialog.confirm' }
           - actor: owner
-            do: sign in again and open the notifications screen
+            do: open the sign-in screen
+            path: /mypage/login
+          - actor: owner
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: owner
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: owner
+            do: type the number owner verified
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
       expect:
           - actor: owner
             target: { text: 'ping ${run}' }

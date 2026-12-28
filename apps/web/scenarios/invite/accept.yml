@@ -21,33 +21,78 @@ scenarios:
       title: A guest accepts a relay invite, proves the number and enters the 1:1 room
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: The accept needs a phone verification code, which the local backend cannot send. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
-      actors: [invitee]
+      status: ready
+      actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest on a device that has not accepted a relay invite
-          - invitee has the link of an unused relay invite
+          - 'invitee is a guest on a device that has not answered a relay invite'
+          - "the debug panel is available on owner's build"
+          - 'the run is on the local backend'
       steps:
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
           - actor: invitee
-            do: open the invite link
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
           - actor: invitee
-            do: accept the invitation
+            do: 'accept the invitation'
             target: { role: button, name: 't:inviteAccept.accept' }
           - actor: invitee
-            do: type the invited phone number into the number field
+            do: "type the invite's number in its +1 form into the number field"
             target: { label: 't:phoneVerify.phoneLabel' }
           - actor: invitee
-            do: ask for the verification code
+            do: 'ask for the verification code'
             target: { role: button, name: 't:phoneVerify.sendCode' }
           - actor: invitee
-            do: type the received code into the code field
+            do: 'read the newest code sent to the number and type it'
             target: { label: 't:phoneVerify.codeLabel' }
           - actor: invitee
-            do: finish the verification
+            do: 'finish the verification if its screen is still open'
             target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: invitee
             target: { testid: composer-input }
@@ -56,28 +101,70 @@ scenarios:
           - actor: invitee
             target: { role: button, name: 't:inviteAccept.accept' }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.relay-decline
       title: The invited person declines the invite through the confirm dialog
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Needs an unused relay invite. No seed holds one, and issuing one needs an inviter with a verified phone number, which takes a verification code the local backend cannot send.
-      actors: [invitee]
+      status: ready
+      actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest on a device that has not answered the relay invite
-          - invitee has the link of an unused relay invite
+          - 'invitee is a guest on a device that has not answered a relay invite'
+          - "the debug panel is available on owner's build"
+          - 'the run is on the local backend'
       steps:
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
           - actor: invitee
-            do: open the invite link
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
           - actor: invitee
-            do: decline the invitation
+            do: 'decline the invitation'
             target: { role: button, name: 't:inviteAccept.decline' }
           - actor: invitee
-            do: confirm the decline in the dialog
+            do: 'confirm the decline in the dialog'
             target: { role: button, name: 't:relayInviteAccept.declineDialog.confirm' }
       expect:
           - actor: invitee
@@ -91,37 +178,47 @@ scenarios:
           - actor: invitee
             target: { role: button, name: 't:inviteAccept.accept' }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.cloud-accept-without-sign-in
       title: A person accepts without signing in, proves the number once and enters the room
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send.
+      status: ready
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee is not signed in and has the link of an unused cloud room invite sent to their number
+          - 'invitee is not signed in and has the link of an unused cloud room invite sent to their number'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: choose to accept without signing in
+            do: 'choose to accept without signing in'
             target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
           - actor: invitee
-            do: type the invited phone number into the number field
+            do: 'type the number the seed invite was sent to into the number field'
             target: { label: 't:phoneVerify.phoneLabel' }
           - actor: invitee
-            do: ask for the verification code
+            do: 'ask for the verification code'
             target: { role: button, name: 't:phoneVerify.sendCode' }
           - actor: invitee
-            do: type the received code into the code field
+            do: 'read the newest code sent to the number and type it'
             target: { label: 't:phoneVerify.codeLabel' }
           - actor: invitee
-            do: confirm the number check
+            do: 'confirm the number check'
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: invitee
             target: { testid: composer-input }
@@ -134,29 +231,60 @@ scenarios:
       title: A signed-in account accepts with one button and proves the number
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs a signed-in invitee account, which no seed holds.
+      status: ready
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee is signed in to an account and has the link of an unused cloud room invite sent to their number
+          - 'invitee is signed in to the account of the invited number'
+          - 'invitee has the link of an unused cloud room invite sent to that number'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link
-            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+            do: 'open the login screen'
+            path: '/mypage/login'
           - actor: invitee
-            do: accept the invitation with the single accept button
-            target: { role: button, name: 't:inviteAccept.accept' }
+            do: 'choose to sign in with a phone number'
+            target: { role: button, name: 't:oneScreenLogin.phone' }
           - actor: invitee
-            do: ask for the verification code for the number already filled in
+            do: 'if a sheet asks about other accounts, say it is the first time and continue with the number'
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
             target: { role: button, name: 't:phoneVerify.sendCode' }
           - actor: invitee
-            do: type the received code into the code field
+            do: 'read the newest code sent to the number and type it'
             target: { label: 't:phoneVerify.codeLabel' }
           - actor: invitee
-            do: confirm the number check
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: 'accept the invitation with the single accept button'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: invitee
             target: { testid: composer-input }
@@ -174,30 +302,48 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an unused place invite, which no seed holds.
-      actors: [invitee]
-      seed: base
+      note: 'The cloud invite link path needs to be run before this can be marked ready.'
+      actors: [owner, invitee]
+      seed: chatting
       given:
-          - invitee has the link of an unused place invite, which names no room
+          - 'owner is signed in on their own cloud with a place in it'
+          - "the debug panel is available on owner's build"
+          - 'invitee is not signed in and gets the code of a new place invite, which names no room'
+          - 'the run is on the local backend'
       steps:
+          - actor: owner
+            do: 'go to the home screen on the own cloud and place'
+            path: '/'
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on, pick the cloud kind and keep the invite into this place with no room"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
           - actor: invitee
-            do: open the place invite link
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: choose to accept without signing in
+            do: 'choose to accept without signing in'
             target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
           - actor: invitee
-            do: type the invited phone number into the number field
+            do: "type the invite's number in its +1 form into the number field"
             target: { label: 't:phoneVerify.phoneLabel' }
           - actor: invitee
-            do: ask for the verification code
+            do: 'ask for the verification code'
             target: { role: button, name: 't:phoneVerify.sendCode' }
           - actor: invitee
-            do: type the received code into the code field
+            do: 'read the newest code sent to the number and type it'
             target: { label: 't:phoneVerify.codeLabel' }
           - actor: invitee
-            do: confirm the number check
+            do: 'confirm the number check'
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: invitee
             target: { testid: bottom-tab-chat }
@@ -209,6 +355,10 @@ scenarios:
           - actor: invitee
             target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.relay-expired
       title: An expired relay invite shows the ended-invite notice
@@ -266,32 +416,123 @@ scenarios:
       title: Proving a number other than the invited one shows the wrong-number notice
       type: error
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code for a second number, which the local backend cannot send. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
-      actors: [invitee]
+      status: ready
+      actors: [owner, member]
       seed: invite-waiting
       given:
-          - invitee is a guest and has the link of an unused relay invite
-          - invitee owns a phone number that is not the invited one
+          - 'member signs up with an e-mail address, so the account has no phone number'
+          - "the debug panel is available on owner's build"
+          - 'the run is on the local backend'
       steps:
-          - actor: invitee
-            do: open the invite link
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+          - actor: member
+            do: 'open the e-mail sign-up screen'
+            path: '/account/signup'
+          - actor: member
+            do: 'type a new e-mail address'
+            target: { label: 't:signup.emailPlaceholder' }
+            input: 'member${run}@example.test'
+          - actor: member
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:signup.emailVerify' }
+          - actor: member
+            do: 'read the newest code sent to the e-mail address and type it into the six boxes'
+          - actor: member
+            do: 'finish the e-mail check'
+            target: { role: button, name: 't:signup.complete' }
+          - actor: member
+            do: 'type a password'
+            target: { label: 't:signup.passwordPlaceholder' }
+            input: 'pw-${run}-Aa1'
+          - actor: member
+            do: 'type the password again'
+            target: { label: 't:signup.confirmPasswordPlaceholder' }
+            input: 'pw-${run}-Aa1'
+          - actor: member
+            do: 'finish the sign-up and wait for the login screen'
+            target: { role: button, name: 't:signup.complete' }
+          - actor: member
+            do: 'open the e-mail login screen'
+            path: '/mypage/login/email'
+          - actor: member
+            do: 'type the e-mail address'
+            target: { label: 't:mypageLogin.emailLabel' }
+            input: 'member${run}@example.test'
+          - actor: member
+            do: 'type the password'
+            target: { label: 't:mypageLogin.passwordLabel' }
+            input: 'pw-${run}-Aa1'
+          - actor: member
+            do: 'sign in'
+            target: { role: button, name: 't:mypageLogin.submit' }
+          - actor: member
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
-          - actor: invitee
-            do: accept the invitation
+          - actor: member
+            do: 'accept the invitation'
             target: { role: button, name: 't:inviteAccept.accept' }
-          - actor: invitee
-            do: prove a phone number that is not the invited one and finish the verification
+          - actor: member
+            do: 'type a new valid mobile number, different from the invited one, that ends with the same four digits, in international form into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: member
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: member
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: member
+            do: 'finish the verification'
             target: { role: button, name: 't:phoneVerify.complete' }
       expect:
-          - actor: invitee
+          - actor: member
             target: { text: 't:inviteAccept.dialog.wrongNumber.title' }
             assert: { visible: true }
             within_ms: 15000
-          - actor: invitee
+          - actor: member
             target: { testid: composer-input }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.cloud-lookup-expired
       title: An invite lookup that fails with 400 or 404 shows the ended-invite notice
@@ -329,6 +570,7 @@ scenarios:
       seed: invite-waiting
       given:
           - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
+          - the run is on the local backend
       steps:
           - actor: invitee
             do: open the cloud invite link
@@ -384,8 +626,8 @@ scenarios:
       type: multi
       priority: P0
       status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an unused cloud room invite that its owner ends mid-accept.
+      blocked_by: tool
+      note: 'No screen lets an owner end a cloud room invite, and the Studio tools cannot change it on the server.'
       actors: [owner, invitee]
       seed: chatting
       given:
@@ -416,7 +658,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: tool
-      note: Needs the relay server to answer the read or the accept with 409, which a user cannot cause from the UI and the Studio tools cannot inject. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      note: 'Needs the relay server to answer the read or the accept with 409, which the Studio tools cannot inject.'
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -443,8 +685,8 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs an invitee account that already owns the invited number, has a place selected and has no profile in it; giving an account a number takes a verification code. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      blocked_by: seed
+      note: 'Needs a signed-in account that owns the invited number and has no profile on DoU Home; whether a newly made phone account has none is decided by the server and is not confirmed.'
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -474,35 +716,41 @@ scenarios:
       title: The invite is accepted after the invited number is proved and home shows the sign-in card
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send.
+      status: ready
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee is not signed in and has the link of an unused cloud room invite sent to their number
+          - 'invitee is not signed in and has the link of an unused cloud room invite sent to their number'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: choose to accept without signing in
+            do: 'choose to accept without signing in'
             target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
           - actor: invitee
-            do: type the invited phone number into the number field
+            do: 'type the number the seed invite was sent to into the number field'
             target: { label: 't:phoneVerify.phoneLabel' }
           - actor: invitee
-            do: ask for the verification code
+            do: 'ask for the verification code'
             target: { role: button, name: 't:phoneVerify.sendCode' }
           - actor: invitee
-            do: type the received code into the code field
+            do: 'read the newest code sent to the number and type it'
             target: { label: 't:phoneVerify.codeLabel' }
           - actor: invitee
-            do: confirm the number check
+            do: 'confirm the number check'
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
-            do: wait for the room to open, then go to the home screen
-            path: /
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: 'wait for the room to open, then go to the home screen'
+            path: '/'
       expect:
           - actor: invitee
             target: { testid: home-cloud-move-card }
@@ -515,23 +763,38 @@ scenarios:
       title: Entering a place with no profile asks for one and saves it in that place
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an unused cloud room invite into a place where the invitee has no profile.
+      status: ready
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee has the link of an unused cloud room invite into a place where they have no profile
+          - 'invitee is not signed in and has the link of an unused cloud room invite sent to their number'
+          - 'the invited person has no profile in that place'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link, accept and pass the number check
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: type a name into the profile form that appears
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'type a name into the profile form'
             target: { label: 't:placeProfileCreate.namePlaceholder' }
             input: 'guest ${run}'
           - actor: invitee
-            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            do: 'press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: invitee
@@ -545,18 +808,57 @@ scenarios:
       title: An invite into the place already open enters without asking for a profile
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an unused cloud room invite into the place the invitee already has open with a profile.
+      status: ready
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee already has the invited place open and has a profile there
-          - invitee has the link of an unused cloud room invite into that place
+          - 'invitee is not signed in and has the link of an unused cloud room invite sent to their number'
+          - 'the invite of the seed can be opened again after it was accepted'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link, accept and pass the number check
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: 'open the same cloud invite link again'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
       expect:
           - actor: invitee
             target: { testid: composer-input }
@@ -581,23 +883,31 @@ scenarios:
       title: A wrong code is reported on a line under the code field and can be typed again
       type: error
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code to be sent, which the local backend cannot do.
+      status: ready
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of an unused cloud room invite and a code has been sent to the invited number
+          - 'invitee has the link of an unused cloud room invite sent to their number'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link and go through the number step until the code is sent
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: type a six-digit code that is not the one received
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'type a six-digit code that is not the one sent'
             target: { label: 't:phoneVerify.codeLabel' }
             input: '000000'
           - actor: invitee
-            do: confirm the number check
+            do: 'confirm the number check'
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
       expect:
           - actor: invitee
@@ -614,19 +924,27 @@ scenarios:
       title: A code past its time asks for a new one and Resend sends again
       type: error
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code to be sent and to run out, which the local backend cannot do.
+      status: ready
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of an unused cloud room invite and the code sent to the invited number has run out
+          - 'invitee has the link of an unused cloud room invite sent to their number'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link, send a code in the number step and let its time run out
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: ask for the code again
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'wait about three minutes until the time of the code runs out, then ask for the code again'
             target: { role: button, name: 't:phoneVerify.resend' }
       expect:
           - actor: invitee
@@ -643,20 +961,31 @@ scenarios:
       title: The owner opening their own invite sees a notice with Open cloud
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: The dialog comes from the server refusing the owner when the number is checked, and the check needs a phone verification code, which the local backend cannot send.
+      status: ready
       actors: [owner]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - owner is signed in and has the link of an unused invite into a room of their own cloud
+          - 'owner is signed in on their own cloud and has the link of the unused room invite of the seed'
+          - 'the run is on the local backend'
       steps:
           - actor: owner
-            do: open the own cloud invite link
+            do: 'open the own cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: owner
-            do: press accept on the invite confirm screen
+            do: 'press accept on the invite confirm screen'
             target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: owner
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
       expect:
           - actor: owner
             target: { text: 't:inviteAcceptVerify.dialog.ownCloud.title' }
@@ -672,20 +1001,65 @@ scenarios:
       title: An account already in the cloud skips the accept and enters
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs an invitee signed in to an account that joined the cloud without owning it; signing one in takes a verification code or a social sign-in.
+      status: ready
       actors: [member]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - member is signed in to an account that already joined the invited cloud
-          - member has the link of an unused cloud room invite into that cloud
+          - 'member is signed in to the account of the invited number'
+          - 'member has the link of an unused cloud room invite sent to that number'
+          - 'the run is on the local backend'
       steps:
           - actor: member
-            do: open the cloud invite link
+            do: 'open the login screen'
+            path: '/mypage/login'
+          - actor: member
+            do: 'choose to sign in with a phone number'
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: member
+            do: 'if a sheet asks about other accounts, say it is the first time and continue with the number'
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: member
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: member
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: member
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: member
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: member
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: member
-            do: press accept on the invite confirm screen
+            do: 'accept the invitation with the single accept button'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: member
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: member
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: member
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: member
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: member
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: member
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: member
+            do: 'open the same cloud invite link again'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: member
+            do: 'press accept on the invite confirm screen'
             target: { role: button, name: 't:inviteAccept.accept' }
       expect:
           - actor: member
@@ -790,27 +1164,146 @@ scenarios:
       title: A guest gets the sign-in verification and an account with no number gets the linking verification
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Both proofs need a phone verification code, which the local backend cannot send; the two modes show the same screen and differ only in what the confirmed code does.
-      actors: [guest, member]
+      status: ready
+      actors: [owner, guest, member]
       seed: invite-waiting
       given:
-          - guest has no account; member is signed in to an account with no phone number
-          - each has the link of an unused relay invite sent to their number
+          - 'guest has no account; member signs up with an e-mail address, so the account has no phone number'
+          - "the debug panel is available on owner's build"
+          - 'guest takes the first invite and member the second'
+          - 'the run is on the local backend'
       steps:
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+          - actor: owner
+            do: 'open the Quick invite screen again, issue a second invite and read its code and number'
           - actor: guest
-            do: open the invite link
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
           - actor: guest
-            do: accept the invitation, prove the invited number and finish the verification
+            do: 'accept the invitation'
             target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: guest
+            do: "type the invite's number in its +1 form into the number field"
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: guest
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: guest
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: member
-            do: open the invite link
+            do: 'open the e-mail sign-up screen'
+            path: '/account/signup'
+          - actor: member
+            do: 'type a new e-mail address'
+            target: { label: 't:signup.emailPlaceholder' }
+            input: 'member${run}@example.test'
+          - actor: member
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:signup.emailVerify' }
+          - actor: member
+            do: 'read the newest code sent to the e-mail address and type it into the six boxes'
+          - actor: member
+            do: 'finish the e-mail check'
+            target: { role: button, name: 't:signup.complete' }
+          - actor: member
+            do: 'type a password'
+            target: { label: 't:signup.passwordPlaceholder' }
+            input: 'pw-${run}-Aa1'
+          - actor: member
+            do: 'type the password again'
+            target: { label: 't:signup.confirmPasswordPlaceholder' }
+            input: 'pw-${run}-Aa1'
+          - actor: member
+            do: 'finish the sign-up and wait for the login screen'
+            target: { role: button, name: 't:signup.complete' }
+          - actor: member
+            do: 'open the e-mail login screen'
+            path: '/mypage/login/email'
+          - actor: member
+            do: 'type the e-mail address'
+            target: { label: 't:mypageLogin.emailLabel' }
+            input: 'member${run}@example.test'
+          - actor: member
+            do: 'type the password'
+            target: { label: 't:mypageLogin.passwordLabel' }
+            input: 'pw-${run}-Aa1'
+          - actor: member
+            do: 'sign in'
+            target: { role: button, name: 't:mypageLogin.submit' }
+          - actor: member
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
           - actor: member
-            do: accept the invitation, prove the invited number and finish the verification
+            do: 'accept the invitation'
             target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: member
+            do: "type the invite's number in its +1 form into the number field"
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: member
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: member
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: member
+            do: 'finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: member
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: member
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: guest
             target: { testid: composer-input }
@@ -820,28 +1313,70 @@ scenarios:
             target: { testid: composer-input }
             assert: { visible: true }
             within_ms: 30000
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.decline-needs-no-verification
       title: Declining works from the device-user state with no phone verification
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs an unused relay invite. No seed holds one, and issuing one needs an inviter with a verified phone number, which takes a verification code the local backend cannot send.
-      actors: [guest]
+      status: ready
+      actors: [owner, guest]
       seed: invite-waiting
       given:
-          - guest has never verified a phone number on this device
-          - guest has the link of an unused relay invite
+          - 'guest has never verified a phone number on this device'
+          - "the debug panel is available on owner's build"
+          - 'the run is on the local backend'
       steps:
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
           - actor: guest
-            do: open the invite link
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
           - actor: guest
-            do: decline the invitation
+            do: 'decline the invitation'
             target: { role: button, name: 't:inviteAccept.decline' }
           - actor: guest
-            do: confirm the decline in the dialog
+            do: 'confirm the decline in the dialog'
             target: { role: button, name: 't:relayInviteAccept.declineDialog.confirm' }
       expect:
           - actor: guest
@@ -851,6 +1386,10 @@ scenarios:
             target: { text: 't:relayInviteAccept.declinedToast' }
             assert: { visible: true }
             within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.accept-hidden-until-read
       title: Accept is not offered before the invite is read, so an early tap cannot spend the invite
@@ -893,24 +1432,82 @@ scenarios:
       title: An invite the inviter cancels during verification ends at the canceled-invite notice
       type: multi
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; the cancel is only noticed by the re-read after the verification. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      status: ready
       actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest and has the link of an unused relay invite
+          - 'invitee is a guest on a device that has not answered a relay invite'
+          - "the debug panel is available on owner's build"
+          - 'the run is on the local backend'
       steps:
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
           - actor: invitee
-            do: open the invite link
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
           - actor: invitee
-            do: accept the invitation, which opens the phone verification
+            do: 'accept the invitation, which opens the phone verification'
             target: { role: button, name: 't:inviteAccept.accept' }
-          - actor: owner
-            do: cancel the invite from its waiting screen while the invitee is verifying
           - actor: invitee
-            do: prove the invited number and finish the verification
+            do: "type the invite's number in its +1 form into the number field"
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'tap the newest sent invite row that carries the pending badge'
+            target: { text: 't:contactInvite.badge.pending' }
+          - actor: owner
+            do: 'press the cancel invite link under the waiting block'
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: 'confirm the cancel in the dialog'
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'finish the verification if its screen is still open'
             target: { role: button, name: 't:phoneVerify.complete' }
       expect:
           - actor: invitee
@@ -920,6 +1517,10 @@ scenarios:
           - actor: invitee
             target: { testid: composer-input }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.cold-start-back-returns-home
       title: An invite link that launched the app sits over home and back returns to home
@@ -927,7 +1528,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: Needs the app shell to be launched cold by the link and the device back key; Studio can only open an address in a running page and has no back key. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      note: 'Needs the app launched cold by the link and the device back key; Studio only opens an address in a running page and has no back key.'
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -954,8 +1555,8 @@ scenarios:
       type: navigation
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Reaching the room needs a finished accept, which takes a phone verification code the local backend cannot send; the last step also needs a back key. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      blocked_by: tool
+      note: 'Needs the link delivered over the screen the person was on; Studio can only open it as an address, and whether that keeps the screen underneath is not confirmed.'
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1020,19 +1621,30 @@ scenarios:
       title: A reload after the code was typed starts again at the invite confirm with a new code
       type: restore
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code to be sent, which the local backend cannot do.
+      status: ready
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of an unused cloud room invite and has typed the received code in the number step
+          - 'invitee has the link of an unused cloud room invite sent to their number'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link and go through the number step up to a typed code
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: reload by opening the same invite link again
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'reload by opening the same invite link again'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
       expect:
           - actor: invitee
@@ -1047,25 +1659,64 @@ scenarios:
       title: Reopening a declined link shows the declined-invite notice
       type: restore
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs an unused relay invite. No seed holds one, and issuing one needs an inviter with a verified phone number, which takes a verification code the local backend cannot send.
-      actors: [invitee]
+      status: ready
+      actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest and has the link of an unused relay invite
+          - 'invitee is a guest on a device that has not answered a relay invite'
+          - "the debug panel is available on owner's build"
+          - 'the run is on the local backend'
       steps:
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
           - actor: invitee
-            do: open the invite link
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
           - actor: invitee
-            do: decline the invitation
+            do: 'decline the invitation'
             target: { role: button, name: 't:inviteAccept.decline' }
           - actor: invitee
-            do: confirm the decline in the dialog
+            do: 'confirm the decline in the dialog'
             target: { role: button, name: 't:relayInviteAccept.declineDialog.confirm' }
           - actor: invitee
-            do: open the same invite link again
+            do: 'open the same invite link again'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
       expect:
           - actor: invitee
@@ -1075,14 +1726,18 @@ scenarios:
           - actor: invitee
             target: { role: button, name: 't:inviteAccept.accept' }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.used-link-on-this-device
       title: An invite this device already used says already joined and OK goes home
       type: restore
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs a cloud room invite this device already accepted and whose grace period has passed; accepting one takes a phone verification code, which the local backend cannot send.
+      blocked_by: seed
+      note: "Needs an accepted cloud invite past its grace period; the seed invite's grace lasts for years and an invite made in the app keeps a grace longer than a run."
       actors: [invitee]
       seed: chatting
       given:
@@ -1156,7 +1811,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the server to hold back the new room and its push after the accept, which the Studio tools cannot inject; the accept itself also takes a verification code. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      note: 'Needs the new room and its push held back after the accept, which the Studio tools cannot inject.'
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1212,7 +1867,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs a server failure on the invite read other than 400, 403, 404 or 409, which the Studio tools cannot inject. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      note: 'Needs a server failure on the invite read other than 400, 403, 404 or 409, which the Studio tools cannot inject.'
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1240,7 +1895,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an invitee signed in to an account with no phone number and a relay invite whose read carries no last four digits; no seed holds either.
+      note: 'Needs a relay invite whose read carries no last four digits; an invite made in the app always carries them.'
       actors: [member]
       seed: invite-waiting
       given:
@@ -1398,7 +2053,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the chat connection to close with the invite read in flight and then come back; Studio's offline switch only cuts the page's own web requests, not that connection. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      note: "Needs the chat connection to close with the invite read in flight and then come back; Studio's offline switch only cuts the page's own web requests, not that connection."
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1435,7 +2090,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the cloud switch request to get no answer for a few seconds and then succeed; Studio cannot drop a single request, and the retries are not visible on screen beyond the accept staying busy. It also needs a cloud invite and a finished number check.
+      note: 'Needs the cloud switch request to get no answer for a few seconds and then succeed; Studio cannot drop a single request, and the retries are not visible on screen beyond the accept staying busy.'
       actors: [invitee]
       seed: chatting
       given:
@@ -1469,8 +2124,8 @@ scenarios:
       type: offline
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send, and a network cut during the accept request, which Studio's offline switch cannot time.
+      blocked_by: tool
+      note: "Needs the network cut during the accept request, which Studio's offline switch cannot time."
       actors: [invitee]
       seed: chatting
       given:
@@ -1509,7 +2164,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the invite read slowed down; the read goes over the chat connection, which Studio's network settings do not reach, so the loading view passes too fast to assert. That the surface matches the invite screen is judged from a screenshot. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      note: "Needs the invite read slowed down; the read goes over the chat connection, which Studio's network settings do not reach, so the loading view passes too fast to assert. That the surface matches the invite screen is judged from a screenshot."
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1538,22 +2193,86 @@ scenarios:
       title: Declining an invite already accepted on another device shows the already-joined notice
       type: multi
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the same invitee to accept on a second device first, which takes a phone verification code the local backend cannot send.
-      actors: [invitee]
+      status: ready
+      actors: [owner, invitee, second]
       seed: invite-waiting
       given:
-          - invitee has the invite open on this device and then accepted it on another device
+          - 'second is another device of the invited person, not signed in'
+          - "the debug panel is available on owner's build"
+          - 'the run is on the local backend'
       steps:
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
           - actor: invitee
-            do: open the invite link on this device before the other device accepts
+            do: 'open the invite link on this device before the other device accepts'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: second
+            do: 'open the invite link'
+            path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: second
+            do: 'accept the invitation'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: second
+            do: "type the invite's number in its +1 form into the number field"
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: second
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: second
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: second
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: second
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: second
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: invitee
-            do: decline the invitation after the other device accepted it
+            do: 'decline the invitation after the other device accepted it'
             target: { role: button, name: 't:inviteAccept.decline' }
           - actor: invitee
-            do: confirm the decline in the dialog
+            do: 'confirm the decline in the dialog'
             target: { role: button, name: 't:relayInviteAccept.declineDialog.confirm' }
       expect:
           - actor: invitee
@@ -1563,6 +2282,10 @@ scenarios:
           - actor: invitee
             target: { text: 't:relayInviteAccept.declinedToast' }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.legacy-link-redirects
       title: An older invite address on the root moves to the accept screen before home is drawn
@@ -1592,8 +2315,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: env
-      note: The accept only runs after a phone verification code, which the local backend cannot send; the in-flight window is also too short to act in without holding the request.
+      blocked_by: tool
+      note: 'The accept is in flight too briefly to act in, and Studio cannot hold the request.'
       actors: [invitee]
       seed: chatting
       given:
@@ -1617,21 +2340,103 @@ scenarios:
       title: Accepting a relay invite with a cloud open returns the session to the relay
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an invitee who has a joined cloud open, which no seed holds. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
-      actors: [invitee]
+      status: ready
+      actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - invitee has a cloud open that they joined earlier
-          - invitee has the link of an unused relay invite
+          - 'invitee first joins the cloud of the seed without signing in, and has that cloud open'
+          - "the debug panel is available on owner's build"
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the invite link
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: 'go to the home screen'
+            path: '/'
+          - actor: owner
+            do: 'open the cloud switcher'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'pick DoU Home'
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: 'open the contact invite screen by address'
+            path: '/invite/contact'
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: owner
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
+            target: { role: switch }
+          - actor: owner
+            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+          - actor: invitee
+            do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
           - actor: invitee
-            do: accept the invitation, prove the invited number and finish the verification
+            do: 'accept the invitation'
             target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: invitee
+            do: "type the invite's number in its +1 form into the number field"
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: invitee
             target: { testid: composer-input }
@@ -1640,6 +2445,10 @@ scenarios:
           - actor: invitee
             target: { text: 't:relayInviteAccept.channelPending' }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: "open the debug panel's Quick invite screen and turn the switch off again"
+            target: { role: switch }
 
     - id: web.invite.accept.first-run-keeps-query
       title: During first-run onboarding the invite address is kept instead of moving to the accept screen
@@ -1670,8 +2479,8 @@ scenarios:
       type: restore
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a finished accept, which takes a phone verification code the local backend cannot send, and a web view reload between the accept and the landing, which Studio cannot time. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
+      blocked_by: tool
+      note: 'Needs a web view reload between the accept and the landing, which Studio cannot time.'
       actors: [invitee]
       seed: invite-waiting
       given:

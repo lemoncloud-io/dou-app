@@ -230,13 +230,141 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on a second account signing in (Google, Apple or a phone code, none of which finish on the local backend) and on a cloud the first account already linked on this device.
-      actors: [member, stranger]
-      seed: base
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee, stranger]
+      seed: chatting
       given:
-          - member linked a cloud joined on this device to their account and then logged out
-          - stranger signs in on the same device with another account
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
+          - stranger uses invitee's device
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: invitee
+            do: open the sign-in screen
+            path: /mypage/login
+          - actor: invitee
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: invitee
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: type a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: if the link screen opens, link the one listed cloud
+            target: { role: button, name: { t: linkClouds.move, vars: { count: 1 } } }
+          - actor: invitee
+            do: go to the home screen
+            path: /
+          - actor: invitee
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: invitee
+            do: if the row still offers Link, press it, then close the list
+            target: { role: button, name: 't:guestCloud.list.move' }
+          - actor: invitee
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: invitee
+            do: press the logout row
+            target: { text: 't:mypage.logout' }
+          - actor: invitee
+            do: confirm the logout
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+          - actor: stranger
+            do: open the sign-in screen
+            path: /mypage/login
+          - actor: stranger
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: stranger
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: stranger
+            do: type another fictional number from the same test range that no earlier run used
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: stranger
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: stranger
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: stranger
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
           - actor: stranger
             do: go to the home screen
             path: /
@@ -264,39 +392,155 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on signing in again after the logout (Google, Apple or a phone code, none of which finish on the local backend) and on a cloud joined on this device and linked to the account.
-      actors: [member]
-      seed: base
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee]
+      seed: chatting
       given:
-          - member linked a cloud joined on this device to their account and is signed in
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
       steps:
-          - actor: member
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: invitee
+            do: open the sign-in screen
+            path: /mypage/login
+          - actor: invitee
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: invitee
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: type a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: if the link screen opens, link the one listed cloud
+            target: { role: button, name: { t: linkClouds.move, vars: { count: 1 } } }
+          - actor: invitee
+            do: go to the home screen
+            path: /
+          - actor: invitee
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: invitee
+            do: if the row still offers Link, press it, then close the list
+            target: { role: button, name: 't:guestCloud.list.move' }
+          - actor: invitee
             do: log out from Settings
             path: /mypage/settings
-          - actor: member
+          - actor: invitee
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: invitee
             do: open the cloud list from the header
             target: { role: button, name: 't:homePage.switchCloud' }
-          - actor: member
+          - actor: invitee
             do: check that the linked cloud is hidden behind the count line, then close the list
             target: { role: button, name: 't:cloudSessionSheet.close' }
-          - actor: member
-            do: sign in again with the same account
+          - actor: invitee
+            do: open the sign-in screen
             path: /mypage/login
-          - actor: member
+          - actor: invitee
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: invitee
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: type the number used for the first sign-in
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: invitee
             do: open the cloud list again
             target: { role: button, name: 't:homePage.switchCloud' }
       expect:
-          - actor: member
+          - actor: invitee
             target: { testid: cloud-list-hidden-moved }
             assert: { count: 0 }
             within_ms: 5000
-          - actor: member
+          - actor: invitee
             target: { text: 't:guestCloud.list.emptyJoined' }
             assert: { count: 0 }
             within_ms: 5000
@@ -336,32 +580,120 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
-      actors: [member]
-      seed: base
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee]
+      seed: chatting
       given:
-          - member joined a cloud on this device without signing in and signed in afterwards
-          - that cloud is listed under Invited clouds with the joined-without-signing-in tag
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
       steps:
-          - actor: member
+          - actor: owner
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: invitee
+            do: open the sign-in screen
+            path: /mypage/login
+          - actor: invitee
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: invitee
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: type a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: if the link screen opens, put it off
+            target: { role: button, name: 't:linkClouds.later' }
+          - actor: invitee
+            do: go to the home screen
+            path: /
+          - actor: invitee
             do: open the cloud list from the header
             target: { role: button, name: 't:homePage.switchCloud' }
-          - actor: member
+          - actor: invitee
             do: tap Link on the row of the device-only cloud
             target: { role: button, name: 't:guestCloud.list.move' }
       expect:
-          - actor: member
+          - actor: invitee
             target: { text: 't:guestCloud.list.moved' }
             assert: { visible: true }
             within_ms: 10000
-          - actor: member
+          - actor: invitee
             target: { role: button, name: 't:guestCloud.list.move' }
             assert: { count: 0 }
             within_ms: 10000
-          - actor: member
+          - actor: invitee
             target: { text: 't:guestCloud.kind.deviceOnly' }
             assert: { count: 0 }
       e2e:
@@ -572,30 +904,95 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
-      actors: [guest]
-      seed: base
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee]
+      seed: chatting
       given:
-          - guest joined a cloud on this device without signing in
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
       steps:
-          - actor: guest
+          - actor: owner
             do: go to the home screen
             path: /
-          - actor: guest
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: invitee
+            do: go to the home screen
+            path: /
+          - actor: invitee
             do: open the cloud list from the header
             target: { role: button, name: 't:homePage.switchCloud' }
-          - actor: guest
+          - actor: invitee
             do: tap Link on the row of the device-only cloud
             target: { role: button, name: 't:guestCloud.list.move' }
       expect:
-          - actor: guest
+          - actor: invitee
             target: { text: 't:guestCloud.loginSheet.description' }
             assert: { visible: true }
             within_ms: 5000
-          - actor: guest
+          - actor: invitee
             target: { role: button, name: 't:guestCloud.signIn.phone' }
             assert: { visible: true }
-          - actor: guest
+          - actor: invitee
             target: { text: 't:guestCloud.list.moved' }
             assert: { count: 0 }
       e2e:
@@ -758,28 +1155,147 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on signing in on a second, fresh device (Google, Apple or a phone code, none of which finish on the local backend) with an account that already has clouds linked.
-      actors: [member]
-      seed: base
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee, secondary]
+      seed: chatting
       given:
-          - member's account already has a cloud linked from another device
-          - member signs in on a device that never joined that cloud
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
+          - secondary is invitee's second device, which never joined the cloud
       steps:
-          - actor: member
+          - actor: owner
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: invitee
+            do: open the sign-in screen
+            path: /mypage/login
+          - actor: invitee
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: invitee
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: type a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: if the link screen opens, link the one listed cloud
+            target: { role: button, name: { t: linkClouds.move, vars: { count: 1 } } }
+          - actor: invitee
+            do: go to the home screen
+            path: /
+          - actor: invitee
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: invitee
+            do: if the row still offers Link, press it, then close the list
+            target: { role: button, name: 't:guestCloud.list.move' }
+          - actor: secondary
+            do: open the sign-in screen
+            path: /mypage/login
+          - actor: secondary
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: secondary
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: secondary
+            do: type the number used for the first sign-in
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: secondary
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: secondary
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: secondary
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: secondary
+            do: go to the home screen
+            path: /
+          - actor: secondary
             do: open the cloud list from the header
             target: { role: button, name: 't:homePage.switchCloud' }
       expect:
-          - actor: member
+          - actor: secondary
             target: { text: 't:guestCloud.list.emptyJoined' }
             assert: { count: 0 }
             within_ms: 10000
-          - actor: member
+          - actor: secondary
             target: { role: button, name: 't:guestCloud.list.move' }
             assert: { count: 0 }
-          - actor: member
+          - actor: secondary
             target: { text: 't:guestCloud.kind.deviceOnly' }
             assert: { count: 0 }
       e2e:
@@ -1058,31 +1574,120 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send. The run also needs the Studio window at a desktop width; the device name to set is not fixed here.
-      actors: [member]
-      seed: base
+      note: The cloud invite link path needs to be run before this can be marked ready. It also needs the Studio window at a desktop web width; the device to set is not fixed here.
+      actors: [owner, invitee]
+      seed: chatting
       given:
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
           - the window is at a desktop web width
-          - member joined a cloud on this device without signing in and signed in afterwards
       steps:
-          - actor: member
+          - actor: owner
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: invitee
+            do: open the sign-in screen
+            path: /mypage/login
+          - actor: invitee
+            do: choose to continue with a phone number
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: invitee
+            do: if asked whether this is the first time, say so
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: type a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: finish the verification if the button still shows
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: if the link screen opens, put it off
+            target: { role: button, name: 't:linkClouds.later' }
+          - actor: invitee
+            do: go to the home screen
+            path: /
+          - actor: invitee
             do: open the cloud list from the header
             target: { role: button, name: 't:homePage.switchCloud' }
-          - actor: member
+          - actor: invitee
             do: tap Link on the row of the device-only cloud
             target: { role: button, name: 't:guestCloud.list.move' }
       expect:
-          - actor: member
+          - actor: invitee
             target: { role: dialog, name: 't:guestCloud.list.title' }
             assert: { visible: true }
-          - actor: member
+          - actor: invitee
             target: { text: 't:guestCloud.list.moved' }
             assert: { visible: true }
             within_ms: 10000
-          - actor: member
+          - actor: invitee
             target: { role: button, name: 't:guestCloud.list.move' }
             assert: { count: 0 }
             within_ms: 10000

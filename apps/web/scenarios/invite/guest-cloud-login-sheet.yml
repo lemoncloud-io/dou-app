@@ -25,28 +25,64 @@ scenarios:
       title: A sign-in from the sheet links the tapped cloud once
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Leans on a sign-in (Google, Apple or a phone code) that the local backend cannot finish; it also needs a cloud joined on this device without signing in, which no seed holds.
+      status: ready
       actors: [guest]
-      seed: base
+      seed: invite-waiting
       given:
-          - guest joined a cloud on this device without signing in
+          - 'guest joins the cloud of the seed invite on this device without signing in'
+          - 'the run is on the local backend'
       steps:
           - actor: guest
-            do: go to the home screen
-            path: /
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: guest
-            do: open the cloud list from the header
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: guest
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: guest
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: guest
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: 'go to the home screen'
+            path: '/'
+          - actor: guest
+            do: 'open the cloud list from the header'
             target: { role: button, name: 't:homePage.switchCloud' }
           - actor: guest
-            do: tap Link on the row of the device-only cloud, which opens the sign-in sheet
+            do: 'tap Link on the row of the device-only cloud, which opens the sign-in sheet'
             target: { role: button, name: 't:guestCloud.list.move' }
           - actor: guest
-            do: sign in with Google and finish the provider's sheet
-            target: { role: button, name: 't:guestCloud.signIn.google' }
+            do: 'choose to sign in with a phone number'
+            target: { role: button, name: 't:guestCloud.signIn.phone' }
           - actor: guest
-            do: open the cloud list from the header if it is no longer open
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: guest
+            do: 'open the cloud list from the header if it is no longer open'
             target: { role: button, name: 't:homePage.switchCloud' }
       expect:
           - actor: guest
@@ -72,8 +108,8 @@ scenarios:
       type: permission
       priority: P0
       status: blocked
-      blocked_by: env
-      note: Needs a device record of a cloud a different account linked, which takes a sign-in the local backend cannot finish, and a link or notification that leads into that cloud.
+      blocked_by: tool
+      note: 'The sheet is raised only by a notification or app link that names the hidden cloud; a test push takes no cloud id and opening an address does not go through the check.'
       actors: [stranger]
       seed: base
       given:
@@ -102,8 +138,8 @@ scenarios:
       type: happy
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Leans on a sign-in (Google, Apple or a phone code) that the local backend cannot finish; it also needs a cloud linked to an account and hidden after logout, and a link that leads into it, which no seed holds.
+      blocked_by: tool
+      note: 'The sheet is raised only by a notification or app link that names the hidden cloud; a test push takes no cloud id and opening an address does not go through the check.'
       actors: [member]
       seed: base
       given:
@@ -129,8 +165,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a cloud linked to an account and hidden after logout, which no seed holds and linking takes a provider sign-in; a test push also takes no cloud id to point at it.
+      blocked_by: tool
+      note: 'The sheet is raised only by a notification or app link that names the hidden cloud; a test push takes no cloud id and opening an address does not go through the check.'
       actors: [member]
       seed: base
       given:

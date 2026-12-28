@@ -23,7 +23,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs the app shell's Google sign-in and a phone verification code for the accept that follows, neither of which the local run has.
+      note: "Needs the app shell's Google sign-in, which the local run cannot finish."
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -57,7 +57,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs the app shell's Apple sign-in and a phone verification code for the accept that follows, neither of which the local run has.
+      note: "Needs the app shell's Apple sign-in, which the local run cannot finish."
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -89,28 +89,33 @@ scenarios:
       title: Signing in with a phone number takes a code and the invite check takes one more
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs two phone verification codes, which the local backend cannot send.
+      status: ready
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee is not signed in and has the link of an unused cloud room invite sent to their number
+          - 'invitee is not signed in and has the link of an unused cloud room invite sent to their number'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: choose to sign in and accept
+            do: 'choose to sign in and accept'
             target: { role: button, name: 't:inviteAccept.acceptWithSignIn' }
           - actor: invitee
-            do: continue with a phone number
+            do: 'continue with a phone number'
             target: { role: button, name: 't:inviteAccept.signInSheet.phone' }
           - actor: invitee
-            do: type the phone number, ask for the code and type the received code
+            do: 'type the number the seed invite was sent to into the number field'
             target: { label: 't:phoneVerify.phoneLabel' }
           - actor: invitee
-            do: finish the phone sign-in
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'finish the verification if its screen is still open'
             target: { role: button, name: 't:phoneVerify.complete' }
       expect:
           - actor: invitee
@@ -269,8 +274,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs the app shell's provider sign-in and a phone verification code for the accept, neither of which the local run has; it also needs another cloud this device joined without signing in, so the sign-in has something to link.
+      blocked_by: seed
+      note: "Needs another cloud this device joined without signing in, and the seed has one cloud; the steps also use the app shell's provider sign-in."
       actors: [invitee]
       seed: chatting
       given:

@@ -20,20 +20,31 @@ scenarios:
       title: A server refusal for another number shows the not-the-invited-number dialog
       type: error
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code for a number other than the invited one, which the local backend cannot send.
+      status: ready
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of an unused cloud room invite that carries no last four digits to check against
-          - invitee proves a number that is not the invited one
+          - 'invitee has the link of an unused cloud room invite, whose screen checks only the last four digits of the number'
+          - 'invitee proves a number that is not the invited one'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link and go through the number step with a number that is not the invited one, up to a typed code
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: confirm the number check
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type a new valid mobile number, different from the invited one, that ends with the same four digits, in international form into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
       expect:
           - actor: invitee
@@ -57,8 +68,8 @@ scenarios:
       type: error
       priority: P0
       status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send, and a cloud invite the server refuses for the signed-in account.
+      blocked_by: seed
+      note: 'Needs a cloud invite whose number belongs to an account other than the invited user, which no screen can produce.'
       actors: [invitee]
       seed: chatting
       given:
@@ -90,8 +101,8 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send, and a server failure on the first accept, which the Studio tools cannot inject.
+      blocked_by: tool
+      note: 'Needs a server failure on the first accept, which the Studio tools cannot inject.'
       actors: [invitee]
       seed: chatting
       given:
@@ -122,19 +133,33 @@ scenarios:
       title: Verify again clears the code and goes back to the number step
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: The dialog only opens after a number other than the invited one was proved, which takes a phone verification code the local backend cannot send.
+      status: ready
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - the not-the-invited-number dialog is open after invitee proved another number
+          - 'invitee has the link of an unused cloud room invite and proves a number that only ends like the invited one'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link and prove a number that is not the invited one
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: choose to verify again in the dialog
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type a new valid mobile number, different from the invited one, that ends with the same four digits, in international form into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'choose to verify again in the dialog'
             target: { role: button, name: 't:inviteAcceptVerify.verifyAgain' }
       expect:
           - actor: invitee
@@ -154,30 +179,128 @@ scenarios:
       title: A 409 refusal shows the cannot-join-with-this-invite dialog
       type: error
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send, and an accept the server refuses with 409.
-      actors: [invitee]
-      seed: chatting
+      status: ready
+      actors: [invitee, stranger]
+      seed: invite-waiting
       given:
-          - invitee's account is already in the cloud as another user, or another account accepted the invite first
-          - invitee has the link of that cloud room invite
+          - 'invitee signs in to the account of the invited number and accepts the invite first'
+          - 'stranger is on another device and signs up with an e-mail address'
+          - 'both have the link of the same cloud room invite'
+          - 'the run is on the local backend'
       steps:
           - actor: invitee
-            do: open the cloud invite link and go through the number step up to a typed code
+            do: 'open the login screen'
+            path: '/mypage/login'
+          - actor: invitee
+            do: 'choose to sign in with a phone number'
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: invitee
+            do: 'if a sheet asks about other accounts, say it is the first time and continue with the number'
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
-            do: confirm the number check
+            do: 'accept the invitation with the single accept button'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: stranger
+            do: 'open the e-mail sign-up screen'
+            path: '/account/signup'
+          - actor: stranger
+            do: 'type a new e-mail address'
+            target: { label: 't:signup.emailPlaceholder' }
+            input: 'stranger${run}@example.test'
+          - actor: stranger
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:signup.emailVerify' }
+          - actor: stranger
+            do: 'read the newest code sent to the e-mail address and type it into the six boxes'
+          - actor: stranger
+            do: 'finish the e-mail check'
+            target: { role: button, name: 't:signup.complete' }
+          - actor: stranger
+            do: 'type a password'
+            target: { label: 't:signup.passwordPlaceholder' }
+            input: 'pw-${run}-Aa1'
+          - actor: stranger
+            do: 'type the password again'
+            target: { label: 't:signup.confirmPasswordPlaceholder' }
+            input: 'pw-${run}-Aa1'
+          - actor: stranger
+            do: 'finish the sign-up and wait for the login screen'
+            target: { role: button, name: 't:signup.complete' }
+          - actor: stranger
+            do: 'open the e-mail login screen'
+            path: '/mypage/login/email'
+          - actor: stranger
+            do: 'type the e-mail address'
+            target: { label: 't:mypageLogin.emailLabel' }
+            input: 'stranger${run}@example.test'
+          - actor: stranger
+            do: 'type the password'
+            target: { label: 't:mypageLogin.passwordLabel' }
+            input: 'pw-${run}-Aa1'
+          - actor: stranger
+            do: 'sign in'
+            target: { role: button, name: 't:mypageLogin.submit' }
+          - actor: stranger
+            do: 'open the same cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: stranger
+            do: 'press accept on the invite confirm screen'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: stranger
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: stranger
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: stranger
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: stranger
+            do: 'confirm the number check'
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
       expect:
-          - actor: invitee
+          - actor: stranger
             target: { text: 't:inviteAcceptVerify.dialog.memberConflict.title' }
             assert: { visible: true }
             within_ms: 15000
-          - actor: invitee
+          - actor: stranger
             target: { role: button, name: 't:inviteAccept.confirm' }
             assert: { visible: true }
-          - actor: invitee
+          - actor: stranger
             target: { role: button, name: 't:common.close' }
             assert: { count: 0 }
       e2e:
@@ -188,8 +311,8 @@ scenarios:
       type: error
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs a phone verification code to be sent, which the local backend cannot do, and a server failure when the code is exchanged, which the Studio tools cannot inject.
+      blocked_by: tool
+      note: 'Needs a server failure when the code is exchanged, which the Studio tools cannot inject.'
       actors: [invitee]
       seed: chatting
       given:
@@ -251,22 +374,33 @@ scenarios:
       title: An invite into the person's own cloud shows Open cloud
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: The dialog comes from the server refusing the owner when the number is checked, and the check needs a phone verification code, which the local backend cannot send.
+      status: ready
       actors: [owner]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - owner is signed in and has the link of an unused invite into a room of their own cloud
+          - 'owner is signed in on their own cloud and has the link of the unused room invite of the seed'
+          - 'the run is on the local backend'
       steps:
           - actor: owner
-            do: open the own cloud invite link
+            do: 'open the own cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: owner
-            do: press accept on the invite confirm screen
+            do: 'press accept on the invite confirm screen'
             target: { role: button, name: 't:inviteAccept.accept' }
           - actor: owner
-            do: open the cloud from the dialog
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: owner
+            do: 'open the cloud from the dialog'
             target: { role: button, name: 't:inviteAcceptVerify.openCloud' }
       expect:
           - actor: owner
@@ -285,8 +419,8 @@ scenarios:
       type: offline
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send, and the network cut exactly while the accept is sent, which Studio's offline switch cannot time.
+      blocked_by: tool
+      note: "Needs the network cut exactly while the accept is sent, which Studio's offline switch cannot time."
       actors: [invitee]
       seed: chatting
       given:
@@ -324,8 +458,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send, and an accept token left to run out before the accept; no dialog opens for this cause, a line under the code field reports it.
+      blocked_by: tool
+      note: 'The accept is sent as soon as the token is issued, so the Studio tools cannot let it run out in between; no dialog opens for this cause, a line under the code field reports it.'
       actors: [invitee]
       seed: chatting
       given:
@@ -438,8 +572,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: env
-      note: The dialog only opens after a number check, which takes a phone verification code the local backend cannot send, and a failed accept, which the Studio tools cannot inject.
+      blocked_by: tool
+      note: 'Needs a failed first accept, which the Studio tools cannot inject.'
       actors: [invitee]
       seed: chatting
       given:
