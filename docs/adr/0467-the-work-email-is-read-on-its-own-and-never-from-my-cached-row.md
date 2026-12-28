@@ -1,4 +1,4 @@
-# ADR-0464: The work email is read on its own and never from my cached row
+# ADR-0467: The work email is read on its own and never from my cached row
 
 > Status: Accepted · Decided: 2026-12-24 · Implemented: `feat/profile-work-email`
 > · Scope: `UserRepository` (`libs/core/data/repositories`), `useMyWorkEmail` (`libs/runtime/react`),

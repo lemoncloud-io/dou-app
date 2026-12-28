@@ -8,7 +8,7 @@ import type { IKeyValueStorage } from '@chatic/storage-mmkv';
 
 import type { ISqliteDatabase } from '@chatic/db-sqlite';
 import { TABLES } from '@chatic/db-sqlite';
-import type { ILogService } from '../log';
+import type { Logger } from '@chatic/logger';
 
 const UNRECOVERABLE_TABLES: readonly string[] = [TABLES.INVITE_CLOUDS];
 
@@ -25,7 +25,7 @@ export interface INativeStorageService {
 
 export class NativeStorageService implements INativeStorageService {
     constructor(
-        private readonly logService: ILogService,
+        private readonly logService: Logger,
         private readonly database: ISqliteDatabase,
         private readonly keyValueStorage: IKeyValueStorage,
         private readonly vaultKeyCount: () => number | null = () => null,

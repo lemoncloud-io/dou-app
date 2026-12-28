@@ -32,7 +32,7 @@ suspended then), and the web re-aggregates the true count on the next foreground
 | `src/app/bridge/SharedLanguageBridge.ts`                              | copies the web's language choice to where the two push services read it — see [../system/language.md](../system/language.md)                                                                                                      |
 | `android/.../push/ChaticFirebaseMessagingService.kt`                  | Android FCM receiver: localizes copy in the pinned language else the device's, emits the foreground event, writes the badge/push-mark, merges `cid`/`sid`/`chatId` into the tap link, sets the sender's image                     |
 | `android/.../push/DeviceSenderAvatar.kt`                              | reads the sender's place-profile photo from the app's SQLite file, read-only — see [Sender profile image](#sender-profile-image)                                                                                                  |
-| `src/app/services/pushAvatar/`                                        | iOS: keeps a decoded copy of each cached place-profile photo in the App Group for the extension — see [Sender profile image](#sender-profile-image)                                                                               |
+| `libs/push/mobile/src/pushAvatars.ts`, `src/config/pushAvatars.ts`    | iOS: keeps a decoded copy of each cached place-profile photo in the App Group for the extension; the app hands in the file system — see [Sender profile image](#sender-profile-image)                                             |
 | `android/.../push/BadgeStore.kt`, `PushMarkStore.kt`                  | the shared-preferences badge counter and the push-mark ring buffer (cap 100), same file                                                                                                                                           |
 | `android/.../push/ActiveAppIcon.kt`                                   | the accent of the launcher icon the user has active, for the banner's small icon                                                                                                                                                  |
 | `android/.../push/LanguagePreferenceStore.kt`                         | the language choice the messaging service reads (its own `chatic_language` file)                                                                                                                                                  |
@@ -387,7 +387,7 @@ The cached profile row (`profiles`, keyed by `cid`, `uid` and `sid@userId`) hold
   not cached: it is a local read.
 - **iOS keeps a decoded copy in the App Group.** The extension cannot open the app's SQLite file, and
   the file stays where it is: moving it into the shared container would have the system kill the app
-  for holding a file lock there when it suspends. Instead `services/pushAvatar` wraps the app's profile
+  for holding a file lock there when it suspends. Instead `@chatic/push-mobile`'s push avatars wrap the app's profile
   cache: saving a profile writes its photo, decoded, to
   `push-avatars/<sha256(uid)>/<sha256(cid)>/<sha256(sid + "\n" + userId)>` in `group.io.chatic.dou`,
   removing a profile or its photo deletes it, and an unchanged photo is not rewritten. Clearing the

@@ -275,8 +275,8 @@ nothing. A new fire-and-forget message should return nothing from its handler fo
 
 The web debug panel's Storage screen shows this store beside the WebView's own, because a page can
 measure only its own storage and the two together are what the device keeps. Two messages serve it,
-both through `services/storage/NativeStorageService` (lazy, like the cache services — it opens
-SQLite):
+both through `@chatic/host-mobile`'s `NativeStorageService`, which the app builds behind a lazy
+`provider` getter like the cache services, because it opens SQLite:
 
 - `FetchNativeStorageSummary` — rows and an approximate size per `TABLES` entry, and the stored
   length of every MMKV key. Tables are read one at a time: each read is a full scan on the connection

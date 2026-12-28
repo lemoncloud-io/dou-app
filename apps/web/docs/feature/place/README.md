@@ -99,7 +99,7 @@ yet. `setMyProfile` still names its site, and uses it to check the answer — se
 **My profile page shows two emails and never mixes them.** The work email is what people in my rooms
 see; it belongs to the cloud, not to one place, and comes from `runtime.data.useMyWorkEmail`. The
 sign-up email comes from the account and only I see it. My own row in the user cache is no source for
-either ([ADR-0464](../../../../../docs/adr/0464-the-work-email-is-read-on-its-own-and-never-from-my-cached-row.md)).
+either ([ADR-0467](../../../../../docs/adr/0467-the-work-email-is-read-on-its-own-and-never-from-my-cached-row.md)).
 Where the server has no work email the section and the field are absent. When the read fails, both
 screens say so and offer a retry (`WorkEmailLoadError`), and the rest of the form stays editable.
 
