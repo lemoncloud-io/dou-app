@@ -160,9 +160,9 @@ jobs:
 
     # The gate, split into jobs that run side by side (checks and ratchets, lint, typecheck, and
     # test in four shards) so a pull request waits for the slowest of them rather than their sum.
-    # Each restores `node_modules` from the yarn cache; only `checks` on a push or manual run saves it,
-    # so pull requests do not each add a multi-gigabyte entry (a lockfile change installs in every
-    # job of that pull request instead).
+    # Each restores the installed `node_modules` folders and skips yarn when nothing an install reads has
+    # changed; only `checks` on a push or manual run saves them, so pull requests do not each add an
+    # entry (a dependency change installs in every job of that pull request instead).
     checks:
         needs: base
         name: checks · ratchets
@@ -438,13 +438,9 @@ jobs:
                   # `nx show projects --affected` compares against the base commit, so it needs history.
                   fetch-depth: 0
 
-            # A key of its own: node_modules installed in this image is not the runner's, and the
-            # two must not overwrite each other. Saved by one entry of a develop push only, like the
-            # gate's cache above.
+            # The same cache as the gate's jobs: an install in this image writes the same files as one on
+            # the runner.
             - uses: ./.github/actions/setup-workspace
-              with:
-                  key-prefix: playwright-image-yarn
-                  save: ${{ github.event_name != 'pull_request' && matrix.coverage == true }}
 
             # The image's own Playwright package is deleted when the image is built, so the check
             # asks the installed `@playwright/test` where it expects each browser and looks for
