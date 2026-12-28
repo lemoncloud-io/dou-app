@@ -19,6 +19,7 @@ export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: Pi
     const camera = usePermissionGate('CAMERA', false);
     const inputRef = useRef<HTMLInputElement>(null);
     const cameraRef = useRef<HTMLInputElement>(null);
+    const latestPick = useRef(new WeakMap<HTMLInputElement, File>());
 
     const open = useCallback(() => inputRef.current?.click(), []);
 
@@ -35,14 +36,15 @@ export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: Pi
 
     const handleChange = useCallback(
         async (event: React.ChangeEvent<HTMLInputElement>) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
+            const input = event.target;
+            const file = input.files?.[0];
             if (!file) return;
-            if (file.size > MAX_IMAGE_SIZE) {
-                onError();
-                return;
-            }
+            latestPick.current.set(input, file);
             try {
+                if (file.size > MAX_IMAGE_SIZE) {
+                    onError();
+                    return;
+                }
                 onPicked(await prepareAvatar(file));
             } catch (error) {
                 logger.warn('PROFILE', 'image encoding failed', {
@@ -50,6 +52,8 @@ export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: Pi
                     data: { sizeBytes: file.size, type: file.type },
                 });
                 onError();
+            } finally {
+                if (latestPick.current.get(input) === file) input.value = '';
             }
         },
         [onPicked, onError]

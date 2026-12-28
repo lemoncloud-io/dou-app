@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { JoinNickDialog } from './JoinNickDialog';
 
@@ -115,6 +115,47 @@ describe('JoinNickDialog', () => {
             expect(updateJoin).not.toHaveBeenCalled();
             expect(mockToast).toHaveBeenCalledWith({ title: 'selfChat.name.infoSuccess' });
             expect(onOpenChange).toHaveBeenCalledWith(false);
+        });
+
+        it('keeps the input until the photo has been read, then clears it', async () => {
+            render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
+            const input = screen.getByTestId('self-chat-photo-input');
+            const cleared = jest.fn();
+            Object.defineProperty(input, 'value', { configurable: true, get: () => '', set: cleared });
+            const file = new File(['x'], 'photo.png', { type: 'image/png' });
+            let failRead: (error: Error) => void = () => undefined;
+            mockPrepareImage.mockReturnValue(new Promise((_, reject) => (failRead = reject)));
+
+            fireEvent.change(input, { target: { files: [file] } });
+            expect(mockPrepareImage).toHaveBeenCalledTimes(1);
+            expect(cleared).not.toHaveBeenCalled();
+
+            await act(async () => failRead(new Error('decode')));
+            expect(cleared).toHaveBeenCalledWith('');
+        });
+
+        it('leaves a newer pick in the input when an earlier read ends', async () => {
+            render(<JoinNickDialog open onOpenChange={() => undefined} channelId="c1" />);
+            const input = screen.getByTestId('self-chat-photo-input');
+            const cleared = jest.fn();
+            Object.defineProperty(input, 'value', { configurable: true, get: () => '', set: cleared });
+            const reads: (() => void)[] = [];
+            mockPrepareImage.mockImplementation(
+                (file: File) =>
+                    new Promise(resolve =>
+                        reads.push(() => resolve({ avatar: 'data:,', file: { file, width: 1, height: 1 } }))
+                    )
+            );
+            const pick = (name: string) =>
+                fireEvent.change(input, { target: { files: [new File(['x'], name, { type: 'image/png' })] } });
+
+            pick('first.png');
+            pick('second.png');
+            await act(async () => reads[0]());
+            expect(cleared).not.toHaveBeenCalled();
+
+            await act(async () => reads[1]());
+            expect(cleared).toHaveBeenCalledTimes(1);
         });
 
         it('saves the photo and then the name when both changed', async () => {
