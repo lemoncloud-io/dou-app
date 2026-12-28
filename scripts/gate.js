@@ -310,6 +310,8 @@ const buildSteps = ({ scope, base, only }) => {
         { group: 'checks', name: 'doc language', cmd: ['node', 'scripts/check-doc-korean.js'] },
         { group: 'checks', name: 'code comment language', cmd: ['node', 'scripts/check-code-korean.js'] },
         { group: 'checks', name: 'internal paths', cmd: ['node', 'scripts/check-internal-paths.js'] },
+        { group: 'checks', name: 'instruction size', cmd: ['node', 'scripts/check-instructions-size.js'] },
+        { group: 'checks', name: 'env files', cmd: ['node', 'scripts/check-env.js'] },
         {
             group: 'checks',
             name: 'script tests',
