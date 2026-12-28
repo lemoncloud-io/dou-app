@@ -1,7 +1,7 @@
 {
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "outDir": "../../dist/out-tsc",
+        "outDir": "../../dist/out-tsc/mobile-spec",
         "module": "commonjs",
         "jsx": "react-jsx",
         // The crypto-js submodules are CommonJS default-imported (subWebView/subWebViewUserKey.ts);
