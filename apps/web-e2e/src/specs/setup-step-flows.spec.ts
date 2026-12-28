@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
-import { CLOUD, CLOUD_PLACE, CLOUD_ROOM, installCloud, ownCloud } from '../fixtures/cloud';
+import { CLOUD, CLOUD_PLACE, CLOUD_ROOM, installCloud, ownCloud, SECOND_PLACE } from '../fixtures/cloud';
 import { GUEST } from '../fixtures/guest';
 import { dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { currentPath, goBack } from '../support/app';
+import { currentPath, goBack, historyIndex } from '../support/app';
 import { expect, test } from '../support/test';
 
 const switcher = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Switch Cloud', exact: true });
@@ -190,4 +190,38 @@ test('a back gesture on a changed edit screen asks first, and goes back one scre
     await guard.getByRole('button').last().click();
     await expect.poll(() => currentPath(page)).toBe('/mypage');
     await expect(guard).toHaveCount(0);
+});
+
+test('a notification into another place leaves a changed edit screen without asking', async ({
+    page,
+    shell,
+    shellPlatform,
+    backend,
+    evidence,
+}) => {
+    installCloud(backend, { profileInPlace: true, secondPlace: true });
+    await page.goto('/');
+    await enterCloud(page);
+    const settings = (placeId: string) => `/place/${placeId}/settings`;
+    shell.push('OnNavigate', { path: settings(CLOUD_PLACE.id), replace: false });
+    await expect.poll(() => currentPath(page)).toBe(settings(CLOUD_PLACE.id));
+    const depthOfSettings = await historyIndex(page);
+    shell.push('OnNavigate', { path: `${settings(CLOUD_PLACE.id)}/profile`, replace: false });
+
+    const name = page.getByRole('textbox').first();
+    const guard = page.getByRole('alertdialog');
+    await name.fill('Kim Minji');
+    await goBack(page, shell, shellPlatform);
+    await expect(guard).toBeVisible();
+    await guard.getByRole('button').first().click();
+    await expect(guard).toHaveCount(0);
+
+    shell.push('OnNavigate', { path: settings(SECOND_PLACE.id), replace: false });
+    await expect.poll(() => currentPath(page)).toBe(settings(SECOND_PLACE.id));
+    await expect(page.getByRole('heading', { name: 'Place Settings' })).toBeVisible();
+    await expect(name).toHaveCount(0);
+    await expect(guard).toHaveCount(0);
+    expect(await currentPath(page)).toBe(settings(SECOND_PLACE.id));
+    expect(await historyIndex(page)).toBe(depthOfSettings);
+    await evidence.shot('the other place opened, and nothing was asked');
 });

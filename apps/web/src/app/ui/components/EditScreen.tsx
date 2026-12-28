@@ -12,6 +12,7 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 
+import { isAppRewindLanding } from '../../navigation/stackDepth';
 import { KeyboardAwareLayout, fixedViewportScreen } from '../layouts/KeyboardAwareLayout';
 import { KeyboardSafeAreaSpacer } from '../layouts/KeyboardSafeAreaSpacer';
 
@@ -63,7 +64,7 @@ interface PageLeaveGuardProps extends LeaveGuardProps {
 }
 
 const PageLeaveGuard = ({ holds, saving, exit, open, onOpenChange, onLeave }: PageLeaveGuardProps) => {
-    const blocker = useBlocker(({ historyAction }) => historyAction === 'POP' && holds());
+    const blocker = useBlocker(({ historyAction }) => historyAction === 'POP' && !isAppRewindLanding() && holds());
     const held = blocker.state === 'blocked';
 
     // ratchet-allow useEffect -- a back pressed during a save is dropped, not asked about once the save ends

@@ -2,8 +2,9 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render as renderBare, screen, waitFor } from '@testing-library/react';
 import { type ReactElement, useState } from 'react';
-import { RouterProvider, createMemoryRouter } from 'react-router-dom';
+import { RouterProvider, createBrowserRouter, createMemoryRouter } from 'react-router-dom';
 
+import { routeStackTracker, useStackNavigate } from '../../navigation';
 import { EditScreen, type EditScreenProps } from './EditScreen';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
@@ -195,5 +196,83 @@ describe('EditScreen as a page, on a back that does not come from its own button
         await act(async () => void router.navigate('/list'));
 
         expect(router.state.location.pathname).toBe('/list');
+    });
+});
+
+describe('EditScreen as a page, when a tapped notification moves the reader to another place', () => {
+    const mountInBrowser = async (over: Partial<EditScreenProps> = {}) => {
+        let enterStack: ReturnType<typeof useStackNavigate> = () => undefined;
+        const Editor = () => {
+            enterStack = useStackNavigate();
+            return <EditScreen {...props({ container: 'page', dirty: true, ...over })} />;
+        };
+        window.history.replaceState(null, '', '/');
+        const router = createBrowserRouter([
+            { path: '/', element: <p>home</p> },
+            { path: '/place/A/settings', element: <p>settings A</p> },
+            { path: '/place/A/settings/edit', element: <Editor /> },
+            { path: '/place/B/settings', element: <p>settings B</p> },
+        ]);
+        renderBare(<RouterProvider router={router} />);
+        await act(async () => void (await router.navigate('/place/A/settings')));
+        await act(async () => void (await router.navigate('/place/A/settings/edit')));
+        routeStackTracker.reset();
+        ['/', '/place/A/settings', '/place/A/settings/edit'].forEach((pathname, index) =>
+            routeStackTracker.record({ pathname, action: 'PUSH', index })
+        );
+        return { router, tapNotification: () => act(async () => enterStack('push', '/place/B/settings')) };
+    };
+    let router: Awaited<ReturnType<typeof mountInBrowser>>['router'] | undefined;
+
+    beforeEach(() => {
+        const frameAfterHistorySettles = 150;
+        jest.spyOn(window, 'requestAnimationFrame').mockImplementation(cb =>
+            window.setTimeout(() => cb(0), frameAfterHistorySettles)
+        );
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+        router?.dispose();
+        routeStackTracker.reset();
+    });
+
+    it('goes there without asking, and the address matches the screen', async () => {
+        const mounted = await mountInBrowser();
+        router = mounted.router;
+
+        await mounted.tapNotification();
+
+        expect(await screen.findByText('settings B')).toBeInTheDocument();
+        expect(screen.queryByText('exit-title')).not.toBeInTheDocument();
+        expect(window.location.pathname).toBe('/place/B/settings');
+        expect(router.state.location.pathname).toBe('/place/B/settings');
+        expect(window.history.state.idx).toBe(1);
+    });
+
+    it('goes there even with the question already up', async () => {
+        const mounted = await mountInBrowser();
+        router = mounted.router;
+        await act(async () => window.history.back());
+        expect(await screen.findByText('exit-title')).toBeInTheDocument();
+        await waitFor(() => expect(window.location.pathname).toBe('/place/A/settings/edit'));
+
+        await mounted.tapNotification();
+
+        expect(await screen.findByText('settings B')).toBeInTheDocument();
+        expect(screen.queryByText('exit-title')).not.toBeInTheDocument();
+        expect(window.location.pathname).toBe('/place/B/settings');
+        expect(window.history.state.idx).toBe(1);
+    });
+
+    it("still asks on the reader's own back", async () => {
+        const mounted = await mountInBrowser();
+        router = mounted.router;
+
+        await act(async () => window.history.back());
+
+        expect(await screen.findByText('exit-title')).toBeInTheDocument();
+        await waitFor(() => expect(window.location.pathname).toBe('/place/A/settings/edit'));
+        expect(router.state.location.pathname).toBe('/place/A/settings/edit');
     });
 });

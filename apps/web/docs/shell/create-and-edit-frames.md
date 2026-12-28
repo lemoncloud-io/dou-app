@@ -68,9 +68,10 @@ the top overlay, which lands on the same question.
 - The held pop has already happened in the browser and is undone, so the address flickers for a frame;
   in an iOS web view, whose swipe is drawn by the system, the slide finishes and the previous screen
   shows for about 0.4 seconds before the form returns with the question (iOS 26.0 simulator).
-- A navigation that rewinds the history before it pushes (`rewind-then-push` in the navigation module) is
-  a pop too, and the frame cannot tell it from a gesture. With an unsaved change on screen, such a
-  navigation is held and the question shows.
+- A rewind the app starts (`useStackNavigate`: a tapped notification that leads to another place) is a pop
+  too, but not the reader going back. It is let through without a question, by `isAppRewindLanding`
+  ([history stack rules](./history-stack-rules.md)). Holding it would undo the rewind after the new
+  screen was already asked for, and leave the address on one screen and the page on another.
 
 ## Specs
 
