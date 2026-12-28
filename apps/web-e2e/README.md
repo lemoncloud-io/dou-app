@@ -553,6 +553,10 @@ What a passing run does **not** say:
   still shows "Loading cloud", and the Chats tab row appears above it when the self chat arrives,
   moving the banner 40px down. A click measured before that row and sent after it lands on the
   banner's text, so nothing opens (`subscription-web-checkout.spec.ts`, guest checkout).
+- **Look for a message inside the room before acting on it.** A home row repeats the room's last message
+  and stays mounted for a moment after the tap that opens the room, so an unscoped `getByText` can
+  match the row; `dispatchEvent` then fires on home and nothing opens. Scope the message to
+  `getByTestId('channel-room')` (`emoji-sheet.spec.ts`).
 - **The catch-all routes use a `RegExp`, not a predicate.** Playwright can pass only a serializable
   pattern to the browser. With a function it intercepts every request and asks the test process about
   each one, which is every module Vite serves the app as (`FakeBackend.install`).
