@@ -2,9 +2,7 @@ import { BRIDGE_VERSION } from '@chatic/bridge-host';
 import { SDK_BRIDGE_VERSION, type Capability } from '@chatic/chatic-apps-sdk';
 import { connectOver, type Transport } from '@chatic/chatic-apps-sdk/internal';
 
-import { memoryStorageFile } from '../services/subWebView/memoryStorageFile';
-import { SubWebViewService } from '../services/subWebView/SubWebViewService';
-import { SubWebViewStorage } from '../services/subWebView/subWebViewStorage';
+import { memoryStorageFile, SubWebViewService, SubWebViewStorage } from '@chatic/mini-app-host/mobile';
 import { createSubBridgeHost } from './createSubBridgeHost';
 import { createSubBridgeHandlers, permittedSubBridgeHandlers } from './subBridgeHandlers';
 

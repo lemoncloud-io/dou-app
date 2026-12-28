@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { logger } from '@chatic/logger';
 import { Text, TextField } from '@chatic/design-system-components-mobile';
@@ -25,6 +25,13 @@ export interface ProfileSaveFailure extends Error {
     userMessage?: string;
 }
 
+export interface PlaceProfileExtra {
+    field: (saving: boolean) => ReactNode;
+    dirty: boolean;
+    valid: boolean;
+    save: () => Promise<void>;
+}
+
 export interface PlaceProfileFormProps {
     container?: PlaceProfileFormContainer;
     open: boolean;
@@ -42,6 +49,7 @@ export interface PlaceProfileFormProps {
     photoLabel: string;
     photoOptional: string;
     exit?: PlaceProfileExitCopy;
+    extra?: PlaceProfileExtra;
     onSubmit: (value: { nick: string; avatar?: AvatarChange }) => Promise<void>;
     onDone: () => void;
     onExit: () => void;
@@ -64,6 +72,7 @@ export const PlaceProfileForm = ({
     photoLabel,
     photoOptional,
     exit,
+    extra,
     onSubmit,
     onDone,
     onExit,
@@ -73,6 +82,7 @@ export const PlaceProfileForm = ({
 
     const [name, setName] = useState(initialNick);
     const [avatar, setAvatar] = useState<AvatarChange>();
+    const [seedName, setSeedName] = useState(initialNick);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
@@ -80,6 +90,7 @@ export const PlaceProfileForm = ({
             seededRef.current = true;
             setName(initialNick);
             setAvatar(undefined);
+            setSeedName(initialNick);
             setSubmitting(false);
         } else if (!open) {
             seededRef.current = false;
@@ -89,14 +100,16 @@ export const PlaceProfileForm = ({
     const trimmed = name.trim();
     const isOverLimit = name.length > NAME_MAX;
     const isValidName = trimmed.length >= 1 && !isOverLimit;
-    const isDirty = name !== initialNick || avatar !== undefined;
-    const canSubmit = isValidName && isDirty && !submitting;
+    const profileDirty = name !== seedName || avatar !== undefined;
+    const isDirty = profileDirty || !!extra?.dirty;
+    const canSubmit = (isValidName || !profileDirty) && (!extra?.dirty || extra.valid) && isDirty && !submitting;
 
     const handleSubmit = async () => {
         if (!canSubmit) return false;
         setSubmitting(true);
         try {
-            await onSubmit({ nick: trimmed, ...(avatar !== undefined && { avatar }) });
+            if (extra?.dirty) await extra.save();
+            if (profileDirty) await onSubmit({ nick: trimmed, ...(avatar !== undefined && { avatar }) });
             toast({ title: successToast });
             return true;
         } catch (error) {
@@ -162,6 +175,8 @@ export const PlaceProfileForm = ({
                     description={nameHint}
                     error={isOverLimit ? nameHint : undefined}
                 />
+
+                {extra?.field(submitting)}
             </div>
         </EditScreen>
     );

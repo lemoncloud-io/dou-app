@@ -59,6 +59,7 @@ export const ROUTES = {
         settingsDetail: (placeId: string) => `/place/${placeId}/settings/detail`,
         settingsEdit: (placeId: string) => `/place/${placeId}/settings/edit`,
         settingsProfile: (placeId: string) => `/place/${placeId}/settings/profile`,
+        settingsProfileEdit: (placeId: string) => `/place/${placeId}/settings/profile/edit`,
         settingsChannels: (placeId: string) => `/place/${placeId}/settings/channels`,
         settingsMembers: (placeId: string) => `/place/${placeId}/settings/members`,
     },
