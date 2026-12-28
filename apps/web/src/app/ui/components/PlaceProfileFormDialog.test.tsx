@@ -67,12 +67,12 @@ describe('PlaceProfileFormDialog', () => {
             expect(submitBtn()).toBeEnabled();
         });
 
-        it('완료 시 trim된 nick과 thumbnail undefined로 onSubmit을 호출한다', async () => {
+        it('완료 시 trim된 nick과 아바타 없이 onSubmit을 호출한다', async () => {
             const onSubmit = jest.fn().mockResolvedValue(undefined);
             render(<PlaceProfileFormDialog {...baseProps({ onSubmit })} />);
             fireEvent.change(textbox(), { target: { value: '  sunny  ' } });
             fireEvent.click(submitBtn());
-            await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ nick: 'sunny', thumbnail: undefined }));
+            await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ nick: 'sunny', avatar: undefined }));
         });
     });
 
@@ -86,16 +86,37 @@ describe('PlaceProfileFormDialog', () => {
             expect(submitBtn()).toBeDisabled();
         });
 
-        it('초기 thumbnail을 유지한 채 저장하면 thumbnail을 함께 보낸다', async () => {
+        it('sends no image when only the name changed', async () => {
             const onSubmit = jest.fn().mockResolvedValue(undefined);
             render(
                 <PlaceProfileFormDialog
-                    {...baseProps({ initialNick: 'sunny', initialThumbnail: 'data:img', onSubmit })}
+                    {...baseProps({
+                        initialNick: 'sunny',
+                        initialAvatar: { kind: 'inline', src: 'data:img' },
+                        onSubmit,
+                    })}
                 />
             );
             fireEvent.change(textbox(), { target: { value: 'rainy' } });
             fireEvent.click(submitBtn());
-            await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ nick: 'rainy', thumbnail: 'data:img' }));
+            await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+            expect(onSubmit.mock.calls[0][0]).toStrictEqual({ nick: 'rainy' });
+        });
+
+        it('sends the picked image when it changed', async () => {
+            const file = new File(['y'], 'small-face.jpg', { type: 'image/jpeg' });
+            resizeMock.mockResolvedValue({ avatar: 'data:new', file: { file, width: 150, height: 150 } });
+            const onSubmit = jest.fn().mockResolvedValue(undefined);
+            render(<PlaceProfileFormDialog {...baseProps({ initialNick: 'sunny', onSubmit })} />);
+
+            await act(async () => {
+                fireEvent.change(fileInput(), { target: { files: [smallFile()] } });
+            });
+            fireEvent.click(submitBtn());
+
+            await waitFor(() =>
+                expect(onSubmit).toHaveBeenCalledWith({ nick: 'sunny', avatar: { file, dataUrl: 'data:new' } })
+            );
         });
 
         it('열려 있는 동안 초기값이 바뀌어도 사용자 입력을 덮어쓰지 않는다', () => {
@@ -196,7 +217,10 @@ describe('PlaceProfileFormDialog', () => {
     });
 
     it('허용 이미지는 리사이즈 후 미리보기로 반영된다', async () => {
-        resizeMock.mockResolvedValue({ avatar: 'data:image/png;base64,abc' });
+        resizeMock.mockResolvedValue({
+            avatar: 'data:image/png;base64,abc',
+            file: { file: smallFile(), width: 150, height: 150 },
+        });
         render(<PlaceProfileFormDialog {...baseProps()} />);
 
         await act(async () => {

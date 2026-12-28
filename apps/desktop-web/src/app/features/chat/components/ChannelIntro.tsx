@@ -1,16 +1,18 @@
 import { useTranslation } from 'react-i18next';
 
+import { type AvatarRef } from '@chatic/runtime-react';
+
 import { Hash, PenLine, Plus, Settings, Star, StickyNote, UserPlus } from 'lucide-react';
 
-import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
+import { cn } from '@chatic/design-system-primitives';
 
-import { avatarStyle, focusComposer } from '../../../shared';
+import { focusComposer, RecordAvatar } from '../../../shared';
 
 interface ChannelIntroProps {
     kind: 'channel' | 'dm' | 'self';
     name: string;
     description?: string;
-    avatar?: string;
+    avatar?: AvatarRef;
     colorSeed?: string;
     isFavorite: boolean;
     isEmpty?: boolean;
@@ -41,15 +43,15 @@ export const ChannelIntro = ({
     return (
         <section aria-label={t('chat.intro.label')} className="flex flex-col items-start gap-3 pb-6 pt-8">
             {kind === 'dm' ? (
-                <Avatar className="h-14 w-14 rounded-2xl">
-                    {avatar && <AvatarImage src={avatar} alt="" className="rounded-2xl" />}
-                    <AvatarFallback
-                        className="rounded-2xl text-headline font-semibold"
-                        style={avatarStyle(colorSeed ?? name)}
-                    >
-                        {name.charAt(0).toUpperCase() || '?'}
-                    </AvatarFallback>
-                </Avatar>
+                <RecordAvatar
+                    avatar={avatar}
+                    className="h-14 w-14 rounded-2xl"
+                    imageClassName="rounded-2xl"
+                    fallbackClassName="rounded-2xl text-headline font-semibold"
+                    colorSeed={colorSeed ?? name}
+                >
+                    {name.charAt(0).toUpperCase() || '?'}
+                </RecordAvatar>
             ) : (
                 <span
                     aria-hidden

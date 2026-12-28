@@ -463,6 +463,17 @@ the count still matches what was sent.
 The tiles are fixed-size: the server embeds no dimensions. A tap opens the viewer; a hold opens the
 message's action sheet, as on a bubble ([chat-room.md](./chat-room.md#a-message-row)).
 
+**A sent attachment stays drawn until the server's copy is.** The answer to a send names the uploads
+without addresses, and the thumbnail loads after those arrive. Over that stretch `MessageImages` reads
+the previews the runtime still holds (`data.useSentImagePreviews`, by the row's `tempId`): a slot
+without an address stays `sending` at 100% instead of broken, and the sent photo lies under the server
+image (`placeholder`) while that one loads. Tiles and cards are keyed by slot position, so the change
+of id does not remount them.
+
+**While originals are read the send button spins.** The grid hands over ids, so a pick's bytes are read
+after the press and no row exists yet. `useChatImageAttach` returns `sendBusyLabel` for that time, and
+the button is `aria-busy` under that name. Typed text brings the send button back.
+
 A pending slot shows how much of it has gone up. `MessageImages` reads the row's progress from the
 runtime (`data.useImageSendProgress`, by `upload$$` position, so tiles and cards each find their own
 slot), and a sending tile draws a ring filling with the percentage inside it, a sending card a ring
@@ -560,7 +571,7 @@ made frame as its placeholder while the video loads.
 ### The image cache
 
 What a server head draws is read through a cache keyed by the image, not by its address
-(`lib/imageCache.ts`, `hooks/useCachedImages.ts`). The key is `<cid>/<uploadId>/thumb|org|frame`: an upload's
+(`imageCache.ts` in `@chatic/host-web-browser`, `hooks/useCachedImages.ts`). The key is `<cid>/<uploadId>/thumb|org|frame|avatar`: an upload's
 bytes never change, while its signed address changes on every read of the message. The signing time is
 rounded to the hour, but the signing credential's token differs from read to read, so a browser cache
 keyed by URL missed every time. A room opened from the cache drew its images, the background re-read
@@ -568,7 +579,7 @@ handed the same images new addresses, and all of them were downloaded again. The
 because an upload id is only unique inside the server that issued it.
 
 A drawn image is looked up in memory (object URLs), then in the page's own IndexedDB database
-`ChaticImageCacheDB` (`lib/imageCacheStore.ts`, apart from `libs/db`'s chat cache because there is
+`ChaticImageCacheDB` (`imageCacheStore.ts` beside it, apart from `libs/db`'s chat cache because there is
 nothing to migrate with it), and only then fetched once from its signed address. While it is looked up
 the tile is an empty square. Nothing races a download of the address alongside the lookup, because
 that download is exactly what the cache saves. A key already in memory resolves in the same render, so
@@ -578,6 +589,9 @@ a redraw with a new address does not blink.
   it enters through `put` and is read back through `lookup`, which never touches the network. It keeps
   a budget of its own (20 MB, beside 50 MB of thumbnails and 150 MB of originals): a frame costs a video
   read to make again.
+- **`avatar` is the profile, account, place and room images**, with a 20 MB budget of its own so that chat
+  photos cannot push faces out. They are not read by this feature: see
+  [avatars](../../../../../libs/core/data/docs/uploads/avatars.md).
 - **The signed address is the fallback and the failure signal.** If the fetch cannot be made — a 403
   from an expired address, a bucket without CORS, offline, a body that is not an image — the tile draws
   the address directly, and the expiry re-read above runs from its error as it always did. A kept copy
@@ -798,7 +812,7 @@ npx jest --config apps/web/jest.config.js apps/web/src/app/features/channels/hoo
   apps/web/src/app/features/channels/lib/pdf apps/web/src/app/features/channels/components/DocumentPreview \
   apps/web/src/app/features/channels/hooks/useFileDownloads \
   apps/web/src/app/features/channels/components/ChannelMessageRow \
-  apps/web/src/app/features/channels/lib/imageCache apps/web/src/app/features/channels/hooks/useCachedImages \
+  apps/web/src/app/features/channels/hooks/useCachedImages \
   apps/web/src/app/features/channels/lib/videoFrames apps/web/src/app/features/channels/hooks/useVideoFrames \
   apps/web/src/app/features/channels/hooks/usePhotoPicker apps/web/src/app/bridge/photoLibrary \
   apps/web/src/app/features/channels/hooks/usePhotoGridColumns \

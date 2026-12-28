@@ -11,10 +11,13 @@ export type {
     AgentSearchResult,
     AgentSendOptions,
     AgentInvalidation,
+    AgentReplay,
+    AgentReplayRefusal,
     AgentScope,
     AgentSourceState,
     AgentSourceStatus,
     AgentSubscribeOptions,
+    AgentSubscription,
 } from './backend';
 export { CHANNEL_METHOD, PUSHED_KINDS, channelNotice } from './channel';
 export type { ChannelNotice } from './channel';
@@ -47,7 +50,7 @@ export type {
     SocketEventQuery,
     SocketState,
 } from './socketEvents';
-export type { AgentTools, AgentToolsOptions } from './registry';
+export type { AgentReplayed, AgentReplayedEvent, AgentTools, AgentToolsOptions } from './registry';
 export {
     ALL_ROOMS,
     DEFAULT_RATE_LIMIT,

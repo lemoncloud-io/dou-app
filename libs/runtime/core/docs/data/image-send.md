@@ -335,6 +335,25 @@ It is `undefined` as a whole for a row with nothing moving on this page.
 - **What counts the bytes** is the shell's PUT: `xhr.upload` in the page, the transfer module's
   `running` states inside the app (one per transfer at most every 200 ms).
 
+## After the send — `useSentImagePreviews`, `messageGroupTime`
+
+`data.useSentImagePreviews(tempId)` returns the local preview URLs of a message that was just sent, by
+slot, or `undefined`. A row's confirmed copy has no addresses until it is read back, and its thumbnails
+load after that; an app draws these meanwhile. Look them up by `tempId`: the row's `id` changes when the
+send is confirmed.
+
+- **Held from the chat send for 60 seconds after it settles** (`SENT_PREVIEW_HOLD_MS`), then revoked.
+- **Dropped at once** when the send fails, or when the read-back brought no address, so an attachment
+  that cannot be opened says so.
+- **Empty, not absent, when some files were left out.** The sent slots then no longer line up with the
+  pick. The array still says the message is waiting for addresses. A video, or a file the shell still holds, has `''`
+  until a poster is made for it.
+
+`data.messageGroupTime(chat)` is the time to group a message by. The confirmed copy carries the server's
+time, which can fall in a later minute than the send, and a feed grouped by it moved when the answer
+came. The pending copy's time is remembered for the page (the last 500 sends) and given back for the
+confirmed one. It is for grouping only; what a row shows is the server's time.
+
 ## Cancel
 
 `cancel(pendingId)` stops a send that is still running and returns whether there was one. A page
@@ -348,8 +367,8 @@ with no message pointing at them; there is no call to take them back.
 
 - **Rendering.** The pending slots are `{ localStatus, localThumbUrl }`, plus `localName`,
   `localContentType` and `localSize` for a video or document. The tile that draws them,
-  the retry and delete buttons and the picker belong to each app's composer. `apps/desktop-web`
-  reads the progress on its voice cards only; its other tiles still spin.
+  the retry and delete buttons and the picker belong to each app's composer. Both apps
+  read the progress on every tile and card.
 - **A hash.** None is sent.
 - **Surviving a reload.** An image message is sent from memory only. A reload or an OS kill mid-send
   loses it, and the row becomes a failed, delete-only leftover.

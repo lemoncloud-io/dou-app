@@ -75,6 +75,11 @@ export const MiniAppGridTile = ({ tileId, name, iconSource, badge, status, disab
     );
 };
 
+export interface MiniAppShownCard {
+    name: string;
+    icon?: string;
+}
+
 export const MiniAppIconTile = ({
     cloudId,
     app,
@@ -86,7 +91,7 @@ export const MiniAppIconTile = ({
     app: DomainMiniApp;
     mine: boolean;
     disabled?: boolean;
-    onPress: () => void;
+    onPress: (card: MiniAppShownCard) => void;
 }) => {
     const card = useMiniAppCard(cloudId, app);
     return (
@@ -97,7 +102,7 @@ export const MiniAppIconTile = ({
             badge={mine ? 'mine' : undefined}
             status={app.status}
             disabled={disabled}
-            onPress={onPress}
+            onPress={() => onPress({ name: card.name, ...(card.iconSource ? { icon: card.icon } : {}) })}
         />
     );
 };

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderHook } from '@testing-library/react';
 
+import { RELAY_CLOUD_ID } from '@chatic/runtime-react';
+
 let catalogClouds: Array<Record<string, unknown>> = [];
 let cachedClouds: Array<Record<string, unknown>> = [];
 let joinedClouds: Record<string, { id: string; name?: string; ownerUid?: string }> = {};
@@ -50,7 +52,7 @@ vi.mock('../stores', () => ({
 
 import i18n from '../../../i18n';
 import { useServerJoinedCloudsStore } from '../stores/useServerJoinedCloudsStore';
-import { canCreatePlace, useClouds, type RailCloud } from './useClouds';
+import { canCreateChannel, canCreatePlace, useClouds, type RailCloud } from './useClouds';
 
 describe('canCreatePlace', () => {
     const clouds: RailCloud[] = [
@@ -81,6 +83,30 @@ describe('canCreatePlace', () => {
 
     it('does not offer one while the session is not active in a cloud', () => {
         expect(canCreatePlace(clouds, 'mine', { ...allowed, isCloudActive: false })).toBe(false);
+    });
+});
+
+describe('canCreateChannel', () => {
+    const clouds: RailCloud[] = [
+        { id: RELAY_CLOUD_ID, name: 'Home', status: 'active', kind: 'home' },
+        { id: 'mine', name: 'Studio', status: 'active', kind: 'owned' },
+        { id: 'joined', name: 'Friends', status: 'active', kind: 'invited' },
+    ];
+
+    it('offers a new channel in a cloud the catalog lists as mine', () => {
+        expect(canCreateChannel(clouds, 'mine', false)).toBe(true);
+    });
+
+    it('does not offer one in a cloud joined by invite', () => {
+        expect(canCreateChannel(clouds, 'joined', false)).toBe(false);
+    });
+
+    it('offers one to the owner whose own cloud is drawn as invited while the catalog is missing', () => {
+        expect(canCreateChannel(clouds, 'joined', true)).toBe(true);
+    });
+
+    it.each([RELAY_CLOUD_ID, null])('does not offer one in %s, whatever the role there', activeCloudId => {
+        expect(canCreateChannel(clouds, activeCloudId, true)).toBe(false);
     });
 });
 

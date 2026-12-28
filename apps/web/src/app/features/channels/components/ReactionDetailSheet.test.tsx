@@ -2,6 +2,8 @@ import '@testing-library/jest-dom';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import type { AvatarRef } from '@chatic/runtime-react';
+
 const mockEmojiNames: Record<string, string> = { '👍': '올린 엄지' };
 jest.mock('react-i18next', () => ({
     useTranslation: (ns?: string) => ({
@@ -47,14 +49,14 @@ const tallies: ReactionTally[] = [
 ];
 
 const names: Record<string, string> = { ada: '에이다', bob: '밥', cho: '초' };
-const avatars: Record<string, string> = { ada: 'https://p/ada.png' };
+const avatars: Record<string, AvatarRef> = { ada: { kind: 'inline', src: 'https://p/ada.png' } };
 
 const baseProps = {
     open: true,
     onOpenChange: jest.fn(),
     tallies,
     nameOf: (id: string) => names[id] ?? id,
-    avatarOf: (id: string) => avatars[id],
+    avatarOf: (id: string) => avatars[id] ?? { kind: 'none' },
 };
 
 beforeEach(() => {

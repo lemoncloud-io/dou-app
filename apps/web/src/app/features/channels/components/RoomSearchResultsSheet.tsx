@@ -1,8 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar, TextLink } from '@chatic/design-system-components-mobile';
+import { TextLink } from '@chatic/design-system-components-mobile';
 import { BottomSheet, ListRow } from '@chatic/design-system-patterns-mobile';
 
+import { type AvatarRef } from '@chatic/runtime-react';
+
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { HighlightText } from '../../search/components/HighlightText';
 import type { RoomSearchHit } from '../utils/roomSearchHits';
 
@@ -12,7 +15,7 @@ interface RoomSearchResultsSheetProps {
     hits: RoomSearchHit[];
     query: string;
     nameOf: (userId: string) => string;
-    avatarOf: (userId: string) => string | undefined;
+    avatarOf: (userId: string) => AvatarRef;
     onPick: (hit: RoomSearchHit) => void;
     onSearchOtherRooms: () => void;
 }
@@ -60,13 +63,7 @@ export const RoomSearchResultsSheet = ({
                                     onClick={() => onPick(hit)}
                                     disabled={!hit.parentId && hit.chatNo <= 0}
                                     className="py-2.5"
-                                    leading={
-                                        avatar ? (
-                                            <ImageAvatar src={avatar} alt="" size={36} />
-                                        ) : (
-                                            <DefaultAvatar size={36} />
-                                        )
-                                    }
+                                    leading={<RecordAvatar avatar={avatar} size={36} />}
                                     title={
                                         <>
                                             <span className="truncate">

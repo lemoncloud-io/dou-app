@@ -10,6 +10,7 @@ import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile
 import { IconBack } from '@chatic/design-system-assets/icons';
 
 import { usePickImage, useSetMyPlaceProfile, useUpdateCloudProfile } from '../../../hooks';
+import type { PickedAvatar } from '../../../utils/prepareAvatar';
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 import { ROUTES } from '../../../routes/paths';
 import { WizardProgress } from '../components';
@@ -20,17 +21,15 @@ const TOTAL_STEPS = 3;
 interface Draft {
     cloudName: string;
     placeName: string;
-    placeThumbnail: string;
+    placeAvatar?: PickedAvatar;
     profileNick: string;
-    profileThumbnail: string;
+    profileAvatar?: PickedAvatar;
 }
 
 const EMPTY: Draft = {
     cloudName: '',
     placeName: '',
-    placeThumbnail: '',
     profileNick: '',
-    profileThumbnail: '',
 };
 
 export const SetupWizardPage = () => {
@@ -51,11 +50,11 @@ export const SetupWizardPage = () => {
 
     const imageError = () => toast({ title: t('setupWizard.imageSizeError'), variant: 'destructive' });
     const placePhoto = usePickImage({
-        onPicked: base64 => setDraft(d => ({ ...d, placeThumbnail: base64 })),
+        onPicked: picked => setDraft(d => ({ ...d, placeAvatar: picked })),
         onError: imageError,
     });
     const profilePhoto = usePickImage({
-        onPicked: base64 => setDraft(d => ({ ...d, profileThumbnail: base64 })),
+        onPicked: picked => setDraft(d => ({ ...d, profileAvatar: picked })),
         onError: imageError,
     });
 
@@ -79,7 +78,7 @@ export const SetupWizardPage = () => {
             if (!placeId) {
                 const created = await createPlace({
                     name: draft.placeName.trim(),
-                    thumbnail: draft.placeThumbnail || undefined,
+                    avatar: draft.placeAvatar,
                 });
                 placeId = created.id;
                 setUnswitchedPlaceId(placeId);
@@ -88,7 +87,7 @@ export const SetupWizardPage = () => {
             setUnswitchedPlaceId(null);
             return;
         }
-        await setMyPlaceProfile({ nick: draft.profileNick.trim(), thumbnail: draft.profileThumbnail || undefined });
+        await setMyPlaceProfile({ nick: draft.profileNick.trim(), avatar: draft.profileAvatar });
     };
 
     const handleNext = async () => {
@@ -108,7 +107,7 @@ export const SetupWizardPage = () => {
 
     const stepKey = step === 1 ? 'cloud' : step === 2 ? 'place' : 'profile';
     const photo = step === 2 ? placePhoto : profilePhoto;
-    const thumbnail = step === 2 ? draft.placeThumbnail : draft.profileThumbnail;
+    const avatar = step === 2 ? draft.placeAvatar : draft.profileAvatar;
 
     return (
         <ScreenLayout
@@ -153,7 +152,7 @@ export const SetupWizardPage = () => {
                 {step > 1 && (
                     <div className="flex flex-col items-center gap-4">
                         <ProfileAvatar
-                            src={thumbnail || undefined}
+                            src={avatar?.dataUrl}
                             onSelect={photo.open}
                             selectLabel={t(`setupWizard.${stepKey}.photoLabel`)}
                         />

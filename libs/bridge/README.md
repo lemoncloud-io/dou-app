@@ -30,6 +30,14 @@ there, because the installed native shell has to be able to build one and it com
 vocabulary alone. Everything here is behaviour: matching a reply to its caller, buffering until the
 channel exists, giving up on a timeout, answering a message nobody handles.
 
+## Contract
+
+The bridge carries no port of its own: it is how a page's host ports reach a shell (see
+[`libs/host/`](../host/README.md)). What it carries is checked in two places: most payload types are aliases of
+the port types in `@chatic/ports`, and `libs/runtime/core/src/api/host/contractShapes.spec.ts` pins the two that are
+composed instead; and `apps/desktop-studio/scripts/check-bridge-contract.mjs` (CI's `checks` job) checks that the
+desktop shells answer the messages the phone shell does.
+
 ## Purpose
 
 Consumers see the two barrels and nothing else. `tsconfig.base.json` maps `@chatic/bridge-client` and

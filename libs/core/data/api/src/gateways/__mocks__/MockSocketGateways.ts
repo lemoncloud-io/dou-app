@@ -88,6 +88,7 @@ export const createMockSocketGateways = (): MockSocketGatewayBundle => ({
     upload: {
         start: jest.fn(),
         complete: jest.fn(),
+        read: jest.fn(),
     },
     webhook: {
         get: jest.fn(),

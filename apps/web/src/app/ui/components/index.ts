@@ -5,3 +5,4 @@ export * from './LimitExceededDialog';
 export * from './InlineAction';
 export * from './PageHeader';
 export * from './Sidebar';
+export * from './RecordAvatar';

@@ -41,7 +41,7 @@ describe('PlaceProfileEditDialog', () => {
         expect(done()).toBeDisabled();
     });
 
-    it('이름을 바꾸면 setMyProfile을 기존 thumbnail과 함께 호출하고, 저장 후 onClose된다', async () => {
+    it('이름을 바꾸면 setMyProfile을 이미지 필드 없이 호출하고, 저장 후 onClose된다', async () => {
         jest.useFakeTimers();
         setMyProfileMock.mockResolvedValue({});
         const onClose = jest.fn();
@@ -52,7 +52,7 @@ describe('PlaceProfileEditDialog', () => {
             fireEvent.click(done());
         });
 
-        expect(setMyProfileMock).toHaveBeenCalledWith({ nick: 'new-nick', thumbnail: 'data:img' });
+        expect(setMyProfileMock).toHaveBeenCalledWith({ nick: 'new-nick' });
 
         act(() => jest.advanceTimersByTime(1300));
         expect(onClose).toHaveBeenCalledTimes(1);

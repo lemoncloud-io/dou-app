@@ -16,6 +16,7 @@ export interface ChatImage {
     name: string;
     url: string;
     thumbUrl?: string;
+    slot?: number;
     isUploading?: boolean;
     isFailed?: boolean;
 }
@@ -77,9 +78,9 @@ export const toChatFiles = (messageId: string, slots: DomainChat['upload$$']): C
             ...(slot.contentType ? { contentType: slot.contentType } : {}),
         };
         if (slot.status === 'failed' || slot.error) return [{ ...base, url: '', isFailed: true }];
-        if (!slot.orgUrl) return [{ ...base, url: '', isUploading: true }];
+        if (!slot.orgUrl) return [{ ...base, url: '', slot: index, isUploading: true }];
         if (!isSafeFileUrl(slot.orgUrl)) return [{ ...base, url: '', isFailed: true }];
-        return [{ ...base, url: slot.orgUrl }];
+        return [{ ...base, url: slot.orgUrl, slot: index }];
     });
 
 export const toChatImages = (messageId: string, slots: DomainChat['upload$$']): ChatImage[] => {
@@ -96,6 +97,7 @@ const toChatImage = (messageId: string, slot: Slot, index: number, position: num
             id: `${messageId}:${index}`,
             name: `image-${position}`,
             url: slot.localThumbUrl,
+            slot: index,
             isUploading: slot.localStatus === 'sending',
             isFailed: slot.localStatus === 'failed',
         };
@@ -103,10 +105,10 @@ const toChatImage = (messageId: string, slot: Slot, index: number, position: num
     const id = slot.id ?? `${messageId}:${index}`;
     const name = slot.name || `image-${position}`;
     if (slot.status === 'failed' || slot.error) return { id, name, url: '', isFailed: true };
-    if (!slot.orgUrl) return { id, name, url: '', isUploading: true };
+    if (!slot.orgUrl) return { id, name, url: '', slot: index, isUploading: true };
     if (!isSafeImageUrl(slot.orgUrl)) return { id, name, url: '', isFailed: true };
     const thumbUrl = slot.thumbUrl && isSafeImageUrl(slot.thumbUrl) ? slot.thumbUrl : undefined;
-    return { id, name, url: slot.orgUrl, ...(thumbUrl ? { thumbUrl } : {}) };
+    return { id, name, url: slot.orgUrl, slot: index, ...(thumbUrl ? { thumbUrl } : {}) };
 };
 
 export const MAX_ATTACHMENTS = 10;

@@ -63,7 +63,7 @@ const createRepository = (cid = `cloud-${(cloudSeq += 1)}`) => {
         chatSocketDataSource as unknown as ConstructorParameters<typeof ChatRepository>[0],
         chatLocalDataSource as unknown as ConstructorParameters<typeof ChatRepository>[1],
         { getContext: () => ({ cid, sid: 'site-1', uid: 'me' }), setContext: () => undefined },
-        { start: jest.fn(), complete: jest.fn() }
+        { start: jest.fn(), complete: jest.fn(), read: jest.fn() }
     );
     return { repository, emitted, replies, writeDelays, written, chatSocketDataSource, chatLocalDataSource };
 };
@@ -127,8 +127,9 @@ describe('ChatRepository text send order', () => {
         const now = jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
         try {
             const { repository, written } = createRepository();
-            for (let i = 0; i < 5; i += 1)
-                {void repository.sendChat({ channelId: 'ch-1', content: `m${i}` } as ChatSendPayload);}
+            for (let i = 0; i < 5; i += 1) {
+                void repository.sendChat({ channelId: 'ch-1', content: `m${i}` } as ChatSendPayload);
+            }
             await flush();
 
             const ids = written.filter(chat => chat.isPending).map(chat => chat.id);

@@ -116,6 +116,14 @@ A row opens the edit sheet: the name, the link disabled with a note that it cann
 registering, and **Show to members**. A save sends only what changed, never the link and never a held
 mini app's switch. **Delete mini app** asks first, naming it. A server refusal to delete says who may.
 
+### The menu over a running mini app
+
+Pressing a tile sends the shell the card's name, the icon once it has been read and checked, and `mine`
+for one I registered. The shell's menu closes the mini app with a choice and `useMiniAppOpener` hands
+it to the grid as `onMenuAction`: `edit` opens the edit sheet over the grid, `delete` deletes at once,
+since the shell has already asked. A choice is dropped when the cloud has changed or the mini app is no
+longer in my list. The list under the first toggle sends none of this.
+
 ## The tab as a list — `/miniapps`
 
 - **The header** is the title, and for the cloud's owner a button (labelled "Manage mini apps") to the
@@ -277,5 +285,5 @@ The copy says the list is seen by everyone in the cloud — never "kept on this 
 - Reordering and search.
 - What the icon grid's design also draws and the server cannot keep yet: a detail screen, favourites,
   uploaded images and descriptions, a private mini app, and paging past the cap of 10.
-- The bar and menu over a running mini app, its loading and failure screens: the native shell draws
-  those.
+- Drawing the bar and menu over a running mini app, or its loading and failure screens: the native
+  shell does ([sub-webview.md](../../../../mobile/docs/webview/sub-webview.md)).

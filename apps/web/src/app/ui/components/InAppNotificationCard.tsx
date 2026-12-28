@@ -2,18 +2,20 @@ import type { JSX, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import type { AvatarRef } from '@chatic/runtime-react';
+
+import { RecordAvatar } from './RecordAvatar';
 
 export interface InAppNotificationCardProps {
     title: string;
     body?: string;
-    avatarUrl?: string;
+    avatar?: AvatarRef;
     onClick?: () => void;
 }
 
 const AVATAR_SIZE = 38;
 
-export const InAppNotificationCard = ({ title, body, avatarUrl, onClick }: InAppNotificationCardProps): JSX.Element => {
+export const InAppNotificationCard = ({ title, body, avatar, onClick }: InAppNotificationCardProps): JSX.Element => {
     const { t } = useTranslation();
 
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -37,11 +39,7 @@ export const InAppNotificationCard = ({ title, body, avatarUrl, onClick }: InApp
             )}
         >
             <span className="shrink-0">
-                {avatarUrl ? (
-                    <ImageAvatar src={avatarUrl} alt="" size={AVATAR_SIZE} />
-                ) : (
-                    <DefaultAvatar size={AVATAR_SIZE} />
-                )}
+                <RecordAvatar avatar={avatar} size={AVATAR_SIZE} />
             </span>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
                 <div className="flex w-full items-center justify-between gap-2">

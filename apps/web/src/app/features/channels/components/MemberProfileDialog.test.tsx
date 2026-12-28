@@ -3,6 +3,7 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { MemberProfileDialog } from './MemberProfileDialog';
+import type { AvatarRef } from '@chatic/runtime-react';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('@chatic/design-system-components-mobile', () => ({
@@ -32,7 +33,7 @@ jest.mock('@chatic/design-system-assets/icons', () => ({
     IconCheck: () => <span data-testid="owner-check" />,
 }));
 
-const member = { id: 'u1', name: '김두유', avatar: null };
+const member = { id: 'u1', name: '김두유', avatar: { kind: 'none' } as AvatarRef };
 
 beforeEach(() => jest.clearAllMocks());
 

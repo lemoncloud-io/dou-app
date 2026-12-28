@@ -83,7 +83,7 @@ export class FakeBackend {
 
     static async install(page: Page): Promise<FakeBackend> {
         const backend = new FakeBackend();
-        await page.route(new RegExp(`^(?!${escapeRegExp(E2E_BASE_URL)}/)`), route => backend.answerHttp(route));
+        await page.route(new RegExp(`^(?!blob:|${escapeRegExp(E2E_BASE_URL)}/)`), route => backend.answerHttp(route));
         const devHost = escapeRegExp(new URL(E2E_BASE_URL).host);
         await page.routeWebSocket(new RegExp(`^wss?://(?!${devHost}/)`), ws => backend.attach(ws));
         return backend;

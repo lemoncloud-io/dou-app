@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
+import { draftAvatar, recordAvatar, runtime } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { FloatingButton, ProfileAvatar, Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
 import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
@@ -16,6 +16,7 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 
 import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
+import { prepareAvatar, type AvatarChange } from '../../../utils/prepareAvatar';
 import { useChannel, useChannelMutations } from '../hooks';
 
 interface UpdateChannelDialogProps {
@@ -48,11 +49,10 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const isOwner = !!channel?.isOwner;
     const roomName = channel?.name ?? '';
     const roomDesc = (channel?.desc ?? '').trim();
-    const roomThumbnail = channel?.thumbnail ?? '';
 
     const [name, setName] = useState('');
     const [desc, setDesc] = useState('');
-    const [thumbnail, setThumbnail] = useState('');
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [imageSizeError, setImageSizeError] = useState(false);
     const seededRef = useRef(false);
 
@@ -61,7 +61,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
             seededRef.current = true;
             setName(channel.name ?? '');
             setDesc((channel.desc ?? '').trim());
-            setThumbnail(channel.thumbnail ?? '');
+            setAvatar(undefined);
             setImageSizeError(false);
         } else if (!open) {
             seededRef.current = false;
@@ -72,7 +72,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const trimmedDesc = desc.trim();
     const isNameDirty = trimmedName.length > 0 && trimmedName !== roomName;
     const isDescDirty = trimmedDesc !== roomDesc;
-    const isImageDirty = thumbnail !== roomThumbnail;
+    const isImageDirty = avatar !== undefined;
     const isDirty = isNameDirty || isDescDirty || isImageDirty;
     const pending = isPending.update;
     const canSubmit =
@@ -95,9 +95,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
         }
         setImageSizeError(false);
         try {
-            const { avatar: base64 } = await prepareImage(file, AVATAR_IMAGE);
-            if (!base64) throw new Error('Failed to prepare avatar image');
-            setThumbnail(base64);
+            setAvatar(await prepareAvatar(file));
         } catch (error) {
             logImageEncodeFailure(error, file);
             setImageSizeError(true);
@@ -107,12 +105,14 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const handleSubmit = async () => {
         if (!channelId || !canSubmit) return;
         try {
-            await updateChannel({
-                channelId,
-                ...(isNameDirty && { name: trimmedName }),
-                ...(isDescDirty && { desc: trimmedDesc }),
-                ...(isImageDirty && { thumbnail }),
-            });
+            await updateChannel(
+                {
+                    channelId,
+                    ...(isNameDirty && { name: trimmedName }),
+                    ...(isDescDirty && { desc: trimmedDesc }),
+                },
+                avatar
+            );
             toast({ title: t('updateChannel.success') });
             onOpenChange(false);
         } catch (error) {
@@ -153,12 +153,16 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                                 isTyping ? 'gap-0' : 'gap-2'
                             )}
                         >
-                            <ProfileAvatar
-                                src={thumbnail || undefined}
-                                glyph="group"
-                                onSelect={isOwner ? handleImageClick : undefined}
-                                selectLabel={t('updateChannel.selectPhoto')}
-                            />
+                            <runtime.avatar.AvatarSource avatar={draftAvatar(avatar, recordAvatar(channel))}>
+                                {src => (
+                                    <ProfileAvatar
+                                        src={src}
+                                        glyph="group"
+                                        onSelect={isOwner ? handleImageClick : undefined}
+                                        selectLabel={t('updateChannel.selectPhoto')}
+                                    />
+                                )}
+                            </runtime.avatar.AvatarSource>
                             {isOwner && (
                                 <div
                                     className={cn(

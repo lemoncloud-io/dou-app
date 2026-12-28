@@ -27,13 +27,22 @@ const channel = (overrides: Partial<RuntimeChannel> = {}): RuntimeChannel => ({
 
 type ServerContext = ReturnType<RuntimeSurface['session']['getActiveServerContext']>;
 
-const build = (options: { chats?: RuntimeChat[]; channels?: RuntimeChannel[]; server?: ServerContext } = {}) => {
+interface World {
+    chats?: RuntimeChat[];
+    channels?: RuntimeChannel[];
+    server?: ServerContext;
+    joins?: Array<{ userId: string; stereo?: string }>;
+    profiles?: Record<string, { nick: string }>;
+}
+
+const build = (options: World = {}) => {
     const calls = {
         sent: [] as unknown[],
         reactions: [] as unknown[],
         refreshed: [] as unknown[],
         cids: [] as string[],
         rosters: [] as unknown[],
+        profiles: [] as string[],
     };
     let observer: ((result: RuntimeLastChat[]) => void) | undefined;
     let unobserved = 0;
@@ -69,8 +78,16 @@ const build = (options: { chats?: RuntimeChat[]; channels?: RuntimeChannel[]; se
                     { id: 'u2', nick: 'Mina' },
                 ];
             },
+            cacheRead: async (id: string) => roster.find(item => item.id === id) ?? null,
             cacheReadList: async () => ({ list: roster }),
         },
+        profile: {
+            cacheRead: async (id: string) => (calls.profiles.includes(id) ? (options.profiles?.[id] ?? null) : null),
+            refreshItem: async (id: string) => {
+                calls.profiles.push(id);
+            },
+        },
+        join: { cacheReadList: async () => ({ list: calls.rosters.length > 0 ? (options.joins ?? []) : [] }) },
     };
     const surface: RuntimeSurface = {
         session: {
@@ -123,6 +140,37 @@ describe('runtimeBackend', () => {
         expect(calls.cids).toContain('c1');
     });
 
+    it("titles a 1:1 with the other person's name and leaves a group's own name", async () => {
+        const { backend } = build({
+            channels: [channel(), channel({ id: 'd2', name: '', stereo: 'dm', sid: 's1' })],
+            profiles: { 's1@u2': { nick: 'Mina' } },
+        });
+        expect((await backend.rooms()).map(room => [room.id, room.title])).toEqual([
+            ['r1', 'General'],
+            ['d2', 'Mina'],
+        ]);
+    });
+
+    it('gives a 1:1 nobody named the name of the room, or none', async () => {
+        const direct = { stereo: 'dm', memberIds: ['u1', 'u9'] };
+        const { backend } = build({
+            channels: [
+                channel({ id: 'd8', name: 'Old name', ...direct }),
+                channel({ id: 'd9', name: null, ...direct }),
+            ],
+        });
+        expect((await backend.rooms()).map(room => room.title)).toEqual(['Old name', '']);
+    });
+
+    it('asks for no names to follow the rooms or to list the members of one', async () => {
+        const { backend, calls } = build({ channels: [channel({ id: 'd2', name: '', stereo: 'dm', sid: 's1' })] });
+        const stop = backend.subscribe(() => undefined);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        await backend.members('d2');
+        stop();
+        expect(calls.profiles).toEqual([]);
+    });
+
     it('reads messages from the chat repository cache after a refresh', async () => {
         const { backend, calls } = build();
         const messages = await backend.messages('r1', { limit: 10 });
@@ -166,6 +214,18 @@ describe('runtimeBackend', () => {
             { userId: 'u2', name: 'Mina', role: 'member', left: false },
         ]);
         expect(calls.rosters).toEqual([{ channelId: 'r1' }]);
+    });
+
+    it('says who owns a group room, by the roles that came with the roster', async () => {
+        const roles = async (options: World): Promise<string[]> =>
+            (await build(options).backend.members('r1')).map(member => member.role);
+        const joins = [{ userId: 'u1' }, { userId: 'u2', stereo: 'owner' }];
+        expect(await roles({ joins })).toEqual(['member', 'owner']);
+        expect(await roles({ channels: [channel({ ownerId: 'u1' })] })).toEqual(['owner', 'member']);
+        expect(await roles({ channels: [channel({ stereo: 'dm', ownerId: 'u1' })], joins })).toEqual([
+            'member',
+            'member',
+        ]);
     });
 
     it('lists the members of a relay room that has no place', async () => {
@@ -301,6 +361,25 @@ describe('runtimeBackend', () => {
         expect(seen).toEqual([]);
     });
 
+    it('delivers a message once, as it was when its number arrived: a later edit that adds a mention is not delivered', async () => {
+        const first = chat({ id: 'r1:6', chatNo: 6 });
+        const edited = chat({ id: 'r1:6', chatNo: 6, content: 'now with @me', mention$: { userIds: ['u1'] } });
+        const notice = chat({ id: 'r1:7', chatNo: 7, subType: 'edit' });
+        const world = { chats: [first] };
+        const { backend, emit } = build(world);
+        const seen: Array<[string, boolean | undefined]> = [];
+        backend.subscribe(incoming => seen.push([incoming.message.id, incoming.mentionsMe]));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 6, chat: first }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        world.chats.splice(0, 1, edited, notice);
+        emit([{ channelId: 'r1', lastNo: 6, chat: edited }]);
+        emit([{ channelId: 'r1', lastNo: 7, chat: edited }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual([['r1:6', false]]);
+    });
+
     it('knows my message and a reply to it by the id I have in that room', async () => {
         const mine = chat({ id: 'r1:5', chatNo: 5, ownerId: 'u9', owner$: { id: 'u9' } });
         const reply = chat({ id: 'r1:6', chatNo: 6, parentId: '5' });
@@ -384,6 +463,8 @@ describe('runtimeBackend', () => {
                         },
                     },
                     user: {} as never,
+                    profile: {} as never,
+                    join: {} as never,
                 }),
                 sendChatInCloud: () => Promise.reject(new Error('unused')),
             },
@@ -429,7 +510,9 @@ describe('runtimeBackend', () => {
                             ],
                         }),
                     },
-                    user: {} as never,
+                    user: { cacheRead: async () => null } as never,
+                    profile: { cacheRead: async () => null, refreshItem: async () => undefined },
+                    join: {} as never,
                 }),
                 sendChatInCloud: () => Promise.reject(new Error('unused')),
             },
@@ -463,6 +546,8 @@ describe('runtimeBackend', () => {
                         },
                     },
                     user: {} as never,
+                    profile: {} as never,
+                    join: {} as never,
                 }),
                 sendChatInCloud: () => Promise.reject(new Error('unused')),
             },
@@ -503,6 +588,8 @@ describe('runtimeBackend', () => {
                     } as never,
                     channel: { fetchList: async () => ({ list, total: list.length }) },
                     user: {} as never,
+                    profile: {} as never,
+                    join: {} as never,
                 }),
                 sendChatInCloud: () => Promise.reject(new Error('unused')),
             },
@@ -580,7 +667,13 @@ describe('runtimeBackend on pages the server cuts short', () => {
                 },
             },
             channel: { fetchList: async () => ({ list: [channel({ chatNo: 0 })] }) },
-            user: { refreshList: async () => undefined, cacheReadList: async () => ({ list: [] }) },
+            user: {
+                refreshList: async () => undefined,
+                cacheRead: async () => null,
+                cacheReadList: async () => ({ list: [] }),
+            },
+            profile: { cacheRead: async () => null, refreshItem: async () => undefined },
+            join: { cacheReadList: async () => ({ list: [] }) },
         };
         const backend = runtimeBackend({
             session: {

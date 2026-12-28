@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { recordAvatar } from '@chatic/runtime-react';
+
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { PlaceProfileForm } from '../../../ui/components/PlaceProfileForm';
@@ -30,7 +32,7 @@ export const PlaceProfilePage = () => {
             open
             title={title}
             initialNick={myProfile?.nick ?? ''}
-            initialThumbnail={myProfile?.thumbnail ?? ''}
+            initialAvatar={recordAvatar(myProfile)}
             submitLabel={t('placeProfileEdit.done')}
             successToast={t('placeProfileEdit.successToast')}
             saveError={t('placeProfileEdit.saveError')}

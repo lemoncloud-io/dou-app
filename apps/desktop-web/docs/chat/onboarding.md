@@ -44,7 +44,8 @@ notification, a return to where the reader was, or a deferred jump into this pla
 comes back on the next visit to the place. The mark lives in the Home screen, so leaving Home for
 profile or settings and coming back also counts as a new visit.
 
-Four steps follow the welcome, each opening the flow that does it: Create a channel, Invite members
+Up to four steps follow the welcome, each opening the flow that does it: Create a channel (for the cloud's
+owner only; see [create-channel.md](./create-channel.md#who-is-offered-one)), Invite members
 (the place invite), Send a DM (where this cloud can start one) and Set up your profile (the place
 profile editor). Their progress is derived, not recorded — `usePlaceWelcome` reads it from what the app
 already holds:

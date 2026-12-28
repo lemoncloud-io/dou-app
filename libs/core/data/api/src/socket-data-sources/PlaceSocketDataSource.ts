@@ -39,8 +39,7 @@ export class PlaceSocketDataSource implements IPlaceSocketDataSource {
 
     public async createPlace(payload: PlaceCreateInput, context: DataContext): Promise<DomainPlace> {
         const remote = await this.gateway.create<MySiteView & { site$?: MySiteView }>(payload);
-        const { site$, ...profile } = remote || {};
-        return toDomainPlace({ ...profile, ...site$ } as MySiteView, context);
+        return toDomainPlace((remote?.site$ ?? remote ?? {}) as MySiteView, context);
     }
 
     public async updatePlace(payload: PlaceUpdateInput, context: DataContext): Promise<DomainPlace> {

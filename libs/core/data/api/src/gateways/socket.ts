@@ -42,7 +42,7 @@ export type UserSocketDomainGateway = Pick<ChannelGateway, 'listUser' | 'syncUse
         listPlaceUser: PlaceGateway['listUser'];
     };
 export type InviteSocketDomainGateway = Pick<InviteGateway, 'create' | 'get' | 'list' | 'accept' | 'cancel' | 'reject'>;
-export type UploadSocketDomainGateway = Pick<UploadGateway, 'start' | 'complete'>;
+export type UploadSocketDomainGateway = Pick<UploadGateway, 'start' | 'complete' | 'read'>;
 
 export type WebhookSocketDomainGateway = WebhookGateway;
 

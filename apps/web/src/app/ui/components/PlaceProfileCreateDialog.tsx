@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import type { AvatarChange } from '../../utils/prepareAvatar';
 import type { PlaceProfileExitCopy } from './PlaceProfileForm';
 import { PlaceProfileFormDialog } from './PlaceProfileFormDialog';
 
@@ -10,7 +11,7 @@ interface PlaceProfileCreateDialogProps {
     onExit: () => void;
     exit?: PlaceProfileExitCopy;
     dismissible?: boolean;
-    onSubmit: (value: { nick: string; thumbnail?: string }) => Promise<void>;
+    onSubmit: (value: { nick: string; avatar?: AvatarChange }) => Promise<void>;
 }
 
 export const PlaceProfileCreateDialog = ({

@@ -7,6 +7,7 @@ import { SUB_WEBVIEW_SAFE_AREA_SETTLE_MS, SubWebView, type SubWebViewHandle } fr
 import { deriveSubWebViewUserKey } from './subWebViewUserKey';
 
 let mockWebViewProps: Record<string, any> = {};
+let mockMounts = 0;
 const mockPostMessage = jest.fn();
 const mockGoBack = jest.fn();
 const mockReload = jest.fn();
@@ -16,10 +17,11 @@ const mockOpenURL = jest.fn(() => Promise.resolve());
 let mockTheme: 'light' | 'dark' = 'light';
 
 jest.mock('react-native-webview', () => {
-    const { forwardRef, useImperativeHandle } = jest.requireActual('react');
+    const { forwardRef, useImperativeHandle, useState } = jest.requireActual('react');
     return {
         WebView: forwardRef((props: Record<string, unknown>, ref: unknown) => {
             mockWebViewProps = props;
+            useState(() => (mockMounts += 1));
             useImperativeHandle(ref, () => ({
                 postMessage: mockPostMessage,
                 goBack: mockGoBack,
@@ -39,6 +41,7 @@ jest.mock('react-native', () => ({
     },
     Linking: { openURL: (url: string) => mockOpenURL(url) },
     Platform: { OS: 'android' },
+    View: () => null,
     StyleSheet: { create: (styles: unknown) => styles },
     AppState: {
         get currentState() {
@@ -883,5 +886,79 @@ describe('SubWebView device features', () => {
             .map(([raw]) => JSON.parse(raw))
             .find(r => r.type === 'OnGetSubWebViewPermission');
         expect(reply).toEqual(expect.objectContaining({ success: true, data: { state: 'prompt' } }));
+    });
+
+    describe('the load state', () => {
+        const loaded = (loading = false) => ({ nativeEvent: { url: URL_, loading } });
+        const httpError = (statusCode: number) => ({ nativeEvent: { statusCode } });
+
+        it('is ready once, after the first page has loaded', () => {
+            const onLoadStateChange = jest.fn();
+            renderView({ onLoadStateChange });
+
+            act(() => mockWebViewProps.onLoad(loaded(true)));
+            expect(onLoadStateChange).not.toHaveBeenCalled();
+            act(() => mockWebViewProps.onLoad(loaded()));
+            act(() => mockWebViewProps.onLoadStart());
+            act(() => mockWebViewProps.onLoad(loaded()));
+
+            expect(onLoadStateChange.mock.calls).toEqual([['ready']]);
+        });
+
+        it.each([
+            ['a network error', () => mockWebViewProps.onError()],
+            ['an HTTP 404', () => mockWebViewProps.onHttpError(httpError(404))],
+            ['an HTTP 500', () => mockWebViewProps.onHttpError(httpError(500))],
+        ])('is failed on %s, and the load that ends after it does not hide that', (_label, fail) => {
+            const onLoadStateChange = jest.fn();
+            renderView({ onLoadStateChange });
+
+            act(() => fail());
+            act(() => mockWebViewProps.onLoad(loaded()));
+
+            expect(onLoadStateChange.mock.calls).toEqual([['failed']]);
+        });
+
+        it('after the first page, fails on a network error but leaves an HTTP error to the page', () => {
+            const onLoadStateChange = jest.fn();
+            renderView({ onLoadStateChange });
+            act(() => mockWebViewProps.onLoad(loaded()));
+
+            act(() => mockWebViewProps.onHttpError(httpError(404)));
+            expect(onLoadStateChange.mock.calls).toEqual([['ready']]);
+
+            act(() => mockWebViewProps.onError());
+            expect(onLoadStateChange).toHaveBeenLastCalledWith('failed');
+        });
+
+        it('retries in a new WebView on the opened address', () => {
+            const onLoadStateChange = jest.fn();
+            const ref = React.createRef<SubWebViewHandle>();
+            renderView({ onLoadStateChange, ref } as never);
+            act(() => mockWebViewProps.onError());
+            const before = mockMounts;
+
+            act(() => ref.current?.retry());
+            expect(mockMounts).toBe(before + 1);
+            expect(mockWebViewProps.source).toEqual({ uri: URL_ });
+            act(() => mockWebViewProps.onLoad(loaded()));
+
+            expect(onLoadStateChange.mock.calls).toEqual([['failed'], ['loading'], ['ready']]);
+        });
+    });
+
+    it('goes back from its handle the way the hardware button does', () => {
+        const onRequestClose = jest.fn();
+        const ref = React.createRef<SubWebViewHandle>();
+        renderView({ onRequestClose, ref } as never);
+
+        act(() => mockWebViewProps.onNavigationStateChange({ canGoBack: true }));
+        act(() => ref.current?.goBack());
+        expect(mockGoBack).toHaveBeenCalledTimes(1);
+        expect(onRequestClose).not.toHaveBeenCalled();
+
+        act(() => mockWebViewProps.onNavigationStateChange({ canGoBack: false }));
+        act(() => ref.current?.goBack());
+        expect(onRequestClose).toHaveBeenCalledTimes(1);
     });
 });

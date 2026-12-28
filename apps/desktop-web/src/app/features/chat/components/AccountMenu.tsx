@@ -6,9 +6,6 @@ import { User } from 'lucide-react';
 
 import { runtime } from '@chatic/runtime-react';
 import {
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     Button,
     DropdownMenu,
     DropdownMenuContent,
@@ -35,6 +32,7 @@ import {
     useAccountResetOnLogout,
     useDebugModeStore,
     useDisplayProfile,
+    RecordAvatar,
 } from '../../../shared';
 
 export const AccountMenu = () => {
@@ -43,7 +41,7 @@ export const AccountMenu = () => {
     const openJoinDialog = useJoinDialogStore(s => s.open);
     const openAppearance = useAppearanceDialogStore(s => s.setOpen);
     const { userId, delegatorId } = runtime.session.useSessionIdentity();
-    const { photo } = runtime.session.useRuntimeProfile();
+    const { avatar } = runtime.session.useRuntimeProfile();
     const accountName = useAccountName();
     const logout = runtime.session.useSessionLogout();
     const { resetAccount } = useAccountResetOnLogout();
@@ -57,7 +55,7 @@ export const AccountMenu = () => {
     const runLogout = () => (isDevicePairingEnabled() ? void pairingLogout.start() : signOut());
     const canJoinWithInvite = isRelayGuest() || !!delegatorId;
 
-    const { name: selfName, thumbnail: userPhoto } = useDisplayProfile(userId ?? '', accountName, photo);
+    const { name: selfName, avatar: userAvatar } = useDisplayProfile(userId ?? '', accountName, avatar);
     const userInitial = selfName.charAt(0).toUpperCase();
 
     return (
@@ -67,12 +65,15 @@ export const AccountMenu = () => {
                     aria-label={selfName ? t('rail.menu.accountMenu', { name: selfName }) : t('rail.menu.profile')}
                     className="group relative shrink-0 transition-transform duration-150 ease-tactile tactile focus-ring rounded-full"
                 >
-                    <Avatar className="h-12 w-12 rounded-full">
-                        {userPhoto && <AvatarImage src={userPhoto} alt={selfName} className="rounded-full" />}
-                        <AvatarFallback className="rounded-full bg-profile-disc text-heading font-semibold text-profile-disc-foreground">
-                            {userInitial || <User size={17} aria-hidden />}
-                        </AvatarFallback>
-                    </Avatar>
+                    <RecordAvatar
+                        avatar={userAvatar}
+                        alt={selfName}
+                        className="h-12 w-12 rounded-full"
+                        imageClassName="rounded-full"
+                        fallbackClassName="rounded-full bg-profile-disc text-heading font-semibold text-profile-disc-foreground"
+                    >
+                        {userInitial || <User size={17} aria-hidden />}
+                    </RecordAvatar>
                     <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full border-2 border-rail-elevated bg-presence-online" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="right" align="end" sideOffset={6}>

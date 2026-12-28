@@ -213,8 +213,9 @@ sends only what changed:
 
 - Name is 1–20 characters and gates the submit button; introduction is clamped to 100 characters in
   `onChange` (`Textarea` deliberately has no counter and no hard cap of its own); an image is
-  ≤ 10 MB of jpeg, png or webp and is resized to 150 px square base64 before it goes out.
-- `desc` and `thumbnail` ride the payload **only when dirty**, so a partial update never erases the
+  ≤ 10 MB of jpeg, png or webp and is resized to a 150 px square JPEG,
+  uploaded when the form is saved ([avatars](../../../../../libs/core/data/docs/uploads/avatars.md)).
+- `desc` and the image ride the payload **only when dirty**, so a partial update never erases the
   other field. Clearing the introduction is therefore an explicit `desc: ''`, which the server
   treats as a clear.
 - Seeding happens inside the same guarded block that latches the place id. Outside it, a background

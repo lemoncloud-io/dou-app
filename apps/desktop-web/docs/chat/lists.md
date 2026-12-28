@@ -67,8 +67,9 @@ On top of the cache:
 ## Search and empty states
 
 The search field narrows the list by name — a DM by the person's name — case-insensitively, and says
-when nothing matches. A place with no channels shows a create button where channels can be created
-(not in the default cloud, the same rule as the Home list); a place with no 1:1 shows a new-message
+when nothing matches. A place with no channels shows a create button to the cloud's owner (never in the
+default cloud, the same rule as the Home list; see [create-channel.md](./create-channel.md#who-is-offered-one)) and
+tells everyone else that channels they are invited to will appear; a place with no 1:1 shows a new-message
 button where one can be started. The header's `+` opens the same dialog. While the place's channels
 are still loading, a list shows neither rows nor the empty state. The rail's Channels tile carries a
 dot while any channel in the place is unread, and the DM tile while any 1:1 or the notes-to-self room

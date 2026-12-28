@@ -9,7 +9,7 @@ import { InviteAcceptLoading } from './InviteAcceptLoading';
 import { InviteAcceptScreen } from './InviteAcceptScreen';
 import { ConfirmDialog } from '../../../channels/components/ConfirmDialog';
 import { PlaceProfileCreateDialog } from '../../../../ui/components/PlaceProfileCreateDialog';
-import { useSetMyPlaceProfile } from '../../../../hooks';
+import { useSetMyPlaceProfile, type MyPlaceProfileInput } from '../../../../hooks';
 import { useActivePlaceName } from '../../../../hooks';
 import { useRelayInviteFlow } from '../hooks';
 import { resolvePlaceDisplayName } from '../../../../utils/resolvePlaceDisplayName';
@@ -32,7 +32,7 @@ export const RelayInviteAccept = ({ code }: RelayInviteAcceptProps): JSX.Element
     useEffect(() => {
         if (!isProfiling) setProfileSaveFailed(false);
     }, [isProfiling]);
-    const submitProfile = async (value: { nick: string; thumbnail?: string }) => {
+    const submitProfile = async (value: MyPlaceProfileInput) => {
         try {
             await setMyPlaceProfile(value);
         } catch (error) {

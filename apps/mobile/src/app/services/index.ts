@@ -3,10 +3,7 @@ import { provider } from './provider';
 export * from './provider';
 export * from './log';
 export * from './firebase';
-export * from './preference';
-export * from './config';
 export * from './subWebView';
-export * from './perf';
 export * from '@chatic/host-mobile';
 
 export const logger = provider.logService;

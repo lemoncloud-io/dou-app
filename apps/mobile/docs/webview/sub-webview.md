@@ -350,6 +350,25 @@ Where the app is not installed, the landing site offers the app and the store, n
 browser. A link opens any page the web resolves and the allowlist takes, whatever debug mode or the
 Lab says: the allowlist and the review are the gate, not where the link came from.
 
+## A registered mini app's bar, and the loading and failure screens
+
+When `OpenSubWebView` carries `miniApp` (`name` up to 100 characters, an optional https `icon`, `mine`),
+the screen draws `SubWebViewRunBar` whatever the page's `display`: back, the icon or the name's first
+letter, the name, a menu when `mine`, and close. The name is the web's; the host, the document title and
+`SetSubWebViewTitle` do not reach this bar, and the page's context says `titled`. A malformed `miniApp`
+is refused as `INVALID`. Back follows `decideSubWebViewBack`, as Android's button does, and close goes
+through the page's guard.
+
+The menu (`SubWebViewMoreSheet`) offers edit and delete. Either closes the view as `user` with `action`
+in `OnSubWebViewClosed`, past the close guard; delete asks first. The web does the editing and deleting.
+
+`SubWebViewLoadCover` covers every sub WebView, with or without `miniApp`. It says the page is loading
+until the first load ends, and does not come back for a navigation inside the page. It says the load
+failed on a network error at any time, since the library drops the page then, and on an HTTP status of
+400 or more for the first page only. **Try again** makes a new WebView on the opened address. The close
+control stays above the cover. See
+[ADR-0465](../../../../docs/adr/0465-a-registered-mini-app-runs-under-a-bar-with-its-name-and-a-menu-for-whoever-registered-it.md).
+
 ## Where it may go
 
 **A sub WebView opens any plain https site, in one of three tiers**, decided by the rule both shells

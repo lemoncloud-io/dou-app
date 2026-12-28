@@ -391,10 +391,10 @@ the socket up was not sent again at all. The hook's own guard
 is scoped to the room: the route keeps the page mounted from one room to the next, and a guard carried
 across skipped the next room's read whenever its head was below the last room's.
 
-`useJoinPositions.getReadCount(chatNo)` counts active members whose cursor (`max(readNo, chatNo)`
+`useJoinPositions.getReadCount(chatNo, senderId?)` counts active members whose cursor (`max(readNo, chatNo)`
 from `useChannelJoins`) has reached that row. A member whose join row has not synced counts as
-unread until it lands; a message's own sender never inflates the unread count, because sending
-advances their cursor.
+unread until it lands; a message's own sender never inflates the unread count: sending
+advances their cursor, and until that lands `senderId` counts them as having read it.
 
 ### Writes
 
@@ -464,8 +464,10 @@ Worth knowing before you call them:
 
 `useCreateChannel` and `useCreateInviteBatch` are thin wrappers over the two below them
 (`createChannel`, and `requestInvite` plus the SMS/clipboard hand-off).
-`useCreateChannel`'s payload adds `thumbnail` (the room photo) to the socket type, which does not declare
-it: the field goes out as-is, on the gateway forwarding the whole body unmodified.
+A room's photo is not part of either payload: `createChannel(payload, avatar?)` and
+`updateChannel(payload, avatar?)` take the picked image beside it, upload it to the room's cloud and send
+its `uploadId` ([avatars](../../../../../libs/core/data/docs/uploads/avatars.md)). An untouched image is
+left out, so a rename sends no image field.
 
 ## Usage
 

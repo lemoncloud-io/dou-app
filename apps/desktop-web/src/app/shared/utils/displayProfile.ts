@@ -1,15 +1,17 @@
+import { firstAvatar, type AvatarRef } from '@chatic/runtime-react';
+
 import type { PlaceProfileEntry } from '../stores/useSiteProfilesStore';
 
 export interface ResolvedDisplay {
     name: string;
-    thumbnail: string | undefined;
+    avatar: AvatarRef;
 }
 
 export const resolveDisplay = (
     place: PlaceProfileEntry | undefined,
     fallbackName: string,
-    fallbackThumbnail: string | undefined
+    fallbackAvatar: AvatarRef | undefined
 ): ResolvedDisplay => ({
     name: place?.nick?.trim() || fallbackName,
-    thumbnail: place?.thumbnail || fallbackThumbnail,
+    avatar: firstAvatar(place?.avatar, fallbackAvatar),
 });

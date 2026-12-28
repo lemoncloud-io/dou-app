@@ -5,12 +5,13 @@ import type { LinkedAccountsView, UserView } from '@lemoncloud/chatic-backend-ap
 
 export type MyUser = DomainUser & {
     photo?: string;
+    uploadId?: string;
     email?: string;
     link$?: LinkedAccountsView;
     userRole?: string;
 };
 
-const ACCOUNT_FIELDS = ['name', 'nick', 'photo', 'thumbnail', 'email', 'link$'] as const;
+const ACCOUNT_FIELDS = ['name', 'nick', 'photo', 'thumbnail', 'uploadId', 'email', 'link$'] as const;
 
 const accountFieldsOf = (view: UserView | undefined): Record<string, unknown> => {
     const patch: Record<string, unknown> = {};

@@ -5,12 +5,12 @@ Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with
 | Tool              | Needs               | What it does                                                                                  |
 | ----------------- | ------------------- | --------------------------------------------------------------------------------------------- |
 | `clouds_list`     | read                | The active cloud and the user id; the relay is `default`, the runtime relay slot.             |
-| `rooms_list`      | read                | Every room (all pages) with unread count, plus whether each is readable and writable.         |
+| `rooms_list`      | read                | Every room with its title (a 1:1 has the other person's name), unread count and access.       |
 | `messages_read`   | read, allowed room  | A page of messages, oldest first.                                                             |
 | `thread_read`     | read, allowed room  | A thread parent and its replies. `parentId` is the parent id or its number.                   |
 | `messages_search` | read, allowed rooms | Keyword search in one room or all allowed rooms; local cache only.                            |
 | `unread_digest`   | read                | Unread messages of allowed rooms.                                                             |
-| `room_members`    | read, allowed room  | Members of a room, named from its user roster; works without a place.                         |
+| `room_members`    | read, allowed room  | Members of a room with their name and `role`, `owner` or `member`; works without a place.     |
 | `settings_get`    | read                | The settings the gate is using.                                                               |
 | `events_list`     | read                | Mentions, direct messages, replies to me and new messages after a cursor; allowed rooms only. |
 | `events_wait`     | read                | Waits for an event after a cursor; returns empty on timeout.                                  |
@@ -25,7 +25,7 @@ wrapped by `wrapUntrusted` in an `untrusted-message-content` envelope, and a clo
 
 ## `events_list` and `events_wait`
 
-Both return `{ events, cursor, lost? }`. An event is a message, `{ seq, kind, message, own?, cloudId? }` with `kind`
+Both return `{ events, cursor, lost?, status? }`; `status` is the source's current state, whatever the cursor. An event is a message, `{ seq, kind, message, own?, cloudId? }` with `kind`
 one of `mention`, `dm`, `thread_reply`, `room`, a status change (below), or a coverage gap, `{ seq, kind: 'gap', gap: { channelId, from, to, reason, cloudId? } }`: the
 message numbers `from` to `to` of that room were not delivered, because more than 50 arrived at once (`capped`) or
 because reading them stopped or failed (`unread`).
@@ -51,8 +51,8 @@ room that comes back is not announced: its messages
 arrive again. After an `invalidated` scope, drop what you hold for it: the log stops listing that scope's messages
 and gaps, without counting the ones dropped then as `lost`, and nothing of it is recorded afterwards. Messages of the next scope
 follow its own `catching-up`. A message that arrives while `ready` does not change the state. A break, a sign-out or
-a switch is reported within a second when no message arrives; one shorter than that can go unreported. Only changes are listed: read the newest status event for the current state, which the log keeps while it is among
-the last 500 events, and an engine that started signed out has none. Status changes are listed for every
+a switch is reported within a second when no message arrives; one shorter than that can go unreported. Only changes are listed as events; the page's `status` is the current state, absent while an engine that started
+signed out has none. Status changes are listed for every
 reader (a `room-left` only where the room may be read), wake `events_wait`, and never raise a Claude channel
 notification.
 

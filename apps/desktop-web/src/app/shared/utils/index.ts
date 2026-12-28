@@ -3,6 +3,7 @@ export * from './channelUnread';
 export * from './channelMerge';
 export * from './chatSort';
 export * from './avatarColor';
+export * from './prepareAvatar';
 export * from './displayName';
 export * from './displayProfile';
 export * from './linkMatch';

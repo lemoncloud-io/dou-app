@@ -35,6 +35,7 @@ export interface EventPage {
     events: AgentEvent[];
     cursor: number;
     lost?: { from: number; to: number };
+    status?: AgentSourceStatus;
 }
 
 export interface EventQuery {
@@ -54,6 +55,8 @@ export interface EventLog {
     push(incoming: AgentIncoming): void;
     pushGap(gap: AgentCoverageGap): void;
     pushStatus(status: AgentSourceStatus): void;
+    classify(incoming: AgentIncoming): Omit<AgentMessageEvent, 'seq'> | null;
+    status(): AgentSourceStatus | undefined;
     since(query: EventQuery): EventPage;
     wait(query: EventQuery, timeoutMs: number): Promise<EventPage>;
     listen(listener: (event: AgentEvent) => void): () => void;
@@ -117,7 +120,21 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
 
     const isOwn = (incoming: AgentIncoming): boolean => incoming.isOwn ?? incoming.message.ownerId === options.me();
 
-    const read = ({ since, limit, tail, includeOwn }: EventQuery): EventPage => {
+    let current: AgentSourceStatus | undefined;
+    const classify = (incoming: AgentIncoming): Omit<AgentMessageEvent, 'seq'> | null => {
+        const kinds = kindsOf(incoming, options);
+        if (kinds.length === 0) return null;
+        return {
+            kind: kinds[0],
+            message: { ...incoming.message, kinds },
+            ...(isOwn(incoming) ? { own: true as const } : {}),
+            ...(incoming.cloudId ? { cloudId: incoming.cloudId } : {}),
+        };
+    };
+
+    const read = (query: EventQuery): EventPage => ({ ...page(query), ...(current ? { status: current } : {}) });
+
+    const page = ({ since, limit, tail, includeOwn }: EventQuery): EventPage => {
         const shown = entries.filter(entry => visible(entry) && (includeOwn || !isMessageEvent(entry) || !entry.own));
         if (tail) {
             const events = shown.slice(-limit);
@@ -132,17 +149,13 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
 
     return {
         push(incoming) {
-            const kinds = kindsOf(incoming, options);
-            if (kinds.length === 0) return;
+            const event = classify(incoming);
+            if (!event) return;
             seq += 1;
-            record({
-                seq,
-                kind: kinds[0],
-                message: { ...incoming.message, kinds },
-                ...(isOwn(incoming) ? { own: true as const } : {}),
-                ...(incoming.cloudId ? { cloudId: incoming.cloudId } : {}),
-            });
+            record({ seq, ...event });
         },
+        classify,
+        status: () => current,
         pushGap(gap) {
             seq += 1;
             record({ seq, kind: 'gap', gap });
@@ -152,6 +165,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
                 const kept = entries.filter(isStatusEvent);
                 entries.splice(0, entries.length, ...kept);
             }
+            if (!status.channelId) current = status;
             seq += 1;
             record({ seq, kind: 'status', status });
         },

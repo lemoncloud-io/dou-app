@@ -16,19 +16,22 @@ import { useLocation, useNavigationType, useParams, useSearchParams } from 'reac
 
 import { logger } from '@chatic/logger';
 
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { useScreenBack, useStackNavigate } from '../../../navigation';
 import { pushEntryRegistry } from '../../../runtime/logging/pushEntryRegistry';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } from '@chatic/runtime-react';
+import {
+    runtime,
+    canModifyMessage,
+    firstAvatar,
+    hasAvatar,
+    isMentioningViewer,
+    recordAvatar,
+    type DomainChannel,
+} from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    AvatarGroup,
-    ComposerLockButton,
-    DefaultAvatar,
-    ImageAvatar,
-    type MessageInputProps,
-} from '@chatic/design-system-components-mobile';
+import { AvatarGroup, ComposerLockButton, DefaultAvatar } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 import {
     DateDivider,
@@ -41,7 +44,7 @@ import {
 
 import { MemoChannelMessageRow, type MessageReadInfo, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
-import { RichMessageInput } from '../components/RichMessageInput';
+import { RichMessageInput, type RichMessageInputProps } from '../components/RichMessageInput';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
 import { useVoiceMessage } from '../hooks/useVoiceMessage';
@@ -128,8 +131,10 @@ import { ROUTES } from '../../../routes/paths';
 import { RoomMiniPlayer } from '../components/RoomMiniPlayer';
 import { useRoomAudioSurface } from '../hooks/useRoomAudioSurface';
 import { useCalmFeed } from '../hooks/useCalmFeed';
+import { useStuckTextNow } from '../hooks/useStuckTextNow';
 import { useStackInArrivals, type FeedRow } from '../hooks/useStackInArrivals';
 import { readCursorOf, readPositionOf, unreadOf } from '../../../utils/countUnread';
+import { isStuckText, receiptRowOf } from '../utils/receiptRow';
 
 const MAX_INPUT_LENGTH = 5000;
 
@@ -248,7 +253,7 @@ export const ChannelRoomPage = () => {
     const nameOfUser = useCallback((id: string) => resolveUserName(id, nameSources), [nameSources]);
 
     const avatarOfUser = useCallback(
-        (id: string) => profileMap.get(id)?.thumbnail ?? memberById.get(id)?.thumbnail,
+        (id: string) => firstAvatar(recordAvatar(profileMap.get(id)), recordAvatar(memberById.get(id))),
         [profileMap, memberById]
     );
 
@@ -313,7 +318,7 @@ export const ChannelRoomPage = () => {
             : undefined;
         const people = mentionCandidates
             .filter(row => !row.everyone)
-            .map(row => ({ id: row.id, name: row.label, avatar: row.thumbnail }));
+            .map(row => ({ id: row.id, name: row.label, avatar: row.avatar }));
         return mentionViewerOf({ roomUid: userId, sessionUid, names, memberNames, people });
     }, [userId, sessionUid, memberById, profileMap, isGroupChat, mentionCandidates, nameOfUser]);
     const roomTitle = useChannelTitle(channel, {
@@ -872,7 +877,7 @@ export const ChannelRoomPage = () => {
         return true;
     };
 
-    const composerFieldProps: Omit<MessageInputProps, 'inputRef' | 'onKeyDown'> = editing.composer
+    const composerFieldProps: Omit<RichMessageInputProps, 'inputRef' | 'onEnterKey'> = editing.composer
         ? {
               value: editing.composer.draft,
               onChange: editing.composer.onDraftChange,
@@ -887,6 +892,7 @@ export const ChannelRoomPage = () => {
               onChange: mentionComposer.onChange,
               onSend: handleSend,
               sendReady: attach.sendReady,
+              sendBusyLabel: attach.sendBusyLabel,
               placeholder: inputLock.isLocked ? t('chat.inputLock.placeholder') : t('chat.room.inputPlaceholder'),
               sendLabel: t('common.send'),
               disabled: composerLocked,
@@ -926,29 +932,22 @@ export const ChannelRoomPage = () => {
         pickEmoji: (emoji: string) => handlePickEmoji(emoji),
     });
 
+    const stuckNow = useStuckTextNow(messages);
+
     const isSameGroup = useCallback(
         (msg1: ClientChatView, msg2: ClientChatView) => {
             if (!msg1 || !msg2 || msg1.isSystem || msg2.isSystem) return false;
 
             const sameOwner = msg1.ownerId === msg2.ownerId;
-            const d1 = msg1.timestamp;
-            const d2 = msg2.timestamp;
-            const sameTime =
-                d1.getFullYear() === d2.getFullYear() &&
-                d1.getMonth() === d2.getMonth() &&
-                d1.getDate() === d2.getDate() &&
-                d1.getHours() === d2.getHours() &&
-                d1.getMinutes() === d2.getMinutes();
+            const minuteOf = (message: ClientChatView) => Math.floor(runtime.data.messageGroupTime(message) / 60_000);
+            const sameTime = minuteOf(msg1) === minuteOf(msg2);
 
-            const rc1 = msg1.chatNo !== undefined ? getReadCount(msg1.chatNo).readCount : -1;
-            const rc2 = msg2.chatNo !== undefined ? getReadCount(msg2.chatNo).readCount : -1;
-            const sameReadCount = rc1 === rc2;
+            const sameState =
+                !!msg1.isFailed === !!msg2.isFailed && isStuckText(msg1, stuckNow) === isStuckText(msg2, stuckNow);
 
-            const sameStatus = msg1.isFailed === msg2.isFailed && msg1.isPending === msg2.isPending;
-
-            return sameOwner && sameTime && sameReadCount && sameStatus;
+            return sameOwner && sameTime && sameState;
         },
-        [getReadCount]
+        [stuckNow]
     );
 
     const now = new Date();
@@ -981,22 +980,22 @@ export const ChannelRoomPage = () => {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     };
 
-    const lastMineChatNo = useMemo(() => {
-        let last: number | undefined;
-        for (const message of messages) {
-            if (message.isOwner && message.chatNo !== undefined && (last === undefined || message.chatNo > last)) {
-                last = message.chatNo;
-            }
-        }
-        return last;
-    }, [messages]);
+    const lastMineKey = useMemo(() => {
+        const row = receiptRowOf(messages, stuckNow);
+        return row && messageRowKey(row);
+    }, [messages, stuckNow]);
 
     const groupReadOf = useCallback(
-        (chatNo: number | undefined): MessageReadInfo => {
-            if (!showReadReceipt || chatNo === undefined || chatNo !== lastMineChatNo) {
+        (message: ClientChatView): MessageReadInfo => {
+            const chatNo = message.isPending ? undefined : message.chatNo;
+            if (
+                !showReadReceipt ||
+                messageRowKey(message) !== lastMineKey ||
+                (chatNo === undefined && !message.isPending)
+            ) {
                 return { show: false, isReady: isJoinReady, readCount: 0, unreadCount: 0, mode: 'readers' };
             }
-            const readers = getReaders(chatNo).filter(id => id !== userId);
+            const readers = chatNo === undefined ? [] : getReaders(chatNo).filter(id => id !== userId);
             const others = activeMemberIds.filter(id => id !== userId).length;
             return {
                 show: true,
@@ -1007,7 +1006,7 @@ export const ChannelRoomPage = () => {
                 readers,
             };
         },
-        [showReadReceipt, lastMineChatNo, isJoinReady, getReaders, userId, activeMemberIds]
+        [showReadReceipt, lastMineKey, isJoinReady, getReaders, userId, activeMemberIds]
     );
 
     const groupedMessages = useMemo(() => {
@@ -1075,20 +1074,29 @@ export const ChannelRoomPage = () => {
         );
     }
 
-    const headerAvatarSrc = channel
+    const roomAvatar = channel
         ? resolveChannelAvatar({
               channel,
-              myThumbnail: userId ? profileMap.get(userId)?.thumbnail : undefined,
-              peerThumbnail: dmPeer?.thumbnail,
-          }).src
+              myAvatar: recordAvatar(userId ? profileMap.get(userId) : undefined),
+              peerAvatar: dmPeer?.avatar,
+          })
         : undefined;
-    const headerAvatar = headerAvatarSrc ? (
-        <img
-            src={headerAvatarSrc}
-            alt=""
-            className="size-[42px] shrink-0 rounded-full border border-border object-cover"
-        />
-    ) : undefined;
+    const headerAvatar =
+        roomAvatar && hasAvatar(roomAvatar.avatar) ? (
+            <runtime.avatar.AvatarSource avatar={roomAvatar.avatar}>
+                {src =>
+                    src ? (
+                        <img
+                            src={src}
+                            alt=""
+                            className="size-[42px] shrink-0 rounded-full border border-border object-cover"
+                        />
+                    ) : (
+                        <DefaultAvatar size={42} variant={roomAvatar.glyph} />
+                    )
+                }
+            </runtime.avatar.AvatarSource>
+        ) : undefined;
 
     const headerMeta = !isGroupChat
         ? undefined
@@ -1097,12 +1105,15 @@ export const ChannelRoomPage = () => {
               const avatars = ids.map(id => {
                   const profile = profileMap.get(id);
                   const member = memberById.get(id);
-                  const thumbnail = profile?.thumbnail;
                   const name = profile?.nick ?? member?.nick ?? member?.name ?? '';
-                  return thumbnail ? (
-                      <ImageAvatar key={id} src={thumbnail} alt={name} size={20} className="ring-2 ring-surface" />
-                  ) : (
-                      <DefaultAvatar key={id} size={20} className="ring-2 ring-surface" />
+                  return (
+                      <RecordAvatar
+                          key={id}
+                          avatar={recordAvatar(profile)}
+                          alt={name}
+                          size={20}
+                          className="ring-2 ring-surface"
+                      />
                   );
               });
               return <AvatarGroup avatars={avatars} count={channel?.memberCount ?? 1} max={5} />;
@@ -1110,7 +1121,7 @@ export const ChannelRoomPage = () => {
 
     const dmProfile: MessageSender | null =
         isDmChat && dmPeer?.id
-            ? { id: dmPeer.id, name: resolveUserName(dmPeer.id, nameSources), avatar: dmPeer.thumbnail }
+            ? { id: dmPeer.id, name: resolveUserName(dmPeer.id, nameSources), avatar: dmPeer.avatar }
             : null;
 
     const roomIntro = (
@@ -1339,17 +1350,22 @@ export const ChannelRoomPage = () => {
 
                                                     const showProfileAndName = !isSameAsPrev;
                                                     const showTimeAndStatus =
-                                                        !isSameAsNext || message.isPending || message.isFailed;
+                                                        !isSameAsNext ||
+                                                        !!message.isFailed ||
+                                                        isStuckText(message, stuckNow);
 
                                                     const ownerProfile = message.ownerId
                                                         ? profileMap.get(message.ownerId)
                                                         : undefined;
                                                     const ownerDisplayName = ownerProfile?.nick ?? message.ownerName;
-                                                    const ownerAvatar = ownerProfile?.thumbnail;
+                                                    const ownerAvatar = recordAvatar(ownerProfile);
 
                                                     const { readCount, unreadCount } =
                                                         message.chatNo !== undefined
-                                                            ? getReadCount(message.chatNo)
+                                                            ? getReadCount(
+                                                                  message.chatNo,
+                                                                  message.isOwner ? (userId ?? undefined) : undefined
+                                                              )
                                                             : { readCount: 0, unreadCount: 0 };
 
                                                     const threadMeta = message.chatNo
@@ -1367,6 +1383,7 @@ export const ChannelRoomPage = () => {
                                                     return (
                                                         <StackInRow
                                                             key={messageRowKey(message)}
+                                                            newest={index === 0}
                                                             data-chat-no={message.chatNo}
                                                             data-message-key={messageRowKey(message)}
                                                             enter={
@@ -1393,7 +1410,7 @@ export const ChannelRoomPage = () => {
                                                                               unreadCount,
                                                                               mode: 'dm',
                                                                           }
-                                                                        : groupReadOf(message.chatNo)
+                                                                        : groupReadOf(message)
                                                                 }
                                                                 onLongPress={() => rowActions.openActions(message)}
                                                                 onExpand={() => rowActions.expand(message)}

@@ -1,3 +1,4 @@
+import { RecordAvatar } from '../../../ui/components/RecordAvatar';
 import { RoomMiniPlayer } from '../components/RoomMiniPlayer';
 import { useRoomAudioSurface } from '../hooks/useRoomAudioSurface';
 import { hiddenPartsOf } from '../lib/localMediaPrefs';
@@ -11,19 +12,14 @@ import { useScreenBack } from '../../../navigation';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ThreadSourceBanner } from '../components/ThreadSourceBanner';
 import { ROUTES } from '../../../routes/paths';
-import { runtime, canModifyMessage, isInJoinWindow } from '@chatic/runtime-react';
+import { runtime, canModifyMessage, firstAvatar, isInJoinWindow, recordAvatar } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    ComposerLockButton,
-    DefaultAvatar,
-    ImageAvatar,
-    type MessageInputProps,
-} from '@chatic/design-system-components-mobile';
+import { ComposerLockButton } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 
 import { ChannelMessageRow, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
-import { RichMessageInput } from '../components/RichMessageInput';
+import { RichMessageInput, type RichMessageInputProps } from '../components/RichMessageInput';
 import { GapDivider } from '../components/GapDivider';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
@@ -313,7 +309,7 @@ export const ThreadPage = () => {
     const nameOfUser = useMemo(() => (id: string) => resolveUserName(id, nameSources), [nameSources]);
 
     const avatarOfUser = useMemo(
-        () => (id: string) => profileMap.get(id)?.thumbnail ?? memberById.get(id)?.thumbnail,
+        () => (id: string) => firstAvatar(recordAvatar(profileMap.get(id)), recordAvatar(memberById.get(id))),
         [profileMap, memberById]
     );
 
@@ -357,7 +353,7 @@ export const ThreadPage = () => {
             : undefined;
         const people = mentionCandidates
             .filter(row => !row.everyone)
-            .map(row => ({ id: row.id, name: row.label, avatar: row.thumbnail }));
+            .map(row => ({ id: row.id, name: row.label, avatar: row.avatar }));
         return mentionViewerOf({ roomUid: userId, sessionUid, names, memberNames, people });
     }, [userId, sessionUid, memberById, profileMap, isGroupChat, mentionCandidates, nameOfUser]);
 
@@ -531,7 +527,7 @@ export const ThreadPage = () => {
             });
     };
 
-    const composerFieldProps: Omit<MessageInputProps, 'inputRef' | 'onKeyDown'> = editing.composer
+    const composerFieldProps: Omit<RichMessageInputProps, 'inputRef' | 'onEnterKey'> = editing.composer
         ? {
               value: editing.composer.draft,
               onChange: editing.composer.onDraftChange,
@@ -546,6 +542,7 @@ export const ThreadPage = () => {
               onChange: mentionComposer.onChange,
               onSend: handleSend,
               sendReady: attach.sendReady,
+              sendBusyLabel: attach.sendBusyLabel,
               placeholder: inputLock.isLocked ? t('chat.inputLock.placeholder') : t('chat.thread.inputPlaceholder'),
               sendLabel: t('common.send'),
               disabled: rootOutsideJoinWindow || inputLock.isLocked,
@@ -633,14 +630,12 @@ export const ThreadPage = () => {
     };
 
     const renderRoot = (message: ClientChatView) => {
-        const avatarSrc = message.ownerId
-            ? (profileMap.get(message.ownerId)?.thumbnail ?? memberById.get(message.ownerId)?.thumbnail)
-            : undefined;
+        const avatar = message.ownerId ? avatarOfUser(message.ownerId) : undefined;
         const isDeleted = !!message.hidden;
         const tallies = !isDeleted && message.id ? reactions.get(message.id) : undefined;
         const rootAuthor = (
             <>
-                {avatarSrc ? <ImageAvatar src={avatarSrc} alt="" size={36} /> : <DefaultAvatar size={36} />}
+                <RecordAvatar avatar={avatar} size={36} />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-[18px] tracking-[-0.075px] text-foreground">
                     {message.ownerName}
                 </span>
@@ -655,7 +650,7 @@ export const ThreadPage = () => {
                             openMemberProfile({
                                 id: message.ownerId as string,
                                 name: message.ownerName,
-                                avatar: avatarSrc,
+                                avatar,
                             })
                         }
                         aria-label={t('chat.room.openProfile', { name: message.ownerName })}
@@ -716,7 +711,7 @@ export const ThreadPage = () => {
     };
 
     const renderRow = (message: ClientChatView) => (
-        <div key={message.id} data-chat-no={message.chatNo} data-message-key={message.id}>
+        <div key={message.tempId ?? message.id} data-chat-no={message.chatNo} data-message-key={message.id}>
             <ChannelMessageRow
                 message={message}
                 mentionViewer={mentionViewer}
@@ -725,11 +720,7 @@ export const ThreadPage = () => {
                 showProfileAndName={!message.isOwner}
                 showTimeAndStatus
                 ownerDisplayName={message.ownerName}
-                ownerAvatar={
-                    message.ownerId
-                        ? (profileMap.get(message.ownerId)?.thumbnail ?? memberById.get(message.ownerId)?.thumbnail)
-                        : undefined
-                }
+                ownerAvatar={message.ownerId ? avatarOfUser(message.ownerId) : undefined}
                 time={formatTime(message.timestamp)}
                 read={{ show: false, isReady: false, readCount: 0, unreadCount: 0 }}
                 onLongPress={() => openMessageMenu(message)}

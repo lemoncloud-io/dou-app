@@ -39,14 +39,15 @@ git --no-pager status --porcelain
 Lint (`@nx/workspace-project-tags`) already rejects a dependency against the tag direction; do not repeat it. Check
 where the new code sits, which lint cannot see. Cite the ADR or module doc a finding breaks.
 
-| #   | Question                                                                                                                                                                             | From      |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| A1  | Do the `layer:`, `platform:` and `formfactor:` tags of a new or moved project match its code? Does a temporary widening (for example `platform:any`) say why and when it ends?       | ADR-0377  |
-| A2  | Did a platform implementation land inside an app? It belongs in the `libs/` family of its port (`host`, `storage`, `db`, `checkout`, `push`, `mini-app`, `design-system`)            | ADR-0375  |
-| A3  | Did React, the DOM, `@tanstack/*` or `zustand` reach the headless `@chatic/runtime`?                                                                                                 | ADR-0376  |
-| A4  | Is a hook added to `@chatic/runtime-react` used by two apps or more? Count the app folders under `apps/` that import it, this change included. A hook one app uses stays in that app | ADR-0378  |
-| A5  | Is a new package, port or family needed, or would an existing family or port do the job?                                                                                             | ADR-0375  |
-| A6  | When the change moves a boundary, did the touched modules' `README.md` and `docs/` move with it?                                                                                     | AGENTS.md |
+| #   | Question                                                                                                                                                                                                                                        | From      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| A1  | Do the `layer:`, `platform:` and `formfactor:` tags of a new or moved project match its code? Does a temporary widening (for example `platform:any`) say why and when it ends?                                                                  | ADR-0377  |
+| A2  | Did a platform implementation land inside an app? It belongs in the `libs/` family of its port (`host`, `storage`, `db`, `checkout`, `push`, `runtime/adapters`, `mini-app`, `design-system`)                                                   | ADR-0375  |
+| A3  | Did React, the DOM, `@tanstack/*` or `zustand` reach the headless `@chatic/runtime`?                                                                                                                                                            | ADR-0376  |
+| A4  | Is a hook added to `@chatic/runtime-react` used by two apps or more? Count the app folders under `apps/` that import it, this change included. A hook one app uses stays in that app                                                            | ADR-0378  |
+| A5  | Is a new package, port or family needed, or would an existing family or port do the job?                                                                                                                                                        | ADR-0375  |
+| A6  | When the change moves a boundary, did the touched modules' `README.md` and `docs/` move with it?                                                                                                                                                | AGENTS.md |
+| A7  | Is each new file where [`docs/architecture/placement.md`](../../../../architecture/placement.md)'s first "yes" puts it? A new port, adapter or family package: is it in its family's README, and does its test run the family's contract suite? | placement |
 
 ### Structure
 
