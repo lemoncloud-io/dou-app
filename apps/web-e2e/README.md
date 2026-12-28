@@ -27,7 +27,14 @@ the rest are empty or local, so a developer's own `apps/web/.env` does not reach
 server already on that port is reused as it is, with whatever environment it was started with; in CI
 it always starts its own.
 
-Before the first scenario, `src/support/warm-up.ts` opens the app once in Chromium and imports every
+CI builds the app once per job and serves the build (`vite build`, then `vite preview`) instead of
+the dev server. The dev server sends every module as a file of its own and each scenario starts with
+an empty browser cache, so on the runner a boot could take longer than the five seconds an assertion
+waits. `WEB_E2E_BUILT=1` does the same locally; a build already served on the port is reused, so stop
+it after changing the app. The build is neither minified nor source-mapped, which keeps it quick and
+its stack traces readable.
+
+Against the dev server, before the first scenario, `src/support/warm-up.ts` opens the app once in Chromium and imports every
 module the app loads lazily (each relative `import('./…')` under `apps/web/src`), again until a pass
 ends with no page reload. A cold Vite server compiles
 modules and bundles newly found dependencies on first request, and a dependency found that way
@@ -484,8 +491,9 @@ What a passing run does **not** say:
 - **The paths the app hands over are copies.** An invite link's expanded path and a push tap's path
   are written into the fixtures as the mobile converters produce them (`convertShortUrlWithEnvsSync`,
   `resolvePushTapPath`), not produced by them, so a change there is not seen here.
-- **The dev server, not a production build.** Minification and the production-only module aliases in
-  `apps/web/vite.config.mts` are not exercised.
+- **CI runs a build, a local run the dev server.** React mounts twice only in the second (StrictMode),
+  and `import.meta.env.DEV` is true only there; run with `WEB_E2E_BUILT=1` when a scenario passes in
+  one and fails in the other. Minification is exercised in neither.
 - **Another site the page leaves for is a canned answer.** A browser scenario proves the page left for
   the right address, not what is there — the website's routes, and which of them a production host
   opens, are the landing app's to test.
@@ -503,7 +511,7 @@ What a passing run does **not** say:
 - **CI splits each project into four shards**, a job each (`web e2e · <project> · <n>/4`, run with
   `--shard=<n>/4`), and each job runs two Playwright workers. One job per project took about 18
   minutes of scenarios and set the time of the whole workflow. More workers in one job did not help:
-  the runner has four cores and the Vite dev server shares them, and with three or four workers the
+  the runner has four cores and the Vite dev server shared them, and with three or four workers the
   suite ran no faster and scenarios timed out waiting for elements that appear with two. The evidence
   artifacts are named `web-e2e-evidence-<project>-<n>`, and the pull request comment still shows one
   column per project. The `visual` entry is not sharded. `feature-coverage` runs on the first

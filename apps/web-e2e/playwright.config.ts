@@ -5,13 +5,15 @@ import type { E2EOptions } from './src/support/test';
 
 const CI = !!process.env['CI'];
 
+const BUILT_APP = CI || !!process.env['WEB_E2E_BUILT'];
+
 const BROWSER_SERVER = process.env['WEB_E2E_BROWSER_SERVER'];
 
 const appUserAgent = (prefix: string, platform: string) => `(${prefix}; DoU E2E/0.28.1; ${platform}; Build:1)`;
 
 export default defineConfig<E2EOptions>({
     testDir: './src/specs',
-    globalSetup: './src/support/warm-up.ts',
+    globalSetup: BUILT_APP ? undefined : './src/support/warm-up.ts',
     outputDir: '../../dist/.playwright/apps/web-e2e/test-results',
     snapshotPathTemplate: '{testDir}/{testFileDir}/{testFileName}-snapshots/{arg}-{projectName}{ext}',
     expect: {
@@ -53,11 +55,13 @@ export default defineConfig<E2EOptions>({
         },
     ],
     webServer: {
-        command: `npx vite --port ${E2E_PORT} --strictPort`,
+        command: BUILT_APP
+            ? `npx vite build --minify false --sourcemap false && npx vite preview --port ${E2E_PORT} --strictPort`
+            : `npx vite --port ${E2E_PORT} --strictPort`,
         cwd: '../web',
         url: E2E_BASE_URL,
         env: WEB_SERVER_ENV,
         reuseExistingServer: !CI,
-        timeout: 180_000,
+        timeout: BUILT_APP ? 420_000 : 180_000,
     },
 });
