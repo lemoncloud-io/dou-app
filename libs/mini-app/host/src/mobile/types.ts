@@ -49,3 +49,8 @@ export interface ISubWebViewService {
     resetForNewHost(): void;
     subscribe(listener: (event: SubWebViewEvent) => void): () => void;
 }
+
+export interface SubWebViewLogger {
+    warn(tag: string, message: string, data?: unknown): void;
+    error(tag: string, message: string, error?: unknown): void;
+}

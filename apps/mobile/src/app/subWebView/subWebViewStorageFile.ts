@@ -1,6 +1,6 @@
 import { createMMKV } from 'react-native-mmkv';
 
-import { SubWebViewStorage, subWebViewStorageId } from './subWebViewStorage';
+import { SubWebViewStorage, subWebViewStorageId } from '@chatic/mini-app-host/mobile';
 
 const opened = new Map<string, SubWebViewStorage>();
 

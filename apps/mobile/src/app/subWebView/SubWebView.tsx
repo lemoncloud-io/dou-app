@@ -20,7 +20,7 @@ import { useResolvedTheme } from '../hooks';
 import { clipboardService, deviceService, logger, permissionService, subWebViewService } from '../services';
 import { resolveAppLanguage, useLanguageStore } from '../stores';
 import { getAppLanguage } from '../utils/device';
-import { openSubWebViewStorage } from '../services/subWebView/subWebViewStorageFile';
+import { openSubWebViewStorage } from './subWebViewStorageFile';
 import { originOf } from '../utils/url';
 import { createSubBridgeHost } from './createSubBridgeHost';
 import { createSubBridgeHandlers, permittedSubBridgeHandlers } from './subBridgeHandlers';
