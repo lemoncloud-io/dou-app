@@ -1,5 +1,5 @@
 import { configureAvatars } from './avatarHost';
-import { AvatarSaveError, avatarFieldsOf, resetAvatarsForTest, selectedCloudAvatar } from './saveAvatar';
+import { AvatarSaveError, avatarFieldsOf, selectedCloudAvatar } from './saveAvatar';
 
 const mockChat = {
     canReadUploads: jest.fn(),
@@ -31,7 +31,6 @@ beforeEach(() => {
     mockSelection = { cloudId: 'cloud-a', siteId: 'site-1' };
     mockRelaySite = 'relay-1';
     mockAccount = 'me';
-    resetAvatarsForTest();
     configureAvatars({
         cache: { put: cachePut } as never,
         put,
@@ -91,6 +90,28 @@ describe('avatarFieldsOf', () => {
 
         await avatarFieldsOf(pick(), { cid: 'cloud-b', field: 'thumbnail' });
         expect(mockChat.startUploads).toHaveBeenCalledTimes(2);
+    });
+
+    it('tries public uploads again, and forgets earlier uploads, once the avatars are configured again', async () => {
+        const image = pick();
+        await avatarFieldsOf(image, { cid: 'cloud-a', field: 'thumbnail' });
+        mockChat.startUploads.mockResolvedValueOnce({ list: [{ upload: { id: '9', status: 'pending' } }] });
+        await avatarFieldsOf(pick(), { cid: 'cloud-b', field: 'thumbnail' });
+        expect(mockChat.startUploads).toHaveBeenCalledTimes(2);
+
+        configureAvatars({
+            cache: { put: cachePut } as never,
+            put,
+            fetch: jest.fn(),
+            fileOf: jest.fn(),
+            isOnline: () => true,
+        });
+
+        await expect(avatarFieldsOf(image, { cid: 'cloud-a', field: 'thumbnail' })).resolves.toEqual({ uploadId: '9' });
+        await expect(avatarFieldsOf(pick(), { cid: 'cloud-b', field: 'thumbnail' })).resolves.toEqual({
+            uploadId: '9',
+        });
+        expect(mockChat.startUploads).toHaveBeenCalledTimes(4);
     });
 
     it('saves inline and uploads nothing in a shell that cannot read uploads', async () => {

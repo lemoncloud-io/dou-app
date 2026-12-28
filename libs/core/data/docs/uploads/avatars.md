@@ -1,6 +1,6 @@
 # avatars — profile, account, place and room images
 
-> Status: Live on web and desktop · Overview in [uploads](./README.md) · Canonical code: [`avatar.ts`](../../model/src/avatar.ts) (which image a record shows), [`uploadAvatar.ts`](../../repositories/src/uploads/uploadAvatar.ts) (the upload), `libs/runtime/core/src/api/avatar/` (saving and loading), `libs/runtime/react/src/avatar/` (drawing) · Decision: [ADR-0461](../../../../../docs/adr/0461-avatars-are-uploads-drawn-by-id.md)
+> Status: Live on web and desktop · Overview in [uploads](./README.md) · Canonical code: [`avatar.ts`](../../model/src/avatar.ts) (which image a record shows), [`uploadAvatar.ts`](../../repositories/src/uploads/uploadAvatar.ts) (the upload), `libs/runtime/core/src/api/avatar/` (saving and loading; the loader and the configured host sit in the runtime instance, `src/engine/avatar/`), `libs/runtime/react/src/avatar/` (drawing) · Decision: [ADR-0461](../../../../../docs/adr/0461-avatars-are-uploads-drawn-by-id.md)
 
 A record names its image by `uploadId`. The older field, a base64 string or an outside address in `thumbnail`
 (`photo` on an account), is still read and is written only where uploads are not supported.
