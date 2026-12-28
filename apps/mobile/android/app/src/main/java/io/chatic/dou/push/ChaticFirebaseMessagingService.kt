@@ -141,7 +141,7 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
                 // the badge) is suspended here, so this native handler is the only place a
                 // backgrounded message can move the count. Non-chat channels (notice/marketing/cloud)
                 // are excluded to stay consistent with the web's chat-only unread total.
-                val badgeCount = if (isChatChannel(channelId)) {
+                if (ChatNotifications.isChatChannel(channelId)) {
                     // Cross-cloud push mark (ADR-0056): same gate as the badge bump — the socket
                     // that would otherwise cover this cloud is suspended right now. Record the raw
                     // hint alongside the badge so the web can resolve+mark it on the next launch.
@@ -149,19 +149,9 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
                     if (hint.cid != null || hint.uid != null || hint.channelId != null) {
                         PushMarkStore.append(this, hint.cid, hint.uid, hint.channelId, hint.sid, hint.channelName)
                     }
-                    BadgeStore.increment(this)
-                } else {
-                    null
+                    ChatNotifications.countNew(this)
                 }
-                // `info`, not `debug`: this is the moment the badge moves without the web's knowledge, and
-                // `debug` is dropped entirely on release builds — which left the badge-vs-unread
-                // reports with no evidence at all on the path that causes them (ADR-0099).
-                NativeLogger.log(
-                    "info",
-                    TAG,
-                    "push received (background) — banner shown, badge=$badgeCount, messageId=$messageId, channel=$channelId"
-                )
-                displayNotification(
+                val badgeCount = displayNotification(
                     messageId = messageId,
                     channelId = channelId,
                     title = finalTitle,
@@ -169,8 +159,15 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
                     clickAction = navClickAction,
                     payload = payload,
                     i18nJson = i18nJson,
-                    badgeCount = badgeCount,
                     largeIcon = loadSenderThumbnail(payload)
+                )
+                // `info`, not `debug`: this is the moment the badge moves without the web's knowledge, and
+                // `debug` is dropped entirely on release builds — which left the badge-vs-unread
+                // reports with no evidence at all on the path that causes them (ADR-0099).
+                NativeLogger.log(
+                    "info",
+                    TAG,
+                    "push received (background) — banner shown, badge=$badgeCount, messageId=$messageId, channel=$channelId"
                 )
             }
         }
@@ -355,10 +352,6 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
         }
         return cloudRootTapLink(getString(resId), cid)
     }
-
-    /** Chat channels contribute to the unread badge; notice/marketing/cloud pushes do not. */
-    private fun isChatChannel(channelId: String): Boolean =
-        channelId == "dou_chat" || channelId == "dou_chat_muted"
 
     /** Raw cross-cloud push mark hint (ADR-0056) — fields only, no interpretation of any of them. */
     private data class PushCloudHint(
@@ -551,9 +544,8 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
         clickAction: String,
         payload: String,
         i18nJson: JSONObject,
-        badgeCount: Int? = null,
         largeIcon: Bitmap? = null
-    ) {
+    ): Int? {
         // Ensure the notification channel is created
         createNotificationChannel(this, channelId, i18nJson)
 
@@ -590,7 +582,7 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
         // The sender's face. Where the system draws conversations (Android 11+) it takes the app icon's
         // place, as a message from the sender whose name is the banner title, so the copy reads the same
         // as before; elsewhere, or if the system refuses, it is the large icon on the right.
-        val isChat = channelId == "dou_chat" || channelId == "dou_chat_muted"
+        val isChat = ChatNotifications.isChatChannel(channelId)
         val senderIcon = largeIcon ?: if (isChat) defaultSenderAvatar() else null
         if (senderIcon != null) {
             val conversationId = senderConversationId(payload)
@@ -607,13 +599,6 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
             if (!asConversation && largeIcon != null) {
                 notificationBuilder.setLargeIcon(largeIcon)
             }
-        }
-
-        // Drive the launcher app-icon badge count where the launcher supports numeric badges.
-        // Badge fidelity is launcher-dependent on Android (same limitation as notifee): launchers
-        // that only render a dot ignore the number, but the dot still appears from the notification.
-        if (badgeCount != null && badgeCount > 0) {
-            notificationBuilder.setNumber(badgeCount)
         }
 
         // Apply sound and priority according to the channel settings
@@ -638,8 +623,13 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
             }
         }
 
+        if (isChat) {
+            ChatNotifications.stampRoom(notificationBuilder, payload)
+            return ChatNotifications.postNew(this, messageId.hashCode(), notificationBuilder)
+        }
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.notify(messageId.hashCode(), notificationBuilder.build())
+        return null
     }
 
     private fun defaultSenderAvatar(): Bitmap? = try {

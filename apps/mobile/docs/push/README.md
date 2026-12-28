@@ -181,14 +181,15 @@ sequenceDiagram
 
 Requests `useFcmHandler` answers:
 
-| Request           | Result                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FetchFcmToken`   | requests permission unless `prompt` is `false` (then fails without it), registers APNs on iOS, returns the APNs token (iOS) or FCM token (Android)                                    |
-| `DeleteFcmToken`  | drops the FCM token so the next `FetchFcmToken` mints a fresh one (used by the web debug panel's push screen to test re-registration); reports success whether a token existed or not |
-| `FetchBadgeCount` | returns the native launcher badge count                                                                                                                                               |
-| `SetBadgeCount`   | sets the native launcher badge count                                                                                                                                                  |
-| `FetchBadgeBase`  | returns the shared badge base (`BadgeSyncBridge.getBase()`) — Android only; `null` means unknown on iOS or an older shell, never zero                                                 |
-| `FetchPushMarks`  | drains the cross-cloud push-mark records (`PushMarksBridge.drain()`)                                                                                                                  |
+| Request                  | Result                                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FetchFcmToken`          | requests permission unless `prompt` is `false` (then fails without it), registers APNs on iOS, returns the APNs token (iOS) or FCM token (Android)                                    |
+| `DeleteFcmToken`         | drops the FCM token so the next `FetchFcmToken` mints a fresh one (used by the web debug panel's push screen to test re-registration); reports success whether a token existed or not |
+| `FetchBadgeCount`        | returns the native launcher badge count                                                                                                                                               |
+| `SetBadgeCount`          | sets the native launcher badge count                                                                                                                                                  |
+| `FetchBadgeBase`         | returns the shared badge base (`BadgeSyncBridge.getBase()`) — Android only; `null` means unknown on iOS or an older shell, never zero                                                 |
+| `ClearRoomNotifications` | cancels the notifications of one read room and re-numbers the rest — Android only; iOS answers success and does nothing ([badge.md](./badge.md#clearing-a-read-room))                 |
+| `FetchPushMarks`         | drains the cross-cloud push-mark records (`PushMarksBridge.drain()`)                                                                                                                  |
 
 It also subscribes to (foreground receipt only):
 

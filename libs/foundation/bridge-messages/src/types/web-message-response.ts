@@ -56,6 +56,7 @@ export const WEB_MESSAGE_RESPONSE_TYPE = {
     FetchBadgeBase: 'OnFetchBadgeBase',
     FetchPushMarks: 'OnFetchPushMarks',
     SetBadgeCount: 'OnSetBadgeCount',
+    ClearRoomNotifications: 'OnClearRoomNotifications',
     ShowNotification: 'OnShowNotification',
     FetchUrlMetadata: 'OnFetchUrlMetadata',
     FetchProducts: 'OnFetchProducts',

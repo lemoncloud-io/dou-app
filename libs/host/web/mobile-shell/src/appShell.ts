@@ -42,6 +42,7 @@ export const mobileShellAppShell =
                 }
             },
             set: count => bridge.post({ type: 'SetBadgeCount', data: { count } }),
+            clearRoom: (cid, channelId) => bridge.post({ type: 'ClearRoomNotifications', data: { cid, channelId } }),
         },
         dockBadge: null,
         appIcon: {

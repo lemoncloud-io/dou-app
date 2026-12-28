@@ -377,7 +377,8 @@ read it — derive them from `messages` and the material is already gone.
 newest committed message and marks again on foreground return. A just-sent message is read by
 definition, so the send path calls `markSent(chatNo)`. Only what the server accepted is recorded to
 `readMarkRegistry` — an optimistic value would make a failed read look like a cache that fell
-behind.
+behind. The same success clears the room's notifications from an Android phone (`iconBadge.clearRoom`), if
+the room is still open, visible and not read further since.
 
 **Neither stage waits for the socket.** Each mark is `join.readChat` on the room's own cloud's graph
 (`runtime.data.getCloudRepositories(cid)`): the repository moves the cursor the unread badge is

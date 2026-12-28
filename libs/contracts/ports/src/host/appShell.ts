@@ -63,6 +63,7 @@ export interface ShellBackGesture {
 export interface IconBadge {
     read(): Promise<number | null>;
     set(count: number): void;
+    clearRoom(cid: string, channelId: string): void;
 }
 
 export interface PaintableDockBadge {

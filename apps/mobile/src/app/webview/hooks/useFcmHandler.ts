@@ -75,6 +75,21 @@ export const useFcmHandler = (bridge: IAppBridgeHost) => {
         }
     }, []);
 
+    const handleClearRoomNotifications = useCallback(async (message: WebMessageData<'ClearRoomNotifications'>) => {
+        try {
+            const { cid, channelId } = message.data;
+            await BadgeSyncBridge.clearRoom(cid, channelId);
+            return { type: 'OnClearRoomNotifications' as const, success: true, data: { success: true } };
+        } catch (e: any) {
+            logger.error('NOTIFICATION', 'Clear room notifications error.', e);
+            return {
+                type: 'OnClearRoomNotifications' as const,
+                success: false,
+                error: { code: 'BADGE_ERROR', message: e.message },
+            };
+        }
+    }, []);
+
     const handleFetchPushMarks = useCallback(async (_message: WebMessageData<'FetchPushMarks'>) => {
         try {
             const marks = await PushMarksBridge.drain();
@@ -168,6 +183,7 @@ export const useFcmHandler = (bridge: IAppBridgeHost) => {
         handleFetchBadgeCount,
         handleFetchBadgeBase,
         handleSetBadgeCount,
+        handleClearRoomNotifications,
         handleFetchPushMarks,
     };
 };

@@ -210,6 +210,16 @@ describe('mobileShellAppShell — writing the icon badge', () => {
         expect(bridge.post).toHaveBeenCalledWith({ type: 'SetBadgeCount', data: { count: 5 } });
         expect(bridge.request).not.toHaveBeenCalled();
     });
+
+    it('names a read room by its cloud and id, one way', () => {
+        phone('android').iconBadge?.clearRoom('cloud-a', 'room-1');
+
+        expect(bridge.post).toHaveBeenCalledWith({
+            type: 'ClearRoomNotifications',
+            data: { cid: 'cloud-a', channelId: 'room-1' },
+        });
+        expect(bridge.request).not.toHaveBeenCalled();
+    });
 });
 
 describe('mobileShellAppShell — device permissions', () => {

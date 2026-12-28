@@ -39,6 +39,15 @@ export type OnSetBadgeCountPayload = {
     success: boolean;
 };
 
+export type ClearRoomNotificationsPayload = {
+    cid: string;
+    channelId: string;
+};
+
+export type OnClearRoomNotificationsPayload = {
+    success: boolean;
+};
+
 export type ShowNotificationPayload = LocalBannerRequest;
 
 export type OnShowNotificationPayload = {
