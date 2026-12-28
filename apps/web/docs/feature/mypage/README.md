@@ -401,7 +401,7 @@ failure the screen also reports with a toast:
 | A different language or font is picked (picking the one in use plays nothing)             | `selection` |
 | A destructive confirm opens — logout, releasing a cloud                                   | `warning`   |
 | The account profile or the cloud name is saved; a cloud is released                       | `success`   |
-| Saving the cloud name, releasing a cloud or changing push fails (each says so in a toast) | `error`     |
+| Saving the profile or cloud name, releasing a cloud or changing push fails (with a toast) | `error`     |
 
 Navigation rows play nothing: the page change is the feedback. The app icon sheet plays nothing
 either — iOS answers an icon change with its own alert. The pairing logout confirm that can follow

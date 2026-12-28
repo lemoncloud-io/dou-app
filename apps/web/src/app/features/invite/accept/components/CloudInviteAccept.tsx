@@ -29,6 +29,8 @@ const resolveDialogVariant = (errorKey: string | null): InviteDialogVariant | nu
     return 'generic';
 };
 
+const alreadyAccepted = async () => true;
+
 interface CloudInviteAcceptProps {
     params: InviteParams;
 }
@@ -90,6 +92,7 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
                 placeName={activePlaceName || resolvePlaceDisplayName(info?.site$, { isDefaultCloud: false }, t)}
                 dismissible={profileSaveFailed}
                 onSubmit={submitProfile}
+                entry={{ request: alreadyAccepted, failedMessage: t('inviteAccept.enterFailed') }}
                 onDone={finishProfile}
                 onExit={finishProfile}
             />

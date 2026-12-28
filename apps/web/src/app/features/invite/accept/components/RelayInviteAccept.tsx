@@ -95,8 +95,9 @@ export const RelayInviteAccept = ({ code }: RelayInviteAcceptProps): JSX.Element
                 open
                 placeName={placeName}
                 dismissible={profileSaveFailed}
-                onDone={flow.onProfileSaved}
-                onExit={flow.skipProfile}
+                entry={{ request: flow.onProfileSaved, failedMessage: t('inviteAccept.failed') }}
+                onDone={flow.enterAcceptedRoom}
+                onExit={flow.acceptFailed ? flow.close : flow.skipProfile}
             />
         );
     }
