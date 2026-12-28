@@ -201,7 +201,9 @@ function install({ root, serial, apk, env, log }) {
     let result = adb(serial, ['install', '-r', apk], env, 300_000);
     if (
         result.status !== 0 &&
-        /INSTALL_FAILED_(UPDATE_INCOMPATIBLE|VERSION_DOWNGRADE)/.test(result.stdout + result.stderr)
+        /INSTALL_FAILED_(UPDATE_INCOMPATIBLE|VERSION_DOWNGRADE|INSUFFICIENT_STORAGE)/.test(
+            result.stdout + result.stderr
+        )
     ) {
         adb(serial, ['uninstall', APP_ID], env);
         result = adb(serial, ['install', apk], env, 300_000);

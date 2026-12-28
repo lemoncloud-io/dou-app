@@ -60,8 +60,7 @@ subfolder — `commands.json` (every step and its status) and `screen-hierarchy/
 tree at a failed step), the first places to look when a step fails. The paths are printed as the run
 goes.
 
-`web.log` carries vite's and Tailwind's warnings — a `No cached ProjectGraph` error from an nx plugin
-that only copies `*.md` files into a production build, ambiguous-class warnings. None of it stops the
+`web.log` carries Nx's, vite's and Tailwind's warnings, ambiguous-class ones among them. None of it stops the
 web; a real failure shows as the web dev server not starting, which the runner reports itself.
 
 ## What you need once
@@ -89,10 +88,24 @@ the reformat is the whole diff; an edit of your own there would go with it.
 | `apps/mobile/.env`                                      | both                        |
 | `apps/mobile/.env.dev`                                  | both                        |
 | `apps/web/.env`                                         | `--web local` (the default) |
+| `.env.serve`                                            | `--web local` (the default) |
 | `apps/mobile/ios/Firebase/GoogleService-Info-Dev.plist` | iOS                         |
 | `apps/mobile/android/app/src/dev/google-services.json`  | Android                     |
 
 ## How a run works
+
+### The web is served through Nx
+
+`--web local` runs `nx serve web` on the harness's port, not `vite` itself. The backend's addresses are in
+the root `.env.serve`, which only Nx loads (the app's own `apps/web/.env` first, the shared file for what it
+leaves out). Started without Nx, the web still answers, but it has no backend address: the guest sign-in
+goes to the page's own origin, gets a 404, and home stays blank.
+
+Three settings keep Nx from refusing to start it. Nx keeps its running-task records in the
+harness's cache directory (`NX_WORKSPACE_DATA_DIRECTORY`): with the shared ones, a `yarn web:start` already
+running in the checkout makes Nx wait for that server instead of starting a second. `--skip-sync` lets a
+workspace that is behind on `nx sync` run, which Nx otherwise refuses without a terminal.
+`NX_SOCKET_DIR` is a short folder, because the checkout's private `TMPDIR` is too long a path for a socket.
 
 ### The build reads a derived env file
 
@@ -107,8 +120,8 @@ A `--web local` build also carries the services the app's own runtime starts wit
 `VITE_HOST`, the sign-in, backend, socket and DoU endpoints — the list is `NATIVE_RUNTIME_ENV_KEYS` in
 runtime-mobile's boot, and a unit test keeps the harness's copy equal to it), so one build serves both
 session owners and switching needs no rebuild. A mobile env leaves them empty, since nothing else in
-the app reads them, so the harness takes the empty ones from `apps/web/.env`, which names the same
-services — unless the two envs name different stages (`VITE_ENV`). `VITE_ENV` itself always comes from
+the app reads them, so the harness takes the empty ones from the web's env, read in the order `nx serve web`
+reads it (`apps/web/.env`, then `.env.serve`), which names the same services — unless the two envs name different stages (`VITE_ENV`). `VITE_ENV` itself always comes from
 the mobile env: it is the app's own stage, which also decides whether the owner switch is answered always
 or, in production, only while debug mode is on.
 With `--session-owner native`, envs for different stages or a key with no value stop the run before the
@@ -157,11 +170,16 @@ port. `--rebuild` forces one.
   `$TMPDIR/rnss-build-…`, and another checkout's cache there fails the build with "source does not
   match the source used to generate cache". `pod install` runs only when the Podfile, its lockfile or
   `yarn.lock` changed since the last install.
+- **Metro** runs without Watchman, through `scripts/mobile-verify/metro.config.js`. Watchman puts its socket in
+  `TMPDIR`, but launchd keeps one Watchman service for each user, so the harness's and the one other checkouts
+  use shut each other down, and Metro died mid-build ("No script URL provided" on the app's screen). The shared one
+  is no help either: it watches the main checkout, whose `.watchmanconfig` ignores the worktrees under `.claude`.
 - **Android** builds `assembleDevDebug` with Gradle directly, for one ABI, and installs with
   `adb -s <serial>`. Not `react-native run-android`: without an explicit device it installs on every
   connected device, and other sessions keep emulators connected. Before installing it compares
   versionCodes; the harness emulator is shared by every checkout, and one on an older branch would
-  otherwise fail with `INSTALL_FAILED_VERSION_DOWNGRADE`, so it uninstalls first.
+  otherwise fail with `INSTALL_FAILED_VERSION_DOWNGRADE`, so it uninstalls first. It does the same
+  once on `INSTALL_FAILED_INSUFFICIENT_STORAGE`: an update needs room for both copies of the app.
 
 ### Its own devices
 
@@ -225,7 +243,7 @@ location not found"). The runner sets `LANG`/`LC_ALL` to `en_US.UTF-8` and `ANDR
 ### Where it keeps things
 
 `~/.cache/dou-device-verify/`: the lock, and per checkout the iOS derived data, the private
-`TMPDIR`, the derived env file and `state.json` (remembered ports, build fingerprints). Deleting a
+`TMPDIR`, the derived env file, the web server's Nx records and `state.json` (remembered ports, build fingerprints). Deleting a
 checkout's folder there costs one cold build.
 
 ## Scenarios
@@ -285,6 +303,13 @@ Things that cost a run each until they were known:
 visible`) checked before the web has loaded sees nothing, and the Android debug build loads the
   web much later than iOS. A screen can also blink while the boot route settles (onboarding does);
   `repeat` with `while: notVisible: <the next screen>` around an optional tap rides that out.
+- **An update prompt hides everything under it.** When the store has a newer version than the checkout, the
+  app raises an alert at every start and the web a dialog once per install
+  ([app-update.md](./app-update.md)), and no selector reaches home or the `debug` button behind them.
+  `_shared/fresh-guest.yaml` and `_shared/native-session-owner.yaml` tap **Later** on both. A scenario that
+  restarts the app itself runs `_shared/dismiss-update-prompts.yaml` after the restart; inside a loop that
+  waits for a screen, use `_shared/dismiss-update-prompt.yaml`, which looks once (up to 7 s) and moves on. Only iOS can raise
+  them today: Android has no live store version to compare with.
 - **A dev build's LogBox banner covers the bottom of the screen**, the tab bar included, and takes
   taps meant for it. Reach a screen by deep link rather than through the tab bar.
 - **`hideKeyboard` cannot close a WebView's keyboard on iOS**; tap static text instead. With the
