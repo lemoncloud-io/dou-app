@@ -135,6 +135,23 @@ describe('StepFlowDialog', () => {
         expect(primary().parentElement?.parentElement).toHaveClass('absolute');
     });
 
+    it('holds the secondary button too, so a second tap on later does not answer the next step', () => {
+        jest.useFakeTimers();
+        const later = jest.fn();
+        render(<StepFlowDialog {...props({ step: step({ secondary: { label: 'later', onClick: later } }) })} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'later' }));
+        fireEvent.click(screen.getByRole('button', { name: 'later' }));
+        expect(later).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            jest.advanceTimersByTime(300);
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'later' }));
+        expect(later).toHaveBeenCalledTimes(2);
+        jest.useRealTimers();
+    });
+
     it('holds the main button briefly after a press, so a second tap cannot land on the next step', () => {
         jest.useFakeTimers();
         const onClick = jest.fn();

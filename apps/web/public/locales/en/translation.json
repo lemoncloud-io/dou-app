@@ -588,7 +588,11 @@
             "edit": {
                 "title": "Cloud profile",
                 "nameLabel": "Cloud name",
-                "nameHelper": "Up to {{max}} characters."
+                "nameHelper": "Up to {{max}} characters.",
+                "exitTitle": "Stop editing the cloud profile?",
+                "exitDescription": "If you leave now, your changes will not be saved.",
+                "exitLeave": "Leave",
+                "exitContinue": "Keep editing"
             },
             "places": {
                 "title": "Manage places",
@@ -3526,5 +3530,38 @@
         "progressLabel": "Progress",
         "next": "Next",
         "later": "Maybe later"
+    },
+    "addCloud": {
+        "confirmTitle": "Create a cloud?",
+        "confirmSubtitle": "You name it once it is ready.",
+        "planLabel": "Plan",
+        "countLabel": "Clouds",
+        "countChange": "{{from}} → {{to}}",
+        "countChangeOfMax": "{{from}} → {{to}} (up to {{max}})",
+        "timeLabel": "Setup time",
+        "timeValue": "Up to 10 minutes",
+        "create": "Create cloud",
+        "preparingTitle": "Getting your cloud\nready",
+        "preparingSubtitle": "This continues even if you close the app.\nWe will let you know when it is ready.",
+        "close": "Close",
+        "readyTitle": "Your cloud\nis ready",
+        "readySubtitle": "Give your cloud a name.",
+        "nameIt": "Name it",
+        "failedTitle": "We couldn't get\nyour cloud ready",
+        "failedSubtitle": "Please try again.",
+        "failedNoRetrySubtitle": "Check its status in cloud management.",
+        "nameTitle": "Name your cloud",
+        "nameSubtitle": "You can change the name any time in the cloud profile.",
+        "saveName": "Save",
+        "nameSaveError": "Couldn't save the name. Please try again.",
+        "enterError": "Couldn't enter the cloud. Please try again.",
+        "doneTitle": "{{name}}\nis all set",
+        "doneSubtitle": "Create your first place to start talking.",
+        "firstPlace": "Create first place",
+        "exitTitle": "Stop naming your cloud?",
+        "exitDescription": "You can name it any time in the cloud profile.",
+        "exitLeave": "Leave",
+        "exitContinue": "Keep editing",
+        "doneTitleUnnamed": "Your cloud\nis all set"
     }
 }
