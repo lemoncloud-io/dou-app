@@ -1,0 +1,142 @@
+screen:
+    id: web.mypage.policy-privacy
+    kind: route
+    route: /mypage/policy/privacy
+    sources:
+        - apps/web/src/app/features/mypage/pages/PrivacyPage.tsx
+        - apps/web/src/app/features/mypage/components/PolicyEditionView.tsx
+        - libs/runtime/core/src/api/data/policyEditions.ts
+        - apps/web/src/app/ui/components/PageHeader.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: empty
+          reason: A missing edition is treated as a failed read, which the error case covers.
+        - type: offline
+          reason: There is no handling of a dropped network of its own; a failed read is the retry case.
+        - type: multi
+          reason: Nothing on the screen reacts to another user or device.
+        - type: restore
+          reason: The screen keeps no state of its own.
+scenarios:
+    - id: web.mypage.policy-privacy.show-edition
+      title: The privacy policy edition in effect shows as text with its effective date
+      type: happy
+      priority: P0
+      status: ready
+      note: The effective date line is the label, a colon and the date in one paragraph; the section text comes from the published policy data, not the translation catalogs.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the published policy data holds a privacy policy edition in effect today
+      steps:
+          - actor: owner
+            do: open the privacy policy
+            path: /mypage/policy/privacy
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.privacy' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.policy.effectiveDate' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.policy.loadFailed' }
+            assert: { count: 0 }
+
+    - id: web.mypage.policy-privacy.load-failed-retry
+      title: A privacy policy read that fails shows a notice and a retry
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the policy data host to fail the read; the Studio tools cannot inject that failure, and whether net.offline fails the read or only pauses it is not confirmed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the policy data read fails
+      steps:
+          - actor: owner
+            do: open the privacy policy while the policy data read is failing
+            path: /mypage/policy/privacy
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.policy.loadFailed' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:mypage.policy.retry' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.mypage.policy-privacy.guest-can-read
+      title: Someone who is not signed in reaches the privacy policy from the login screen and reads it
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the privacy policy link in the agreement line
+            target: { testid: login-privacy }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.policy.privacy' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.policy.effectiveDate' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.policy-privacy.from-login-back
+      title: Back from the privacy policy opened on the login screen leaves the login screen in place
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the privacy policy link in the agreement line
+            target: { testid: login-privacy }
+          - actor: guest
+            do: press back in the privacy policy's header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: guest
+            target: { testid: login-privacy }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:mypage.policy.privacy' }
+            assert: { count: 0 }
+
+    - id: web.mypage.policy-privacy.language-fallback
+      title: What shows when the privacy policy is not published in the app's language
+      type: boundary
+      priority: P2
+      status: undefined
+      note: Not decided for this screen - the code falls back to the Korean original as it does for the terms, but no document states that as the intended result for the privacy policy.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the app language is English
+          - the privacy policy edition in effect today is published in Korean only
+      steps:
+          - actor: owner
+            do: open the privacy policy
+            path: /mypage/policy/privacy

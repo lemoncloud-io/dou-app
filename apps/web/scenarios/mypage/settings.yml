@@ -1,0 +1,815 @@
+screen:
+    id: web.mypage.settings
+    kind: route
+    route: /mypage/settings
+    sources:
+        - apps/web/src/app/features/mypage/pages/SettingsPage.tsx
+        - apps/web/src/app/features/mypage/hooks/useClearLocalCaches.ts
+        - apps/web/src/app/features/mypage/hooks/useAppIcon.ts
+        - apps/web/src/app/hooks/useTheme.ts
+        - apps/web/src/app/ui/components/PageHeader.tsx
+        - libs/design-system/patterns/mobile/src/list/ListRow.tsx
+        - libs/design-system/components/mobile/src/switch/Switch.tsx
+    overlays:
+        - language-sheet
+        - font-sheet
+        - app-icon-sheet
+        - account-logout-dialog
+        - logout-dialog
+        - pairing-logout-dialog
+    docs: apps/web/docs/feature/mypage/login-and-settings-notes.md
+    not_applicable:
+        - type: empty
+          reason: The screen is a fixed set of rows and has no list data that could be empty.
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network on this screen.
+scenarios:
+    - id: web.mypage.settings.clear-cache
+      title: Pressing clear cache sweeps the local caches and the screen loads again
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the clear cache row
+            target: { role: button, name: 't:mypage.clearCache.title' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.clearCache.title' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.clearCache.failed' }
+            assert: { count: 0 }
+
+    - id: web.mypage.settings.open-logout-dialog
+      title: Pressing the logout row opens the logout confirmation
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.accountScreens.logout.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      e2e:
+          - apps/web-e2e/src/specs/account-screens.spec.ts
+
+    - id: web.mypage.settings.guest-no-logout
+      title: A user with no account sees no logout row
+      type: permission
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens or feature.auth.guestCloudSave is on
+          - guest uses this device without an account
+      steps:
+          - actor: guest
+            do: open the settings screen
+            path: /mypage/settings
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:mypage.logout' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-access.spec.ts
+
+    - id: web.mypage.settings.open-notifications
+      title: Pressing the notification settings row opens notification settings
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the notification settings row
+            target: { role: button, name: 't:mypage.notificationSettings' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.pushNotifications' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.clearCache.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.settings.toggle-dark-mode
+      title: The dark mode switch changes the screen's colours
+      type: happy
+      priority: P1
+      status: ready
+      note: The switch's accessible name is the hard-coded default "toggle"; it is the only switch on this screen. The colours themselves are not asserted, only the switch state.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and dark mode is off
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: turn on the switch in the dark mode row
+            target: { role: switch, name: 'toggle' }
+      expect:
+          - actor: owner
+            target: { role: switch, name: 'toggle' }
+            assert: { checked: true }
+          - actor: owner
+            target: { text: 't:mypage.darkMode' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: turn the dark mode switch back off
+            target: { role: switch, name: 'toggle' }
+
+    - id: web.mypage.settings.open-language-sheet
+      title: Pressing the language row opens the language sheet
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.language.select' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.language.system' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.settings.open-font-sheet
+      title: Pressing the font row opens the font sheet
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the font row
+            target: { role: button, name: 't:mypage.fontSettings' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.font.select' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.font.system' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: 't:common.close' }
+      e2e:
+          - apps/web-e2e/src/specs/font-setting.spec.ts
+
+    - id: web.mypage.settings.open-help
+      title: Pressing the help row opens the help topics
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the help row in the support section
+            target: { role: button, name: 't:mypage.settings.help' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.settings.open-feedback
+      title: Pressing the feedback row opens the feedback form
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.settings.open-policy
+      title: Pressing the terms and policies row opens the policy list
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the terms and policies row in the support section
+            target: { role: button, name: 't:mypage.policy.title' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.policy.terms' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.settings.clear-cache-partial-failed
+      title: A sweep that fails in part shows an error toast and does not reload
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs one of the local cache stores to fail while it is being cleared; the Studio tools cannot inject that failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - clearing one of the local cache stores fails
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the clear cache row
+            target: { role: button, name: 't:mypage.clearCache.title' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.clearCache.failed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.clearCache.title' }
+            assert: { enabled: true }
+            within_ms: 5000
+
+    - id: web.mypage.settings.guest-can-feedback
+      title: A user with no account can still open the feedback form
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest uses this device without an account
+      steps:
+          - actor: guest
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: guest
+            do: press the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+      expect:
+          - actor: guest
+            target: { text: 't:feedback.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.settings.clear-cache-keeps-invited
+      title: Clearing the cache keeps the session and the clouds joined by invitation
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud this device joined through another owner's invitation; no seed holds an accepted invite. The runner then checks that cloud's row by its name on the cloud management screen; only the kept session is asserted here.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and this device has joined another owner's cloud by invitation
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the clear cache row
+            target: { role: button, name: 't:mypage.clearCache.title' }
+          - actor: owner
+            do: wait for the screen to load again
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.logout' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.clearCache.failed' }
+            assert: { count: 0 }
+
+    - id: web.mypage.settings.clear-cache-drops-unsent
+      title: Clearing the cache drops messages that were never sent
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a room holding a message that failed to send; no seed holds one and Studio's offline switch does not cut the chat connection, so a run cannot make one either.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat holds one message that failed to send
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the clear cache row
+            target: { role: button, name: 't:mypage.clearCache.title' }
+          - actor: owner
+            do: after the screen has loaded again, go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.failed' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.settings.back-to-my-page
+      title: Back returns from settings to the MY tab
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: press the settings button in the header
+            target: { role: button, name: 't:mypage.settings.openLabel' }
+          - actor: owner
+            do: press back in the settings header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.settings.openLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.clearCache.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.settings.dark-mode-after-reload
+      title: Dark mode is still on after a reload
+      type: restore
+      priority: P1
+      status: ready
+      note: The switch's accessible name is the hard-coded default "toggle"; it is the only switch on this screen.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and dark mode is off
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: turn on the switch in the dark mode row
+            target: { role: switch, name: 'toggle' }
+          - actor: owner
+            do: reload the page at the same address
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { role: switch, name: 'toggle' }
+            assert: { checked: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: turn the dark mode switch back off
+            target: { role: switch, name: 'toggle' }
+
+    - id: web.mypage.settings.language-label-after-reload
+      title: The language row still shows the picked language after a reload
+      type: restore
+      priority: P1
+      status: ready
+      note: After the pick the screen is in English, so the names used from then on are the English copy written literally; a key would resolve to the run language.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the screen is in Korean
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: pick English
+            target: { role: button, name: 't:mypage.language.en' }
+          - actor: owner
+            do: reload the page at the same address
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { role: button, name: 'Language' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.language.en' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: press the language row, which now reads in English
+            target: { role: button, name: 'Language' }
+          - actor: owner
+            do: pick Korean so later runs read in the run language
+            target: { role: button, name: 't:mypage.language.ko' }
+
+    - id: web.mypage.settings.open-app-icon-sheet
+      title: Pressing the app icon row opens the icon sheet
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The row exists only inside an app shell that reports icon changing as supported.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.appIcon.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.appIcon.default' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.settings.view-onboarding
+      title: Pressing view onboarding opens the onboarding again from its first step
+      type: happy
+      priority: P2
+      status: ready
+      note: The onboarding dialog's accessible name is the hard-coded string "Onboarding".
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has finished the onboarding before
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the view onboarding row
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 'Onboarding' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:onboarding.steps.privateCommunity.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:onboarding.next' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: step through the onboarding with next and finish it with done, so it does not open on later runs
+            target: { role: button, name: 't:onboarding.done' }
+
+    - id: web.mypage.settings.open-lab
+      title: Pressing the lab row opens the lab
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the lab row
+            target: { role: button, name: 't:mypage.lab.title' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.lab.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.lab.experiments' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.settings.version-text
+      title: The version row shows the app version and the web version
+      type: happy
+      priority: P2
+      status: ready
+      note: The "(App)" and "(Web)" marks are hard-coded strings; the version numbers differ per build and are not asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the shell reports the ios or android platform
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.appVersion' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '(App)' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '(Web)' }
+            assert: { visible: true }
+
+    - id: web.mypage.settings.help-by-flag
+      title: The help row shows only when the account screens flag is on
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.settings.help' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.feedback' }
+            assert: { visible: true }
+
+    - id: web.mypage.settings.app-icon-by-shell
+      title: The app icon row shows only in an app that supports changing the icon
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host whose shell does not report the app icon capability
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.appIconSettings' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.fontSettings' }
+            assert: { visible: true }
+
+    - id: web.mypage.settings.update-label-ios-only
+      title: The up-to-date and update-available marks show on iOS only
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the shell reports a platform other than ios
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.appVersion' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.upToDate' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.updateAvailable' }
+            assert: { count: 0 }
+
+    - id: web.mypage.settings.browser-web-version-only
+      title: In a plain browser the version row shows the web version alone
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the page opened in a plain browser with no app shell; a Studio run always has a shell that reports a platform.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in in a plain browser, with no app shell
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.appVersion' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '(App)' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: '(Web)' }
+            assert: { count: 0 }
+
+    - id: web.mypage.settings.logout-gate-by-flag
+      title: With both flags off the logout row follows the cloud session's guest state
+      type: permission
+      priority: P2
+      status: ready
+      note: Covers the guest side only. The case where the account and the cloud session disagree (a signed-in account inside a cloud whose delegated user is a guest) is not in any seed.
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens and feature.auth.guestCloudSave are both off
+          - guest is in a cloud session as a guest
+      steps:
+          - actor: guest
+            do: open the settings screen
+            path: /mypage/settings
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:mypage.logout' }
+            assert: { count: 0 }
+
+    - id: web.mypage.settings.clearing-disables-row
+      title: While the sweep runs the row is disabled and shows a spinner, so it cannot be pressed twice
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The sweep is local and ends in a few frames before the page reloads; the Studio tools cannot hold it open long enough to read the row. The spinner icon also has no accessible name.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the clear cache row and read it again before the page reloads
+            target: { role: button, name: 't:mypage.clearCache.title' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.clearCache.title' }
+            assert: { enabled: false }
+
+    - id: web.mypage.settings.version-to-store
+      title: The version row opens the store only when an update is pending
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs an iOS app shell that reports a pending update and can open the store.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an iOS app shell and an update is available
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the version row, which leaves the app for the store
+            target: { role: button, name: 't:mypage.appVersion' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.updateAvailable' }
+            assert: { visible: true }
+
+    - id: web.mypage.settings.version-inert
+      title: With no update pending, pressing the version row does nothing
+      type: navigation
+      priority: P2
+      status: ready
+      note: Without a pending update the row is drawn as plain text, not a button.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and no app update is pending
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the version row
+            target: { text: 't:mypage.appVersion' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.appVersion' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.clearCache.title' }
+            assert: { visible: true }

@@ -1,0 +1,283 @@
+screen:
+    id: web.mypage.app-icon-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/mypage/components/AppIconSelectSheet.tsx
+        - apps/web/src/app/features/mypage/hooks/useAppIcon.ts
+        - apps/web/src/app/features/mypage/pages/SettingsPage.tsx
+    docs: apps/web/docs/feature/mypage/login-and-settings-notes.md
+    not_applicable:
+        - type: empty
+          reason: The row that opens the sheet shows only in an app that lists its icons.
+        - type: permission
+          reason: The sheet is the same for every role, signed in or not.
+        - type: offline
+          reason: Changing the icon makes no server call, so a dropped network changes nothing.
+        - type: multi
+          reason: The icon applies to this device only and reaches no other user or device.
+scenarios:
+    - id: web.mypage.app-icon-sheet.pick-icon
+      title: Picking an icon changes the app icon and closes the sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell that supports changing the app icon and lists the White icon.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+          - the default icon is in use
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: pick the White icon in the sheet and accept the system's own alert if one shows
+            target: { role: button, name: 't:mypage.appIcon.WhiteIcon' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.appIcon.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.appIcon.WhiteIcon' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: pick the default icon again
+            target: { role: button, name: 't:mypage.appIcon.default' }
+
+    - id: web.mypage.app-icon-sheet.current-checked
+      title: The icon in use carries the tick
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell that supports changing the app icon. The tick is also a bare check icon in AppIconSelectSheet.tsx with no name or state, so there is nothing to assert it with yet.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+          - the default icon is in use
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: check that the tick is on the default icon's row and on no other
+            target: { role: button, name: 't:mypage.appIcon.default' }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.app-icon-sheet.change-failed-stays-open
+      title: A failed icon change leaves the sheet open
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell that supports changing the app icon and on that shell refusing the change.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+          - the app refuses the next icon change
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: pick the White icon in the sheet
+            target: { role: button, name: 't:mypage.appIcon.WhiteIcon' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.appIcon.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.appIcon.WhiteIcon' }
+            assert: { enabled: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.app-icon-sheet.image-fallback
+      title: An icon whose picture cannot be loaded shows a stand-in glyph
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell that supports changing the app icon and on an icon whose picture is missing. The stand-in glyph has no accessible name, so the missing picture is what is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+          - the picture of the White icon fails to load
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+      expect:
+          - actor: owner
+            target: { role: img, name: 't:mypage.appIcon.WhiteIcon' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.appIcon.WhiteIcon' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.app-icon-sheet.default-icon-three-ids
+      title: The default icon is ticked on one row whichever of its ids the app reports
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell that supports changing the app icon and reports its primary icon under its own id. The tick is also a bare check icon with no name or state, so there is nothing to assert it with yet.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+          - the app reports the icon in use as its primary icon and lists that icon with an empty id
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: check that exactly one row, the default icon's, carries the tick
+            target: { role: button, name: 't:mypage.appIcon.default' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.appIcon.default' }
+            assert: { count: 1 }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.app-icon-sheet.untranslated-label
+      title: An icon with no translation shows under the name the app gave it
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell that lists an icon whose id has no translation; the name it gives is the shell's own, so the runner reads it from the shell's list and no target is written here.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+          - the app lists an icon whose id has no entry in the translation catalog
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: check that the untranslated icon's row reads the label the app listed, not its id
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.app-icon-sheet.pending-blocks-close
+      title: The sheet cannot be closed while a change is under way
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell that supports changing the app icon and takes long enough over a change for the pending state to be read.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+          - the app has not yet answered the icon change
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: pick the White icon in the sheet and read the sheet before the app answers
+            target: { role: button, name: 't:mypage.appIcon.WhiteIcon' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:common.close' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.appIcon.title' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: once the sheet has closed, press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: pick the default icon again
+            target: { role: button, name: 't:mypage.appIcon.default' }
+
+    - id: web.mypage.app-icon-sheet.applied-icon-label
+      title: After a change the settings row names the icon the app says it applied
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell that supports changing the app icon and lists the Midnight icon.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that supports changing the app icon
+          - the default icon is in use
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: pick the Midnight icon in the sheet and accept the system's own alert if one shows
+            target: { role: button, name: 't:mypage.appIcon.MidnightIcon' }
+          - actor: owner
+            do: open the settings screen again
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.appIcon.MidnightIcon' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: press the app icon row
+            target: { role: button, name: 't:mypage.appIconSettings' }
+          - actor: owner
+            do: pick the default icon again
+            target: { role: button, name: 't:mypage.appIcon.default' }

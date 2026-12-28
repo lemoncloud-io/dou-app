@@ -1,0 +1,276 @@
+screen:
+    id: web.help.page
+    kind: route
+    route: /help
+    sources:
+        - apps/web/src/app/features/help/pages/HelpPage.tsx
+        - apps/web/src/app/features/help/topics.ts
+        - libs/design-system/components/mobile/src/chip/FilterChip.tsx
+    docs: apps/web/docs/feature/help/README.md
+    not_applicable:
+        - type: empty
+          reason: The content is static, so there is no empty state.
+        - type: error
+          reason: The page makes no server call that could fail.
+        - type: boundary
+          reason: The page has no input and no list that grows.
+        - type: offline
+          reason: The content ships in the bundle and needs no network.
+        - type: multi
+          reason: Another user's action does not reach this page.
+        - type: restore
+          reason: The page keeps no state of its own to restore.
+scenarios:
+    - id: web.help.page.chips-scroll-to-section
+      title: Pressing a chip brings its section to just under the header
+      type: happy
+      priority: P1
+      status: ready
+      note: The format has no in-viewport assertion, so the scroll position under the sticky header is judged by the runner; the expectations only prove the section is drawn.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: owner
+            do: open the help page
+            path: /help
+          - actor: owner
+            do: press the chip of the last section
+            target: { role: button, name: 't:help.sections.invited.title' }
+      expect:
+          - actor: owner
+            target: { testid: help-section-invited }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:help.sections.invited.cards.accept.title' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.help.page.question-opens-in-place
+      title: Pressing a question opens its answer in place
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+          - every question is closed
+      steps:
+          - actor: owner
+            do: open the help page
+            path: /help
+          - actor: owner
+            do: press the first question of the first section
+            target: { text: 't:help.faq.newPhone.q' }
+      expect:
+          - actor: owner
+            target: { text: 't:help.faq.newPhone.a' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:help.faq.numberChanged.a' }
+            assert: { visible: false }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.help.page.before-sign-in
+      title: Help opens before an account is signed in
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest uses the app without signing in to an account
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: guest
+            do: open the help page
+            path: /help
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: help-chips }
+            assert: { visible: true }
+
+    - id: web.help.page.from-login-help-link
+      title: The help link on the login screen opens help at the top
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest uses the app without signing in to an account
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the help link under the sign-in buttons
+            target: { role: button, name: 't:oneScreenLogin.help' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: help-section-account }
+            assert: { visible: true }
+          - actor: guest
+            target: { testid: login-help }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.help.page.from-settings
+      title: The help row in settings opens help
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+          - feature.auth.accountScreens is on, which is what shows the help row
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the help row in the support section
+            target: { testid: settings-help }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: help-chips }
+            assert: { visible: true }
+
+    - id: web.help.page.four-sections-in-order
+      title: The four chips and the four sections show in the same order
+      type: happy
+      priority: P2
+      status: ready
+      note: The format cannot assert order; the runner reads the chip row and the headings and compares their order (accounts, sign-in, other device, invited).
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: owner
+            do: open the help page
+            path: /help
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:help.sections.account.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:help.sections.signIn.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:help.sections.otherDevice.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:help.sections.invited.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:help.sections.account.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:help.sections.signIn.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:help.sections.otherDevice.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:help.sections.invited.title' }
+            assert: { visible: true }
+
+    - id: web.help.page.three-numbered-steps
+      title: The other-device card shows three numbered steps
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: owner
+            do: open the help page
+            path: /help
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:help.sections.otherDevice.cards.qr.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:help.sections.otherDevice.cards.qr.steps.1' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:help.sections.otherDevice.cards.qr.steps.2' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:help.sections.otherDevice.cards.qr.steps.3' }
+            assert: { visible: true }
+
+    - id: web.help.page.hash-opens-section
+      title: An address with a section hash starts at that section
+      type: navigation
+      priority: P2
+      status: ready
+      note: The format has no in-viewport assertion, so the scroll position under the sticky header is judged by the runner; the expectations only prove the section is drawn. The chip of the linked section is marked with aria-pressed, which the assertion keys cannot read.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: owner
+            do: open the help page
+            path: /help#invited
+      expect:
+          - actor: owner
+            target: { testid: help-section-invited }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+
+    - id: web.help.page.flag-off-goes-home
+      title: With the one-screen login flag off the help address goes home
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is off
+      steps:
+          - actor: owner
+            do: open the help page
+            path: /help
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: help-chips }
+            assert: { count: 0 }

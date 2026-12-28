@@ -1,0 +1,419 @@
+screen:
+    id: web.mypage.pairing-logout-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/mypage/components/PairingLogoutDialog.tsx
+        - apps/web/src/app/features/mypage/pages/SettingsPage.tsx
+        - apps/web/src/app/features/channels/components/ConfirmDialog.tsx
+        - libs/runtime/react/src/session/hooks/pairing/usePairingAwareLogout.ts
+        - apps/web/src/app/utils/pairingScope.ts
+        - apps/web/src/app/utils/deviceKind.ts
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network in this dialog.
+        - type: restore
+          reason: The state after logging out belongs to the auth screens' scenarios.
+scenarios:
+    - id: web.mypage.pairing-logout-dialog.confirm-revokes-and-logs-out
+      title: Confirming revokes every approval and logs the user out
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in inside an app shell; second-device is not signed in
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second-device screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: confirm in the first logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+          - actor: owner
+            do: confirm in the dialog that lists the approved devices
+            target: { role: button, name: 't:pairing.logout.confirm' }
+          - actor: second-device
+            do: open the settings screen again
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { text: 't:oauth.logout' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { role: button, name: 't:mypage.logout' }
+            assert: { count: 0 }
+            within_ms: 30000
+      cleanup:
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+
+    - id: web.mypage.pairing-logout-dialog.cancel
+      title: Closing the dialog cancels the logout
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in inside an app shell; second-device is not signed in
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second-device screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: confirm in the first logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+          - actor: owner
+            do: press cancel in the dialog that lists the approved devices
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.logout' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:oauth.logout' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: sign out every device that was approved in the steps, confirming each dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.mypage.pairing-logout-dialog.lists-devices
+      title: The dialog lists each approved device's kind and scope on its own line
+      type: happy
+      priority: P1
+      status: ready
+      note: The kind and the scope share one text node with the other lines, so each is matched as part of it.
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in inside an app shell; second-device is a phone that is not signed in, and no other device is approved
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second-device screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: confirm in the first logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.devices.kind.phone' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:pairing.scope.account' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: sign out every device that was approved in the steps, confirming each dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.mypage.pairing-logout-dialog.nothing-approved-skips
+      title: With no approved device the logout goes ahead without this dialog
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in and has approved no other device
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: confirm in the logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:oauth.logout' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: { t: pairing.logout.title, vars: { count: '*' } } }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+
+    - id: web.mypage.pairing-logout-dialog.list-unread-skips
+      title: When the approvals cannot be read the logout goes ahead without this dialog
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the approvals read to fail on the server, which the Studio tools cannot inject; it also needs an approved device, which no seed holds.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in inside an app shell and has approved one device
+          - the read of the approvals fails
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: confirm in the logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:oauth.logout' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+
+    - id: web.mypage.pairing-logout-dialog.browser-or-secondary-skips
+      title: A device opened by QR, or a plain browser, logs out without this dialog
+      type: permission
+      priority: P2
+      status: ready
+      note: Run on the device opened by QR. The plain-browser side takes the same branch in code but needs a host with no app shell.
+      actors: [second-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - second-device was signed in by the owner's approval (a paired session)
+      steps:
+          - actor: second-device
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: second-device
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: second-device
+            do: confirm in the logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: second-device
+            target: { text: 't:oauth.logout' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { role: button, name: 't:common.cancel' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: second-device
+            do: have the owner approve this device again so the next scenario finds it signed in
+
+    - id: web.mypage.pairing-logout-dialog.title-counts-devices
+      title: The title says how many devices log out together
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner, second-device, third-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in inside an app shell; second-device and third-device are not signed in, and no other device is approved
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second-device screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: third-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the third-device screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: confirm in the first logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+          - actor: owner
+            do: read the title of the dialog that opens next, which must name two devices
+            target: { role: alertdialog, name: { t: pairing.logout.title, vars: { count: 2 } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:pairing.logout.confirm' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: { t: pairing.logout.title, vars: { count: 2 } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: sign out every device that was approved in the steps, confirming each dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.mypage.pairing-logout-dialog.cloud-note
+      title: An approval scoped to a cloud adds the open-screen caveat
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a device approved for one cloud only; no seed holds an approved pairing.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in inside an app shell and has approved a device for one cloud only
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: confirm in the first logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:pairing.logout.cloudNote' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.pairing-logout-dialog.busy-keeps-open
+      title: While the approvals are being revoked the dialog stays open and busy
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a device the owner has approved so that a revoke is in flight; no seed holds an approved pairing. The busy spinner inside the confirm button has no accessible name.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in inside an app shell and has approved one device
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: confirm in the first logout dialog
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+          - actor: owner
+            do: slow the network so the revoke stays in flight
+            studio: { latency_ms: 3000 }
+          - actor: owner
+            do: confirm in the dialog that lists the approved devices
+            target: { role: button, name: 't:pairing.logout.confirm' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { text: 't:oauth.logout' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: remove the added latency
+            studio: { latency_ms: 0 }
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in

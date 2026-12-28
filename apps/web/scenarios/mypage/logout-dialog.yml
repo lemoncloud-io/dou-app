@@ -1,0 +1,207 @@
+screen:
+    id: web.mypage.logout-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/mypage/components/LogoutDialog.tsx
+        - apps/web/src/app/features/mypage/pages/SettingsPage.tsx
+        - apps/web/src/app/features/channels/components/ConfirmDialog.tsx
+        - apps/web/src/app/features/auth/pages/LogoutPage.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: error
+          reason: The dialog itself makes no server call that could fail.
+        - type: permission
+          reason: The logout row that opens it shows only to a user with an account.
+        - type: offline
+          reason: The dialog itself makes no server call, so a dropped network changes nothing.
+        - type: navigation
+          reason: The dialog has only confirm and close, both covered by the happy cases.
+        - type: restore
+          reason: The state after logging out belongs to the auth screens' scenarios.
+scenarios:
+    - id: web.mypage.logout-dialog.confirm-logs-out
+      title: Confirming takes the user to the logout screen and signs them out
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off
+          - owner is signed in and has approved no other device
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: press the dialog's confirm button
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:oauth.logout' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.logoutDialog.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+
+    - id: web.mypage.logout-dialog.cancel
+      title: Closing the dialog leaves the user signed in
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.logoutDialog.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.logout' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:oauth.logout' }
+            assert: { count: 0 }
+
+    - id: web.mypage.logout-dialog.pairing-aware-next
+      title: With an approved device, confirming opens the device logout confirmation next
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.devicePairing is on
+          - owner is signed in inside an app shell; second-device is not signed in and no other device is approved
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second-device screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: press the dialog's confirm button
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.logoutDialog.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:pairing.logout.confirm' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:oauth.logout' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog that lists the approved devices
+            target: { role: button, name: 't:common.cancel' }
+          - actor: owner
+            do: open the signed-in devices list
+            path: /mypage/devices
+          - actor: owner
+            do: sign out every device that was approved in the steps, confirming each dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
+
+    - id: web.mypage.logout-dialog.no-description
+      title: With no cloud joined without signing in the dialog has no description
+      type: empty
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off
+          - owner is signed in and this device holds no cloud joined without signing in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: read the dialog, which must show its title and nothing under it
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.logoutDialog.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: guestCloud.logoutKeeps, vars: { count: '*' } } }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.logout-dialog.keeps-device-only-count
+      title: With guest cloud save on, the description says how many clouds stay usable
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud this device joined without signing in and then an account sign-in; no seed holds one.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off and feature.auth.guestCloudSave is on
+          - owner is signed in and this device holds one cloud joined without signing in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: read the line under the title, which must say one cloud stays usable on this device
+            target: { text: { t: guestCloud.logoutKeeps, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.logoutDialog.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: guestCloud.logoutKeeps, vars: { count: 1 } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }

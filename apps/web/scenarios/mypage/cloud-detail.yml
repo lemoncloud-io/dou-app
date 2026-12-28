@@ -1,0 +1,338 @@
+screen:
+    id: web.mypage.cloud-detail
+    kind: route
+    route: /mypage/cloud-manage/:cloudId/detail
+    sources:
+        - apps/web/src/app/features/mypage/pages/CloudDetailPage.tsx
+        - apps/web/src/app/features/mypage/components/CloudIdentity.tsx
+        - apps/web/src/app/features/mypage/lib/cloudStatusWord.ts
+        - apps/web/src/app/ui/components/InlineAction.tsx
+        - apps/web/src/app/features/subscription/components/EmailBindRequestHost.tsx
+    overlays:
+        - cloud-release-dialog
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: boundary
+          reason: The screen takes no input, so there is no length or count limit to reach.
+        - type: offline
+          reason: No code or document handles a dropped network on this screen separately.
+        - type: multi
+          reason: The screen does not react to what another device or user does.
+scenarios:
+    - id: web.mypage.cloud-detail.show-facts
+      title: The cloud's name, recovery email and status are shown
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The created date is drawn only when the relay sends one, and its value is seed data, so only the labels and the status word are asserted.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud information by its address
+            path: /mypage/cloud-manage/:cloudId/detail
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.detail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.emailLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.statusLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.status.subscribed' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-detail.open-release-confirm
+      title: Pressing the release row opens the confirm dialog
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud information by its address
+            path: /mypage/cloud-manage/:cloudId/detail
+          - actor: owner
+            do: press the release row at the foot of the facts
+            target: { role: button, name: 't:mypage.cloudManage.delete' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.cloudManage.deleteConfirmTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel the dialog so nothing is released
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.cloud-detail.unknown-cloud-leaves
+      title: An id that is not one of the owner's clouds is replaced by the cloud list
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription; the seeded owner has a cloud but no membership, so the management list shows its empty state.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the information screen of a cloud id that does not exist
+            path: /mypage/cloud-manage/no-such-cloud/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.statusLabel' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-detail.register-email
+      title: Pressing register opens the email verification dialog for this cloud
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which has no recovery email
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud information by its address
+            path: /mypage/cloud-manage/:cloudId/detail
+          - actor: owner
+            do: press register beside the recovery email
+            target: { role: button, name: t:mypage.cloudManage.detail.emailRegister }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:addAccount.emailTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:addAccount.emailLabel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the email dialog without sending a code
+
+    - id: web.mypage.cloud-detail.email-not-set
+      title: A cloud without a recovery email says "not registered", offers to register and explains what the address is for
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which has no recovery email
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud information by its address
+            path: /mypage/cloud-manage/:cloudId/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.emailNotSet' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+            assert: { visible: true, enabled: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.emailHelper' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-detail.back-to-hub
+      title: Back returns from the cloud information to the hub
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud information from the hub
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.statusLabel' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-detail.email-shown-after-bind
+      title: After an email is registered the screen shows the address when opened again
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has just bound a recovery email to the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud information by its address
+            path: /mypage/cloud-manage/:cloudId/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.emailLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.emailNotSet' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-detail.no-created-at
+      title: A cloud with no created date leaves that field out
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud whose catalog row carries no created date; the seeded cloud has one.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud whose catalog row has no created date
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of that cloud
+          - actor: owner
+            do: open the cloud information by its address
+            path: /mypage/cloud-manage/:cloudId/detail
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.statusLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.createdAtLabel' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-detail.status-tone
+      title: A provisioning, failed or ending cloud shows its status word in the matching colour
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs owned clouds that are provisioning, failed and ending. The colour itself cannot be asserted with the expectation keys; the body checks the failed word only.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud whose setup failed
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the failed cloud
+          - actor: owner
+            do: open the cloud information from the hub
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.status.setupFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.status.subscribed' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-detail.not-enterable-still-open
+      title: The information screen opens even for a cloud that cannot be entered
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud that is provisioning, failed or held by the relay; the seeded cloud is ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud that cannot be entered
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of that cloud
+          - actor: owner
+            do: open the cloud information by its address
+            path: /mypage/cloud-manage/:cloudId/detail
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.detail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.statusLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.delete' }
+            assert: { visible: true, enabled: true }

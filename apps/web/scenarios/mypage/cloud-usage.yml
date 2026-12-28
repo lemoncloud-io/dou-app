@@ -1,0 +1,836 @@
+screen:
+    id: web.mypage.cloud-usage
+    kind: route
+    route: /mypage/cloud-manage/:cloudId/usage
+    sources:
+        - apps/web/src/app/features/mypage/pages/CloudUsagePage.tsx
+        - apps/web/src/app/features/mypage/hooks/useCloudUsage.ts
+        - apps/web/src/app/features/mypage/lib/cloudUsage.ts
+        - libs/design-system/components/mobile/src/meter/StackedBars.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - { type: offline, reason: No handling of its own for a dropped connection; a failed read shows as an error. }
+        - { type: multi, reason: Nothing here reacts to another device's action. }
+scenarios:
+    - id: web.mypage.cloud-usage.see-usage
+      title: The owner sees spend by hour, spend by period and today's usage
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud's usage is ready to read
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.periodTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.todayTitle' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-usage.spec.ts
+
+    - id: web.mypage.cloud-usage.unknown-cloud-leaves
+      title: An id that is not one of the owner's clouds is replaced by the cloud list
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the usage of a cloud id that does not exist
+            path: /mypage/cloud-manage/unknown-${run}/usage
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-usage.step-day
+      title: The previous and next day buttons move the hourly date
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn. The date itself differs every day, so the next day button going on and off again stands in for the move.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: go to the previous day
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayPrev' }
+          - actor: owner
+            do: check that the next day button is now on, then go to the next day
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayNext' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayNext' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayPrev' }
+            assert: { enabled: true }
+
+    - id: web.mypage.cloud-usage.select-hour
+      title: Tapping a bar shows that hour's breakdown
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud with hourly spend today; no seed has usage data. The bars are named by a locale-formatted hour and amount, so the bar to tap has no target.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud with spend in at least two hours of today
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: tap a bar with spend that is not the costliest hour
+            target: { role: group, name: 't:mypage.cloudManage.usage.hourlyTitle' }
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.usage.hourRange, vars: { hour: '*' } } }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.switch-grain
+      title: The by day and by month tabs switch the period unit
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: switch the period to by month
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.month' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.month' }
+            assert: { selected: true }
+          - actor: owner
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.day' }
+            assert: { selected: false }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.quick.week' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-usage.quick-range
+      title: The quick picks set the period to the last week, this month or the last N months
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: "Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn. A chip's pressed state is not an assert key, so the range ending today stands in for the result."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: move the period one step back
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodPrev' }
+          - actor: owner
+            do: tap the this month quick pick
+            target: { role: button, name: 't:mypage.cloudManage.usage.quick.thisMonth' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodNext' }
+            assert: { enabled: false }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.quick.week' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.refresh
+      title: The reload button reads both sections again
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud's usage is ready to read
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: tap reload in the header
+            target: { role: button, name: 't:mypage.cloudManage.usage.refresh' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.refresh' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.periodTitle' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.day-empty
+      title: A day with no use shows the no data line
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no spend on the day before today
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: go to the previous day
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayPrev' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.dayEmpty' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-usage.section-failed-retry
+      title: A section that fails shows its own error and reload button
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs one of the two usage reads to fail on the server, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the period read fails with a server error while the hourly read succeeds
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.failed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.refresh' }
+            assert: { count: 2 }
+
+    - id: web.mypage.cloud-usage.not-ready
+      title: A cloud whose usage is not ready yet shows only a notice
+      type: error
+      priority: P1
+      status: ready
+      note: Runs while the seeded cloud answers the usage read with 409 cloud not ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud that is still being set up
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.notReady' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-usage.gone-leaves
+      title: A cloud not found answer is replaced by the cloud list
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The usage read has to answer 403 or 404 while the catalog still lists the cloud; the Studio tools cannot inject that answer.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the server answers the usage read with 403 or 404
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-usage.from-hub
+      title: The owner enters from the usage row of the cloud hub
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud hub by address
+            path: /mypage/cloud-manage/:cloudId
+          - actor: owner
+            do: open the usage row
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.usage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/cloud-usage.spec.ts
+
+    - id: web.mypage.cloud-usage.today-chip
+      title: The today chip brings the hourly date back to today
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: go to the previous day twice
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayPrev' }
+          - actor: owner
+            do: tap the today chip
+            target: { role: button, name: 't:mypage.cloudManage.usage.todayChip' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayNext' }
+            assert: { enabled: false }
+
+    - id: web.mypage.cloud-usage.pick-range
+      title: The user picks the start and end dates by hand
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The start and end fields are native date inputs; the tools cannot drive the date picker.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: set the start to three days before today
+            target: { label: 't:mypage.cloudManage.usage.periodFrom' }
+          - actor: owner
+            do: set the end to yesterday
+            target: { label: 't:mypage.cloudManage.usage.periodTo' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodNext' }
+            assert: { enabled: true }
+
+    - id: web.mypage.cloud-usage.day-bar-to-hourly
+      title: Tapping a day in the period bars moves the hourly chart to that day and scrolls to it
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud with spend on an earlier day of the last week; no seed has usage data. The bars are named by a locale-formatted date and amount, which cannot be written as a target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud with spend on an earlier day of the last 7 days
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: tap the bar of an earlier day in the period chart
+            target: { role: group, name: 't:mypage.cloudManage.usage.periodTitle' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayNext' }
+            assert: { enabled: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.todaySoFar' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-usage.month-bar-to-days
+      title: Tapping a month bar switches to that month by day
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: The month bars only draw when the period has spend; no seed has usage data. The bars are named by a locale-formatted month and amount, which cannot be written as a target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud with spend in the last six months
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: switch the period to by month
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.month' }
+          - actor: owner
+            do: tap the bar of a month in the period chart
+            target: { role: group, name: 't:mypage.cloudManage.usage.periodTitle' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.day' }
+            assert: { selected: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.quick.week' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.where-scope-toggle
+      title: Where the money went switches between the chosen period and the viewed day
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: "Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn. The day tab is named by a locale-formatted date, not by the app's copy, so it is found as the tab beside the chosen period tab."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: under where the money went, tap the tab beside the chosen period tab
+            target: { text: 't:mypage.cloudManage.usage.whereTitle' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:mypage.cloudManage.usage.scopePeriod' }
+            assert: { selected: false }
+
+    - id: web.mypage.cloud-usage.expand-group
+      title: Opening a cost group shows its detail lines
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud whose period has a cost group with lines of at least half a cent; no seed has usage data. Which group that is depends on the data.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud with log collection spend in the last 7 days
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: tap the log collection group row under where the money went
+            target: { text: 't:mypage.cloudManage.usage.group.logs.name' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.line.log.ingest' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.no-hourly
+      title: A day with no hourly data shows a notice and a hint
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud with spend on a day older than the hourly history; no seed has usage data.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud with spend on a day that has a daily total but no hourly amounts
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: step back with the previous day button until that day shows
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayPrev' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.noHourly' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.usage.noHourlyHint, vars: { date: '*' } } }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.period-empty
+      title: A period with no data shows the no data line
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no spend in the week before the last 7 days
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: move the period one step back
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodPrev' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.periodEmpty' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-usage.metric-unavailable
+      title: When today's figures cannot be had the section shows a not available line
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the usage read to succeed with its metric part marked unavailable, an answer the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the usage read answers with the metric status unavailable
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.metricUnavailable' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-usage.invalid-range-reset
+      title: A range the server refuses shows an error and a reset button
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The screen clamps every range it sends, so a 400 has to be injected, which the Studio tools cannot do.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the server answers the period read with 400
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.invalidRange' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.resetRange' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.today-failed-notice
+      title: A failed hourly read shows an error line in today's figures
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the hourly usage read to fail on the server, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the hourly read fails with a server error
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.todayTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.failed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-usage.next-disabled-at-today
+      title: At today the next day and next period buttons are off
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayNext' }
+            assert: { enabled: false }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodNext' }
+            assert: { enabled: false }
+
+    - id: web.mypage.cloud-usage.prev-disabled-at-earliest
+      title: At the 366-day limit the previous buttons are off
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn. Reaching the limit by day takes the date field or 365 taps, so the scenario reaches it by month, where the same limit turns the previous period button off.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: switch the period to by month
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.month' }
+          - actor: owner
+            do: move the period back until the button turns off, three taps at most
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodPrev' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodPrev' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodNext' }
+            assert: { enabled: true }
+
+    - id: web.mypage.cloud-usage.range-trimmed-31-days
+      title: A range longer than 31 days is shortened and an orange notice shows
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'A longer range can only be entered through the native date inputs, which the tools cannot drive.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: set the start to 60 days before today
+            target: { label: 't:mypage.cloudManage.usage.periodFrom' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodNext' }
+            assert: { enabled: true }
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.usage.periodFix.trimmed, vars: { days: 31 } } }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.range-trimmed-12-months
+      title: A range longer than 12 months is shortened and a notice shows
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'A longer range can only be entered through the native month inputs, which the tools cannot drive.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - today is in a month that leaves 13 months inside the history
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: switch the period to by month
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.month' }
+          - actor: owner
+            do: set the start to the earliest month the field allows
+            target: { label: 't:mypage.cloudManage.usage.periodFrom' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.month' }
+            assert: { selected: true }
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.usage.periodFix.trimmedMonth, vars: { months: 12 } } }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-usage.calibration-note
+      title: The estimate note changes with the calibration state
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs clouds whose usage-based day comes with each calibration state (matched, capped, none); no seed has usage data.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud whose spend today is estimated from usage with no AWS total to compare
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.calib.none' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.usage.calib.ok, vars: { date: '*' } } }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.usage.calib.capped, vars: { factor: '*' } } }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-usage.direct-url-waits-catalog
+      title: Opened by address the screen shows a spinner until the catalog answers
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The spinner in apps/web/src/app/features/mypage/pages/CloudUsagePage.tsx (Spinner) is an icon with no role, name or text, and it is gone as soon as the catalog answers.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the app is started fresh on this address, so the cloud catalog has not answered yet
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address in a fresh page load
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.usage.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-usage.reload-resets-range
+      title: A reload goes back to today and the last 7 days
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: go to the previous day
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayPrev' }
+          - actor: owner
+            do: switch the period to by month
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.month' }
+          - actor: owner
+            do: reload the page on the same address
+            path: /mypage/cloud-manage/:cloudId/usage
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:mypage.cloudManage.usage.grain.day' }
+            assert: { selected: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.dayNext' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.periodNext' }
+            assert: { enabled: false }
+
+    - id: web.mypage.cloud-usage.refocus-no-refetch
+      title: Coming back to the window does not read the usage again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The result is that no request goes out on refocus; the tools can neither take focus away from the window and give it back nor count requests.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has the cloud's usage open and loaded
+      steps:
+          - actor: owner
+            do: open the cloud's usage by address
+            path: /mypage/cloud-manage/:cloudId/usage
+          - actor: owner
+            do: leave the window for another one and come back
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.usage.refresh' }
+            assert: { enabled: true }

@@ -1,0 +1,232 @@
+screen:
+    id: web.mypage.policy-terms
+    kind: route
+    route: /mypage/policy/terms
+    sources:
+        - apps/web/src/app/features/mypage/pages/TermsPage.tsx
+        - apps/web/src/app/features/mypage/components/PolicyEditionView.tsx
+        - libs/runtime/core/src/api/data/policyEditions.ts
+        - apps/web/src/app/ui/components/PageHeader.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: empty
+          reason: A missing edition is treated as a failed read, which the error case covers.
+        - type: offline
+          reason: There is no handling of a dropped network of its own; a failed read is the retry case.
+        - type: multi
+          reason: Nothing on the screen reacts to another user or device.
+scenarios:
+    - id: web.mypage.policy-terms.show-edition
+      title: The terms edition in effect today shows as text with its effective date
+      type: happy
+      priority: P0
+      status: ready
+      note: The effective date line is the label, a colon and the date in one paragraph; the section text comes from the published policy data, not the translation catalogs.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the published policy data holds a terms edition in effect today
+      steps:
+          - actor: owner
+            do: open the terms
+            path: /mypage/policy/terms
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.terms' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.policy.effectiveDate' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.policy.loadFailed' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/policy-pages.spec.ts
+
+    - id: web.mypage.policy-terms.load-failed-retry
+      title: A terms read that fails shows a notice and a retry, and the retry shows the terms
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the policy data host to fail the read and then answer; the Studio tools cannot inject that failure, and whether net.offline fails the read or only pauses it is not confirmed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the policy data read fails until the retry
+      steps:
+          - actor: owner
+            do: open the terms while the policy data read is failing
+            path: /mypage/policy/terms
+          - actor: owner
+            do: once the notice shows and the read works again, press try again
+            target: { role: button, name: 't:mypage.policy.retry' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.policy.effectiveDate' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.policy.loadFailed' }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/policy-pages.spec.ts
+
+    - id: web.mypage.policy-terms.guest-can-read
+      title: Someone who is not signed in reaches the terms from the login screen and reads them
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the terms link in the agreement line
+            target: { testid: login-terms }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:mypage.policy.terms' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.policy.effectiveDate' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.policy-terms.from-login-back
+      title: Back from the terms opened on the login screen leaves the login screen in place
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in
+      steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: press the terms link in the agreement line
+            target: { testid: login-terms }
+          - actor: guest
+            do: press back in the terms' header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: guest
+            target: { testid: login-terms }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:mypage.policy.terms' }
+            assert: { count: 0 }
+
+    - id: web.mypage.policy-terms.from-policy-list-back
+      title: Back from the terms opened on the policy list returns to the list
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the policy list
+            path: /mypage/policy
+          - actor: owner
+            do: press the terms of service row
+            target: { role: button, name: 't:mypage.policy.terms' }
+          - actor: owner
+            do: press back in the terms' header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.terms' }
+            assert: { count: 0 }
+
+    - id: web.mypage.policy-terms.nested-sections
+      title: Sections and their subsections show with the subsections indented
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Indentation and heading level have no page_expect key, and the section titles come from the published policy data, so no target can name a subsection.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the terms edition in effect today has a section with subsections
+      steps:
+          - actor: owner
+            do: open the terms and read a section that has subsections
+            path: /mypage/policy/terms
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.policy.effectiveDate' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.policy-terms.language-fallback
+      title: A language the edition is not published in shows the Korean original
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs the app language set to English and a terms edition published in Korean only; the published policy data is outside the seeds.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the app language is English
+          - the terms edition in effect today is published in Korean only
+      steps:
+          - actor: owner
+            do: open the terms
+            path: /mypage/policy/terms
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.policy.effectiveDate' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.policy.loadFailed' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/policy-pages.spec.ts
+
+    - id: web.mypage.policy-terms.retry-disabled-while-fetching
+      title: The retry button is off while the terms are being read again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the policy data read to fail and the next read to stay in flight; the Studio tools cannot inject the failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the policy data read fails and answers slowly
+      steps:
+          - actor: owner
+            do: open the terms while the policy data read is failing
+            path: /mypage/policy/terms
+          - actor: owner
+            do: press try again
+            target: { role: button, name: 't:mypage.policy.retry' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.policy.retry' }
+            assert: { enabled: false }

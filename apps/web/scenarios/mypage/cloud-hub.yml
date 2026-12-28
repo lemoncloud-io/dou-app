@@ -1,0 +1,434 @@
+screen:
+    id: web.mypage.cloud-hub
+    kind: route
+    route: /mypage/cloud-manage/:cloudId
+    sources:
+        - apps/web/src/app/features/mypage/pages/CloudHubPage.tsx
+        - apps/web/src/app/features/mypage/components/CloudIdentity.tsx
+        - apps/web/src/app/features/mypage/hooks/useOwnedCloud.ts
+        - apps/web/src/app/features/mypage/hooks/useRetryCloudSetup.ts
+        - apps/web/src/app/utils/cloudRowState.ts
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: empty
+          reason: The hub is a fixed menu and holds no list data that could be empty.
+        - type: boundary
+          reason: The screen takes no input, so there is no length or count limit to reach.
+        - type: offline
+          reason: No code or document handles a dropped network on this screen separately.
+        - type: multi
+          reason: The screen does not react to what another device or user does.
+scenarios:
+    - id: web.mypage.cloud-hub.unknown-cloud-leaves
+      title: An id that is not one of the owner's clouds is replaced by the cloud list
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription; the seeded owner has a cloud but no membership, so the management list shows its empty state.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the hub of a cloud id that does not exist
+            path: /mypage/cloud-manage/no-such-cloud
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-hub.not-enterable-rows-disabled
+      title: For a provisioning, failed or held cloud the profile, places and keys rows are off
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud that is provisioning, failed or held by the relay; the seeded cloud is ready. Each disabled row's accessible name also carries its subtitle.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud that cannot be entered
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of that cloud
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+            assert: { enabled: false }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.places' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.keys' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.hub.notEnterable' }
+            assert: { count: 3 }
+
+    - id: web.mypage.cloud-hub.open-edit
+      title: Pressing the profile row opens the cloud name editor
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: press the profile row
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:profileEdit.save' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-hub.open-detail
+      title: Pressing the information row opens the cloud information
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: press the information row
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.detail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.detail.statusLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-hub.open-places
+      title: Pressing the places row opens the cloud's place list
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: press the places row
+            target: { role: button, name: 't:mypage.cloudManage.hub.places' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.places.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-hub.open-keys
+      title: Pressing the keys row opens the cloud's access keys
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: "Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The keys screen's header carries the same words as the hub row, so the hub's other rows being gone is what tells the two apart."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: press the keys row
+            target: { role: button, name: 't:mypage.cloudManage.hub.keys' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.hub.keys' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-hub.open-usage
+      title: Pressing the usage row opens the cloud's usage
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: press the usage row
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.usage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-usage.spec.ts
+
+    - id: web.mypage.cloud-hub.retry-setup
+      title: Pressing "try again" on a failed cloud starts its setup again and says so
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud whose setup failed before a workspace slot was assigned; the seeded cloud is ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud whose setup failed and that holds no workspace slot
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the failed cloud
+          - actor: owner
+            do: press the retry row below the menu
+            target: { role: button, name: 't:mypage.cloudManage.hub.retry' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.hub.retrySuccess' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.retry' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-hub.back-to-list
+      title: Back returns from the hub to the cloud list
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription; the seeded owner has a cloud but no membership, so the management list shows its empty state.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-hub.retry-refused-toast
+      title: A refused retry shows the failure toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the relay to refuse the retry, which the Studio tools cannot inject; it also needs an owned cloud whose setup failed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud whose setup failed and that holds no workspace slot
+          - the retry request is refused by the server
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the failed cloud
+          - actor: owner
+            do: press the retry row below the menu
+            target: { role: button, name: 't:mypage.cloudManage.hub.retry' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.hub.retryFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.retry' }
+            assert: { visible: true, enabled: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-hub.detail-usage-always-open
+      title: The information and usage rows stay on for a cloud that cannot be entered
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud that is provisioning, failed or held by the relay; the seeded cloud is ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud that cannot be entered
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of that cloud
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { visible: true, enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.mypage.cloud-hub.no-retry-after-slot
+      title: A cloud that failed after its slot was assigned has no retry row
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud whose setup failed after a workspace slot was assigned.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud whose setup failed and whose catalog row carries a workspace slot
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the failed cloud
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.retry' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-hub.direct-url-waits-catalog
+      title: Opening the hub by its address shows a spinner until the cloud catalog answers
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The waiting state is a bare spinner icon in CloudHubPage.tsx with no role, name, test id or text. The body asserts the menu that follows it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: slow the network so the catalog takes a while
+            studio: { latency_ms: 3000 }
+          - actor: owner
+            do: open the hub again by its address and check that only the header and a spinner show at first
+            path: /mypage/cloud-manage/:cloudId
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { visible: true }
+            within_ms: 15000
+      cleanup:
+          - actor: owner
+            do: remove the added latency
+            studio: { latency_ms: 0 }
+
+    - id: web.mypage.cloud-hub.retry-pending-disables-row
+      title: While a retry is in flight the retry row is off so it cannot be pressed twice
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud whose setup failed before a workspace slot was assigned; the seeded cloud is ready.
+      actors: [owner]
+      seed: base
+      studio: { latency_ms: 3000 }
+      given:
+          - owner is signed in and owns a cloud whose setup failed and that holds no workspace slot
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the failed cloud
+          - actor: owner
+            do: press the retry row below the menu
+            target: { role: button, name: 't:mypage.cloudManage.hub.retry' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.retry' }
+            assert: { enabled: false }
+            within_ms: 2000
+      cleanup:
+          - actor: owner
+            do: remove the added latency
+            studio: { latency_ms: 0 }

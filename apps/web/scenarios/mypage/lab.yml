@@ -1,0 +1,872 @@
+screen:
+    id: web.mypage.lab
+    kind: route
+    route: /mypage/settings/lab
+    sources:
+        - apps/web/src/app/features/mypage/pages/LabPage.tsx
+        - apps/web/src/app/features/mypage/components/MiniAppCard.tsx
+        - apps/web/src/app/features/mypage/hooks/useMiniAppLauncher.ts
+        - apps/web/src/app/bridge/inAppPages.ts
+        - apps/web/src/app/hooks/usePlaceInviteExperiment.ts
+        - apps/web/src/app/hooks/useChatInputLockExperiment.ts
+        - apps/web/src/app/features/debug/hooks/useDebugUnlock.ts
+        - apps/web/src/app/features/debug/hooks/useDebugMode.ts
+        - apps/web/src/app/ui/components/PageHeader.tsx
+        - libs/design-system/patterns/mobile/src/list/ListRow.tsx
+        - libs/design-system/components/mobile/src/switch/Switch.tsx
+    overlays:
+        - mini-app-link-sheet
+        - mini-app-consent-dialog
+        - debug-unlock-dialog
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network on this screen.
+scenarios:
+    - id: web.mypage.lab.member-no-manage-rows
+      title: Someone who does not own the cloud sees no manage rows and no add row
+      type: permission
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - member is signed in and the owner's cloud is the selected cloud
+      steps:
+          - actor: member
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: member
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.toggle-place-invite
+      title: The place invite experiment switch turns on when pressed and off when pressed again
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the place invite experiment is off
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite switch on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+      expect:
+          - actor: owner
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+            assert: { checked: true }
+      cleanup:
+          - actor: owner
+            do: turn the place invite switch back off
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.mypage.lab.toggle-chat-input-lock
+      title: The chat input lock experiment switch turns on when pressed and off when pressed again
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the chat input lock experiment is off
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the chat input lock switch on
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+      expect:
+          - actor: owner
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+            assert: { checked: true }
+      cleanup:
+          - actor: owner
+            do: turn the chat input lock switch back off
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+
+    - id: web.mypage.lab.open-dou-page
+      title: Pressing a DoU page row such as Raise DoU opens that page
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView to open the page.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that has a sub WebView
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the Raise DoU row
+            target: { role: button, name: 't:mypage.lab.inAppPages.enhanceDou.title' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppOpenFailed' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.lab.open-hub
+      title: Pressing open mini apps opens the mini app home
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView to open the mini app home.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the open mini apps row
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openFailed' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openedOutside' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.owner-add-mini-app
+      title: The owner presses add mini app and the add sheet opens
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the add mini app row
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.lab.miniApp.add' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:mypage.lab.miniApp.nameLabel' }
+            assert: { value: '' }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.remove' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: dismiss the sheet without saving
+
+    - id: web.mypage.lab.owner-edit-mini-app
+      title: The owner presses a saved mini app's row and the edit sheet opens with its values
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the add mini app row
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+          - actor: owner
+            do: type a name
+            target: { label: 't:mypage.lab.miniApp.nameLabel' }
+            input: 'Row ${run}'
+          - actor: owner
+            do: type an https address
+            target: { label: 't:mypage.lab.miniApp.linkLabel' }
+            input: 'https://example.com/'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:mypage.lab.miniApp.save' }
+          - actor: owner
+            do: press the saved mini app's row
+            target: { text: 'Row ${run}' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.lab.miniApp.editTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:mypage.lab.miniApp.nameLabel' }
+            assert: { value: 'Row ${run}' }
+          - actor: owner
+            target: { label: 't:mypage.lab.miniApp.linkLabel' }
+            assert: { value: 'https://example.com/' }
+      cleanup:
+          - actor: owner
+            do: remove the mini app from the edit sheet
+            target: { role: button, name: 't:mypage.lab.miniApp.remove' }
+
+    - id: web.mypage.lab.no-launcher-on-home
+      title: On the default cloud the launcher is not drawn and only DoU's pages show
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in and the default cloud (DoU Home) is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.inAppPages.enhanceDou.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.per-cloud-links
+      title: A saved mini app shows only to the owner in that cloud and not to another member
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner and member are signed in on their own devices and the owner's cloud is the selected cloud for both
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the add mini app row
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+          - actor: owner
+            do: type a name
+            target: { label: 't:mypage.lab.miniApp.nameLabel' }
+            input: 'Mine ${run}'
+          - actor: owner
+            do: type an https address
+            target: { label: 't:mypage.lab.miniApp.linkLabel' }
+            input: 'https://example.com/'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:mypage.lab.miniApp.save' }
+          - actor: member
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { text: 'Mine ${run}' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 'Mine ${run}' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the saved mini app's row
+            target: { text: 'Mine ${run}' }
+          - actor: owner
+            do: remove it
+            target: { role: button, name: 't:mypage.lab.miniApp.remove' }
+
+    - id: web.mypage.lab.back-to-settings
+      title: Back returns from the lab to the settings screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the lab row
+            target: { role: button, name: 't:mypage.lab.title' }
+          - actor: owner
+            do: press back in the lab's header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.lab.title' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.experiment-after-reload
+      title: An experiment switch keeps its value after a reload
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and both experiments are off
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite switch on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: reload the page on the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+            assert: { checked: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: turn the place invite switch back off
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.mypage.lab.hub-opens-chosen-app
+      title: The mini app chosen on the mini app home opens next
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView for the mini app home, its result and the chosen site.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app is saved for it
+          - this account has already agreed for the saved mini app's host
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the open mini apps row
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+          - actor: owner
+            do: choose the saved mini app on the mini app home
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openFailed' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.unlock-debug
+      title: Ten presses on the flask open the debug unlock dialog
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The flask button in apps/web/src/app/features/mypage/pages/LabPage.tsx is aria-hidden with no name, label, test id or text. The dialog also opens only in a build that sets debug.entryCode.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the build sets a debug entry code
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the flask icon in the intro card ten times within three seconds
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox }
+            assert: { value: '' }
+      cleanup:
+          - actor: owner
+            do: dismiss the dialog
+
+    - id: web.mypage.lab.open-debug-panel
+      title: In debug mode the open debug mode row opens the debug panel
+      type: happy
+      priority: P2
+      status: ready
+      note: The panel's close button has the hard-coded name close; the panel's own copy is not in the translation catalogs.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - debug mode is on (LOCAL and DEV builds start with it on)
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the open debug mode row
+            target: { role: button, name: 't:mypage.lab.openDebug' }
+      expect:
+          - actor: owner
+            target: { role: tablist }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 'close' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the debug panel
+            target: { role: button, name: 'close' }
+
+    - id: web.mypage.lab.no-launcher-no-page-no-card
+      title: With no launcher and no DoU page the mini apps card is not drawn
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a build whose page list in apps/web/src/app/bridge/inAppPages.ts holds no mini app page; this build always lists three, so the card always has rows.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is on
+          - the build lists no DoU page for the mini apps card
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.experiments' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.title' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.hub-hint-without-links
+      title: With no saved mini app the open row's subtitle says it opens the mini app home
+      type: empty
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and no mini app is saved for it
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openHubHint' }
+            assert: { visible: true }
+
+    - id: web.mypage.lab.page-open-failed-toast
+      title: A DoU page that cannot be opened shows the failure toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The toast needs the page lookup or the shell's open to fail; the Studio tools cannot make either fail.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - opening a DoU page fails
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the Raise DoU row
+            target: { role: button, name: 't:mypage.lab.inAppPages.enhanceDou.title' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppOpenFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.lab.mini-app-open-failed-toast
+      title: A mini app that cannot be opened shows the failure toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView refusing or failing the open.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in and the cloud the owner owns is the selected cloud
+          - the shell fails to open the mini app home
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the open mini apps row
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.lab.unknown-id-opens-nothing
+      title: An id the mini app home hands back that is not in the saved list opens nothing
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView and on a mini app home that closes with an id the list does not hold.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the open mini apps row
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+          - actor: owner
+            do: let the mini app home close with an id that is not saved
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:mypage.lab.title' }
+            assert: { visible: true }
+
+    - id: web.mypage.lab.launcher-needs-any-https
+      title: The launcher shows only in an app that reports the anyHttps sub WebView scope
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a host that does not report the anyHttps scope (an older app or a browser tab) next to one that does; the local harness runs one shell.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the host does not report the anyHttps sub WebView scope
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.inAppPages.enhanceDou.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.tab-on-hides-launcher
+      title: With the mini app tab on the launcher is left out and DoU's pages stay
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is on (the default)
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.inAppPages.enhanceDou.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.debug-cards-by-mode
+      title: The developer tools card shows in debug mode
+      type: permission
+      priority: P2
+      status: ready
+      note: The In-app card is drawn only when the build lists a debug page; apps/web/src/app/bridge/inAppPages.ts lists none, so only the developer tools card can be seen. The hidden half needs a build that starts with debug mode off.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - debug mode is on (LOCAL and DEV builds start with it on)
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.developerTools' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.openDebug' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.lab.inApp' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.owner-controls-wait-catalog
+      title: The owner's controls stay hidden until the owned-cloud catalog has answered
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the owned-cloud catalog answer held back while the screen is read; no Studio tool is known to delay that answer, and whether latency_ms reaches it could not be confirmed.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: slow the network down
+            studio: { latency_ms: 5000 }
+          - actor: owner
+            do: reload the page on the lab and read it before the catalog answers
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+            assert: { visible: true }
+            within_ms: 30000
+      cleanup:
+          - actor: owner
+            do: take the delay off
+            studio: { latency_ms: 0 }
+
+    - id: web.mypage.lab.mini-app-limit-10
+      title: With ten mini apps saved the add row is gone
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and no mini app is saved for it
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: save ten mini apps one after another through the add sheet, each with its own name and the address https://example.com/
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+            input: 'Ten ${run}'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open each saved mini app's row and remove it until none is left
+            target: { role: button, name: 't:mypage.lab.miniApp.remove' }
+
+    - id: web.mypage.lab.double-press-sends-once
+      title: Pressing open mini apps twice in a row opens the mini app home once
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView; the second press must land while the first open is still out.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the open mini apps row twice in quick succession
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openFailed' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.lab.per-device-experiment
+      title: An experiment turned on here starts off on the same person's other device
+      type: multi
+      priority: P2
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - owner is signed in on two devices and the place invite experiment is off on both
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite switch on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: second-device
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+            assert: { checked: true }
+          - actor: second-device
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: turn the place invite switch back off
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.mypage.lab.cloud-switch-drops-result
+      title: The result of a mini app home that closes after a cloud switch is ignored
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView, and on the selected cloud changing while the mini app home is open.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app is saved for it
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the open mini apps row
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+          - actor: owner
+            do: switch the selected cloud while the mini app home is open, then choose the saved mini app there
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.lab.miniApp.add' }
+            assert: { count: 0 }
+
+    - id: web.mypage.lab.opened-outside-toast
+      title: A mini app that opens outside the app shows the notice toast
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a shell that opens the address outside the app instead of in a sub WebView.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope but opens the address outside the app
+          - owner is signed in and the cloud the owner owns is the selected cloud
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the open mini apps row
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openedOutside' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.lab.store-blocked-reads-empty
+      title: With the device store blocked the saved mini apps read as none
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the device store blocked after mini apps were saved; the Studio tools cannot block storage.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app was saved for it
+          - the device store is blocked and reads as empty
+      steps:
+          - actor: owner
+            do: reload the page on the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openHubHint' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.add' }
+            assert: { visible: true }

@@ -1,0 +1,197 @@
+screen:
+    id: web.mypage.phone-verify-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/auth/components/PhoneVerifySheet.tsx
+        - apps/web/src/app/features/auth/components/PhoneVerifyFields.tsx
+        - apps/web/src/app/features/auth/hooks/usePhoneVerify.ts
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - { type: empty, reason: What happens inside the sheet belongs to the auth feature scenarios. }
+        - { type: permission, reason: What happens inside the sheet belongs to the auth feature scenarios. }
+        - { type: boundary, reason: What happens inside the sheet belongs to the auth feature scenarios. }
+        - { type: offline, reason: What happens inside the sheet belongs to the auth feature scenarios. }
+        - { type: multi, reason: What happens inside the sheet belongs to the auth feature scenarios. }
+        - { type: restore, reason: What happens inside the sheet belongs to the auth feature scenarios. }
+scenarios:
+    - id: web.mypage.phone-verify-sheet.login-mode-signs-in
+      title: Checking a number from the login screen signs the user in and leaves the screen
+      type: happy
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.oneScreenLogin is off, so the login address draws the classic login screen
+          - guest uses the app on a device with no account
+          - the run uses the local backend
+      steps:
+          - actor: guest
+            do: open the login screen by address
+            path: /mypage/login
+          - actor: guest
+            do: press the phone number button
+            target: { testid: login-phone }
+          - actor: guest
+            do: type a mobile number
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+          - actor: guest
+            do: press the complete button if the code did not submit by itself
+            target: { role: button, name: t:phoneVerify.complete }
+      expect:
+          - actor: guest
+            target: { text: 't:phoneVerify.verified' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
+
+    - id: web.mypage.phone-verify-sheet.link-mode-attaches
+      title: Checking a number from sign-in methods shows the done step
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no phone number attached
+          - the run uses the local backend
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: /mypage/account/sign-ins
+          - actor: owner
+            do: press the link button on the phone row
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: press the primary button of the confirmation sheet, the one that continues with the phone number
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: '*' } } }
+          - actor: owner
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: owner
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+          - actor: owner
+            do: press the complete button
+            target: { role: button, name: t:phoneVerify.complete }
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-done }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+
+    - id: web.mypage.phone-verify-sheet.link-number-occupied
+      title: A number that belongs to another account shows its own error in the sheet
+      type: error
+      priority: P0
+      status: ready
+      actors: [owner, guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on and feature.auth.oneScreenLogin is off
+          - owner is signed in to an account with no phone number attached
+          - guest is a device guest on a second device, and signs in first so that another account holds the number
+          - the run uses the local backend
+      steps:
+          - actor: guest
+            do: open the login screen by address
+            path: /mypage/login
+          - actor: guest
+            do: press the phone number button
+            target: { testid: login-phone }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: /mypage/account/sign-ins
+          - actor: owner
+            do: press the link button on the phone row
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: press the primary button of the confirmation sheet, the one that continues with the phone number
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: '*' } } }
+          - actor: owner
+            do: type the number the other account signed in with
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: owner
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+      expect:
+          - actor: owner
+            target: { text: 't:phoneVerify.linkOccupied' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: sign-in-attach-blocked }
+            assert: { count: 0 }
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
+
+    - id: web.mypage.phone-verify-sheet.close-returns-to-opener
+      title: Closing the sheet leaves the screen that opened it as it was
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - 'feature.auth.oneScreenLogin is off, so the login address draws the classic login screen'
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open the login screen by address
+            path: '/mypage/login'
+          - actor: guest
+            do: press the phone number button
+            target: { testid: login-phone }
+          - actor: guest
+            do: press the close button of the sheet
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { visible: true, enabled: true }

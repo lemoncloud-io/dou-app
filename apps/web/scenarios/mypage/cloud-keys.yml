@@ -1,0 +1,591 @@
+screen:
+    id: web.mypage.cloud-keys
+    kind: route
+    route: /mypage/cloud-manage/:cloudId/keys
+    sources:
+        - apps/web/src/app/features/mypage/pages/CloudKeysPage.tsx
+        - apps/web/src/app/features/mypage/components/GrantKeyItem.tsx
+        - apps/web/src/app/features/mypage/components/CloudIdentity.tsx
+        - apps/web/src/app/features/mypage/components/SectionLabel.tsx
+    overlays:
+        - issue-grant-sheet
+        - edit-grant-sheet
+        - revoke-grant-dialog
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - {
+              type: offline,
+              reason: The screen has no handling of its own for a dropped connection; a failed read is covered by the retry case.,
+          }
+scenarios:
+    - id: web.mypage.cloud-keys.list-members-and-keys
+      title: Each member shows a role, a key count and the active keys
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: "Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows. The role and key count share one line, and the key count alone (mypage.cloudManage.keys.keyCount) would also match the members' active key figure, so the active key row stands in for it."
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no active key before the first step
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: issue a key to the owner through the issue sheet (next, issue) and close the done notice
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.intro' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.status.active' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.memberNoKey' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: revoke every key and confirm
+            target: { role: button, name: 't:mypage.cloudManage.keys.revokeAll' }
+
+    - id: web.mypage.cloud-keys.open-issue-sheet
+      title: The owner taps issue on a member and the issue sheet opens
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud's key policy is on and below its limit
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: tap issue on the owner's own card
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.cloudManage.keys.create' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.keys.issue.next' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.cloud-keys.gone-leaves
+      title: A 403 or 404 for the cloud shows a toast and leaves for the cloud list
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The cloud has to be refused by the server while the catalog still lists it; the Studio tools cannot inject that refusal.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has the cloud's access keys open
+          - the server answers the next key change with 403 or 404 for the cloud itself
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: issue a key to the owner through the issue sheet (next, issue)
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.saveFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-keys.unknown-cloud-leaves
+      title: An id that is not one of the owner's clouds is replaced by the cloud list
+      type: error
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the access keys of a cloud id that does not exist
+            path: /mypage/cloud-manage/unknown-${run}/keys
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.intro' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-keys.owner-key-no-edit
+      title: A key held by the owner has no change button
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no active key before the first step
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: issue a key to the owner through the issue sheet (next, issue) and close the done notice
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.keys.revoke' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.keys.edit.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: revoke every key and confirm
+            target: { role: button, name: 't:mypage.cloudManage.keys.revokeAll' }
+
+    - id: web.mypage.cloud-keys.policy-disabled
+      title: A cloud with the key feature off shows a notice and no issue button
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud whose key policy is turned off; no seed has one.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud whose key policy is turned off
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.disabled' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-keys.open-edit-sheet
+      title: The owner taps change on a member's key and the change sheet opens
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the second seeded member is a member of the cloud
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: issue a key to the member through the issue sheet (pick the member, turn on all apps, next, issue) and close the done notice
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+          - actor: owner
+            do: tap change on the member's key
+            target: { role: button, name: 't:mypage.cloudManage.keys.edit.title' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.cloudManage.keys.edit.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.keys.edit.save' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:common.close' }
+          - actor: owner
+            do: revoke every key and confirm
+            target: { role: button, name: 't:mypage.cloudManage.keys.revokeAll' }
+
+    - id: web.mypage.cloud-keys.member-no-key
+      title: A member with no key shows the no keys line
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no active key
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.memberNoKey' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-keys.load-failed-retry
+      title: A failed read of keys or members shows the failure line and a retry button
+      type: error
+      priority: P1
+      status: ready
+      note: Runs while the seeded cloud answers the key list with 409 cloud not ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the read of the cloud's keys or members fails
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.failed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.retry' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-keys.limit-reached
+      title: Active keys at the limit show a notice and remove the issue buttons
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud whose active keys equal the policy maximum; the maximum is the server's and no seed fills it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud whose active keys equal the policy maximum
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.limitReached' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-keys.former-member-key
+      title: An active key of someone who left shows apart as a former member's and can be revoked
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an active key whose holder has left the cloud; no seed has one and the tools cannot remove a member.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud
+          - an active key is held by a user who is no longer a member of the cloud
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.formerMember' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.field.holder' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.keys.revoke' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-keys.back-to-hub
+      title: Back returns to the cloud hub
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud hub by address
+            path: /mypage/cloud-manage/:cloudId
+          - actor: owner
+            do: open the access keys row
+            target: { role: button, name: 't:mypage.cloudManage.hub.keys' }
+          - actor: owner
+            do: go back with the header button
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.intro' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-keys.list-refreshes-after-change
+      title: The list is read again after an issue and after a revoke
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no active key before the first step
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: issue a key named for this run to the owner through the issue sheet and close the done notice
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+            input: 'refresh ${run}'
+          - actor: owner
+            do: check that the new key row is in the list without a reload
+            target: { text: 'refresh ${run}' }
+          - actor: owner
+            do: revoke that key and confirm
+            target: { role: button, name: 't:mypage.cloudManage.keys.revoke' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.memberNoKey' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.status.revoked' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'refresh ${run}' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-keys.key-fields
+      title: An active key shows its time left, last use and app access
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no active key before the first step
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: issue a key to the owner through the issue sheet (next, issue) and close the done notice
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.field.remaining' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.value.neverUsed' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.access.ownerAllShort' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.keys.value.days, vars: { count: 7 } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: revoke every key and confirm
+            target: { role: button, name: 't:mypage.cloudManage.keys.revokeAll' }
+
+    - id: web.mypage.cloud-keys.ended-keys-section
+      title: Ended keys are grouped apart and show the day they ended
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: issue a key to the owner through the issue sheet (next, issue) and close the done notice
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+          - actor: owner
+            do: revoke that key and confirm
+            target: { role: button, name: 't:mypage.cloudManage.keys.revoke' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.endedDescription' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.field.endedAt' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.status.revoked' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.keys.endedTitle, vars: { count: '*' } } }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-keys.no-active-no-revoke-all
+      title: With no active key there is no revoke all button
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no active key
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.intro' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.keys.revokeAll' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-keys.unnamed-key
+      title: A key issued without a name shows the unnamed label
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has no active key before the first step
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+          - actor: owner
+            do: issue a key to the owner through the issue sheet with the name left empty and close the done notice
+            target: { role: button, name: 't:mypage.cloudManage.keys.issueTo' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.unnamed' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: revoke every key and confirm
+            target: { role: button, name: 't:mypage.cloudManage.keys.revokeAll' }
+
+    - id: web.mypage.cloud-keys.admin-issued-label
+      title: A key issued by an administrator shows who issued it
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a key issued by an administrator rather than the owner; no seed has one and the app cannot issue one.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the cloud has a key that an administrator issued
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.field.issuedBy' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.keys.byAdmin' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-keys.active-max-figure
+      title: The members header shows the active and maximum key figure
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address and read the figure beside the members title
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.keys.count, vars: { active: '*', max: '*' } } }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-keys.me-label
+      title: The signed-in user's own row carries the you mark
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud
+          - the second seeded member is a member of the cloud
+      steps:
+          - actor: owner
+            do: open the cloud's access keys by address and compare the owner's row name with the member's
+            path: /mypage/cloud-manage/:cloudId/keys
+      expect:
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.keys.memberMe, vars: { name: '*' } } }
+            assert: { visible: true }

@@ -1,0 +1,149 @@
+screen:
+    id: web.mypage.debug-unlock-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/debug/components/DebugUnlockDialog.tsx
+        - apps/web/src/app/features/debug/hooks/useDebugUnlock.ts
+        - apps/web/src/app/features/debug/hooks/useDebugMode.ts
+        - apps/web/src/app/features/debug/lib/verifyDebugCode.ts
+        - apps/web/src/app/features/debug/i18n/screens/shared.ts
+        - apps/web/src/app/features/mypage/pages/LabPage.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: empty
+          reason: What happens inside the dialog belongs to the debug feature's own screens; only the way in from the lab is covered here.
+        - type: boundary
+          reason: What happens inside the dialog belongs to the debug feature's own screens; only the way in from the lab is covered here.
+        - type: offline
+          reason: The code is checked on the device and no server is called.
+        - type: multi
+          reason: Debug mode applies to this device only.
+        - type: navigation
+          reason: What happens inside the dialog belongs to the debug feature's own screens; only the way in from the lab is covered here.
+        - type: restore
+          reason: What happens inside the dialog belongs to the debug feature's own screens; only the way in from the lab is covered here.
+scenarios:
+    - id: web.mypage.debug-unlock-dialog.code-unlocks
+      title: Entering the right code turns debug mode on and the developer tools card appears
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The flask button that opens the dialog (apps/web/src/app/features/mypage/pages/LabPage.tsx) is aria-hidden with no name, label, test id or text. The case also needs a build that starts locked and sets debug.entryCode, and the dialog's copy is not in the translation catalogs.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the build sets a debug entry code and debug mode is off
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the flask icon in the intro card ten times within three seconds
+          - actor: owner
+            do: type the build's debug entry code into the dialog's field
+            target: { role: textbox }
+          - actor: owner
+            do: submit with the dialog's unlock button
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.lab.developerTools' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.openDebug' }
+            assert: { visible: true }
+
+    - id: web.mypage.debug-unlock-dialog.cancel
+      title: Dismissing the dialog closes it and debug mode stays off
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The flask button that opens the dialog (apps/web/src/app/features/mypage/pages/LabPage.tsx) is aria-hidden with no name, label, test id or text. The dialog draws no cancel button; it is dismissed with Escape.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the build sets a debug entry code and debug mode is off
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the flask icon in the intro card ten times within three seconds
+          - actor: owner
+            do: dismiss the dialog with the Escape key
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.lab.developerTools' }
+            assert: { count: 0 }
+
+    - id: web.mypage.debug-unlock-dialog.wrong-code
+      title: A wrong code keeps the dialog open, empties the field and marks it as wrong
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The flask button that opens the dialog (apps/web/src/app/features/mypage/pages/LabPage.tsx) is aria-hidden with no name, label, test id or text. The wrong-code message comes from the debug feature's own strings, not the translation catalogs, so it cannot be written as a target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the build sets a debug entry code and debug mode is off
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: press the flask icon in the intro card ten times within three seconds
+          - actor: owner
+            do: type a code that is not the entry code
+            target: { role: textbox }
+            input: 'wrong-${run}'
+          - actor: owner
+            do: submit with the dialog's unlock button
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox }
+            assert: { value: '' }
+          - actor: owner
+            target: { text: 't:mypage.lab.developerTools' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: dismiss the dialog with the Escape key
+
+    - id: web.mypage.debug-unlock-dialog.dev-starts-unlocked
+      title: A LOCAL or DEV build starts unlocked, so the developer tools show without the dialog
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - the build's stage is LOCAL or DEV
+          - owner is signed in and has never entered a debug code
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.developerTools' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.openDebug' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { count: 0 }

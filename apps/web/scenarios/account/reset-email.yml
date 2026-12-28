@@ -1,0 +1,309 @@
+screen:
+    id: web.account.reset-email
+    kind: route
+    route: /account/reset-password
+    sources:
+        - apps/web/src/app/features/account/pages/ResetPasswordEmailPage.tsx
+        - apps/web/src/app/features/account/components/EmailInputPage.tsx
+        - apps/web/src/app/features/account/components/FloatingButton.tsx
+        - apps/web/src/app/utils/verification.ts
+    docs: apps/web/docs/feature/account/README.md
+    not_applicable:
+        - type: permission
+          reason: The screen is the same for every role.
+        - type: boundary
+          reason: The code sets no length limit on the email field.
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network separately.
+        - type: multi
+          reason: Nothing on this screen reacts to another device's action.
+scenarios:
+    - id: web.account.reset-email.send-code
+      title: A registered email and the send button lead to the code step
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in on this device
+          - the run uses the local backend
+      steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
+          - actor: guest
+            do: open the password reset screen
+            path: /account/reset-password
+          - actor: guest
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:resetPassword.sendCode }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:resetPassword.verificationTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            assert: { count: 0 }
+
+    - id: web.account.reset-email.account-not-found
+      title: An email with no account sends no code and shows an account-not-found notice
+      type: error
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in on this device
+          - no account uses the typed address
+      steps:
+          - actor: guest
+            do: open the password reset screen
+            path: /account/reset-password
+          - actor: guest
+            do: type an address no account uses
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            input: 'nobody-${run}@example.test'
+          - actor: guest
+            do: press the send button
+            target: { role: button, name: 't:resetPassword.sendCode' }
+      expect:
+          - actor: guest
+            target: { text: 't:resetPassword.accountNotFound' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: heading, name: 't:resetPassword.verificationTitle' }
+            assert: { count: 0 }
+
+    - id: web.account.reset-email.empty-disables-button
+      title: An empty email field turns the send button off
+      type: empty
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in on this device, and an account with a registered email exists
+      steps:
+          - actor: guest
+            do: open the password reset screen
+            path: /account/reset-password
+      expect:
+          - actor: guest
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:resetPassword.sendCode' }
+            assert: { enabled: false }
+
+    - id: web.account.reset-email.invalid-email-marked
+      title: A malformed email gets a red border after the field loses focus and the button stays off
+      type: error
+      priority: P2
+      status: ready
+      note: The red border is style only (the field sets no aria-invalid), so the runner judges it by eye; the expectation covers the button.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in on this device, and an account with a registered email exists
+      steps:
+          - actor: guest
+            do: open the password reset screen
+            path: /account/reset-password
+          - actor: guest
+            do: type text that is not an email address
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            input: 'not-an-email'
+          - actor: guest
+            do: move focus out of the field by pressing the description under it
+            target: { text: 't:resetPassword.emailDescription' }
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:resetPassword.sendCode' }
+            assert: { enabled: false }
+          - actor: guest
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            assert: { value: not-an-email }
+
+    - id: web.account.reset-email.send-failed-toast
+      title: A failed lookup or code send shows an error notice and stays on the screen
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the server call to fail, which the Studio tools cannot inject. The local backend may fail the send by itself, but that is not a controlled failure.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in on this device, and an account with a registered email exists
+          - the send call fails
+      steps:
+          - actor: guest
+            do: open the password reset screen
+            path: /account/reset-password
+          - actor: guest
+            do: type the email address registered to the existing account
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: 't:resetPassword.sendCode' }
+      expect:
+          - actor: guest
+            target: { text: 't:resetPassword.sendCodeFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:resetPassword.sendCode' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:resetPassword.verificationTitle' }
+            assert: { count: 0 }
+
+    - id: web.account.reset-email.back
+      title: The back button returns to the previous screen
+      type: navigation
+      priority: P2
+      status: ready
+      note: No screen of the app links here (only the debug panel does), so the previous screen is home, opened by address.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in on this device, and an account with a registered email exists
+      steps:
+          - actor: guest
+            do: open home
+            path: /
+          - actor: guest
+            do: open the password reset screen
+            path: /account/reset-password
+          - actor: guest
+            do: press the back button
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: guest
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            assert: { count: 0 }
+
+    - id: web.account.reset-email.next-replaces-history
+      title: The next step replaces this screen, so back does not return to it
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in on this device
+          - the run uses the local backend
+      steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
+          - actor: guest
+            do: open home
+            path: /
+          - actor: guest
+            do: open the password reset screen
+            path: /account/reset-password
+          - actor: guest
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:resetPassword.sendCode }
+          - actor: guest
+            do: press the back button on the code screen
+            target: { role: button, name: t:common.back }
+      expect:
+          - actor: guest
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            assert: { count: 0 }
+
+    - id: web.account.reset-email.reload-clears-input
+      title: A reload empties the typed email
+      type: restore
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in on this device, and an account with a registered email exists
+      steps:
+          - actor: guest
+            do: open the password reset screen
+            path: /account/reset-password
+          - actor: guest
+            do: type an email address
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            input: 'scenario-${run}@example.test'
+          - actor: guest
+            do: reload the app
+      expect:
+          - actor: guest
+            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:resetPassword.sendCode' }
+            assert: { enabled: false }

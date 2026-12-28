@@ -1,0 +1,218 @@
+screen:
+    id: web.mypage.mini-app-consent-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/mypage/components/MiniAppCard.tsx
+        - apps/web/src/app/features/mypage/hooks/useMiniAppLauncher.ts
+        - libs/design-system/patterns/mobile/src/overlay/AlertDialog.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog holds one question and no list data.
+        - type: permission
+          reason: The question is the same for every role that can open a saved mini app.
+        - type: offline
+          reason: Answering the question calls no server.
+        - type: restore
+          reason: What is remembered is the consent itself, which the once-per-account-host case covers.
+scenarios:
+    - id: web.mypage.mini-app-consent-dialog.agree-opens
+      title: Agreeing opens the site that DoU does not run
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView, both for the mini app home that hands back the chosen mini app and for opening the site.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app on https://example.com/ is saved for it
+          - this account has not agreed for that host on this device
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: open the mini app home and choose the saved mini app there
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+          - actor: owner
+            do: agree in the question that appears
+            target: { role: button, name: 't:mypage.lab.miniApp.consentAgree' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openFailed' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.mini-app-consent-dialog.decline-opens-nothing
+      title: Cancelling the question opens nothing and leaves the lab as it was
+      type: navigation
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The question appears only after the mini app home, opened in the app shell's sub WebView, hands back a saved mini app; the local harness has no sub WebView.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app on https://example.com/ is saved for it
+          - this account has not agreed for that host on this device
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: open the mini app home and choose the saved mini app there
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+          - actor: owner
+            do: cancel the question that appears
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:mypage.lab.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openedOutside' }
+            assert: { count: 0 }
+
+    - id: web.mypage.mini-app-consent-dialog.names-the-host
+      title: The question names the host that will receive the information
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: "The question appears only after the mini app home, opened in the app shell's sub WebView, hands back a saved mini app."
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app on https://consent-host.example.com/ is saved for it
+          - this account has not agreed for that host on this device
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: open the mini app home and choose the saved mini app there
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { text: { t: mypage.lab.miniApp.consentBody, vars: { host: consent-host.example.com } } }
+          - actor: owner
+            target: { role: button, name: 't:mypage.lab.miniApp.consentAgree' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel the question
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.mini-app-consent-dialog.once-per-account-host
+      title: The same account is asked only once for the same host
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView to open the mini app home and the site twice.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app on https://example.com/ is saved for it
+          - this account has already agreed for that host on this device and the opened site has been closed
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: open the mini app home and choose the same saved mini app again
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.lab.miniApp.openFailed' }
+            assert: { count: 0 }
+
+    - id: web.mypage.mini-app-consent-dialog.consent-write-dropped
+      title: A dropped consent write still opens the site this time and the question returns next time
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's sub WebView; it also needs a device store that drops writes, which the Studio tools cannot arrange.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app on https://example.com/ is saved for it
+          - the device store drops every write
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: open the mini app home and choose the saved mini app there
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+          - actor: owner
+            do: agree in the question that appears
+            target: { role: button, name: 't:mypage.lab.miniApp.consentAgree' }
+          - actor: owner
+            do: close the opened site, then open the mini app home and choose the same mini app again
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: cancel the question
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.mini-app-consent-dialog.cloud-switch-drops-question
+      title: Switching the cloud drops a question that was not answered
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The question appears only after the mini app home, opened in the app shell's sub WebView, hands back a saved mini app; the cloud then has to change from outside the page while the modal question is open, which no Studio tool does.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.miniApp.tab is off
+          - the app shell reports the anyHttps sub WebView scope
+          - owner is signed in, the cloud the owner owns is the selected cloud and one mini app on https://example.com/ is saved for it
+          - this account has not agreed for that host on this device
+      steps:
+          - actor: owner
+            do: open the lab
+            path: /mypage/settings/lab
+          - actor: owner
+            do: open the mini app home and choose the saved mini app there
+            target: { role: button, name: 't:mypage.lab.miniApp.open' }
+          - actor: owner
+            do: switch the selected cloud to another cloud while the question is open
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.lab.miniApp.consentTitle' }
+            assert: { count: 0 }
+            within_ms: 5000

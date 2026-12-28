@@ -1,0 +1,94 @@
+screen:
+    id: web.help.topic-link
+    kind: route
+    route: /help/:topic
+    sources:
+        - apps/web/src/app/features/help/routes/index.tsx
+        - apps/web/src/app/features/help/topics.ts
+        - apps/web/src/app/features/help/pages/HelpPage.tsx
+    docs: apps/web/docs/feature/help/README.md
+    not_applicable:
+        - type: empty
+          reason: The route draws nothing of its own; it only redirects.
+        - type: permission
+          reason: The redirect is the same for every role.
+        - type: boundary
+          reason: The route has no input and no list.
+        - type: offline
+          reason: The redirect makes no server call.
+        - type: multi
+          reason: Another user's action does not reach this route.
+        - type: restore
+          reason: The route draws nothing and keeps no state.
+scenarios:
+    - id: web.help.topic-link.old-link-to-section
+      title: An old per-topic address turns into help at that section
+      type: happy
+      priority: P1
+      status: ready
+      note: The format has no in-viewport assertion, so the scroll position under the sticky header is judged by the runner; the expectations only prove the section is drawn.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: owner
+            do: open the old address of the sign-in topic
+            path: /help/sign-in
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: help-section-sign-in }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/login-entry.spec.ts
+
+    - id: web.help.topic-link.unknown-topic-to-top
+      title: An unknown topic goes to the top of help
+      type: error
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: owner
+            do: open a topic address that does not exist
+            path: /help/no-such-topic
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: help-section-account }
+            assert: { visible: true }
+
+    - id: web.help.topic-link.deeper-path-to-help
+      title: A deeper address under help goes back to the help page
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - feature.auth.oneScreenLogin is on
+      steps:
+          - actor: owner
+            do: open an address two levels under help
+            path: /help/sign-in/more
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:help.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: help-chips }
+            assert: { visible: true }
