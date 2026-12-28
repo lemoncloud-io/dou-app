@@ -81,6 +81,41 @@ The mobile app reads the Google web client id in `apps/mobile/src/config/familie
 - **Google signs out before every sign-in.**
 - **Apple's sign-out is a no-op**: Apple has no session on the device to end.
 
+## Log
+
+**`@chatic/host-mobile/log` holds the shell's log services**: the logger every service takes, the upload
+queue the web drains over the bridge, the run id and device context stamped on every entry, and the
+bridge that brings pure-native lines onto the hub. It is a subpath of its own so the log SDK wiring stays
+apart from the device services; the app re-exports it from `services/index.ts`.
+
+```ts
+import {
+    LogService,
+    LogUploadQueueService,
+    MmkvLogUploadQueuePersistence,
+    attachNativeLogContext,
+    attachNativeLoggerBridge,
+} from '@chatic/host-mobile/log';
+
+const logger = new LogService();
+const queue = new LogUploadQueueService(new MmkvLogUploadQueuePersistence(), __DEV__);
+attachNativeLogContext();
+queue.init();
+attachNativeLoggerBridge(NativeModules.ChaticNativeLogger);
+```
+
+| Export                                                                                     | Does                                                                                                    | Native SDK                                      |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `LogService()`                                                                             | `ILogService`: the `@chatic/logger` calls plus `subscribe` on the hub                                   | —                                               |
+| `LogUploadQueueService(persistence, keepDebug)`                                            | collects hub entries until the web fetches and acks them; restores them after a restart                 | —                                               |
+| `MmkvLogUploadQueuePersistence()`                                                          | the queue and its last-log time in MMKV                                                                 | `react-native-mmkv`                             |
+| `attachNativeLogContext()` · `readNativeLogContext()` · `setLogSessionOwnerSource(source)` | stamps the run id (`NATIVE_RUN_ID`), the device and the session owner read from `source` on every entry | `react-native-device-info`                      |
+| `attachNativeLoggerBridge(nativeLogger)`                                                   | subscribes to the app's `ChaticNativeLog` events and signals `ready()`                                  | the app's own native logger module, as argument |
+
+- **The persistence builds its own `MmkvStorage` wrapper, on the default MMKV store, instead of taking the
+  app's.** The app's wrapper reports its failures through the logger, and a failed queue write that
+  published a log entry would be collected, written again and fail again; this wrapper only reaches `console`.
+
 How each service behaves where the reason is not visible in the code (permission states, the SMS URL
 per platform, the unfurl guard) is in
 [`apps/mobile/docs/native/device-services.md`](../../../apps/mobile/docs/native/device-services.md);

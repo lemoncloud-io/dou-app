@@ -2,9 +2,9 @@ import { REDACTED } from '@chatic/logger';
 import type { LogEntry, LogListener } from '@chatic/logger';
 
 import { FirebaseCrashlyticsService } from './FirebaseCrashlyticsService';
-import { NATIVE_RUN_ID } from '../../log/native/nativeLogContext';
+import { NATIVE_RUN_ID } from '@chatic/host-mobile/log';
 
-import type { ILogService } from '../../log';
+import type { ILogService } from '@chatic/host-mobile/log';
 
 const setAttribute = jest.fn();
 const setAttributes = jest.fn();
@@ -12,6 +12,7 @@ const crashlyticsLog = jest.fn();
 const recordError = jest.fn();
 const setCrashlyticsCollectionEnabled = jest.fn();
 
+jest.mock('react-native-mmkv', () => ({ createMMKV: jest.fn() }));
 jest.mock('@react-native-firebase/crashlytics', () => ({
     __esModule: true,
     default: () => ({

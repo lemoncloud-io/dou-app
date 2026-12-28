@@ -2,9 +2,12 @@ import { readNativeLogContext, setLogSessionOwnerSource } from './nativeLogConte
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 jest.mock('react-native-device-info', () => ({
-    getSystemVersion: () => '18.3',
-    getDeviceId: () => 'iPhone17,1',
-    getVersion: () => '0.155.0',
+    __esModule: true,
+    default: {
+        getSystemVersion: () => '18.3',
+        getDeviceId: () => 'iPhone17,1',
+        getVersion: () => '0.155.0',
+    },
 }));
 
 describe('readNativeLogContext', () => {

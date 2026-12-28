@@ -8,6 +8,10 @@
 | `import-meta-transformer.js` | ts-jest `astTransformers.before`                                     | Rewrites `import.meta` for CommonJS: `env` is a production build (`MODE: 'test'`, `PROD: true`); `url`, `filename`, `dirname` are the module's own. Bump `version` with any edit: it is ts-jest's cache key.          |
 | `adoption.spec.js`           | `nx test jest-harness`                                               | Fails a jest config or test docblock that uses bare `jsdom`, or a ts-jest transform without the transformer.                                                                                                          |
 
+Every config sets `watchman: false`, `scripts/` and `tools/` included. Watchman may answer a worktree from its watch
+on the main checkout, which ignores `.claude`, and Jest then fails with "No tests found".
+`scripts/__tests__/jest-watchman.test.js` holds the rule, because every gate runs the script tests.
+
 A test file that needs jsdom in a `node` project names the environment by path in its docblock:
 `@jest-environment ../../tools/jest/jsdom-environment.js` (resolved from the project root).
 
