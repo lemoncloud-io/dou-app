@@ -52,8 +52,7 @@ const openProfileEdit = async (page: Page, shell: FakeShell): Promise<void> => {
 };
 
 const pickPicture = (page: Page) =>
-    // eslint-disable-next-line no-restricted-syntax -- the hidden file input has no role or label
-    page.locator('input[type="file"]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PICTURE });
+    page.getByTestId('photo-album-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PICTURE });
 
 const save = (page: Page) => page.getByRole('button', { name: 'Done', exact: true }).click();
 
@@ -127,7 +126,7 @@ test('a refused upload leaves the account alone and says so', async ({ page, she
     await nameField(page).fill('Mina');
     await save(page);
 
-    await expect(page.getByText('Failed to update profile.').first()).toBeVisible();
+    await expect(page.getByText("Couldn't save your profile. Please try again.").first()).toBeVisible();
     expect(backend.sent('user.update')).toHaveLength(0);
     expect(await currentPath(page)).toBe('/mypage/edit');
     await evidence.shot('Upload refused');

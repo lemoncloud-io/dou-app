@@ -41,9 +41,10 @@ below.
 
 - **Entering a place forces nothing.** Switching into an existing place does not open a setup dialog.
   A user with no place profile uses the app normally; the nudge sits in a name slot that was empty
-  anyway. The exception is a place being **created**: home's create overlay ends with a required
-  profile step for it ([place-channel-create](./place-channel-create.md)), as the cloud invite does
-  for the place it enters ([invite](../invite/README.md#cloud-invites-the-profile-comes-after-the-place)).
+  anyway. The exception is a place being **created**: home's create flow has a profile step for it,
+  which can be skipped ([place-channel-create](./place-channel-create.md)); the cloud invite asks for
+  one for the place it enters, and that step is required until a save fails
+  ([invite](../invite/README.md#cloud-invites-the-profile-comes-after-the-place)).
 - **This label reads the cache.** It shows while my row has not reached the device, too. It is a
   fallback for an empty name slot, not a verdict — the prompts that act on "no profile" ask the
   server instead (the banner below, and channels' room settings).
@@ -63,8 +64,9 @@ the active place, never on a local cache that does not hold my row yet.
 ## The banner — a missing profile on home
 
 The entry steps ask whoever enters a place from now on. They leave people behind: members from
-before they existed, anyone who left the step (a cloud invite is already accepted when it asks, and
-a failed save makes the form closable), and anyone whose profile read failed open at that moment. The
+before they existed, anyone who left the step (the create flow's `Maybe later`; a cloud invite is
+already accepted when it asks, and a failed save makes its step closable), and anyone whose profile
+read failed open at that moment. The
 banner is where they are asked again. `usePlaceProfileNudge` decides; `PlaceProfileBanner` renders.
 
 - **It shows only on the server's answer.** `usePlaceProfileAbsent` — `profile.get-mine` answering
@@ -85,8 +87,9 @@ banner is where they are asked again. `usePlaceProfileNudge` decides; `PlaceProf
   the card that is there when home opens does not slide in. Closing it collapses it, and the rooms
   below slide up (`CollapsePresence`, [motion](../../../../../libs/design-system/patterns/mobile/docs/components/motion.md)).
 - **The form outlives the card.** That optimistic nick hides the card before the server answers, so
-  the form is mounted beside it, not inside it — a failed save keeps its error on screen. The form can
-  be left, with the unsaved-changes guard: the banner is an invitation, not a gate.
+  the form is mounted beside it, not inside it — a failed save keeps its error on screen. The form
+  (`PlaceProfileCreateDialog`: the profile step, then a done step) can be left, by `Maybe later` or by
+  close with the unsaved-changes guard: the banner is an invitation, not a gate.
 - **Closing it lasts until the app starts again**, per place and person (`${sid}@${uid}`, in an
   in-memory store). Persisted, it would become a one-time notice and leave the people it is for
   without a name; in component state, leaving home for a room would bring it back.
