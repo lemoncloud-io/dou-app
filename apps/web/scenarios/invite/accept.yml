@@ -361,7 +361,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: Needs an unused cloud room invite sent to a phone number; the seeds hold no cloud invite. The line naming the digits is an interpolated key (inviteAcceptVerify.subtitleRich), so the agent checks by reading the screen that only four digits of the number appear and the number field starts empty.
+      note: Needs an unused cloud room invite sent to a phone number; the seeds hold no cloud invite. The line naming the digits carries markup, so the agent checks by reading the screen that only four digits of the number appear.
       actors: [invitee]
       seed: chatting
       given:
@@ -1303,7 +1303,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an unused invite that expires within ten minutes of the run; the seeded invite has its full lifetime left. The clock text is an interpolated key (inviteAccept.expiry.remaining), and its colour cannot be asserted, so the agent reads the card for a clock in hours, minutes and seconds.
+      note: Needs an unused invite that expires within ten minutes of the run; the seeded invite has its full lifetime left. The colour of the clock cannot be asserted.
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1313,6 +1313,10 @@ scenarios:
             do: open the invite link
             path: '/invite/accept?provider=invite&code=:code&relay=1'
       expect:
+          - actor: invitee
+            target: { text: { t: inviteAccept.expiry.remaining, vars: { time: '*' } } }
+            assert: { visible: true }
+            within_ms: 15000
           - actor: invitee
             target: { text: 't:inviteAccept.expiry.label' }
             assert: { visible: true }
@@ -1327,7 +1331,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an invite whose time runs out while its screen is open. On the relay lane the screen is replaced by the ended-invite notice as the clock reaches zero, so the stopped clock is only seen on a cloud invite; its text is an interpolated key (inviteAccept.confirmScreen.timeLeft).
+      note: Needs an invite whose time runs out while its screen is open. On the relay lane the screen is replaced by the ended-invite notice as the clock reaches zero, so the stopped clock is only seen on a cloud invite.
       actors: [invitee]
       seed: chatting
       given:
@@ -1337,6 +1341,10 @@ scenarios:
             do: open the cloud invite link and wait until the time left reaches zero
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
       expect:
+          - actor: invitee
+            target: { text: { t: inviteAccept.confirmScreen.timeLeft, vars: { time: '*' } } }
+            assert: { visible: true }
+            within_ms: 15000
           - actor: invitee
             target: { testid: invite-summary-card }
             assert: { visible: true }

@@ -1,0 +1,580 @@
+screen:
+    id: web.place.edit
+    kind: route
+    route: /place/:placeId/settings/edit
+    sources:
+        - apps/web/src/app/features/place/pages/PlaceEditPage.tsx
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: offline
+          reason: There is no handling of its own for a dropped network; it falls into the save failure toast.
+scenarios:
+    - id: web.place.edit.edit-name
+      title: The owner changes the name, saves and returns to the previous screen
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: replace the place name
+            target: { label: 't:placeEdit.nameLabel' }
+            input: 'place ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: owner
+            do: after the hub comes back, open the place information row to read the saved name
+            target: { role: button, name: 't:placeSettings.placeDetail' }
+      expect:
+          - actor: owner
+            target: { text: 'place ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:placeEdit.title' }
+            assert: { count: 0 }
+
+    - id: web.place.edit.non-owner-bounced
+      title: Someone who is not the owner is sent back when they open the address directly
+      type: permission
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the edit screen of the place by address
+            path: /place/:placeId/settings/edit
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: heading, name: 't:placeEdit.title' }
+            assert: { count: 0 }
+
+    - id: web.place.edit.edit-desc
+      title: The owner changes the introduction and saves
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: write an introduction
+            target: { label: 't:placeEdit.descLabel' }
+            input: 'intro ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: owner
+            do: after the hub comes back, open the place information row
+            target: { role: button, name: 't:placeSettings.placeDetail' }
+      expect:
+          - actor: owner
+            target: { text: 'intro ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:placeDetail.descLabel' }
+            assert: { visible: true }
+
+    - id: web.place.edit.clear-desc
+      title: When the owner clears the introduction and saves, the introduction row disappears
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: write an introduction, so that there is something to clear
+            target: { label: 't:placeEdit.descLabel' }
+            input: 'intro ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: owner
+            do: press the place profile row again
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: clear the introduction
+            target: { label: 't:placeEdit.descLabel' }
+            input: ''
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: owner
+            do: after the hub comes back, open the place information row
+            target: { role: button, name: 't:placeSettings.placeDetail' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeDetail.nameLabel' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:placeDetail.descLabel' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'intro ${run}' }
+            assert: { count: 0 }
+
+    - id: web.place.edit.change-image
+      title: The owner changes the photo and saves
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload for the photo, and the photo is picked through the system file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: press the photo and choose a small image in the file chooser
+            target: { role: button, name: 't:placeEdit.changeImage' }
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.place.edit.empty-name-disabled
+      title: Done is disabled while the name is empty
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: clear the place name
+            target: { label: 't:placeEdit.nameLabel' }
+            input: ''
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:placeEdit.confirm' }
+            assert: { enabled: false }
+            within_ms: 5000
+
+    - id: web.place.edit.save-failed
+      title: A save that fails shows an error toast and keeps what was typed
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The save goes over the chat connection, which the Studio offline switch does not cut, and nothing in the UI can make the server refuse it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the seeded place is the active place, and the server fails the update
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: replace the place name
+            target: { label: 't:placeEdit.nameLabel' }
+            input: 'place ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:error.unknownError' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { label: 't:placeEdit.nameLabel' }
+            assert: { value: 'place ${run}' }
+
+    - id: web.place.edit.name-max-20
+      title: The name takes at most 20 characters
+      type: boundary
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: clear the name, then type 25 characters key by key so the field limit applies
+            target: { label: 't:placeEdit.nameLabel' }
+            input: 'abcdefghijklmnopqrstuvwxy'
+      expect:
+          - actor: owner
+            target: { label: 't:placeEdit.nameLabel' }
+            assert: { value: 'abcdefghijklmnopqrst' }
+            within_ms: 5000
+
+    - id: web.place.edit.exit-guard-when-dirty
+      title: Leaving after an edit opens the exit confirmation
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: replace the place name
+            target: { label: 't:placeEdit.nameLabel' }
+            input: 'place ${run}'
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeEdit.exitTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeEdit.exitContinue' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeEdit.exitLeave' }
+
+    - id: web.place.edit.exit-clean
+      title: Leaving without an edit goes straight back
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: press the back button without changing anything
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeEdit.exitTitle' }
+            assert: { count: 0 }
+
+    - id: web.place.edit.image-prepare-failed
+      title: A photo that cannot be prepared shows the size error text
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is picked through the system file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the place profile edit screen with a file that says it is an image but cannot be decoded
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: press the photo and choose the broken image in the file chooser
+            target: { role: button, name: 't:placeEdit.changeImage' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeEdit.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.edit.desc-clamped-100
+      title: The introduction is cut at 100 characters
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: type 110 characters into the introduction
+            target: { label: 't:placeEdit.descLabel' }
+            input: '12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890'
+      expect:
+          - actor: owner
+            target: { label: 't:placeEdit.descLabel' }
+            assert:
+                {
+                    value: '1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890',
+                }
+            within_ms: 5000
+
+    - id: web.place.edit.image-over-10mb
+      title: A photo larger than 10MB shows the size error text
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is picked through the system file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the place profile edit screen with an image file larger than 10MB
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: press the photo and choose the large image in the file chooser
+            target: { role: button, name: 't:placeEdit.changeImage' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeEdit.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.edit.background-update-keeps-typing
+      title: Text being typed is not overwritten when the place row arrives again
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Only the owner can change the place, so the row would have to be re-sent from the server or from a second session of the owner, which the Studio tools cannot do on demand.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is typing a new name on the edit screen and the place row is sent again in the background
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: replace the place name and wait for the row to arrive again
+            target: { label: 't:placeEdit.nameLabel' }
+            input: 'place ${run}'
+      expect:
+          - actor: owner
+            target: { label: 't:placeEdit.nameLabel' }
+            assert: { value: 'place ${run}' }
+            within_ms: 10000
+
+    - id: web.place.edit.partial-update-keeps-other-fields
+      title: Saving only the name keeps the photo and the introduction
+      type: restore
+      priority: P2
+      status: ready
+      note: Only the introduction is checked, because a photo cannot be set with the Studio tools.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the place profile row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: write an introduction
+            target: { label: 't:placeEdit.descLabel' }
+            input: 'intro ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: owner
+            do: press the place profile row again
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+          - actor: owner
+            do: change only the place name
+            target: { label: 't:placeEdit.nameLabel' }
+            input: 'place ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeEdit.confirm' }
+          - actor: owner
+            do: after the hub comes back, open the place information row
+            target: { role: button, name: 't:placeSettings.placeDetail' }
+      expect:
+          - actor: owner
+            target: { text: 'place ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'intro ${run}' }
+            assert: { visible: true }

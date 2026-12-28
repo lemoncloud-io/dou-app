@@ -20,7 +20,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: Each run leaves one more place in the cloud; the place cap does not apply in dev and local builds. The profile step's title carries the place name by interpolation, so it is not targeted.
+      note: Each run leaves one more place in the cloud; the place cap does not apply in dev and local builds.
       actors: [owner]
       seed: base
       given:
@@ -47,6 +47,10 @@ scenarios:
             do: press the done button of the profile step
             target: { role: button, name: 't:placeProfileCreate.done' }
       expect:
+          - actor: owner
+            target: { text: { t: placeProfileCreate.title, vars: { place: 'p${run}' } } }
+            assert: { count: 0 }
+            within_ms: 10000
           - actor: owner
             target: { text: 't:placeProfileCreate.successToast' }
             assert: { visible: true }

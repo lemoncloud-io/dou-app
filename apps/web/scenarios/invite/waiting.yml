@@ -1,0 +1,702 @@
+screen:
+    id: web.invite.waiting
+    kind: route
+    route: /invite/:inviteId/waiting
+    sources:
+        - apps/web/src/app/features/invite/pages/InviteWaitingPage.tsx
+        - apps/web/src/app/features/invite/hooks/useInviteWaitingStatus.ts
+        - apps/web/src/app/features/invite/hooks/useAcceptedChannelSync.ts
+        - apps/web/src/app/features/invite/hooks/useRetireInvite.ts
+        - apps/web/src/app/features/invite/utils/countdownClock.ts
+    docs: apps/web/docs/feature/invite/relay-invite-sender.md
+    not_applicable:
+        - type: permission
+          reason: Only the person who sent the invite reaches this screen.
+scenarios:
+    - id: web.invite.waiting.cancel-invite
+      title: The sender cancels the invite through the confirm dialog and lands on home
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row that carries the pending badge
+            target: { text: 't:contactInvite.badge.pending' }
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.canceledToast' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:contactInvite.badge.pending' }
+            assert: { count: 0 }
+
+    - id: web.invite.waiting.accepted-opens-room
+      title: When the other person accepts and the room appears, the screen moves into it
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The accept needs a phone verification code, which the local backend cannot send.
+      actors: [owner, invitee]
+      seed: invite-waiting
+      given:
+          - owner has the waiting screen of the seeded invite open
+          - invitee is a guest who has the link of the seeded unused invite
+      steps:
+          - actor: invitee
+            do: open the invite link
+            path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: invitee
+            do: accept the invitation and prove the invited number
+            target: { role: button, name: 't:inviteAccept.accept' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { count: 0 }
+            within_ms: 30000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { enabled: true }
+            within_ms: 30000
+
+    - id: web.invite.waiting.pending-shows-countdown
+      title: A pending invite shows the guidance and the validity clock
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row that carries the pending badge
+            target: { text: 't:contactInvite.badge.pending' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.description' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:inviteWaiting.validityLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: inviteAccept.expiry.remaining, vars: { time: '*' } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { enabled: false }
+
+    - id: web.invite.waiting.reissue-invite
+      title: Sending the invite again replaces the screen with the new invite's waiting screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with a verified phone number and has a profile on the place in session
+      steps:
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form, one that no earlier run used
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: send the invite and wait for the waiting screen
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: press the invite again button
+            target: { role: button, name: 't:inviteWaiting.reissue' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.reissueDone' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+
+    - id: web.invite.waiting.invite-not-found
+      title: An invite that does not exist shows a not found notice and a way home
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the waiting screen of an invite id that does not exist
+            path: '/invite/missing-${run}/waiting'
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.notFound.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteWaiting.goHome' }
+            assert: { visible: true }
+
+    - id: web.invite.waiting.cancel-failed
+      title: A failed cancel shows a failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the server to fail the invite cancel, which travels over the chat socket that Studio's offline switch does not cut.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner has the waiting screen of the seeded invite open and the cancel will fail
+      steps:
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.cancelFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+
+    - id: web.invite.waiting.reissue-failed
+      title: A failed reissue shows a failure toast and the screen stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the server to fail the invite create or cancel, which travels over the chat socket that Studio's offline switch does not cut.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the waiting screen of an invite this device sent open and the reissue will fail
+      steps:
+          - actor: owner
+            do: press the invite again button
+            target: { role: button, name: 't:inviteWaiting.reissue' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.reissueFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteWaiting.reissue' }
+            assert: { enabled: true }
+
+    - id: web.invite.waiting.expired-shows-reissue
+      title: An expired invite shows the expiry notice and still offers to send again
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an invite whose expiry time has passed; the app issues one day invites and the seeds hold only a live one.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner has an invite that expired
+      steps:
+          - actor: owner
+            do: open the waiting screen of the expired invite
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.expired.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteWaiting.reissue' }
+            assert: { visible: true }
+
+    - id: web.invite.waiting.recipient-accepts
+      title: When the other person accepts, the screen changes to the accepted state within thirty seconds
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The accept needs a phone verification code, which the local backend cannot send.
+      actors: [owner, invitee]
+      seed: invite-waiting
+      given:
+          - owner has the waiting screen of the seeded invite open
+          - invitee is a guest who has the link of the seeded unused invite
+      steps:
+          - actor: invitee
+            do: open the invite link
+            path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: invitee
+            do: accept the invitation and prove the invited number
+            target: { role: button, name: 't:inviteAccept.accept' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { count: 0 }
+            within_ms: 30000
+
+    - id: web.invite.waiting.recipient-declines
+      title: When the other person declines, the screen shows the decline notice with invite again and cancel
+      type: multi
+      priority: P1
+      status: ready
+      note: The screen asks for the state every thirty seconds, so the wait may take that long.
+      actors: [owner, invitee]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+          - invitee is a guest who has the link of that invite
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row that carries the pending badge
+            target: { text: 't:contactInvite.badge.pending' }
+          - actor: invitee
+            do: open the invite link
+            path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: invitee
+            do: decline the invitation
+            target: { role: button, name: 't:inviteAccept.decline' }
+          - actor: invitee
+            do: confirm the decline in the dialog
+            target: { role: button, name: 't:relayInviteAccept.declineDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.rejected.title' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:inviteWaiting.reissue' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+            assert: { visible: true }
+
+    - id: web.invite.waiting.back-button
+      title: Back returns to the screen the reader came from
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row that carries the pending badge
+            target: { text: 't:contactInvite.badge.pending' }
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:chat.room.goBack' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { count: 0 }
+
+    - id: web.invite.waiting.gone-invite-goes-home
+      title: The screen of a canceled invite leaves for home
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row that carries the pending badge, and note the address of the waiting screen
+            target: { text: 't:contactInvite.badge.pending' }
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+          - actor: owner
+            do: open the waiting screen of the canceled invite by its address
+            path: /invite/:inviteId/waiting
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { count: 0 }
+
+    - id: web.invite.waiting.entry-from-home-row
+      title: The sent invite row on home opens this screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row that carries the pending badge
+            target: { text: 't:contactInvite.badge.pending' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteWaiting.moreOptions' }
+            assert: { visible: true }
+
+    - id: web.invite.waiting.accepted-room-unknown
+      title: An accepted invite whose room is unknown tells the sender to check from home
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs an accepted invite, and the accept takes a phone verification code the local backend cannot send; the room must also not be known yet.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner's invite was accepted but the answer names no room
+      steps:
+          - actor: owner
+            do: open the waiting screen of the accepted invite
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.accepted.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 't:inviteWaiting.goHome' }
+            assert: { visible: true }
+
+    - id: web.invite.waiting.cancel-no-code
+      title: When the code cannot be read again, the cancel fails with a toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the invite list to answer without a code for this invite, which the Studio tools cannot cause.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner has the waiting screen open for an invite whose code the server does not return
+      steps:
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.cancelFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.invite.waiting.reissue-missing-log
+      title: With no record of the recipient on this device, the reissue says it cannot be done
+      type: error
+      priority: P2
+      status: ready
+      note: The seeded invite was not sent from the device under test, so the device holds no record of the number.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that this device did not send
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row that carries the pending badge
+            target: { text: 't:contactInvite.badge.pending' }
+          - actor: owner
+            do: press the invite again button
+            target: { role: button, name: 't:inviteWaiting.reissue' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.reissueMissingLog' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+
+    - id: web.invite.waiting.countdown-last-ten-minutes
+      title: In the last ten minutes the clock turns red
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an invite within ten minutes of expiry, which no seed holds; the red color also needs a visual check, as no assert reads color.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner has an invite that expires within ten minutes
+      steps:
+          - actor: owner
+            do: open the waiting screen of that invite and take a screenshot
+      expect:
+          - actor: owner
+            target: { text: { t: inviteAccept.expiry.remaining, vars: { time: '*' } } }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.invite.waiting.days-fold-into-hours
+      title: Time left beyond a day is shown folded into hours
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an invite with more than a day left; the app asks for one day invites and the seeds hold none longer.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner has an invite that expires in one day and three hours
+      steps:
+          - actor: owner
+            do: open the waiting screen of that invite
+      expect:
+          - actor: owner
+            target: { text: { t: inviteAccept.expiry.remaining, vars: { time: '*' } } }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.invite.waiting.poll-waits-for-auth
+      title: The thirty second poll does not go out while the relay socket is not authenticated
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the relay socket held unauthenticated, which the Studio network controls cannot do.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner has the waiting screen open while the relay socket is not authenticated
+      steps:
+          - actor: owner
+            do: keep the screen open for longer than thirty seconds and read the socket traffic
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.invite.waiting.cancel-409-already-final
+      title: A cancel answered with 409 rereads the list and shows the latest state
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: A 409 means the other person accepted first, which takes a phone verification code the local backend cannot send.
+      actors: [owner, invitee]
+      seed: invite-waiting
+      given:
+          - owner has the waiting screen open with the cancel dialog shown
+          - invitee accepted the invite a moment ago
+      steps:
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: owner
+            target: { text: 't:inviteWaiting.cancelFailed' }
+            assert: { count: 0 }
+
+    - id: web.invite.waiting.reissue-conflict
+      title: When the other person finishes first during a reissue, the reissue stops
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the other person to accept while the reissue is running, which takes a phone verification code the local backend cannot send.
+      actors: [owner, invitee]
+      seed: base
+      given:
+          - owner has the waiting screen of an invite this device sent open
+          - invitee accepted the invite a moment ago
+      steps:
+          - actor: owner
+            do: press the invite again button
+            target: { role: button, name: 't:inviteWaiting.reissue' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.reissueDone' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { count: 0 }
+            within_ms: 15000
+
+    - id: web.invite.waiting.rejected-cancel-is-local
+      title: Canceling a declined invite only removes it from the list
+      type: restore
+      priority: P2
+      status: ready
+      note: That no cancel is sent cannot be seen on screen; the dialog wording and the row staying gone after a reload are what is checked.
+      actors: [owner, invitee]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+          - invitee is a guest who has the link of that invite
+      steps:
+          - actor: invitee
+            do: open the invite link
+            path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: invitee
+            do: decline the invitation
+            target: { role: button, name: 't:inviteAccept.decline' }
+          - actor: invitee
+            do: confirm the decline in the dialog
+            target: { role: button, name: 't:relayInviteAccept.declineDialog.confirm' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row, which now carries the declined badge
+            target: { text: 't:contactInvite.badge.declined' }
+          - actor: owner
+            do: press the cancel invite link and check the dialog wording
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm that the dialog says the declined invite is only removed from the list, then confirm
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+          - actor: owner
+            do: reload home
+            path: /
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:contactInvite.badge.declined' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.invite.waiting.refetch-on-focus
+      title: Coming back to the window rereads the invite state
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the page hidden and shown again, which the Studio tools cannot drive reliably, and the thirty second poll would hide the difference.
+      actors: [owner, invitee]
+      seed: invite-waiting
+      given:
+          - owner has the waiting screen of the seeded invite open, then puts the window in the background
+          - invitee declines the invite while it is in the background
+      steps:
+          - actor: owner
+            do: bring the window back to the front
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.rejected.title' }
+            assert: { visible: true }
+            within_ms: 5000

@@ -768,7 +768,7 @@ scenarios:
       type: happy
       priority: P2
       status: ready
-      note: The info buttons are named by an interpolated key (guestCloud.kind.infoAbout), so they are found by their test ids.
+      note: The info button names hold a translated kind name, which a filled name cannot carry, so the buttons are found by their test ids.
       actors: [owner]
       seed: base
       given:
@@ -803,7 +803,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an invited cloud whose cached row has no name yet (before its first connect); no seed holds one. With an owner name the caption is an interpolated key (cloudSessionSheet.invitedOwnerLabel), so only the fallback caption is asserted.
+      note: Needs an invited cloud whose cached row has no name yet (before its first connect); no seed holds one. Only the fallback caption is asserted.
       actors: [member]
       seed: chatting
       given:

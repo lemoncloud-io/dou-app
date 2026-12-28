@@ -1,0 +1,288 @@
+screen:
+    id: web.invite.reinvite-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/invite/components/ReinviteDialog.tsx
+        - apps/web/src/app/features/invite/pages/ContactInvitePage.tsx
+        - apps/web/src/app/features/invite/utils/inviteStatus.ts
+    docs: apps/web/docs/feature/invite/relay-invite-sender.md
+    not_applicable:
+        - type: permission
+          reason: The gates of the invite form have already filtered out everyone who cannot send.
+        - type: boundary
+          reason: There is no limit on length or count.
+        - type: offline
+          reason: There is no handling of its own for a dropped network.
+        - type: multi
+          reason: The other person accepting is covered by the 409 scenario of the contact invite screen.
+        - type: restore
+          reason: The open state of the dialog is not saved.
+scenarios:
+    - id: web.invite.reinvite-dialog.expired-reissue
+      title: A number with an expired or canceled earlier invite is tidied up and then issued anew
+      type: happy
+      priority: P1
+      status: ready
+      note: A canceled invite, which the run can make itself, gets the same variant as an expired one.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with a verified phone number and has a profile on the place in session
+      steps:
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: send the invite and wait for the waiting screen
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+          - actor: owner
+            do: open the contact invite screen again by address
+            path: /invite/contact
+          - actor: owner
+            do: enter the same number again
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: press the send button
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: read the expired notice and confirm that it offers to invite again
+            target: { text: 't:contactInvite.reinvite.expired.title' }
+          - actor: owner
+            do: press the invite again button
+            target: { role: button, name: 't:contactInvite.reinvite.reissueConfirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:contactInvite.reinvite.expired.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+
+    - id: web.invite.reinvite-dialog.declined-reissue
+      title: A number with a declined earlier invite has its row removed and is issued anew
+      type: happy
+      priority: P1
+      status: ready
+      note: The quick invite screen of the debug panel shows the number and the link of the invite it issues, which the other person needs to decline it.
+      actors: [owner, invitee]
+      seed: base
+      given:
+          - owner is signed in with a verified phone number and has a profile on the place in session
+          - invitee is a guest on another device
+          - the debug panel is available on owner's build
+      steps:
+          - actor: owner
+            do: open the debug panel's Quick invite screen and turn its switch on
+            target: { role: switch }
+          - actor: owner
+            do: issue a DoU Home 1:1 invite there and note the number and the link it shows
+          - actor: invitee
+            do: open the invite link
+            path: '/invite/accept?provider=invite&code=:code&relay=1'
+          - actor: invitee
+            do: decline the invitation
+            target: { role: button, name: 't:inviteAccept.decline' }
+          - actor: invitee
+            do: confirm the decline in the dialog
+            target: { role: button, name: 't:relayInviteAccept.declineDialog.confirm' }
+          - actor: owner
+            do: close the debug panel and open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: enter the noted number in international form
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: press the send button
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: read the declined notice
+            target: { text: 't:contactInvite.reinvite.declined.title' }
+          - actor: owner
+            do: press the invite again button
+            target: { role: button, name: 't:contactInvite.reinvite.reissueConfirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:inviteWaiting.rejected.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+          - actor: owner
+            do: open the debug panel's Quick invite screen and turn the switch off again
+            target: { role: switch }
+
+    - id: web.invite.reinvite-dialog.pending-see-waiting
+      title: With a pending earlier invite, the dialog only leads to the waiting screen and issues nothing
+      type: happy
+      priority: P1
+      status: ready
+      note: That nothing was issued is read from the waiting screen being the earlier invite's; no assert can count server invites.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with a verified phone number and has a profile on the place in session
+      steps:
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: send the invite, wait for the waiting screen and note its address
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: open the contact invite screen again by address
+            path: /invite/contact
+          - actor: owner
+            do: enter the same number again
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: press the send button
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: press the view waiting screen button and compare the address with the noted one
+            target: { role: button, name: 't:contactInvite.reinvite.pending.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:contactInvite.reinvite.pending.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+
+    - id: web.invite.reinvite-dialog.reissue-failed
+      title: A failed reissue shows the failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the server to fail the invite create, which travels over the chat socket that Studio's offline switch does not cut.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the expired notice open for a number invited before, and the create will fail
+      steps:
+          - actor: owner
+            do: press the invite again button
+            target: { role: button, name: 't:contactInvite.reinvite.reissueConfirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:contactInvite.issueFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.invite.reinvite-dialog.cancel-keeps-form
+      title: Canceling the dialog leaves the form and the typed number
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with a verified phone number and has a profile on the place in session
+      steps:
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: send the invite and wait for the waiting screen
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: open the contact invite screen again by address
+            path: /invite/contact
+          - actor: owner
+            do: enter the same number again
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: press the send button
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 't:contactInvite.reinvite.pending.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { label: 't:contactInvite.phoneLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:contactInvite.submit' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: press the send button again
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: open the waiting screen from the dialog
+            target: { role: button, name: 't:contactInvite.reinvite.pending.confirm' }
+          - actor: owner
+            do: press the cancel invite link under the waiting block
+            target: { role: button, name: 't:inviteWaiting.cancelInvite' }
+          - actor: owner
+            do: confirm the cancel in the dialog
+            target: { role: button, name: 't:inviteWaiting.cancelDialog.confirm' }
+
+    - id: web.invite.reinvite-dialog.prior-outside-list-window
+      title: An earlier invite outside the list window shows as the expired variant
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a hundred newer invites on top of one this device sent, which no seed holds and which is not practical to issue one tap at a time.
+      actors: [owner]
+      seed: base
+      given:
+          - owner's device sent an invite that the hundred item invite list no longer includes
+      steps:
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: enter the number of the old invite
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: press the send button
+            target: { role: button, name: 't:contactInvite.submit' }
+      expect:
+          - actor: owner
+            target: { text: 't:contactInvite.reinvite.expired.title' }
+            assert: { visible: true }
+            within_ms: 10000

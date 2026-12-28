@@ -1,0 +1,983 @@
+screen:
+    id: web.place.channel-manage
+    kind: route
+    route: /place/:placeId/settings/channels
+    sources:
+        - apps/web/src/app/features/place/pages/PlaceChannelManagePage.tsx
+        - apps/web/src/app/features/channels/components/ConfirmDialog.tsx
+        - apps/web/src/app/features/invite/components/InviteChannelRow.tsx
+        - apps/web/src/app/features/channels/lib/channelStereoPolicy.ts
+    docs: apps/web/docs/feature/place/README.md
+scenarios:
+    - id: web.place.channel-manage.leave-selected
+      title: A user leaves the selected rooms
+      type: happy
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - the seeded group room is the only selectable row for member
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: member
+            do: check the seeded group room
+            target: { role: checkbox }
+          - actor: member
+            do: press leave rooms at the foot of the screen
+            target: { role: button, name: 't:channelManage.leaveRooms' }
+          - actor: member
+            do: confirm in the dialog
+            target: { role: button, name: 't:channelManage.leaveDialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: { t: channelManage.leaveDone, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: checkbox }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: { t: channelManage.leaveDialog.title, vars: { count: 1 } } }
+            assert: { count: 0 }
+
+    - id: web.place.channel-manage.delete-selected
+      title: Selecting only owned group rooms turns the button into delete and deletes the rooms
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createChannel.done' }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: check the room just created
+            target: { role: checkbox, name: 'g${run}' }
+          - actor: owner
+            do: check that the foot button now reads delete rooms, then press it
+            target: { role: button, name: 't:channelManage.deleteRooms' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:channelManage.deleteDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: { t: channelManage.deleteDone, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: checkbox, name: 'g${run}' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: alertdialog, name: { t: channelManage.deleteDialog.title, vars: { count: 1 } } }
+            assert: { count: 0 }
+
+    - id: web.place.channel-manage.dm-never-deleted
+      title: A 1:1 chat is only ever left, even when the person opened it
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the seeded place is the active place, and owner has no 1:1 chat with member yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the 1:1 chat entry
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+          - actor: owner
+            do: pick the row of member in the list of people
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'dm ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: check only the 1:1 chat with member
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelManage.leaveRooms' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:channelManage.deleteRooms' }
+            assert: { count: 0 }
+
+    - id: web.place.channel-manage.mark-selected-read
+      title: A user marks the selected rooms as read
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and the seeded place is active for both
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'unread ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: wait until the group room row previews the new message
+            target: { text: 'unread ${run}' }
+          - actor: owner
+            do: check the seeded group room
+            target: { role: checkbox }
+          - actor: owner
+            do: press the read button for the one selected room
+            target: { role: button, name: { t: channelManage.readSelected, vars: { count: 1 } } }
+          - actor: owner
+            do: press the same button again while the room is still selected
+            target: { role: button, name: { t: channelManage.readSelected, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { text: 't:channelManage.readDone' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:channelManage.nothingToRead' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.place.channel-manage.mark-all-read
+      title: Pressing read with no selection marks every unread room as read
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and the seeded place is active for both
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'unread ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: wait until the group room row previews the new message
+            target: { text: 'unread ${run}' }
+          - actor: owner
+            do: press mark all read
+            target: { role: button, name: 't:channelManage.readAll' }
+          - actor: owner
+            do: press mark all read a second time
+            target: { role: button, name: 't:channelManage.readAll' }
+      expect:
+          - actor: owner
+            target: { text: 't:channelManage.readDone' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:channelManage.nothingToRead' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.place.channel-manage.pin-toggle
+      title: Pinning and unpinning a room each shows a toast
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the seeded place is the active place and no room is pinned
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: press the pin button on the row of the seeded group room
+            target: { role: button, name: 't:channelManage.pin' }
+          - actor: owner
+            do: confirm the pinned toast showed, then press the unpin button on that row
+            target: { role: button, name: 't:channelManage.unpin' }
+      expect:
+          - actor: owner
+            target: { text: 't:channelManage.unpinned' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:channelManage.unpin' }
+            assert: { count: 0 }
+
+    - id: web.place.channel-manage.clear-selection
+      title: A user clears the whole selection
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: check the seeded group room
+            target: { role: checkbox }
+          - actor: owner
+            do: press clear selection in the header
+            target: { role: button, name: 't:channelManage.clearSelection' }
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: false }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:channelManage.readAll' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:channelManage.leaveRooms' }
+            assert: { enabled: false }
+
+    - id: web.place.channel-manage.no-rooms
+      title: A screen with no rooms shows the empty text
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: The empty text needs a place with no room, no self chat row and no sent invite; the self chat of the cloud is listed in every place, and no seed leaves it out.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is in a place that lists no chat room at all, not even the self chat
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+      expect:
+          - actor: owner
+            target: { text: 't:channelList.empty' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.place.channel-manage.nothing-to-read
+      title: With no unread room, pressing read shows the nothing-to-read toast
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: press mark all read so that nothing is left unread
+            target: { role: button, name: 't:channelManage.readAll' }
+          - actor: owner
+            do: press mark all read again
+            target: { role: button, name: 't:channelManage.readAll' }
+      expect:
+          - actor: owner
+            target: { text: 't:channelManage.nothingToRead' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.place.channel-manage.partial-remove-failed
+      title: When only some removals fail, the success count and the failure count show as separate toasts
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the server to refuse one of two removals; nothing in the UI can cause a server failure.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, owns two group rooms in the active place, and the server will refuse the removal of one of them
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: check both group rooms
+          - actor: owner
+            do: press delete rooms
+            target: { role: button, name: 't:channelManage.deleteRooms' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:channelManage.deleteDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: { t: channelManage.deleteDone, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: { t: channelManage.deleteFailed, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.channel-manage.mixed-selection-says-leave
+      title: A selection that mixes delete and leave rows shows the leave button
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the seeded place is the active place, and owner has no 1:1 chat with member yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the 1:1 chat entry
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+          - actor: owner
+            do: pick the row of member in the list of people
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'dm ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: check the seeded group room, which owner owns, and the 1:1 chat with member
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelManage.leaveRooms' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:channelManage.deleteRooms' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: { t: channelManage.readSelected, vars: { count: 2 } } }
+            assert: { visible: true }
+
+    - id: web.place.channel-manage.self-chat-no-checkbox
+      title: The self chat has no checkbox
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+      expect:
+          - actor: owner
+            target: { text: 't:channelList.selfChannel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox, name: 't:channelList.selfChannel' }
+            assert: { count: 0 }
+
+    - id: web.place.channel-manage.preview-follows-new-message
+      title: A new message updates the preview of its row
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and the seeded place is active for both
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'preview ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'preview ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.channel-manage.remove-buttons-disabled-empty
+      title: With nothing selected, the leave and clear selection buttons are disabled
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelManage.leaveRooms' }
+            assert: { enabled: false }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:channelManage.clearSelection' }
+            assert: { enabled: false }
+
+    - id: web.place.channel-manage.open-sent-invite
+      title: On the relay, a sent invite row opens the waiting screen
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in and has one unused 1:1 invite that owner sent from DoU Home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the chat management screen of the relay place by address
+            path: /place/0000/settings/channels
+          - actor: owner
+            do: tap the sent invite row, the one carrying the pending badge
+            target: { text: 't:contactInvite.badge.pending' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.place.channel-manage.read-failed-count
+      title: A read that cannot be sent shows a toast with the number of failed rooms
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: A failure is reported only when the read cannot be sent at all, which nothing in the UI can cause.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has one unread room whose read cannot be sent
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: press mark all read
+            target: { role: button, name: 't:channelManage.readAll' }
+      expect:
+          - actor: owner
+            target: { text: { t: channelManage.readFailed, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.channel-manage.sent-invite-not-selectable
+      title: A sent invite row cannot be selected
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in, has one unused 1:1 invite sent from DoU Home, and has no other room there besides the self chat
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the chat management screen of the relay place by address
+            path: /place/0000/settings/channels
+      expect:
+          - actor: owner
+            target: { text: 't:contactInvite.badge.pending' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 0 }
+
+    - id: web.place.channel-manage.sent-invites-relay-only
+      title: Sent invite rows show only on the relay cloud
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is signed in, has one unused 1:1 invite sent from DoU Home, and a place of their own cloud is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:channelManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:contactInvite.badge.pending' }
+            assert: { count: 0 }
+
+    - id: web.place.channel-manage.one-by-one-removal
+      title: Several selected rooms are each removed
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the first room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'a${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createChannel.done' }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu again
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the second room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'b${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createChannel.done' }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: check the first new room
+            target: { role: checkbox, name: 'a${run}' }
+          - actor: owner
+            do: check the second new room
+            target: { role: checkbox, name: 'b${run}' }
+          - actor: owner
+            do: press delete rooms
+            target: { role: button, name: 't:channelManage.deleteRooms' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:channelManage.deleteDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: { t: channelManage.deleteDone, vars: { count: 2 } } }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: checkbox, name: 'a${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: checkbox, name: 'b${run}' }
+            assert: { count: 0 }
+
+    - id: web.place.channel-manage.read-queued-offline
+      title: A read made while disconnected lowers the count at once and is sent after reconnecting
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The read goes over the chat connection, which the Studio offline switch does not cut; it needs a switch that also cuts that connection.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is on chat management with one unread message from member in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: press mark all read
+            target: { role: button, name: 't:channelManage.readAll' }
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+          - actor: owner
+            do: press mark all read again
+            target: { role: button, name: 't:channelManage.readAll' }
+      expect:
+          - actor: owner
+            target: { text: 't:channelManage.nothingToRead' }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.place.channel-manage.room-removed-drops-selection
+      title: A selected room that leaves the list is dropped from the selection and the count
+      type: multi
+      priority: P2
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and the seeded place is active for both
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: member
+            do: check the seeded group room
+            target: { role: checkbox }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: check the seeded group room
+            target: { role: checkbox }
+          - actor: owner
+            do: press delete rooms
+            target: { role: button, name: 't:channelManage.deleteRooms' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:channelManage.deleteDialog.confirm' }
+      expect:
+          - actor: member
+            target: { role: checkbox }
+            assert: { count: 0 }
+            within_ms: 30000
+          - actor: member
+            target: { role: button, name: 't:channelManage.readAll' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:channelManage.leaveRooms' }
+            assert: { enabled: false }
+
+    - id: web.place.channel-manage.same-order-as-home
+      title: Rooms appear in the same order and with the same names as on the home list
+      type: restore
+      priority: P2
+      status: ready
+      note: The order is judged by comparing the rows page_query lists on the two screens; the asserts cover the names.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createChannel.done' }
+          - actor: owner
+            do: go back to the home screen and note the order of the room rows other than the self chat
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management and compare the order of the rooms that carry a checkbox with the order noted on home
+            target: { role: button, name: 't:placeSettings.channelManage' }
+      expect:
+          - actor: owner
+            target: { role: checkbox, name: 'g${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:channelList.selfChannel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: check the room just created
+            target: { role: checkbox, name: 'g${run}' }
+          - actor: owner
+            do: press delete rooms
+            target: { role: button, name: 't:channelManage.deleteRooms' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:channelManage.deleteDialog.confirm' }

@@ -82,7 +82,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: The place cap check is skipped in dev and local builds, so the dialog needs a production-class build; it also needs a cloud with five places, which no seed has. The description interpolates the cap, so it is not targeted.
+      note: The place cap check is skipped in dev and local builds, so the dialog needs a production-class build; it also needs a cloud with five places, which no seed has. The description carries markup, so it is not targeted.
       actors: [owner]
       seed: base
       given:

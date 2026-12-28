@@ -1,0 +1,507 @@
+screen:
+    id: web.place.profile
+    kind: route
+    route: /place/:placeId/settings/profile
+    sources:
+        - apps/web/src/app/features/place/pages/PlaceProfilePage.tsx
+        - apps/web/src/app/ui/components/PlaceProfileForm.tsx
+        - apps/web/src/app/hooks/usePlaceProfileAbsent.ts
+        - apps/web/src/app/hooks/useSetMyPlaceProfile.ts
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable: []
+scenarios:
+    - id: web.place.profile.edit-nick
+      title: A user changes their nickname, saves and sees the success toast
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.successToast' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.profile.create-profile
+      title: A user with no profile creates one from an empty form
+      type: happy
+      priority: P0
+      status: ready
+      note: A place without a profile is made by creating a place and leaving the profile step unsaved. Each run leaves one more place in the cloud; the place cap does not apply in dev and local builds.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button and wait for the profile step
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: leave the profile step unsaved by opening the account page by address
+            path: /mypage
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: type a nickname into the empty field
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.successToast' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.profile.change-photo
+      title: A user changes their profile photo
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload for the photo, and the photo is picked through the system file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press the photo and choose a small image in the file chooser
+            target: { role: button, name: 't:placeProfileEdit.photoLabel' }
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.successToast' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.place.profile.absent-profile-empty-form
+      title: With no profile the form is empty
+      type: empty
+      priority: P1
+      status: ready
+      note: A place without a profile is made by creating a place and leaving the profile step unsaved. Each run leaves one more place in the cloud.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button and wait for the profile step
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: leave the profile step unsaved by opening the account page by address
+            path: /mypage
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+      expect:
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { value: '' }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: false }
+
+    - id: web.place.profile.save-failed
+      title: A save that fails shows the error text
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The save goes over the chat connection, which the Studio offline switch does not cut, and nothing in the UI can make the server refuse it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the seeded place is the active place, and the server fails the profile save
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.saveError' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { value: 'n${run}' }
+
+    - id: web.place.profile.own-profile-only
+      title: Anyone changes only their own nickname
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and the seeded place is active for both
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: member
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'm${run}'
+          - actor: member
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row and check that only the row of member carries the new nickname
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: owner
+            target: { text: 'm${run}' }
+            assert: { count: 1 }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:placeMembers.badge.owner' }
+            assert: { visible: true }
+
+    - id: web.place.profile.nick-length-hint
+      title: A nickname over the length limit turns the hint into an error
+      type: boundary
+      priority: P1
+      status: ready
+      note: The error line reuses the hint's own text, so the over-limit state is read from the counter and the disabled button.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: replace the nickname with 21 characters
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'abcdefghijklmnopqrstu'
+      expect:
+          - actor: owner
+            target: { text: '21/20' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeProfileEdit.nameHint' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: false }
+
+    - id: web.place.profile.exit-guard-when-dirty
+      title: Leaving after an edit opens the exit confirmation
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeProfileEdit.exitTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.exitContinue' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+
+    - id: web.place.profile.existing-nick-seeded
+      title: Opening the screen again shows the saved nickname in the form
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save and wait for the hub to come back
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: press the my profile row again
+            target: { role: button, name: 't:placeSettings.myProfile' }
+      expect:
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { value: 'n${run}' }
+            within_ms: 10000
+
+    - id: web.place.profile.image-size-error
+      title: A photo that is too large shows the size error
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is picked through the system file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the profile screen with an image file larger than 10MB
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press the photo and choose the large image in the file chooser
+            target: { role: button, name: 't:placeProfileEdit.photoLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.profile.form-waits-for-read
+      title: The form is not drawn until the profile read has finished
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The profile read goes over the chat connection, which the Studio offline switch and latency setting do not cut or slow.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the seeded place is the active place, and the profile read is held back
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeProfileEdit.header' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.place.profile.refuses-during-site-switch
+      title: A save is refused while a place switch is in progress
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a place switch to be held in flight over the chat connection, which the Studio tools cannot do.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has typed a new nickname and a place switch has started but not finished
+      steps:
+          - actor: owner
+            do: press done while the switch is still in progress
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.saveError' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.profile.other-place-url
+      title: Saving from the address of a place the session is not on
+      type: navigation
+      priority: P2
+      status: undefined
+      note: The save always goes to the active place whatever the address says; whether the screen should switch place, refuse or redirect for another place's address is not decided.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has two places and the second one is the active place
+      steps:
+          - actor: owner
+            do: open the profile screen of the first place by its address
+            path: /place/:placeId/settings/profile
+          - actor: owner
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }

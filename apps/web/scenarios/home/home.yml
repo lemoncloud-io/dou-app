@@ -304,7 +304,6 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The line's own name is an interpolated key (homePage.findMe with a count), so the tap step has no target; it is the only button between the tab row and the room list.
       actors: [owner, member]
       seed: chatting
       given:
@@ -319,6 +318,7 @@ scenarios:
             path: /
           - actor: owner
             do: tap the looking-for-you line under the tab row once it shows a count
+            target: { role: button, name: { t: homePage.findMe, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:notifications.findMe.footnote' }
@@ -529,7 +529,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs a place where the signed-in person has no profile yet (the server answers that none is active); the seeds give every person a profile. The banner title is an interpolated key (placeProfileBanner.title with the place name).
+      note: Needs a place where the signed-in person has no profile yet (the server answers that none is active); the seeds give every person a profile.
       actors: [member]
       seed: chatting
       given:
@@ -549,6 +549,10 @@ scenarios:
             do: save the profile
             target: { role: button, name: 't:placeProfileCreate.done' }
       expect:
+          - actor: member
+            target: { text: { t: placeProfileBanner.title, vars: { place: '*' } } }
+            assert: { count: 0 }
+            within_ms: 5000
           - actor: member
             target: { role: button, name: 't:placeProfileBanner.action' }
             assert: { count: 0 }
@@ -1048,9 +1052,7 @@ scenarios:
       title: A room row shows its counts of unread mentions and thread replies
       type: multi
       priority: P1
-      status: blocked
-      blocked_by: unnamed
-      note: The two badges in apps/web/src/app/features/home/components/ChannelList.tsx (ActivityCountBadge) are named only by interpolated keys, channelList.activity.mentions and channelList.activity.threads with a count, which this format cannot write; their visible text is a bare number.
+      status: ready
       actors: [owner, member]
       seed: chatting
       given:
@@ -1070,9 +1072,12 @@ scenarios:
             target: { role: tab, name: 't:homePage.tabs.group' }
       expect:
           - actor: owner
-            target: { role: status, name: '1' }
+            target: { role: status, name: { t: channelList.activity.mentions, vars: { count: 1 } } }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { role: status, name: { t: channelList.activity.threads, vars: { count: 1 } } }
+            assert: { visible: true }
 
     - id: web.home.home.place-chip-unread
       title: A message in another place shows an unread count on that place's chip
@@ -1333,7 +1338,6 @@ scenarios:
       type: empty
       priority: P2
       status: ready
-      note: The line's own name is an interpolated key (homePage.findMe with a count). The assert uses the sheet title key instead, whose text is the line's text without the number, so it matches neither the line nor an open sheet.
       actors: [owner]
       seed: base
       given:
@@ -1344,12 +1348,9 @@ scenarios:
             path: /
       expect:
           - actor: owner
-            target: { role: tab, name: 't:homePage.tabs.all' }
-            assert: { visible: true }
-            within_ms: 5000
-          - actor: owner
-            target: { text: 't:notifications.findMe.title' }
+            target: { role: button, name: { t: homePage.findMe, vars: { count: '*' } } }
             assert: { count: 0 }
+            within_ms: 5000
 
     - id: web.home.home.refresh-fails-keeps-list
       title: A refresh that fails still drops its indicator and keeps the list
@@ -1846,7 +1847,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on a paid subscription provisioning a cloud, whose completion the server announces; the toast text is an interpolated key (notifications.cloudActivated.title with the cloud name).
+      note: Leans on a paid subscription provisioning a cloud, whose completion the server announces.
       actors: [owner]
       seed: base
       given:
@@ -1856,6 +1857,10 @@ scenarios:
             do: go to the home screen and wait for the cloud's setup to finish
             path: /
       expect:
+          - actor: owner
+            target: { text: { t: notifications.cloudActivated.title, vars: { name: '*' } } }
+            assert: { visible: true }
+            within_ms: 30000
           - actor: owner
             target: { role: button, name: 't:homePage.switchCloud' }
             assert: { visible: true }

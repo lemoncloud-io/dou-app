@@ -1,0 +1,167 @@
+screen:
+    id: web.invite.place-link
+    kind: route
+    route: /invite/place/:placeId/link
+    sources:
+        - apps/web/src/app/features/invite/pages/PlaceInviteLinkPage.tsx
+        - apps/web/src/app/features/channels/components/InviteLinkView.tsx
+    docs: apps/web/docs/feature/invite/place-invite.md
+    not_applicable:
+        - type: error
+          reason: The screen makes no server call.
+        - type: permission
+          reason: The screen before it already lets only the owner through.
+        - type: boundary
+          reason: There is no limit on length or count.
+        - type: offline
+          reason: The screen makes no server call.
+        - type: multi
+          reason: No other user's action reaches this screen.
+scenarios:
+    - id: web.invite.place-link.copy-link
+      title: The owner copies the invite link
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The outcome is a clipboard write, which the Studio tools cannot read back or grant, so the copied link cannot be checked.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the place invite link screen after creating an invite from the sheet
+      steps:
+          - actor: owner
+            do: press the copy link button
+            target: { role: button, name: 't:inviteLink.copyLink' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteLink.copyDone' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.invite.place-link.share-link
+      title: The owner shares the invite link
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's share sheet (env), which is a system screen, and the web fallback writes the clipboard (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the place invite link screen after creating an invite from the sheet
+      steps:
+          - actor: owner
+            do: press the share link button
+            target: { role: button, name: 't:inviteLink.share' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteLink.shared' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.invite.place-link.no-link-goes-home
+      title: An address opened directly with no link is sent home
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the link screen of a place by address, without having created a link
+            path: '/invite/place/missing-${run}/link'
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { count: 0 }
+
+    - id: web.invite.place-link.close-leaves-flow
+      title: Close leaves the whole invite flow at once
+      type: navigation
+      priority: P1
+      status: ready
+      note: The invited number becomes a place member as soon as the invite is issued, so each run leaves one more pending member.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place, which they own, selected
+      steps:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place invite entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+          - actor: owner
+            do: press the send invite link button under the guide
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form, one that no earlier run used
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: press the close button of the link screen
+            target: { role: button, name: 't:inviteLink.close' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:placeInvite.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.invite.place-link.refresh-loses-link
+      title: A reload loses the link kept in the route state and goes home
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The route state survives an ordinary browser reload, and opening the address again drops it; the Studio tools only open addresses, so a true reload cannot be driven.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the place invite link screen after creating an invite from the sheet
+      steps:
+          - actor: owner
+            do: reload the page
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
