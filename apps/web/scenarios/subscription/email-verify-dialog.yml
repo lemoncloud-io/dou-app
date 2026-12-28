@@ -21,8 +21,8 @@ scenarios:
       type: happy
       priority: P0
       status: blocked
-      blocked_by: env
-      note: Leans on an email verification code being delivered, which fails locally. It also needs seed data, a subscription, so cloud management lists the owner's clouds, and a cloud with no recovery email. A development build sends the final confirmation as a dry run, so whether the address then shows on the cloud locally is not confirmed.
+      blocked_by: seed
+      note: The seed data has neither a subscription, which cloud management needs to list the clouds, nor a cloud with no recovery email. A development build sends the final confirmation as a dry run, so whether the address then shows on the cloud locally is not confirmed.
       actors: [owner]
       seed: base
       given:
@@ -37,12 +37,12 @@ scenarios:
           - actor: owner
             do: type an email address
             target: { label: 't:addAccount.emailLabel' }
-            input: 'owner-${run}@example.com'
+            input: 'owner-${run}@example.test'
           - actor: owner
             do: press send code
             target: { role: button, name: 't:addAccount.sendCode' }
           - actor: owner
-            do: type the code from the email
+            do: read the newest code sent to the address and type it
             target: { label: 't:addAccount.verificationTitle' }
       expect:
           - actor: owner
@@ -50,7 +50,7 @@ scenarios:
             assert: { count: 0 }
             within_ms: 10000
           - actor: owner
-            target: { text: 'owner-${run}@example.com' }
+            target: { text: 'owner-${run}@example.test' }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
@@ -68,7 +68,7 @@ scenarios:
       seed: base
       given:
           - owner has a running subscription and a cloud with no recovery email
-          - another account has registered taken@example.com on one of its clouds
+          - another account has registered taken@example.test on one of its clouds
       steps:
           - actor: owner
             do: open cloud management and go to that cloud's information screen
@@ -79,7 +79,7 @@ scenarios:
           - actor: owner
             do: type the address the other account registered
             target: { label: 't:addAccount.emailLabel' }
-            input: 'taken@example.com'
+            input: 'taken@example.test'
           - actor: owner
             do: press send code
             target: { role: button, name: 't:addAccount.sendCode' }
@@ -100,15 +100,15 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Leans on an email verification code being delivered, which fails locally. It also needs seed data, a subscription and a cloud with no recovery email.
+      blocked_by: seed
+      note: The seed data has neither a subscription, which cloud management needs to list the clouds, nor a cloud with no recovery email.
       actors: [owner]
       seed: base
       given:
-          - owner has the email dialog open for a cloud with no recovery email and a code was sent
+          - owner has the email dialog open for a cloud with no recovery email and a code was sent to an address ending in @example.test
       steps:
           - actor: owner
-            do: type the code from the email and press nothing else
+            do: read the newest code sent to the address and type it, then press nothing else
             target: { label: 't:addAccount.verificationTitle' }
       expect:
           - actor: owner
@@ -124,12 +124,12 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Leans on an email verification code being sent, which fails locally. It also needs seed data, a subscription and a cloud with no recovery email. The timer is a bare countdown with no name, so the agent reads that it went back to its starting value; the helper line under the code field stands for the running state.
+      blocked_by: seed
+      note: The seed data has neither a subscription, which cloud management needs to list the clouds, nor a cloud with no recovery email. The timer is a bare countdown with no name, so the agent reads that it went back to its starting value; the helper line under the code field stands for the running state.
       actors: [owner]
       seed: base
       given:
-          - owner has the email dialog open for a cloud with no recovery email and a code was sent a while ago
+          - owner has the email dialog open for a cloud with no recovery email and a code was sent to an address ending in @example.test a while ago
       steps:
           - actor: owner
             do: press resend next to the code field and read the countdown, which starts over
@@ -184,12 +184,12 @@ scenarios:
       type: error
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Leans on an email verification code being sent, which fails locally; the code field stays off until a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. The typed code has the length the dialog expects, six digits.
+      blocked_by: seed
+      note: The seed data has neither a subscription, which cloud management needs to list the clouds, nor a cloud with no recovery email. The typed code has the length the dialog expects, six digits.
       actors: [owner]
       seed: base
       given:
-          - owner has the email dialog open for a cloud with no recovery email and a code was sent
+          - owner has the email dialog open for a cloud with no recovery email and a code was sent to an address ending in @example.test
       steps:
           - actor: owner
             do: type a full-length code that is not the one that was sent
@@ -215,7 +215,7 @@ scenarios:
       seed: base
       given:
           - owner has a running subscription and two clouds
-          - the first cloud has used@example.com as its recovery email and the second has none
+          - the first cloud has used@example.test as its recovery email and the second has none
       steps:
           - actor: owner
             do: open cloud management and go to the second cloud's information screen
@@ -226,7 +226,7 @@ scenarios:
           - actor: owner
             do: type the first cloud's address
             target: { label: 't:addAccount.emailLabel' }
-            input: 'used@example.com'
+            input: 'used@example.test'
           - actor: owner
             do: press send code
             target: { role: button, name: 't:addAccount.sendCode' }
@@ -245,7 +245,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: Needs a server failure on the send call, which the Studio tools cannot inject (net.offline only cuts the page's own requests, not the engine connection). It also needs seed data, a subscription and a cloud with no recovery email. Code delivery is known to fail locally, which may raise this toast with no injection; that was not confirmed. The body is the first send; a failed resend shows the key addAccount.resendFailed instead.
+      note: Needs a server failure on the send call, which the Studio tools cannot inject (net.offline only cuts the page's own requests, not the engine connection). It also needs seed data, a subscription and a cloud with no recovery email. The body is the first send; a failed resend shows the key addAccount.resendFailed instead.
       actors: [owner]
       seed: base
       given:
@@ -261,7 +261,7 @@ scenarios:
           - actor: owner
             do: type an email address
             target: { label: 't:addAccount.emailLabel' }
-            input: 'owner-${run}@example.com'
+            input: 'owner-${run}@example.test'
           - actor: owner
             do: press send code
             target: { role: button, name: 't:addAccount.sendCode' }
@@ -279,12 +279,12 @@ scenarios:
       type: boundary
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Leans on an email verification code being sent, which fails locally; the timer starts only after a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. The timer runs three minutes, longer than one expectation may wait, so the wait is a step.
+      blocked_by: seed
+      note: The seed data has neither a subscription, which cloud management needs to list the clouds, nor a cloud with no recovery email. The timer runs three minutes, longer than one expectation may wait, so the wait is a step.
       actors: [owner]
       seed: base
       given:
-          - owner has the email dialog open for a cloud with no recovery email and a code was just sent
+          - owner has the email dialog open for a cloud with no recovery email and a code was just sent to an address ending in @example.test
       steps:
           - actor: owner
             do: wait until the countdown under the code field reaches zero
@@ -302,12 +302,12 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Leans on an email verification code being sent, which fails locally; the code field stays off until a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. The typed text holds three digits, fewer than a full code, so no check starts.
+      blocked_by: seed
+      note: The seed data has neither a subscription, which cloud management needs to list the clouds, nor a cloud with no recovery email. The typed text holds three digits, fewer than a full code, so no check starts.
       actors: [owner]
       seed: base
       given:
-          - owner has the email dialog open for a cloud with no recovery email and a code was sent
+          - owner has the email dialog open for a cloud with no recovery email and a code was sent to an address ending in @example.test
       steps:
           - actor: owner
             do: type letters and digits mixed into the code field
@@ -326,12 +326,12 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Leans on an email verification code being sent, which fails locally; the timer starts only after a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. A colour is not one of the things an expectation can assert, and the countdown has no name, so the agent judges the colour from a screenshot.
+      blocked_by: seed
+      note: The seed data has neither a subscription, which cloud management needs to list the clouds, nor a cloud with no recovery email. A colour is not one of the things an expectation can assert, and the countdown has no name, so the agent judges the colour from a screenshot.
       actors: [owner]
       seed: base
       given:
-          - owner has the email dialog open for a cloud with no recovery email and a code was just sent
+          - owner has the email dialog open for a cloud with no recovery email and a code was just sent to an address ending in @example.test
       steps:
           - actor: owner
             do: wait until the countdown under the code field has 60 seconds or less left and look at its colour, which is red
@@ -349,12 +349,12 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs seed data, a subscription, a cloud with no recovery email and a released cloud of the same account that had a recovery email. The address below stands for the released cloud's. The send then goes on to code delivery, which fails locally, so only the missing refusal is asserted.
+      note: Needs seed data, a subscription, a cloud with no recovery email and a released cloud of the same account that had a recovery email. The address below stands for the released cloud's. Only the missing refusal is asserted.
       actors: [owner]
       seed: base
       given:
           - owner has a running subscription and a cloud with no recovery email
-          - a released cloud of the same account had freed@example.com as its recovery email
+          - a released cloud of the same account had freed@example.test as its recovery email
       steps:
           - actor: owner
             do: open cloud management and go to the information screen of the cloud with no recovery email
@@ -365,7 +365,7 @@ scenarios:
           - actor: owner
             do: type the released cloud's address
             target: { label: 't:addAccount.emailLabel' }
-            input: 'freed@example.com'
+            input: 'freed@example.test'
           - actor: owner
             do: press send code
             target: { role: button, name: 't:addAccount.sendCode' }
@@ -382,12 +382,12 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Leans on an email verification code being sent, which fails locally; the timer and the code field are live only after a send succeeds. It also needs seed data, a subscription and a cloud with no recovery email. The header's close button has an untranslated name, Close.
+      blocked_by: seed
+      note: The seed data has neither a subscription, which cloud management needs to list the clouds, nor a cloud with no recovery email. The header's close button has an untranslated name, Close.
       actors: [owner]
       seed: base
       given:
-          - owner has the email dialog open for a cloud with no recovery email, an address typed and a code sent
+          - owner has the email dialog open for a cloud with no recovery email, an address ending in @example.test typed and a code sent
       steps:
           - actor: owner
             do: press the close button in the dialog's header

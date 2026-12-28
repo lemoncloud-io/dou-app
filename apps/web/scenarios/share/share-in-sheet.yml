@@ -1478,7 +1478,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice. Signing in again also leans on a verification code being delivered.'
+      note: 'Needs a received share item that the app shell holds and answers for by its id; nothing holds one locally, so the sheet ends with the nothing-to-share notice.'
       actors: [owner]
       seed: chatting
       given:
