@@ -83,14 +83,13 @@ scenarios:
       title: After a sign-in that started inside the app the user is one step back, on the screen they came from
       type: navigation
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Leaving happens only after a sign-in completes, and no sign-in method completes on the local backend (Google needs a real account, phone needs a delivered code).
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the MY tab
@@ -98,7 +97,17 @@ scenarios:
           - actor: guest
             do: go to the login screen from the sign-in entry of the MY tab
           - actor: guest
-            do: sign in with any method the environment can complete
+            do: press the phone number button
+            target: { testid: login-phone }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { role: heading, name: 't:mypage.title' }
@@ -108,6 +117,10 @@ scenarios:
             target: { testid: login-phone }
             assert: { count: 0 }
             within_ms: 5000
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.mypage.login.apple-sign-in
       title: Signing in with Apple leaves the login screen
@@ -410,20 +423,29 @@ scenarios:
       title: After a sign-in on a login screen opened by address the user lands on home
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Leaving happens only after a sign-in completes, and no sign-in method completes on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is off, so this route draws the earlier login screen
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
-            do: sign in with any method the environment can complete
+            do: press the phone number button
+            target: { testid: login-phone }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: ask for the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
       expect:
           - actor: guest
             target: { role: button, name: 't:bottomNav.chat' }
@@ -433,6 +455,10 @@ scenarios:
             target: { testid: login-phone }
             assert: { count: 0 }
             within_ms: 5000
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.mypage.login.one-screen-when-flag-on
       title: With oneScreenLogin on the route draws the one-screen login

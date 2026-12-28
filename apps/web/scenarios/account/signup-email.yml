@@ -20,24 +20,23 @@ scenarios:
       title: An email address and the verify button lead to the code step
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
       expect:
           - actor: guest
             target: { role: heading, name: 't:signup.verificationTitle' }
@@ -92,7 +91,7 @@ scenarios:
           - actor: guest
             do: type a new email address
             target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            input: 'scenario-${run}@example.test'
           - actor: guest
             do: press the clear button inside the field
             target: { role: button, name: 't:common.clear' }
@@ -148,7 +147,7 @@ scenarios:
           - actor: guest
             do: type a new email address
             target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            input: 'scenario-${run}@example.test'
           - actor: guest
             do: press the button that sends the code
             target: { role: button, name: 't:signup.emailVerify' }
@@ -183,7 +182,7 @@ scenarios:
           - actor: guest
             do: type a new email address
             target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            input: 'scenario-${run}@example.test'
           - actor: guest
             do: press the button that sends the code
             target: { role: button, name: 't:signup.emailVerify' }
@@ -221,13 +220,12 @@ scenarios:
       title: The next step replaces this screen, so back does not return to it
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open home
@@ -237,14 +235,14 @@ scenarios:
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: press the back button on the code screen
-            target: { role: button, name: 't:common.back' }
+            target: { role: button, name: t:common.back }
       expect:
           - actor: guest
             target: { testid: bottom-tab-chat }
@@ -270,7 +268,7 @@ scenarios:
           - actor: guest
             do: type a new email address
             target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            input: 'scenario-${run}@example.test'
           - actor: guest
             do: reload the app
       expect:

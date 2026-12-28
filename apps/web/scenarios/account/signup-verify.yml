@@ -21,26 +21,26 @@ scenarios:
       title: The sixth digit submits by itself and leads to the password step
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
-            do: type the six-digit code that arrived by email, one digit per box
+            do: read the newest code sent to the address and type it, one digit per box
             target: { role: textbox }
       expect:
           - actor: guest
@@ -55,24 +55,24 @@ scenarios:
       title: A wrong code shows an error notice and stays on the screen
       type: error
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: type six digits that are not the code
             target: { role: textbox }
@@ -119,31 +119,31 @@ scenarios:
       title: Resend resets the countdown and clears the typed digits
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: type three digits
             target: { role: textbox }
             input: '123'
           - actor: guest
             do: press resend
-            target: { role: button, name: 't:signup.resend' }
+            target: { role: button, name: t:signup.resend }
       expect:
           - actor: guest
             target: { role: button, name: 't:signup.resend' }
@@ -160,32 +160,32 @@ scenarios:
       title: After fixing one digit the complete button confirms the code
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
-            do: type the code with its last digit wrong and wait for the error notice
+            do: read the newest code sent to the address, type it with its last digit wrong and wait for the error notice
             target: { role: textbox }
           - actor: guest
             do: replace the last digit with the right one
           - actor: guest
             do: press the complete button
-            target: { role: button, name: 't:signup.complete' }
+            target: { role: button, name: t:signup.complete }
       expect:
           - actor: guest
             target: { role: heading, name: 't:signup.passwordTitle' }
@@ -196,33 +196,32 @@ scenarios:
       title: The question mark opens the hint bubble and its close button closes it
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: press the question mark next to the countdown
-            target: { role: button, name: 't:common.help' }
+            target: { role: button, name: t:common.help }
           - actor: guest
             do: check that the hint bubble shows
-            target: { text: 't:signup.tooltip' }
+            target: { text: t:signup.tooltip }
           - actor: guest
             do: press the close button of the bubble
-            target: { role: button, name: 't:common.close' }
+            target: { role: button, name: t:common.close }
       expect:
           - actor: guest
             target: { text: 't:signup.tooltip' }
@@ -235,24 +234,24 @@ scenarios:
       title: Fewer than six digits keep the complete button off
       type: empty
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: type five digits
             target: { role: textbox }
@@ -270,8 +269,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. It also needs the resend call to fail, which the Studio tools cannot inject.
+      blocked_by: tool
+      note: Needs the resend call to fail, which the Studio tools cannot inject.
       actors: [guest]
       seed: base
       given:
@@ -283,14 +282,14 @@ scenarios:
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: press resend
-            target: { role: button, name: 't:signup.resend' }
+            target: { role: button, name: t:signup.resend }
       expect:
           - actor: guest
             target: { text: 't:signup.resendFailed' }
@@ -304,24 +303,24 @@ scenarios:
       title: The code takes six digits and no more
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: look at the code boxes
       expect:
@@ -334,24 +333,23 @@ scenarios:
       title: The boxes and the buttons stay on after the countdown reaches zero
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the sign-up screen
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: wait three minutes until the countdown reaches zero
       expect:
@@ -371,8 +369,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The number of check requests is not visible on the page, so the page tools cannot count them either.
+      blocked_by: tool
+      note: The number of check requests is not visible on the page, so the page tools cannot tell whether the submit fired twice.
       actors: [guest]
       seed: base
       given:
@@ -383,16 +381,17 @@ scenarios:
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: slow the network down
-            studio: { latency_ms: 3000 }
+            studio:
+                latency_ms: 3000
           - actor: guest
-            do: type the six-digit code that arrived by email, one digit per box
+            do: read the newest code sent to the address and type it, one digit per box
             target: { role: textbox }
       expect:
           - actor: guest
@@ -409,8 +408,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. It also needs a clipboard paste and the Backspace key, which the Studio tools cannot send. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      blocked_by: tool
+      note: Needs a clipboard paste and the Backspace key, which the Studio tools cannot send. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
@@ -421,11 +420,11 @@ scenarios:
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: paste a six-digit code into the first box
             target: { role: textbox }
@@ -440,13 +439,12 @@ scenarios:
       title: The back button returns to the previous screen
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - guest uses the app without signing in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open home
@@ -456,14 +454,14 @@ scenarios:
             path: /account/signup
           - actor: guest
             do: type a new email address
-            target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:signup.emailVerify' }
+            target: { role: button, name: t:signup.emailVerify }
           - actor: guest
             do: press the back button
-            target: { role: button, name: 't:common.back' }
+            target: { role: button, name: t:common.back }
       expect:
           - actor: guest
             target: { testid: bottom-tab-chat }
@@ -478,7 +476,7 @@ scenarios:
       type: restore
       priority: P2
       status: undefined
-      note: 'Whether a reload keeps the router state is not decided: the module doc only says a step without state goes back to the first screen. Needs the email verification code to be sent, which fails on the local backend.'
+      note: 'Whether a reload keeps the router state is not decided: the module doc only says a step without state goes back to the first screen.'
       actors: [guest]
       seed: base
       given:
@@ -490,7 +488,7 @@ scenarios:
           - actor: guest
             do: type a new email address
             target: { role: textbox, name: 't:signup.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            input: 'scenario-${run}@example.test'
           - actor: guest
             do: press the button that sends the code
             target: { role: button, name: 't:signup.emailVerify' }

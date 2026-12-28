@@ -57,7 +57,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: The local backend does not deliver verification codes, so the phone check cannot finish.
+      note: The question names Google and Apple only in a shell that offers native Google sign-in, and whether the local run has one was not confirmed.
       actors: [guest]
       seed: base
       given:
@@ -73,20 +73,20 @@ scenarios:
             do: go to the login screen from the sign-in entry of the MY tab
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
-            do: type the six digits of the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.verified' }
@@ -107,14 +107,13 @@ scenarios:
       title: After the sign-in the user is back on the screen that sent them to login
       type: navigation
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: Leaving happens only after a sign-in completes, and no sign-in method completes on the local backend (Google needs a real account, phone needs a delivered code).
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the MY tab
@@ -122,7 +121,20 @@ scenarios:
           - actor: guest
             do: go to the login screen from the sign-in entry of the MY tab
           - actor: guest
-            do: sign in with any method the environment can complete
+            do: choose to continue with a phone number
+            target: { role: button, name: t:oneScreenLogin.phone }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: t:newAccountCheck.firstTime }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: request the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { role: heading, name: 't:mypage.title' }
@@ -132,6 +144,10 @@ scenarios:
             target: { role: heading, name: 't:oneScreenLogin.title' }
             assert: { count: 0 }
             within_ms: 5000
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.auth.one-screen-login.apple-sign-in
       title: Signing in with Apple leaves the login screen signed in
@@ -316,20 +332,32 @@ scenarios:
       title: With nowhere to return to, the sign-in ends on home
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Leaving happens only after a sign-in completes, and no sign-in method completes on the local backend (Google needs a real account, phone needs a delivered code).
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
-            do: sign in with any method the environment can complete
+            do: choose to continue with a phone number
+            target: { role: button, name: t:oneScreenLogin.phone }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: t:newAccountCheck.firstTime }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: request the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { role: button, name: 't:bottomNav.chat' }
@@ -339,6 +367,10 @@ scenarios:
             target: { role: heading, name: 't:oneScreenLogin.title' }
             assert: { count: 0 }
             within_ms: 5000
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.auth.one-screen-login.busy-disables-links
       title: While a social sign-in is out every button and policy link is disabled

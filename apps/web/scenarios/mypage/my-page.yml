@@ -482,23 +482,32 @@ scenarios:
       title: After signing in and coming back the profile replaces the sign in card
       type: restore
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: 'Needs a sign-in that completes: a Google sign-in or a delivered phone code, neither of which works on the local backend.'
+      status: ready
       actors: [guest]
       seed: base
       given:
-          - feature.auth.accountScreens is on
+          - feature.auth.accountScreens is on and feature.auth.oneScreenLogin is off
           - guest uses the app on a device with no account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the MY tab by address
-            path: '/mypage'
+            path: /mypage
           - actor: guest
             do: press the sign in button on the link card
-            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
+            target: { role: button, name: t:mypage.accountScreens.profile.signIn }
           - actor: guest
-            do: finish a sign-in on the login screen
+            do: press the phone number button
+            target: { testid: login-phone }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { testid: mypage-signed-in }
@@ -509,6 +518,10 @@ scenarios:
             assert: { count: 0 }
       e2e:
           - apps/web-e2e/src/specs/oauth-login.spec.ts
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.mypage.my-page.guest-boot-stays-guest
       title: Starting again as a guest shows the no-account group again
@@ -540,31 +553,49 @@ scenarios:
       title: The profile row names the method this sign-in used
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: 'It needs a sign-in made with a phone number, which takes a verification code that the local backend does not deliver.'
-      actors: [owner]
+      status: ready
+      actors: [guest]
       seed: base
       given:
-          - feature.auth.accountScreens is on
-          - owner signed in with a phone number
+          - feature.auth.accountScreens is on and feature.auth.oneScreenLogin is off
+          - guest uses the app on a device with no account, and signs in with a phone number first
+          - the run uses the local backend
       steps:
-          - actor: owner
+          - actor: guest
+            do: open the login screen by address
+            path: /mypage/login
+          - actor: guest
+            do: press the phone number button
+            target: { testid: login-phone }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+          - actor: guest
             do: open the MY tab by address
-            path: '/mypage'
+            path: /mypage
       expect:
-          - actor: owner
+          - actor: guest
             target: { testid: mypage-signed-in }
             assert: { visible: true }
             within_ms: 5000
-          - actor: owner
+          - actor: guest
             target: { text: 't:mypage.accountScreens.signIns.method.phone' }
             assert: { visible: true }
-          - actor: owner
+          - actor: guest
             target: { text: { t: mypage.accountScreens.profile.signedInWith, vars: { method: '*' } } }
             assert: { visible: true }
       e2e:
           - apps/web-e2e/src/specs/account-sign-in-method.spec.ts
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.mypage.my-page.cloud-counts
       title: The clouds row shows how many clouds the user made and how many they joined

@@ -120,8 +120,8 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: env
-      note: The dialog's verification code is sent by email, which fails on the local backend; the dialog opening is all the body checks.
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -137,7 +137,7 @@ scenarios:
             path: /mypage/cloud-manage/:cloudId/detail
           - actor: owner
             do: press register beside the recovery email
-            target: { role: button, name: 't:mypage.cloudManage.detail.emailRegister' }
+            target: { role: button, name: t:mypage.cloudManage.detail.emailRegister }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:addAccount.emailTitle' }
@@ -219,8 +219,8 @@ scenarios:
       type: restore
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Binding an email needs the verification code delivered by email, which fails on the local backend.
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:

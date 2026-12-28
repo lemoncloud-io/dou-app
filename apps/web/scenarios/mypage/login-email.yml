@@ -17,16 +17,38 @@ scenarios:
       title: A user signs in with an email and a password and leaves the screen
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: seed
-      note: It needs an account with an email and a password the runner knows; no seed carries one.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.emailLogin is on, which only developer stages set
           - guest is a device guest, not signed in to an account
-          - an account with an email and a password exists
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: pw-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: pw-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the MY tab
             path: /mypage
@@ -34,16 +56,18 @@ scenarios:
             do: go to the login screen from the sign-in entry of the MY tab
           - actor: guest
             do: continue with email
-            target: { role: button, name: 't:mypageLogin.continueWithEmail' }
+            target: { role: button, name: t:mypageLogin.continueWithEmail }
           - actor: guest
-            do: "type the account's email address"
-            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            do: type the account's email address
+            target: { role: textbox, name: t:mypageLogin.emailLabel }
+            input: scenario-${run}@example.test
           - actor: guest
-            do: "type the account's password"
-            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            do: type the account's password
+            target: { label: t:mypageLogin.passwordPlaceholder }
+            input: pw-${run}
           - actor: guest
             do: sign in
-            target: { role: button, name: 't:mypageLogin.submit' }
+            target: { role: button, name: t:mypageLogin.submit }
       expect:
           - actor: guest
             target: { role: heading, name: 't:mypage.title' }
@@ -58,6 +82,10 @@ scenarios:
             assert: { count: 0 }
       e2e:
           - apps/web-e2e/src/specs/account-sign-in-method.spec.ts
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.mypage.login-email.wrong-credentials-toast
       title: A refused sign-in shows an error toast and the user stays on the screen
@@ -150,16 +178,38 @@ scenarios:
       title: After a sign-in that started inside the app the user is two steps back, on the screen they came from
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: It needs an account with an email and a password the runner knows; no seed carries one.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.emailLogin is on, which only developer stages set
           - guest is a device guest, not signed in to an account
-          - an account with an email and a password exists
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: pw-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: pw-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the MY tab
             path: /mypage
@@ -167,16 +217,18 @@ scenarios:
             do: go to the login screen from the sign-in entry of the MY tab
           - actor: guest
             do: continue with email
-            target: { role: button, name: 't:mypageLogin.continueWithEmail' }
+            target: { role: button, name: t:mypageLogin.continueWithEmail }
           - actor: guest
-            do: "type the account's email address"
-            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            do: type the account's email address
+            target: { role: textbox, name: t:mypageLogin.emailLabel }
+            input: scenario-${run}@example.test
           - actor: guest
-            do: "type the account's password"
-            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            do: type the account's password
+            target: { label: t:mypageLogin.passwordPlaceholder }
+            input: pw-${run}
           - actor: guest
             do: sign in
-            target: { role: button, name: 't:mypageLogin.submit' }
+            target: { role: button, name: t:mypageLogin.submit }
       expect:
           - actor: guest
             target: { role: heading, name: 't:mypage.title' }
@@ -190,6 +242,10 @@ scenarios:
             target: { testid: login-email-submit }
             assert: { count: 0 }
             within_ms: 5000
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.mypage.login-email.back-to-login
       title: The back button returns to the login screen
@@ -304,28 +360,52 @@ scenarios:
       title: After a sign-in on a screen opened by address the user lands on home
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: It needs an account with an email and a password the runner knows; no seed carries one.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.emailLogin is on, which only developer stages set
           - guest is a device guest, not signed in to an account
-          - an account with an email and a password exists
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: pw-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: pw-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the email login screen
             path: /mypage/login/email
           - actor: guest
-            do: "type the account's email address"
-            target: { role: textbox, name: 't:mypageLogin.emailLabel' }
+            do: type the account's email address
+            target: { role: textbox, name: t:mypageLogin.emailLabel }
+            input: scenario-${run}@example.test
           - actor: guest
-            do: "type the account's password"
-            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            do: type the account's password
+            target: { label: t:mypageLogin.passwordPlaceholder }
+            input: pw-${run}
           - actor: guest
             do: sign in
-            target: { role: button, name: 't:mypageLogin.submit' }
+            target: { role: button, name: t:mypageLogin.submit }
       expect:
           - actor: guest
             target: { role: button, name: 't:bottomNav.chat' }
@@ -335,6 +415,10 @@ scenarios:
             target: { testid: login-email-submit }
             assert: { count: 0 }
             within_ms: 5000
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.mypage.login-email.reload-clears-form
       title: A reload empties what was typed

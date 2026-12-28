@@ -18,34 +18,32 @@ scenarios:
       title: "A guest who types six digits is confirmed at once and the session becomes that number's account"
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
-            do: type the six digits of the delivered code and press nothing else
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number, type it and press nothing else
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.verified' }
@@ -55,19 +53,22 @@ scenarios:
             target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
             assert: { count: 0 }
             within_ms: 5000
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.auth.phone-verify.link-mode-verify-then-confirm
       title: An account without a number verifies the code and then links the number with the button
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [owner]
       seed: base
       given:
           - feature.auth.accountScreens is on
-          - owner is signed in with a social account that has no phone number linked
+          - owner is signed in to an account with no phone number linked
+          - the run uses the local backend
       steps:
           - actor: owner
             do: open the sign-in methods screen
@@ -76,18 +77,17 @@ scenarios:
             do: start linking a phone number and continue through the sheet to the phone check
             target: { testid: sign-in-attach-phone }
           - actor: owner
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: owner
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: owner
-            do: type the six digits of the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
           - actor: owner
             do: confirm with the button once the code is accepted
-            target: { role: button, name: 't:phoneVerify.complete' }
+            target: { role: button, name: t:phoneVerify.complete }
       expect:
           - actor: owner
             target: { text: 't:phoneVerify.verified' }
@@ -102,34 +102,32 @@ scenarios:
       title: A wrong code shows the wrong-code text
       type: error
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: type six digits that are not the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
             input: '000000'
       expect:
           - actor: guest
@@ -144,16 +142,33 @@ scenarios:
       title: Linking a number that belongs to someone else shows the already-linked text
       type: error
       priority: P0
-      status: blocked
-      blocked_by: env
-      note: It also needs a second account that already holds the number. The local backend does not deliver verification codes, so no code arrives to type.
-      actors: [owner]
+      status: ready
+      actors: [owner, guest]
       seed: base
       given:
-          - feature.auth.accountScreens is on
-          - owner is signed in with a social account that has no phone number linked
-          - the number typed is already linked to another account
+          - feature.auth.accountScreens and feature.auth.oneScreenLogin are on
+          - owner is signed in to an account with no phone number linked
+          - guest is a device guest on a second device, and signs in first so that another account holds the number
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: t:oneScreenLogin.phone }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: t:newAccountCheck.firstTime }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: request the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
           - actor: owner
             do: open the sign-in methods screen
             path: /mypage/account/sign-ins
@@ -161,15 +176,14 @@ scenarios:
             do: start linking a phone number and continue through the sheet to the phone check
             target: { testid: sign-in-attach-phone }
           - actor: owner
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type the number the other account signed in with
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: owner
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: owner
-            do: type the six digits of the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: owner
             target: { text: 't:phoneVerify.linkOccupied' }
@@ -178,13 +192,17 @@ scenarios:
           - actor: owner
             target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
             assert: { visible: true }
+      cleanup:
+          - actor: guest
+            do: sign out so the next run starts signed out
+            path: /auth/logout
 
     - id: web.auth.phone-verify.mode-by-role
       title: A guest gets the check in login mode and an account without a number gets it in link mode
       type: permission
       priority: P0
       status: draft
-      note: The mode has no visible mark before a code is typed (login confirms on the sixth digit, link waits for the button), and no code is delivered locally. The body only confirms that the guest is asked to verify.
+      note: The mode has no visible mark before a code is typed (login confirms on the sixth digit, link waits for the button). The body only confirms that the guest is asked to verify.
       actors: [guest]
       seed: base
       given:
@@ -208,34 +226,34 @@ scenarios:
       title: Resend delivers a new code and a new time left
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: wait fifteen seconds so the resend cooldown passes
           - actor: guest
             do: ask for the code again
-            target: { role: button, name: 't:phoneVerify.resend' }
+            target: { role: button, name: t:phoneVerify.resend }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.resent' }
@@ -355,32 +373,30 @@ scenarios:
       title: An expired code shows the expired text and only resend still works
       type: error
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
           - the time left of the requested code has run out
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: wait until the time left reaches zero
       expect:
@@ -399,8 +415,8 @@ scenarios:
       type: error
       priority: P1
       status: blocked
-      blocked_by: env
-      note: It also needs the session switch to fail, which no tool can cause. The local backend does not deliver verification codes, so no code arrives to type.
+      blocked_by: tool
+      note: Needs the session switch after the confirm to fail, which no tool can cause.
       actors: [guest]
       seed: base
       given:
@@ -413,20 +429,20 @@ scenarios:
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
-            do: type the six digits of the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.sessionSwitchFailed' }
@@ -444,8 +460,8 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: env
-      note: 'The account-split banner is drawn only on the full-screen check of a relay invite (RelayInviteAccept.tsx). Making a relay invite needs a verified phone number, and the local backend does not deliver verification codes.'
+      blocked_by: tool
+      note: The invite link leaves the inviter only through the SMS composer or the clipboard, and no step is known to read either, so the guest cannot open it. The account-split banner is drawn only on the full-screen check of a relay invite (RelayInviteAccept.tsx).
       actors: [guest]
       seed: base
       given:
@@ -471,8 +487,8 @@ scenarios:
       type: boundary
       priority: P1
       status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      blocked_by: tool
+      note: The screen shows this text only for a 429 answer to the code check. The server code answers wrong codes with 403 and then 400, never 429, so the answer would have to be injected.
       actors: [guest]
       seed: base
       given:
@@ -484,23 +500,23 @@ scenarios:
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: type a wrong six-digit code five times, clearing the field in between
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
           - actor: guest
             do: type a sixth wrong code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
             input: '000006'
       expect:
           - actor: guest
@@ -512,38 +528,36 @@ scenarios:
       title: At zero time left the code field turns to an error and submitting is blocked
       type: boundary
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: type five digits and wait until the time left reaches zero
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
             input: '12345'
           - actor: guest
             do: type the sixth digit
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
             input: '123456'
       expect:
           - actor: guest
@@ -557,33 +571,31 @@ scenarios:
       title: When the sheet closes after the check, what was typed on the calling screen is still there
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [owner]
       seed: chatting
       given:
           - owner is signed in with a social account that has no phone number linked
+          - the run uses the local backend
       steps:
           - actor: owner
-            do: 'open the 1:1 invite form'
+            do: open the 1:1 invite form
             path: /invite/contact
           - actor: owner
             do: start the phone check from the prompt
-            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+            target: { role: button, name: t:contactInvite.verifyPrompt.cta }
           - actor: owner
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: owner
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: owner
-            do: type the six digits of the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
           - actor: owner
             do: confirm with the button
-            target: { role: button, name: 't:phoneVerify.complete' }
+            target: { role: button, name: t:phoneVerify.complete }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
@@ -597,35 +609,32 @@ scenarios:
       title: Changing the number or the country voids the requested code and its time left
       type: restore
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
-            do: change one digit of the number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345679'
+            do: change the last digit of the number
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
       expect:
           - actor: guest
             target: { role: textbox, name: 't:phoneVerify.codeLabel' }
@@ -643,7 +652,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: The bypass needs an outstanding code request, and the request itself fails on the local backend. The local backend does not deliver verification codes, so no code arrives to type.
+      note: The server accepts the bypass code only on a dev stage, and whether the local backend runs as one was not confirmed.
       actors: [guest]
       seed: base
       given:
@@ -656,20 +665,20 @@ scenarios:
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: press the bypass button
-            target: { role: button, name: 't:phoneVerify.devBypass' }
+            target: { role: button, name: t:phoneVerify.devBypass }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.verified' }
@@ -720,8 +729,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: env
-      note: It also needs the server to answer the send with a refusal. The local backend does not deliver verification codes, so no code arrives to type.
+      blocked_by: tool
+      note: The invite link leaves the inviter only through the SMS composer or the clipboard, and no step is known to read either, so the guest cannot open it.
       actors: [guest]
       seed: base
       given:
@@ -732,10 +741,10 @@ scenarios:
             do: open the link of the invite and accept it up to the phone check
           - actor: guest
             do: type a valid mobile number that ends with the invited four digits but is not the invited number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.inviteMismatch' }
@@ -747,8 +756,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      blocked_by: seed
+      note: Once a number is attached the sign-in methods screen no longer draws the phone link button, so steps cannot reach this check; it needs an account whose number is attached behind an open screen.
       actors: [owner]
       seed: base
       given:
@@ -763,14 +772,14 @@ scenarios:
             target: { testid: sign-in-attach-phone }
           - actor: owner
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: owner
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: owner
-            do: type the six digits of the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: owner
             target: { text: 't:phoneVerify.linkTypeAlreadyLinked' }
@@ -782,8 +791,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: env
-      note: It also needs the server to answer the confirm without a token. The local backend does not deliver verification codes, so no code arrives to type.
+      blocked_by: tool
+      note: Needs the server to answer the confirm without a session token, which no tool can inject.
       actors: [guest]
       seed: base
       given:
@@ -796,20 +805,20 @@ scenarios:
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
-            do: type the six digits of the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.verifyFailed' }
@@ -824,8 +833,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: env
-      note: "It also needs the day's request cap to be used up for the number. The local backend does not deliver verification codes, so no code arrives to type."
+      blocked_by: seed
+      note: Needs a number whose requests for the day are used up. No starting data carries one, and using them up by steps was not checked.
       actors: [guest]
       seed: base
       given:
@@ -838,17 +847,17 @@ scenarios:
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.tooManyRequests' }
@@ -862,34 +871,32 @@ scenarios:
       title: A resend answered with 429 shows the wait text
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: ask for the code again within the cooldown
-            target: { role: button, name: 't:phoneVerify.resend' }
+            target: { role: button, name: t:phoneVerify.resend }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.cooldown' }
@@ -900,37 +907,35 @@ scenarios:
       title: Past five resends or extensions a dialog shows without asking the server
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: The local backend does not deliver verification codes, so no code arrives to type.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
-            do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
-            input: '01012345678'
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: ask for the code again five times, waiting out the cooldown each time
-            target: { role: button, name: 't:phoneVerify.resend' }
+            target: { role: button, name: t:phoneVerify.resend }
           - actor: guest
             do: ask a sixth time
-            target: { role: button, name: 't:phoneVerify.resend' }
+            target: { role: button, name: t:phoneVerify.resend }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.limit.resend.title' }
@@ -1006,8 +1011,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: env
-      note: It also needs a clipboard paste into the code field, which the tools do not have. The local backend does not deliver verification codes, so no code arrives to type.
+      blocked_by: tool
+      note: Needs a clipboard paste into the code field, which the tools do not have.
       actors: [guest]
       seed: base
       given:
@@ -1019,24 +1024,24 @@ scenarios:
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: type six wrong digits
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
             input: '000000'
           - actor: guest
             do: paste the delivered code over the full field
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.wrongCode' }
@@ -1052,8 +1057,8 @@ scenarios:
       type: offline
       priority: P2
       status: blocked
-      blocked_by: env
-      note: It also needs the chat connection cut, which the Studio offline switch does not do. The local backend does not deliver verification codes, so no code arrives to type.
+      blocked_by: tool
+      note: Needs the chat connection cut, which the Studio offline switch does not do.
       actors: [guest]
       seed: base
       given:
@@ -1065,23 +1070,24 @@ scenarios:
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
           - actor: guest
             do: if the question about Google or Apple appears, answer that it is the first time
-            target: { role: button, name: 't:newAccountCheck.firstTime' }
+            target: { role: button, name: t:newAccountCheck.firstTime }
           - actor: guest
             do: type a valid mobile number
-            target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
             input: '01012345678'
           - actor: guest
             do: request the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: guest
             do: cut the network right before the last digit
-            studio: { net: offline }
+            studio:
+                net: offline
           - actor: guest
-            do: type the six digits of the delivered code
-            target: { role: textbox, name: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
       expect:
           - actor: guest
             target: { text: 't:phoneVerify.sessionSwitchFailed' }
@@ -1100,8 +1106,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: env
-      note: 'The account-split banner is drawn only on the full-screen check of a relay invite (RelayInviteAccept.tsx). Making a relay invite needs a verified phone number, and the local backend does not deliver verification codes.'
+      blocked_by: tool
+      note: The invite link leaves the inviter only through the SMS composer or the clipboard, and no step is known to read either, so the guest cannot open it. The account-split banner is drawn only on the full-screen check of a relay invite (RelayInviteAccept.tsx).
       actors: [guest]
       seed: base
       given:
@@ -1113,7 +1119,7 @@ scenarios:
             do: open the link of the invite and accept it up to the phone check
           - actor: guest
             do: press the account-split warning banner
-            target: { text: 't:phoneVerify.socialFirstTitle' }
+            target: { text: t:phoneVerify.socialFirstTitle }
       expect:
           - actor: guest
             target: { role: heading, name: 't:oneScreenLogin.title' }

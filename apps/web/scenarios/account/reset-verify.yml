@@ -21,25 +21,50 @@ scenarios:
       title: The sixth digit submits by itself and leads to the new password step
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
-            do: type the six-digit code that arrived by email, one digit per box
+            do: read the newest code sent to the address and type it, one digit per box
             target: { role: textbox }
       expect:
           - actor: guest
@@ -54,23 +79,48 @@ scenarios:
       title: A wrong code shows an error notice and stays on the screen
       type: error
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
             do: type six digits that are not the code
             target: { role: textbox }
@@ -117,30 +167,55 @@ scenarios:
       title: Resend resets the countdown and clears the typed digits
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
             do: type three digits
             target: { role: textbox }
             input: '123'
           - actor: guest
             do: press resend
-            target: { role: button, name: 't:resetPassword.resend' }
+            target: { role: button, name: t:resetPassword.resend }
       expect:
           - actor: guest
             target: { role: button, name: 't:resetPassword.resend' }
@@ -157,32 +232,56 @@ scenarios:
       title: The question mark opens the hint bubble and its close button closes it
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
             do: press the question mark next to the countdown
-            target: { role: button, name: 't:common.help' }
+            target: { role: button, name: t:common.help }
           - actor: guest
             do: check that the hint bubble shows
-            target: { text: 't:resetPassword.tooltip' }
+            target: { text: t:resetPassword.tooltip }
           - actor: guest
             do: press the close button of the bubble
-            target: { role: button, name: 't:common.close' }
+            target: { role: button, name: t:common.close }
       expect:
           - actor: guest
             target: { text: 't:resetPassword.tooltip' }
@@ -195,23 +294,48 @@ scenarios:
       title: Fewer than six digits keep the complete button off
       type: empty
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
             do: type five digits
             target: { role: textbox }
@@ -229,8 +353,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. It also needs the resend call to fail, which the Studio tools cannot inject.
+      blocked_by: tool
+      note: Needs the resend call to fail, which the Studio tools cannot inject.
       actors: [guest]
       seed: base
       given:
@@ -238,17 +362,42 @@ scenarios:
           - the resend call fails
       steps:
           - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
+          - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
             do: press resend
-            target: { role: button, name: 't:resetPassword.resend' }
+            target: { role: button, name: t:resetPassword.resend }
       expect:
           - actor: guest
             target: { text: 't:resetPassword.resendFailed' }
@@ -262,23 +411,48 @@ scenarios:
       title: The code takes six digits and no more
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
             do: look at the code boxes
       expect:
@@ -291,23 +465,47 @@ scenarios:
       title: The boxes and the buttons stay on after the countdown reaches zero
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
             do: wait three minutes until the countdown reaches zero
       expect:
@@ -326,37 +524,62 @@ scenarios:
       title: The checked code travels to the next step with the email
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend. The code travels in router state, so it shows only through the password change succeeding. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
+      status: ready
+      note: The code travels in router state, so it shows only through the password change succeeding. The six code boxes are named by phoneVerify.codeLabel plus an index, which cannot be written as a key, so they are found as the only text boxes on the screen.
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
-            do: type the six-digit code that arrived by email, one digit per box
+            do: read the newest code sent to the address and type it, one digit per box
             target: { role: textbox }
           - actor: guest
             do: type a password
-            target: { label: 't:resetPassword.passwordPlaceholder' }
-            input: 'pw-${run}'
+            target: { label: t:resetPassword.passwordPlaceholder }
+            input: pw-${run}
           - actor: guest
             do: type the confirmation
-            target: { label: 't:resetPassword.confirmPasswordPlaceholder' }
-            input: 'pw-${run}'
+            target: { label: t:resetPassword.confirmPasswordPlaceholder }
+            input: pw-${run}
           - actor: guest
             do: press the complete button
-            target: { role: button, name: 't:resetPassword.complete' }
+            target: { role: button, name: t:resetPassword.complete }
       expect:
           - actor: guest
             target: { text: 't:resetPassword.success' }
@@ -368,7 +591,7 @@ scenarios:
       type: restore
       priority: P2
       status: undefined
-      note: 'Whether a reload keeps the router state is not decided: the module doc only says a step without state goes back to the first screen. Needs the email verification code to be sent, which fails on the local backend.'
+      note: 'Whether a reload keeps the router state is not decided: the module doc only says a step without state goes back to the first screen.'
       actors: [guest]
       seed: base
       given:

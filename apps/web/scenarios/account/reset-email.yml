@@ -22,23 +22,47 @@ scenarios:
       title: A registered email and the send button lead to the code step
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
       expect:
           - actor: guest
             target: { role: heading, name: 't:resetPassword.verificationTitle' }
@@ -65,7 +89,7 @@ scenarios:
           - actor: guest
             do: type an address no account uses
             target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
-            input: 'nobody-${run}@example.com'
+            input: 'nobody-${run}@example.test'
           - actor: guest
             do: press the send button
             target: { role: button, name: 't:resetPassword.sendCode' }
@@ -200,14 +224,37 @@ scenarios:
       title: The next step replaces this screen, so back does not return to it
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: Needs the email verification code to be sent, which fails on the local backend.
+      status: ready
       actors: [guest]
       seed: base
       given:
-          - guest is not signed in on this device, and an account with a registered email exists
+          - guest is not signed in on this device
+          - the run uses the local backend
       steps:
+          - actor: guest
+            do: open the sign-up screen
+            path: /account/signup
+          - actor: guest
+            do: type a new email address
+            target: { role: textbox, name: t:signup.emailPlaceholder }
+            input: scenario-${run}@example.test
+          - actor: guest
+            do: press the button that sends the code
+            target: { role: button, name: t:signup.emailVerify }
+          - actor: guest
+            do: read the newest code sent to the address and type it, one digit per box
+            target: { role: textbox }
+          - actor: guest
+            do: type a password
+            target: { label: t:signup.passwordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: type the confirmation
+            target: { label: t:signup.confirmPasswordPlaceholder }
+            input: old-${run}
+          - actor: guest
+            do: press the complete button and wait for home
+            target: { role: button, name: t:signup.complete }
           - actor: guest
             do: open home
             path: /
@@ -215,14 +262,15 @@ scenarios:
             do: open the password reset screen
             path: /account/reset-password
           - actor: guest
-            do: type the email address registered to the existing account
-            target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
+            do: type the email address of the account made above
+            target: { role: textbox, name: t:resetPassword.emailPlaceholder }
+            input: scenario-${run}@example.test
           - actor: guest
             do: press the button that sends the code
-            target: { role: button, name: 't:resetPassword.sendCode' }
+            target: { role: button, name: t:resetPassword.sendCode }
           - actor: guest
             do: press the back button on the code screen
-            target: { role: button, name: 't:common.back' }
+            target: { role: button, name: t:common.back }
       expect:
           - actor: guest
             target: { testid: bottom-tab-chat }
@@ -248,7 +296,7 @@ scenarios:
           - actor: guest
             do: type an email address
             target: { role: textbox, name: 't:resetPassword.emailPlaceholder' }
-            input: 'scenario-${run}@example.com'
+            input: 'scenario-${run}@example.test'
           - actor: guest
             do: reload the app
       expect:

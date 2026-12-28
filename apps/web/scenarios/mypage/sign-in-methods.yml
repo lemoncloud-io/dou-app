@@ -300,21 +300,41 @@ scenarios:
       title: An attached method still shows as attached after a reload
       type: restore
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: 'It needs an owner account with a verified phone number. The seeded owner has none, and attaching one takes a verification code that the local backend does not deliver.'
+      status: ready
       actors: [owner]
       seed: base
       given:
           - feature.auth.accountScreens is on
-          - owner is signed in to an account with a phone number attached
+          - owner is signed in to an account with no phone number, and the steps attach one first
+          - the run uses the local backend
       steps:
           - actor: owner
             do: open the sign-in methods screen by address
-            path: '/mypage/account/sign-ins'
+            path: /mypage/account/sign-ins
+          - actor: owner
+            do: press the link button on the phone row
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: continue with the phone number in the confirmation sheet
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: '*' } } }
+          - actor: owner
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: owner
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+          - actor: owner
+            do: press the complete button
+            target: { role: button, name: t:phoneVerify.complete }
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: /mypage/account/sign-ins
           - actor: owner
             do: reload the app on the same address
-            path: '/mypage/account/sign-ins'
+            path: /mypage/account/sign-ins
       expect:
           - actor: owner
             target: { testid: sign-in-row-phone }
@@ -331,18 +351,39 @@ scenarios:
       title: An attached phone row shows the last digits of the number
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: 'It needs an owner account with a verified phone number. The seeded owner has none, and attaching one takes a verification code that the local backend does not deliver. The hint is nothing but the last four digits, so the runner reads them from the phone row.'
+      status: ready
+      note: The hint is nothing but the last four digits, so the runner reads them from the phone row.
       actors: [owner]
       seed: base
       given:
           - feature.auth.accountScreens is on
-          - owner is signed in to an account with a phone number attached
+          - owner is signed in to an account with no phone number, and the steps attach one first
+          - the run uses the local backend
       steps:
           - actor: owner
             do: open the sign-in methods screen by address
-            path: '/mypage/account/sign-ins'
+            path: /mypage/account/sign-ins
+          - actor: owner
+            do: press the link button on the phone row
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: continue with the phone number in the confirmation sheet
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: '*' } } }
+          - actor: owner
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: owner
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+          - actor: owner
+            do: press the complete button
+            target: { role: button, name: t:phoneVerify.complete }
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: /mypage/account/sign-ins
       expect:
           - actor: owner
             target: { testid: sign-in-row-phone }

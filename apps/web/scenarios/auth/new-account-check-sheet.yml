@@ -185,22 +185,41 @@ scenarios:
       title: A device that signed in with a phone number before is not asked again
       type: restore
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: The device remembers a phone sign-in only after one completes, and the local backend does not deliver verification codes.
+      status: ready
       actors: [guest]
       seed: base
       given:
           - feature.auth.oneScreenLogin is on
           - guest is a device guest, not signed in to an account
-          - a phone sign-in from the login screen completed on this device earlier and the user logged out since
+          - the run uses the local backend
       steps:
           - actor: guest
             do: open the login screen
             path: /mypage/login
           - actor: guest
             do: choose to continue with a phone number
-            target: { role: button, name: 't:oneScreenLogin.phone' }
+            target: { role: button, name: t:oneScreenLogin.phone }
+          - actor: guest
+            do: if the question about Google or Apple appears, answer that it is the first time
+            target: { role: button, name: t:newAccountCheck.firstTime }
+          - actor: guest
+            do: type a new mobile number starting 010, different on every run
+            target: { role: textbox, name: t:phoneVerify.phoneLabel }
+          - actor: guest
+            do: request the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { role: textbox, name: t:phoneVerify.codeLabel }
+          - actor: guest
+            do: sign out
+            path: /auth/logout
+          - actor: guest
+            do: open the login screen
+            path: /mypage/login
+          - actor: guest
+            do: choose to continue with a phone number
+            target: { role: button, name: t:oneScreenLogin.phone }
       expect:
           - actor: guest
             target: { testid: new-account-check }

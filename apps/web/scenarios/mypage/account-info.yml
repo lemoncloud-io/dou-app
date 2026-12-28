@@ -69,33 +69,33 @@ scenarios:
       title: Pressing link on the phone row attaches a number through the number check sheet
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: 'Leans on SMS code delivery, which fails on the local backend. The link buttons share one name and their rows have no role or test id, so the phone one is found by its position.'
+      status: ready
+      note: The link buttons share one name and their rows have no role or test id, so the phone one is found by its position.
       actors: [owner]
       seed: base
       given:
-          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - feature.auth.accountScreens is off, so the link card is drawn on this screen
           - owner is signed in to an account with no phone number attached
+          - the run uses the local backend
       steps:
           - actor: owner
             do: open account info by address
-            path: '/mypage/account'
+            path: /mypage/account
           - actor: owner
-            do: 'press the link button on the phone row, the first of the link buttons'
-            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+            do: press the link button on the phone row, the first of the link buttons
+            target: { role: button, name: t:mypage.accountInfo.social.link }
           - actor: owner
-            do: type a mobile number no account uses
-            target: { label: 't:phoneVerify.phoneLabel' }
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
           - actor: owner
             do: ask for the code
-            target: { role: button, name: 't:phoneVerify.sendCode' }
+            target: { role: button, name: t:phoneVerify.sendCode }
           - actor: owner
-            do: type the code that was delivered
-            target: { label: 't:phoneVerify.codeLabel' }
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
           - actor: owner
             do: press the complete button
-            target: { role: button, name: 't:phoneVerify.complete' }
+            target: { role: button, name: t:phoneVerify.complete }
       expect:
           - actor: owner
             target: { text: 't:phoneVerify.verified' }
@@ -281,18 +281,34 @@ scenarios:
       title: An attached phone row shows the number masked down to its last digits
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: 'It needs an owner account with a verified phone number. The seeded owner has none, and attaching one takes a verification code that the local backend does not deliver.'
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
-          - owner is signed in to an account with a phone number attached
+          - feature.auth.accountScreens is off, so the link card is drawn on this screen
+          - the run uses the local backend
       steps:
           - actor: owner
             do: open account info by address
-            path: '/mypage/account'
+            path: /mypage/account
+          - actor: owner
+            do: press the link button on the phone row, the first of the link buttons
+            target: { role: button, name: t:mypage.accountInfo.social.link }
+          - actor: owner
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: owner
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+          - actor: owner
+            do: press the complete button and wait for the verified notice
+            target: { role: button, name: t:phoneVerify.complete }
+          - actor: owner
+            do: open account info by address
+            path: /mypage/account
       expect:
           - actor: owner
             target: { text: 't:mypage.accountInfo.social.phone' }
@@ -399,22 +415,38 @@ scenarios:
       title: In a browser pressing a social link shows the app-only toast
       type: permission
       priority: P2
-      status: blocked
-      blocked_by: env
-      note: 'It needs an owner account with a verified phone number. The seeded owner has none, and attaching one takes a verification code that the local backend does not deliver. Without it several link buttons share one name, so the Google one cannot be picked.'
+      status: ready
+      note: Once the number is attached only the Google link button is left.
       actors: [owner]
       seed: base
       given:
-          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
-          - owner is signed in to an account with a phone number attached and no social method
-          - 'the host is a browser tab, which cannot sign in with Google or Apple'
+          - feature.auth.accountScreens is off, so the link card is drawn on this screen
+          - the run uses the local backend
       steps:
           - actor: owner
             do: open account info by address
-            path: '/mypage/account'
+            path: /mypage/account
           - actor: owner
-            do: 'press the link button on the Google row, the only link button left'
-            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+            do: press the link button on the phone row, the first of the link buttons
+            target: { role: button, name: t:mypage.accountInfo.social.link }
+          - actor: owner
+            do: type a new mobile number starting 010, different on every run
+            target: { label: t:phoneVerify.phoneLabel }
+          - actor: owner
+            do: ask for the code
+            target: { role: button, name: t:phoneVerify.sendCode }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: t:phoneVerify.codeLabel }
+          - actor: owner
+            do: press the complete button and wait for the verified notice
+            target: { role: button, name: t:phoneVerify.complete }
+          - actor: owner
+            do: open account info by address
+            path: /mypage/account
+          - actor: owner
+            do: press the link button on the Google row, the only link button left
+            target: { role: button, name: t:mypage.accountInfo.social.link }
       expect:
           - actor: owner
             target: { text: 't:mypage.accountInfo.social.mobileOnly' }

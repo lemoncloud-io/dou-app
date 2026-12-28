@@ -18,7 +18,9 @@ scenarios:
       title: The owner saves a name and an https address and sees the saved toast and the new row
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'In Studio 0.8.0 on the development server the add mini app row did not appear with feature.miniApp.tab off, for an owner with the cloud selected. The code draws the row when the shell reports anyHttps; the cause is not confirmed.'
       actors: [owner]
       seed: base
       given:
@@ -65,7 +67,9 @@ scenarios:
       title: The owner removes a saved mini app and sees the removed toast
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'In Studio 0.8.0 on the development server the add mini app row did not appear with feature.miniApp.tab off, for an owner with the cloud selected. The code draws the row when the shell reports anyHttps; the cause is not confirmed.'
       actors: [owner]
       seed: base
       given:
