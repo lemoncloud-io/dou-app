@@ -192,7 +192,7 @@
     "apps/mobile/src/app/webview/hooks/useConfigKvHandler.test.ts": {"asAny":2},
     "apps/mobile/src/app/webview/hooks/useDeepLinkNavigation.test.ts": {"asAny":19},
     "apps/mobile/src/app/webview/hooks/useDeepLinkNavigation.ts": {"useEffect":1},
-    "apps/mobile/src/app/webview/hooks/useDeviceHandler.test.ts": {"asAny":5},
+    "apps/mobile/src/app/webview/hooks/useDeviceHandler.test.ts": {"asAny":3},
     "apps/mobile/src/app/webview/hooks/useFcmHandler.test.ts": {"asAny":11},
     "apps/mobile/src/app/webview/hooks/useFcmHandler.ts": {"asAny":1,"useEffect":1},
     "apps/mobile/src/app/webview/hooks/useFileTransferHandler.ts": {"useEffect":1},
