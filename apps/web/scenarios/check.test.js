@@ -15,9 +15,13 @@ function makeRepo() {
         fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
         fs.writeFileSync(path.join(root, file), text);
     };
-    const catalog = JSON.stringify({ common: { close: 'Close' }, chat: { unread_one: '1', unread_other: 'n' } });
-    write('apps/web/public/locales/ko/translation.json', catalog);
-    write('apps/web/public/locales/en/translation.json', catalog);
+    const catalog = chat =>
+        JSON.stringify({
+            common: { close: 'Close', profile: '{{name}} profile', size: '{{value, number}} MB', one: '{{- raw}}' },
+            chat: { unread_one: 'one unread', unread_other: '{{count}} unread', ...chat },
+        });
+    write('apps/web/public/locales/ko/translation.json', catalog({ allRead: 'read {{count}}', only: '{{who}}' }));
+    write('apps/web/public/locales/en/translation.json', catalog({ allRead: 'read', only: 'someone' }));
     write(SOURCE, '');
     return { root, write };
 }
@@ -126,13 +130,7 @@ test('an i18n key missing from the catalogs is reported per language', () => {
     assertProblem(messages, /i18n key "common\.nope" is not in en/);
 });
 
-test('a plural key is found by its base name, and a key with text around it is refused', () => {
-    assert.deepEqual(
-        problemsOf(doc => {
-            doc.scenarios[0].expect[0].target = { text: 't:chat.unread' };
-        }),
-        []
-    );
+test('a key with text around it is refused', () => {
     assertProblem(
         problemsOf(doc => {
             doc.scenarios[0].expect[0].target = { text: 't:common.close now' };
@@ -218,4 +216,85 @@ test('a draft needs only its id, title and type', () => {
         });
     });
     assert.deepEqual(messages, []);
+});
+
+function problemsOfText(text) {
+    return problemsOf(doc => {
+        doc.scenarios[0].expect[0].target = { text };
+    });
+}
+
+test('a translated object supplies exactly the values its key takes', () => {
+    for (const text of [
+        { t: 'common.profile', vars: { name: 'member ${run}' } },
+        { t: 'common.profile', vars: { name: '*' } },
+        { t: 'common.size', vars: { value: 3 } },
+        { t: 'common.one', vars: { raw: 'x' } },
+        { t: 'chat.unread', vars: { count: 2 } },
+        { t: 'chat.allRead', vars: { count: 2 } },
+        { t: 'chat.only', vars: { who: 'x' } },
+    ]) {
+        assert.deepEqual(problemsOfText(text), [], JSON.stringify(text));
+    }
+    assert.deepEqual(
+        problemsOf(doc => {
+            doc.scenarios[0].expect[0] = {
+                actor: 'owner',
+                target: { role: 'button', name: { t: 'common.profile', vars: { name: 'a' } } },
+                assert: { value: { t: 'common.size', vars: { value: 1 } } },
+            };
+        }),
+        []
+    );
+});
+
+test('a missing, extra or misspelled value and an unknown key are reported', () => {
+    assertProblem(problemsOfText({ t: 'common.profile', vars: { nick: 'a' } }), /needs vars\.name/);
+    assertProblem(problemsOfText({ t: 'common.profile', vars: { nick: 'a' } }), /has no \{\{nick\}\}/);
+    assertProblem(problemsOfText({ t: 'common.close', vars: { name: 'a' } }), /has no \{\{name\}\}/);
+    assertProblem(problemsOfText({ t: 'chat.unread', vars: { total: 1 } }), /needs vars\.count/);
+    assertProblem(problemsOfText({ t: 'common.nope', vars: { name: 'a' } }), /"common\.nope" is not in ko/);
+    assertProblem(problemsOfText({ t: 'common.profile', vars: { name: '${room}' } }), /unknown placeholder/);
+    assertProblem(problemsOfText({ t: 't:common.profile', vars: { name: 'a' } }), /^schema: /);
+    assertProblem(problemsOfText({ t: 'common.close' }), /^schema: /);
+});
+
+test('a key that takes values cannot be written as a string', () => {
+    assertProblem(problemsOfText('t:common.profile'), /takes name/);
+    assertProblem(problemsOfText('t:chat.unread'), /takes count/);
+    assertProblem(problemsOfText('t:chat.unread_one'), /is one plural form; write "chat\.unread"/);
+    assertProblem(problemsOfText({ t: 'chat.unread_other', vars: { count: 2 } }), /is one plural form/);
+});
+
+test('shared screens need no feature folder', () => {
+    const shared = doc => {
+        doc.screen.id = 'web.shared.room';
+        doc.scenarios[0].id = 'web.shared.room.send-text';
+    };
+    assert.deepEqual(problemsOf(shared, 'apps/web/scenarios/shared/room.yml'), []);
+});
+
+test('checkout is set for a whole scenario, never by a step', () => {
+    for (const checkout of ['none', 'web', 'web-sandbox']) {
+        assert.deepEqual(
+            problemsOf(doc => {
+                doc.scenarios[0].studio = { checkout };
+            }),
+            []
+        );
+    }
+    assertProblem(
+        problemsOf(doc => {
+            doc.scenarios[0].studio = { checkout: 'store' };
+        }),
+        /^schema: /
+    );
+    for (const list of ['steps', 'cleanup']) {
+        assertProblem(
+            problemsOf(doc => {
+                doc.scenarios[0][list] = [{ actor: 'owner', do: 'switch checkout', studio: { checkout: 'none' } }];
+            }),
+            new RegExp(`${list} sets studio\\.checkout`)
+        );
+    }
 });
