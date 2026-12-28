@@ -1,17 +1,13 @@
 name: setup workspace
 description: >
-    Node from .nvmrc and node_modules from the yarn cache, installing on a miss and relinking the workspaces on
-    a hit, since a change to the root `workspaces` leaves yarn.lock and the cache key unchanged. Saves the cache only when
-    `save` is true, so pull requests restore develop's cache instead of each adding their own.
+    Node from .nvmrc and every node_modules folder from the cache. The key covers everything that decides what an
+    install writes (install-key.js), so on a hit yarn does not run at all, and on a miss everything is installed. Saves
+    the cache only when `save` is true, so pull requests restore develop's cache instead of each adding their own.
 inputs:
     save:
         description: Save the cache after an install on a miss
         required: false
         default: 'false'
-    key-prefix:
-        description: Cache key prefix, so node_modules installed in another environment keeps its own entry
-        required: false
-        default: yarn
 runs:
     using: composite
     steps:
@@ -19,37 +15,26 @@ runs:
           with:
               node-version-file: '.nvmrc'
 
-        - name: Get Yarn cache path
-          id: yarn-cache-dir-path
+        - name: Work out the install key
+          id: install
           shell: bash
-          run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
+          run: node .github/actions/setup-workspace/install-key.js
 
-        - name: Restore dependencies
+        - name: Restore node_modules
           id: cache
           uses: actions/cache/restore@v4
           with:
-              path: |
-                  ${{ steps.yarn-cache-dir-path.outputs.dir }}
-                  node_modules
-              key: ${{ runner.os }}-${{ inputs.key-prefix }}-${{ hashFiles('**/yarn.lock') }}
-              restore-keys: |
-                  ${{ runner.os }}-${{ inputs.key-prefix }}-
+              path: ${{ steps.install.outputs.paths }}
+              key: installed-${{ steps.install.outputs.key }}
 
         - name: Install dependencies
           if: ${{ steps.cache.outputs.cache-hit != 'true' }}
           shell: bash
           run: yarn install --frozen-lockfile
 
-        - name: Link workspaces
-          if: ${{ steps.cache.outputs.cache-hit == 'true' }}
-          shell: bash
-          run: yarn install --frozen-lockfile --offline --ignore-scripts
-
-        - name: Save dependencies
+        - name: Save node_modules
           if: ${{ steps.cache.outputs.cache-hit != 'true' && inputs.save == 'true' }}
           uses: actions/cache/save@v4
           with:
-              path: |
-                  ${{ steps.yarn-cache-dir-path.outputs.dir }}
-                  node_modules
+              path: ${{ steps.install.outputs.paths }}
               key: ${{ steps.cache.outputs.cache-primary-key }}

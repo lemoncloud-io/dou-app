@@ -2,7 +2,9 @@
 
 > Status: Accepted · Decided: 2026-11-27 · Implemented: `ci/verify-parallel-jobs`
 > · Builds on: [ADR-0299](./0299-the-verify-gate-checks-affected-projects-only.md),
-> [ADR-0385](./0385-a-develop-push-is-judged-by-the-develop-tip-before-it.md) · Scope: `.github/workflows/verify.yml`,
+> [ADR-0385](./0385-a-develop-push-is-judged-by-the-develop-tip-before-it.md)
+> · Amended by: [ADR-0471](./0471-a-ci-job-skips-yarn-when-nothing-an-install-reads-has-changed.md) (what the
+> cache holds) · Scope: `.github/workflows/verify.yml`,
 > `.github/actions/setup-workspace/`, `scripts/test-shards.js`, `scripts/test-seconds.json`
 
 ## Context
