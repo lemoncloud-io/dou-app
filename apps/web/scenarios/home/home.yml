@@ -1,0 +1,2791 @@
+screen:
+    id: web.home.home
+    kind: route
+    route: /
+    sources:
+        - apps/web/src/app/features/home/pages/HomePage.tsx
+        - apps/web/src/app/features/home/components/ChannelList.tsx
+        - apps/web/src/app/features/home/components/PlaceChipRow.tsx
+        - apps/web/src/app/features/home/components/ChannelEmptyState.tsx
+        - apps/web/src/app/features/home/components/CloudPromoBanner.tsx
+        - apps/web/src/app/features/home/components/PlaceProfileBanner.tsx
+        - apps/web/src/app/features/home/hooks/useSwitchPlace.ts
+        - apps/web/src/app/features/home/hooks/useChannelRowActions.tsx
+    overlays:
+        - profile-menu
+        - channel-create-menu
+        - create-channel-dialog
+        - create-place-dialog
+        - place-limit-dialog
+        - subscription-required-dialog
+        - room-removal-confirm
+        - cloud-session-sheet
+    docs: apps/web/docs/feature/home/README.md
+scenarios:
+    - id: web.home.home.open-room
+      title: Tapping a room row opens that room
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud, with the self chat row in the list
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: tap the self chat row in the room list (with a profile name in the place the row is titled MY and that name instead)
+            target: { role: button, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.all' }
+            assert: { count: 0 }
+
+    - id: web.home.home.switch-tab
+      title: The All, Groups and 1:1 tabs each show their own rooms
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud, in the place that holds the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: set the profile name, which titles the self chat row
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save and wait for the profile screen to come back
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: check that the Groups tab is selected and lists the group room but not the self chat
+            target: { testid: room-row }
+          - actor: owner
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+            assert: { selected: true }
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.group' }
+            assert: { selected: false }
+          - actor: owner
+            target: { text: 'n${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.home.switch-place
+      title: Tapping a place chip shows only that place's rooms
+      type: happy
+      priority: P0
+      status: ready
+      note: Each run makes a second place with one room; the cleanup deletes it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud, where the seeded place has its one group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type a profile name for the new place
+            target: { label: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: wait until the last place switch has finished (a tap during one is ignored), then tap the chip of the first place and wait for the list to settle
+          - actor: owner
+            do: wait until the last place switch has finished (a tap during one is ignored), then tap the chip of the new place and wait for the list to settle
+            target: { text: 'p${run}' }
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: room-row }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'g${run}' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-switch.spec.ts
+
+    - id: web.home.home.invited-member-no-place-add
+      title: A member of an invited cloud sees no add button on the place row
+      type: permission
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in and home is on the owner's cloud, which the member joined by invitation
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+      expect:
+          - actor: member
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:placeList.addPlace' }
+            assert: { count: 0 }
+
+    - id: web.home.home.removed-from-place-fallback
+      title: Being removed from the selected place, or its deletion, moves home to the first place left
+      type: multi
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee]
+      seed: chatting
+      given:
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
+          - the steps give invitee a second place in that cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter the same number invitee was invited with
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: invitee
+            do: go to the home screen and keep it open on the second place
+            path: /
+          - actor: owner
+            do: remove invitee from the second place on its member list
+      expect:
+          - actor: invitee
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { text: 't:homePage.noPlaceTitle' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: invitee
+            target: { role: tab, name: 't:homePage.tabs.all' }
+            assert: { visible: true }
+
+    - id: web.home.home.pull-to-refresh
+      title: Pulling the list down refreshes it
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The pull is a touch-only gesture (a mouse drag does nothing), which the Studio tools cannot perform.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is scrolled to the top
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: drag the list down from its top with a finger until the gauge fills
+      expect:
+          - actor: owner
+            target: { label: 't:homePage.refreshing' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:homePage.refreshing' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+
+    - id: web.home.home.swipe-pin
+      title: Swiping a row right pins the room and unpins it again
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The row swipe is a touch-only gesture, which the Studio tools cannot perform.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows the seeded group room, not pinned
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: swipe the group room row to the right until its action shows
+            target: { testid: room-row }
+          - actor: owner
+            do: tap Pin
+            target: { role: button, name: 't:channelList.swipe.pin' }
+      expect:
+          - actor: owner
+            target: { text: 't:channelManage.pinned' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: img, name: 't:channelList.pinned' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: swipe the same row to the right again
+            target: { testid: room-row }
+          - actor: owner
+            do: tap Unpin so the next run starts unpinned
+            target: { role: button, name: 't:channelList.swipe.unpin' }
+      e2e:
+          - apps/web-e2e/src/specs/home-swipe-actions.spec.ts
+
+    - id: web.home.home.swipe-mute
+      title: Swiping a row left turns the room's notifications off and on again
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The row swipe is a touch-only gesture, which the Studio tools cannot perform.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows the seeded group room with notifications on
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: swipe the group room row to the left until its actions show
+            target: { testid: room-row }
+          - actor: owner
+            do: tap Mute
+            target: { role: button, name: 't:channelList.swipe.mute' }
+      expect:
+          - actor: owner
+            target: { role: img, name: 't:channelList.muted' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: swipe the same row to the left again
+            target: { testid: room-row }
+          - actor: owner
+            do: tap Unmute so the next run starts with notifications on
+            target: { role: button, name: 't:channelList.swipe.unmute' }
+      e2e:
+          - apps/web-e2e/src/specs/home-swipe-actions.spec.ts
+
+    - id: web.home.home.open-search
+      title: The header's search button opens the search screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and on home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: tap the search button in the header
+            target: { role: button, name: 't:homePage.search' }
+      expect:
+          - actor: owner
+            target: { label: 't:search.placeholder' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:common.back' }
+            assert: { visible: true }
+
+    - id: web.home.home.open-find-me
+      title: Tapping the looking-for-you line opens its sheet
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room
+          - owner is on home and has no unread mention, reply or reaction
+      steps:
+          - actor: member
+            do: send a message in the group room that mentions owner
+            target: { testid: composer-input }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: tap the looking-for-you line under the tab row once it shows a count
+            target: { role: button, name: { t: homePage.findMe, vars: { count: '*' } } }
+      expect:
+          - actor: owner
+            target: { text: 't:notifications.findMe.footnote' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:notifications.findMe.close' }
+
+    - id: web.home.home.open-sent-invite
+      title: Tapping a sent invite row on the relay home opens its waiting screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - the run is on the local backend
+          - owner is signed in on an account with no phone number yet and owns a cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: start the phone verification
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range with area code 415 in international form, one that no earlier run used, and remember it
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: finish the verification
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: owner
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: open the contact invite screen by address
+            path: /invite/contact
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form, one that no earlier run used
+            target: { label: 't:contactInvite.phoneLabel' }
+          - actor: owner
+            do: send the invite and wait for the waiting screen
+            target: { role: button, name: 't:contactInvite.submit' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: tap the sent invite row, the one carrying the pending badge, above the rooms
+            target: { text: 't:contactInvite.badge.pending' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteWaiting.pending.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:inviteWaiting.moreOptions' }
+            assert: { visible: true }
+
+    - id: web.home.home.self-chat-leads
+      title: The self chat leads the All and 1:1 tabs and is absent from Groups
+      type: happy
+      priority: P1
+      status: ready
+      note: That the self chat is the first row is read from the order page_query lists the room rows in; the asserts below cover only which tabs hold it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud, which has a group room with newer messages than the self chat
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: read the room rows of the All tab and note that the self chat is the first
+            target: { testid: room-row }
+          - actor: owner
+            do: switch to the Groups tab and note that the self chat is not listed
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+            assert: { selected: true }
+
+    - id: web.home.home.thread-reply-leads-row
+      title: A thread reply leads its room row's preview and order
+      type: happy
+      priority: P1
+      status: ready
+      note: The preview wraps the reply in an interpolated key (chat.preview.thread around chat.preview.sender), so the assert matches the typed text only.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room with its four past messages
+          - owner is on home
+      steps:
+          - actor: member
+            do: open the thread of the oldest message in the group room
+          - actor: member
+            do: type a reply in the thread
+            target: { testid: composer-input }
+            input: 'thread ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+      expect:
+          - actor: owner
+            target: { text: 'thread ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/home-thread-reply.spec.ts
+
+    - id: web.home.home.draft-preview
+      title: An unsent draft shows in its room row's preview slot
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat has no draft
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer and do not send it
+            target: { testid: composer-input }
+            input: 'draft ${run}'
+          - actor: owner
+            do: press the back button in the room header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { text: 'draft ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: img, name: 't:channelList.draft' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the self chat again
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: clear the composer so no draft is left
+            target: { testid: composer-input }
+            input: ''
+
+    - id: web.home.home.promo-open-guide
+      title: The cloud promo banner opens the subscription guide
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is on a device that is not signed in, owns no cloud and has not closed the promo in the last 24 hours
+      steps:
+          - actor: guest
+            do: go to the home screen on DoU Home
+            path: /
+          - actor: guest
+            do: if the missing-profile banner shows, close it so the promo banner can take its place
+          - actor: guest
+            do: tap the banner's action
+            target: { role: button, name: 't:cloudPromo.action' }
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:common.back' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.subscription.cloudGuide.free.limit1' }
+            assert: { visible: true }
+
+    - id: web.home.home.promo-dismiss
+      title: Closing the promo banner collapses it away
+      type: happy
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is on a device that is not signed in, owns no cloud and has not closed the promo in the last 24 hours
+      steps:
+          - actor: guest
+            do: go to the home screen on DoU Home
+            path: /
+          - actor: guest
+            do: if the missing-profile banner shows, close it so the promo banner can take its place
+          - actor: guest
+            do: close the promo banner
+            target: { role: button, name: 't:cloudPromo.dismiss' }
+      expect:
+          - actor: guest
+            target: { text: 't:cloudPromo.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: guest
+            target: { role: tab, name: 't:homePage.tabs.chats' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/home-banner-motion.spec.ts
+
+    - id: web.home.home.profile-banner-save
+      title: Creating a profile from the missing-profile banner takes the banner down
+      type: happy
+      priority: P1
+      status: ready
+      note: Each run makes a place with no profile; the cleanup deletes it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: once the profile step shows, start the app again so the new place is left with no profile
+            path: /
+          - actor: owner
+            do: tap the banner's action
+            target: { role: button, name: 't:placeProfileBanner.action' }
+          - actor: owner
+            do: type a name
+            target: { label: 't:placeProfileCreate.nameLabel' }
+            input: 'nick ${run}'
+          - actor: owner
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: press the button on the profile-created screen
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+      expect:
+          - actor: owner
+            target: { text: { t: placeProfileBanner.title, vars: { place: '*' } } }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileBanner.action' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.all' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+
+    - id: web.home.home.profile-banner-dismiss
+      title: Closing the missing-profile banner lets the room list slide up
+      type: happy
+      priority: P1
+      status: ready
+      note: Each run makes a place with no profile; the cleanup deletes it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: once the profile step shows, start the app again so the new place is left with no profile
+            path: /
+          - actor: owner
+            do: close the banner
+            target: { role: button, name: 't:placeProfileBanner.dismiss' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:placeProfileBanner.action' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.all' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+
+    - id: web.home.home.cloud-move-card
+      title: The link card of a cloud joined without signing in opens the sign-in screen
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, guest]
+      seed: chatting
+      given:
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - guest is on a device that is not signed in and has joined nothing
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: guest
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: guest
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: guest
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: guest
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: guest
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: tap the card's sign-in button
+            target: { role: button, name: 't:guestCloud.card.signIn' }
+      expect:
+          - actor: guest
+            target: { text: 't:guestCloud.move.description' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/cloud-move.spec.ts
+
+    - id: web.home.home.no-rooms-owner
+      title: An owned place with no room shows the create-a-room guidance
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: The All tab also lists the cloud's notes-to-self room, so the guidance shows only in a place with no room and no self chat row; needs a seed whose cloud has neither.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on home in the owner's cloud and the All tab lists no room at all
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { text: 't:channelList.empty' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: room-row }
+            assert: { count: 0 }
+
+    - id: web.home.home.no-rooms-invited
+      title: An invited place with no room shows its guidance and the place info button
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an invited place where the member is in no room and has no notes-to-self row in the cloud; no seed has such a member.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is on home in the owner's cloud and the All tab lists no room at all
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+      expect:
+          - actor: member
+            target: { text: 't:channelList.emptyInvited' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:channelList.emptyInvitedLeaveHint' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:channelList.emptyInvitedPlaceInfo' }
+            assert: { visible: true }
+
+    - id: web.home.home.empty-group-tab
+      title: The Groups tab says so when the place has no group room
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on home in the owner's cloud and its place has no group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+      expect:
+          - actor: owner
+            target: { text: 't:homePage.groupChatsEmpty' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: room-row }
+            assert: { count: 0 }
+
+    - id: web.home.home.empty-dm-tab
+      title: The 1:1 tab says so when there is no 1:1 chat
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: The 1:1 tab also lists the cloud's notes-to-self room, so its empty line shows only when that row is absent too; needs a seed whose cloud has no self chat and no 1:1.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on home in the owner's cloud, with no 1:1 chat and no self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.section.empty' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.home.no-place
+      title: A cloud with no place shows the no-place guidance
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: The only place can be deleted from the place information screen, but it is not confirmed from code that home then drops the deleted selection and shows the guidance.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on home in a cloud that has no place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { text: 't:homePage.noPlaceTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:homePage.noPlaceDescription' }
+            assert: { visible: true }
+
+    - id: web.home.home.promo-no-owned-cloud
+      title: The relay home of an account that owns no cloud shows the promo banner
+      type: empty
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest is on a device that is not signed in, owns no cloud and has not closed the promo in the last 24 hours
+      steps:
+          - actor: guest
+            do: go to the home screen on DoU Home
+            path: /
+          - actor: guest
+            do: if the missing-profile banner shows, close it so the promo banner can take its place
+      expect:
+          - actor: guest
+            target: { text: 't:cloudPromo.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: guest
+            target: { role: button, name: 't:cloudPromo.action' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: group, name: 't:homePage.places' }
+            assert: { count: 0 }
+
+    - id: web.home.home.mute-refused
+      title: A notification change the server refuses raises a failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server refusal of the join update, which the Studio tools cannot inject, and the row swipe is a touch-only gesture.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home and the server refuses the next notification change of the group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: swipe the group room row to the left until its actions show
+            target: { testid: room-row }
+          - actor: owner
+            do: tap Mute
+            target: { role: button, name: 't:channelList.swipe.mute' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.notifyFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.home.place-switch-refused
+      title: A refused place switch leaves the previous place and its rooms in view
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the site switch, which the Studio tools cannot inject; it also needs a cloud with two places.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home in a cloud with two places, the first selected and showing its room
+          - the server refuses a switch into the second place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: tap the chip of the second place in the place row
+      expect:
+          - actor: owner
+            target: { testid: room-row }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:homePage.noPlaceTitle' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-switch.spec.ts
+
+    - id: web.home.home.boot-http-faults
+      title: Home opens without an error screen when HTTP requests fail at boot
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs server failures on the boot requests, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the HTTP requests made at boot fail
+      steps:
+          - actor: owner
+            do: start the app on the home screen while the boot requests are failing
+            path: /
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/chaos/boot-http-faults.spec.ts
+
+    - id: web.home.home.owner-sees-place-add
+      title: Only the cloud's owner sees the add button at the end of the place row
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are each on home in the owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: go to the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:placeList.addPlace' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:placeList.addPlace' }
+            assert: { count: 0 }
+
+    - id: web.home.home.group-owner-swipe-delete
+      title: The row of a group room its owner swipes offers Delete in place of Leave
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The row swipe is a touch-only gesture, which the Studio tools cannot perform.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home and owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: swipe the group room row to the left until its actions show
+            target: { testid: room-row }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.delete' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.leave' }
+            assert: { count: 0 }
+
+    - id: web.home.home.dm-swipe-always-leave
+      title: A 1:1 row offers Leave even to the person who opened the chat
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The row swipe is a touch-only gesture, which the Studio tools cannot perform; it also needs a 1:1 chat the owner opened, which the seeds do not hold.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner opened a 1:1 chat with member and is on home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+          - actor: owner
+            do: swipe the row of the 1:1 chat with member to the left until its actions show
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.leave' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.delete' }
+            assert: { count: 0 }
+
+    - id: web.home.home.incoming-moves-room-up
+      title: Another person's message moves its room to the top of the list
+      type: multi
+      priority: P1
+      status: ready
+      note: Each run makes a second room; the cleanup deletes it.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: send a message in the new room so it is the newer one
+            target: { testid: composer-input }
+            input: 'own ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab and check the new room is listed above the seeded one
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+          - actor: member
+            do: type a message there
+            target: { testid: composer-input }
+            input: 'news ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: read the room rows and note that the seeded room is now the first
+            target: { testid: room-row }
+      expect:
+          - actor: owner
+            target: { text: 'news ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: delete the room g${run} from the chat management screen of its place
+      e2e:
+          - apps/web-e2e/src/specs/room-list-reorder.spec.ts
+
+    - id: web.home.home.unread-badge-grows
+      title: A new message raises the unread count on its room row
+      type: multi
+      priority: P1
+      status: ready
+      note: The unread badge is a status element named only by its number, so the asserts name it by the literal count.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room
+          - owner has read every message and is on the Groups tab of home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: type a message in the group room
+            target: { testid: composer-input }
+            input: 'first ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: wait until the room row shows an unread count of one
+            target: { role: status, name: '1' }
+          - actor: member
+            do: type a second message
+            target: { testid: composer-input }
+            input: 'second ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'second ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: status, name: '2' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the group room so its messages are read
+            target: { testid: room-row }
+
+    - id: web.home.home.mentioned-me-label
+      title: A row whose last message mentions me carries the mention label
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room
+          - owner has read every message and is on home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: send a message in the group room that mentions owner, picking owner from the mention list
+            target: { testid: composer-input }
+      expect:
+          - actor: owner
+            target: { text: 't:channelList.mentionedMe' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the group room so the mention is read
+            target: { testid: room-row }
+
+    - id: web.home.home.row-activity-badges
+      title: A room row shows its counts of unread mentions and thread replies
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room and owner has written a message there
+          - owner is on home with an empty notification inbox
+      steps:
+          - actor: member
+            do: send a message in the group room that mentions owner
+            target: { testid: composer-input }
+          - actor: member
+            do: reply in the thread of owner's message
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab and read the group room row's badges
+            target: { role: tab, name: 't:homePage.tabs.group' }
+      expect:
+          - actor: owner
+            target: { role: status, name: { t: channelList.activity.mentions, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: status, name: { t: channelList.activity.threads, vars: { count: 1 } } }
+            assert: { visible: true }
+
+    - id: web.home.home.place-chip-unread
+      title: A message in another place shows an unread count on that place's chip
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The cloud invite link path needs to be run before this can be marked ready.
+      actors: [owner, invitee]
+      seed: chatting
+      given:
+          - the run is on the local backend
+          - owner is signed in on their own cloud with the seeded place and group room
+          - invitee is on a device that is not signed in and has joined nothing
+          - the steps give invitee a second place with a group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room listed there
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form that no earlier run used, and remember it
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: owner
+            do: open the debug panel, open its state screen, note the backend address of the cloud section, then close the panel
+            target: { role: button, name: 'Open debug panel' }
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: tap the row of the owner's own cloud under the My clouds section
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: open the invite screen of this room by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: press the send invite link button
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter the same number invitee was invited with
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: read the invite link shown on the screen and note its code
+          - actor: invitee
+            do: open the noted code on the app's own address together with the noted backend address
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to accept without signing in
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: type the invited phone number
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: ask for the verification code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: read the newest code sent to the number and type it
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: if a place profile form opens, type a profile name
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: invitee
+            do: if the form opened, save the profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: invitee
+            do: if the form opened, press the button that enters after saving
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: select the first place in the place row
+          - actor: invitee
+            do: type a message in the room of the second place
+            target: { testid: composer-input }
+            input: 'elsewhere ${run}'
+          - actor: invitee
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: read the chip of the second place in the place row
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'elsewhere ${run}' }
+            assert: { count: 0 }
+
+    - id: web.home.home.switcher-dot-other-cloud
+      title: Unread messages in another cloud light a dot on the switcher button
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: unnamed
+      note: The dot is a bare span with no name, role or text inside the switcher button of libs/design-system/patterns/mobile/src/header/AppHeader.tsx. The scenario also needs a second cloud with a room, which the seeds do not hold.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is on DoU Home and has nothing unread anywhere
+          - member is in the group room of the owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: member
+            do: type a message in the group room
+            target: { testid: composer-input }
+            input: 'other cloud ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: look for the dot beside the chevron of the switcher button
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:homePage.switchCloud' }
+            assert: { visible: true }
+
+    - id: web.home.home.read-on-other-device
+      title: Reading on another device lowers the unread count on this one
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the same account being signed in on a second device, which the run environment cannot set up.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in on two devices, and home on the first shows an unread count on the group room row
+      steps:
+          - actor: member
+            do: type a message in the group room
+            target: { testid: composer-input }
+            input: 'read elsewhere ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: on the second device, open the group room and read the message
+          - actor: owner
+            do: on the first device, look at the group room row on home
+            target: { testid: room-row }
+      expect:
+          - actor: owner
+            target: { text: 'read elsewhere ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: status, name: '1' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.home.home.back-from-room-keeps-tab
+      title: Coming back from a room lands on the tab and scroll position that were left
+      type: navigation
+      priority: P1
+      status: ready
+      note: The seeded list is too short to scroll, so only the tab is asserted; the scroll position needs a long list.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home in the owner's cloud with the seeded group room listed
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room from its row
+            target: { testid: room-row }
+          - actor: owner
+            do: press the back button in the room header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.group' }
+            assert: { selected: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+
+    - id: web.home.home.push-tap-room-over-home
+      title: A room opened from a push tap has home underneath it
+      type: navigation
+      priority: P1
+      status: ready
+      note: >-
+          Uses a test push while the app is open, so a tap on a system notification with the app closed is not covered.
+          The banner stays for five seconds, so tap it right after sending.
+      actors: [owner]
+      seed: chatting
+      studio: { notify: inapp }
+      given:
+          - owner is in the owner's cloud with the seeded group room listed
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the group room from its row, to read its id from the address
+            target: { testid: room-row }
+          - actor: owner
+            do: press the back button in the room header
+            target: { role: button, name: Back }
+          - actor: owner
+            do: receive a test push for that room while on home
+            studio: { push: { title: 'push ${run}', body: 'hello', room: ':channelId' } }
+          - actor: owner
+            do: confirm the in-app banner is shown and tap it
+            target: { role: button, name: 'push ${run}' }
+          - actor: owner
+            do: confirm the room opened, then press the back button in its header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:homePage.search' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: set notifications back to auto
+            studio: { notify: auto }
+      e2e:
+          - apps/web-e2e/src/specs/push-navigation.spec.ts
+
+    - id: web.home.home.back-on-first-screen
+      title: Back on home as the first screen is not spent on nothing
+      type: navigation
+      priority: P1
+      status: ready
+      note: The back here is the system back of the shell, not a button on the page; that a Studio tool can press it is not confirmed.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has just started the app and home is the first screen in its history
+      steps:
+          - actor: owner
+            do: start the app on the home screen
+            path: /
+          - actor: owner
+            do: press the system back once
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:homePage.search' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/back-navigation.spec.ts
+
+    - id: web.home.home.stale-place-falls-back
+      title: A stored place that has gone falls back to the first place
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs the selected place deleted while this device has the app closed, so a second signed-in device of the owner, which the run environment cannot set up.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner last used the second of two places, and that place was deleted from another device while this app was closed
+      steps:
+          - actor: owner
+            do: start the app on the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:homePage.noPlaceTitle' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.all' }
+            assert: { visible: true }
+
+    - id: web.home.home.resume-catches-up
+      title: Back in the foreground, the list catches up with what arrived meanwhile
+      type: restore
+      priority: P1
+      status: ready
+      note: Putting the app in the background and bringing it back is a shell action; that a Studio tool can do it is not confirmed.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room and owner is on the Groups tab of home
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: put the app in the background
+          - actor: member
+            do: type a message in the group room
+            target: { testid: composer-input }
+            input: 'while away ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: bring the app back to the foreground
+      expect:
+          - actor: owner
+            target: { text: 'while away ${run}' }
+            assert: { visible: true }
+            within_ms: 15000
+      e2e:
+          - apps/web-e2e/src/specs/app-resume.spec.ts
+
+    - id: web.home.home.no-find-me
+      title: The looking-for-you line is not drawn at a count of zero
+      type: empty
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on home with no unread mention, reply to owner's messages or reaction to them
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: button, name: { t: homePage.findMe, vars: { count: '*' } } }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.home.home.refresh-fails-keeps-list
+      title: A refresh that fails still drops its indicator and keeps the list
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the refresh requests, which the Studio tools cannot inject, and the pull is a touch-only gesture.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home with the rooms listed, and the refresh requests fail
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: drag the list down from its top with a finger until the gauge fills
+      expect:
+          - actor: owner
+            target: { label: 't:homePage.refreshing' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+
+    - id: web.home.home.cloud-self-chat-no-swipe
+      title: The self chat row of a cloud does not swipe
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The row swipe is a touch-only gesture, which the Studio tools cannot perform.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home in the owner's cloud with the self chat leading the All tab
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: swipe the self chat row to the right, then to the left (with a profile name in the place the row is titled MY and that name instead)
+            target: { role: button, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.pin' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.mute' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.leave' }
+            assert: { count: 0 }
+
+    - id: web.home.home.relay-self-chat-pin-only
+      title: The self chat row of the relay offers a pin and nothing else
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The row swipe is a touch-only gesture, which the Studio tools cannot perform. In the code the relay list is also drawn with the self chat leading, which takes the pin away too; whether the relay row keeps its pin is not confirmed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on DoU Home with the self chat row listed
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: swipe the self chat row to the right, then to the left (with a profile name in the place the row is titled MY and that name instead)
+            target: { role: button, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.pin' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.mute' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.leave' }
+            assert: { count: 0 }
+
+    - id: web.home.home.sent-invite-row-no-swipe
+      title: A sent invite row does not swipe
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The row swipe is a touch-only gesture, which the Studio tools cannot perform.
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - owner is on DoU Home with one sent invite row above the rooms
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: swipe the sent invite row to the right, then to the left
+            target: { text: 't:contactInvite.badge.pending' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.pin' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.mute' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:contactInvite.badge.pending' }
+            assert: { visible: true }
+
+    - id: web.home.home.room-glide-over-ten
+      title: More than ten rooms changing place at once are placed without motion
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Whether rows moved or were placed is something no assert key can say. The rooms themselves can be created from the UI.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home in a place with several dozen rooms
+          - more than ten of them receive a newer message while the connection is away
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: let the list resync and watch the rows as they take their new order
+            target: { testid: room-row }
+      expect:
+          - actor: owner
+            target: { testid: room-row }
+            assert: { visible: true }
+            within_ms: 10000
+      e2e:
+          - apps/web-e2e/src/specs/load/room-list-reorder.spec.ts
+
+    - id: web.home.home.long-list-tabs-pin
+      title: Scrolling a long list pins the tab row under the header
+      type: boundary
+      priority: P2
+      status: ready
+      note: Each run makes about a dozen rooms; the cleanup deletes them.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud with the seeded place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: create group rooms from the create menu until the list is taller than the screen
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: scroll the list down until the place row has left the screen
+            target: { testid: room-row }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.all' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.group' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:channelList.createChat' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: delete every room this run created from the chat management screen of its place
+      e2e:
+          - apps/web-e2e/src/specs/load/room-list.spec.ts
+
+    - id: web.home.home.many-places-chip-scroll
+      title: With many places, the selected chip brings itself inside the row
+      type: boundary
+      priority: P2
+      status: ready
+      note: Each run makes several places; the cleanup deletes them.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud with the seeded place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: create places one after another, each with a 20 character name and a saved profile, until the place row is wider than the screen; the last one stays selected
+          - actor: owner
+            do: start the app again on the home screen
+            path: /
+          - actor: owner
+            do: look at the place row without scrolling it and find the selected chip
+      expect:
+          - actor: owner
+            target: { testid: place-chip-name }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: delete every place this run created, one at a time, from its place information screen
+
+    - id: web.home.home.member-count-pill-group-only
+      title: The member count pill shows only on group rooms with two or more members
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The pill is a bare span holding only the number, inside the row title of apps/web/src/app/features/home/components/ChannelList.tsx; it has no name or role, and its text cannot be told from an unread count or a tab count.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home with the two-member group room and the self chat listed
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: read the title of the group room row and of the self chat row
+            target: { testid: room-row }
+      expect:
+          - actor: owner
+            target: { text: '2' }
+            assert: { visible: true }
+
+    - id: web.home.home.mute-queued-offline
+      title: Muting while disconnected changes the mark at once and is sent on reconnect
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts the page's own requests but not the chat connection the write goes out on, and the row swipe is a touch-only gesture.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home with the seeded group room listed, notifications on
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: swipe the group room row to the left until its actions show
+            target: { testid: room-row }
+          - actor: owner
+            do: tap Mute
+            target: { role: button, name: 't:channelList.swipe.mute' }
+          - actor: owner
+            do: check that the muted mark is on the row already, then bring the network back
+            studio: { net: online }
+          - actor: owner
+            do: reload home once the connection is back
+            path: /
+      expect:
+          - actor: owner
+            target: { role: img, name: 't:channelList.muted' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyFailed' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+          - actor: owner
+            do: swipe the group room row to the left again
+            target: { testid: room-row }
+          - actor: owner
+            do: tap Unmute so the next run starts with notifications on
+            target: { role: button, name: 't:channelList.swipe.unmute' }
+
+    - id: web.home.home.pull-capped-ten-seconds
+      title: A pull on a dead socket drops its indicator within ten seconds
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a chat connection that is dead but not yet known to be, which Studio's offline switch cannot produce, and the pull is a touch-only gesture.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home and the chat connection has silently stopped answering
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: drag the list down from its top with a finger until the gauge fills
+      expect:
+          - actor: owner
+            target: { label: 't:homePage.refreshing' }
+            assert: { count: 0 }
+            within_ms: 12000
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.home.home.cold-start-header-loading
+      title: A cold start shows a loading placeholder where the cloud name goes
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a cold start with no cached cloud name and a catalog read that stays pending; Studio's latency applies to the page's requests only and a start by address keeps the cache.
+      actors: [owner]
+      seed: base
+      studio: { latency_ms: 10000 }
+      given:
+          - owner's selected cloud is the owner's own, and the device holds no cached name for it
+      steps:
+          - actor: owner
+            do: start the app on the home screen with a slow network
+            path: /
+      expect:
+          - actor: owner
+            target: { role: status, name: 't:homePage.loadingCloud' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: take the latency off
+            studio: { latency_ms: 0 }
+
+    - id: web.home.home.catalog-resync-fills-name
+      title: After a failed catalog read, the cloud name fills in once the relay socket is verified
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the catalog read to fail at boot and the relay socket to verify afterwards; Studio's offline switch does not reach the socket and cannot fail one request. The cloud name is seed data, so the last assert only checks that the placeholder is gone.
+      actors: [owner]
+      seed: base
+      given:
+          - owner's selected cloud is the owner's own, and the device holds no cached name for it
+      steps:
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: start the app on the home screen so the catalog read fails
+            path: /
+          - actor: owner
+            do: bring the network back and wait for the connection to be verified
+            studio: { net: online }
+      expect:
+          - actor: owner
+            target: { role: status, name: 't:homePage.loadingCloud' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 't:homePage.switchCloud' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.home.home.banners-wait-for-socket
+      title: The promo banner stays out until the socket is verified
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the chat connection held unverified, which Studio's offline switch does not do.
+      actors: [owner]
+      seed: base
+      given:
+          - owner owns no cloud, is on DoU Home and has not closed the promo in the last 24 hours
+      steps:
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: start the app on the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { text: 't:cloudPromo.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.chats' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.home.home.place-switch-shows-loading
+      title: A place switch shows the loading state, never the empty state, on the way
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the switch held in flight; Studio's latency applies to the page's own requests and not to the chat connection the switch runs on. It also needs a cloud with two places.
+      actors: [owner]
+      seed: chatting
+      studio: { latency_ms: 5000 }
+      given:
+          - owner is on home in a cloud with two places, the first selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: tap the chip of the second place in the place row
+      expect:
+          - actor: owner
+            target: { role: status, name: 't:channelList.loading' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:channelList.empty' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: take the latency off
+            studio: { latency_ms: 0 }
+
+    - id: web.home.home.push-marks-other-cloud
+      title: A chat push from another cloud lights the dot on the switcher button
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a second cloud, which no seed holds, and a push that carries its cloud id, which a test push does not take; the dot itself is also a bare span with no name in libs/design-system/patterns/mobile/src/header/AppHeader.tsx.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is on DoU Home in the foreground and member is in the group room of the owner's cloud
+      steps:
+          - actor: member
+            do: type a message in the group room
+            target: { testid: composer-input }
+            input: 'push ${run}'
+          - actor: member
+            do: send it, so that it reaches owner's device as a push
+            target: { testid: composer-send }
+          - actor: owner
+            do: look for the dot beside the chevron of the switcher button
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:homePage.switchCloud' }
+            assert: { visible: true }
+
+    - id: web.home.home.last-place-gone
+      title: Losing the last place left shows the no-place guidance
+      type: multi
+      priority: P2
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - member is on home in the owner's cloud, whose only place is selected
+      steps:
+          - actor: member
+            do: go to the home screen and keep it open
+            path: /
+          - actor: owner
+            do: remove member from the place on its member list
+      expect:
+          - actor: member
+            target: { text: 't:homePage.noPlaceTitle' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: member
+            target: { text: 't:homePage.noPlaceDescription' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+
+    - id: web.home.home.cloud-activated-toast
+      title: A cloud finishing its setup raises the ready toast
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a paid subscription provisioning a cloud, whose completion the server announces.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on home with the app open while a newly bought cloud is still being set up
+      steps:
+          - actor: owner
+            do: go to the home screen and wait for the cloud's setup to finish
+            path: /
+      expect:
+          - actor: owner
+            target: { text: { t: notifications.cloudActivated.title, vars: { name: '*' } } }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:homePage.switchCloud' }
+            assert: { visible: true }
+
+    - id: web.home.home.create-dialog-place-gone
+      title: The create-room dialog closes with a toast when its place disappears
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Only the cloud's owner can open the dialog, so the place has to be deleted by the same account from a second device, which the run environment cannot set up.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on two devices and is on home on the first
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: choose to create a group room
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: on the second device, delete the place the first device is in
+      expect:
+          - actor: owner
+            target: { text: 't:homePage.selectPlaceFirst' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: dialog }
+            assert: { count: 0 }
+
+    - id: web.home.home.open-row-tap-only-closes
+      title: A tap on an open row closes the row and does not open its room
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The row swipe that opens the row is a touch-only gesture, which the Studio tools cannot perform.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the Groups tab of home with the seeded group room listed
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: swipe the group room row to the left until its actions show
+            target: { testid: room-row }
+          - actor: owner
+            do: tap the row's own content
+            target: { testid: room-row }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.group' }
+            assert: { selected: true }
+          - actor: owner
+            target: { role: button, name: 't:channelList.swipe.mute' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.home.home.empty-invited-open-place-info
+      title: The empty state of an invited place leads to the place information screen
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an invited place where the member is in no room and has no notes-to-self row in the cloud; no seed has such a member.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is on home in the owner's cloud and the All tab lists no room at all
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: tap the place info link under the guidance
+            target: { role: button, name: 't:channelList.emptyInvitedPlaceInfo' }
+      expect:
+          - actor: member
+            target: { text: 't:placeDetail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.home.relaunch-starts-all-tab
+      title: A relaunch starts on the All tab
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on home in the owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: start the app again on the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.all' }
+            assert: { selected: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.group' }
+            assert: { selected: false }
+
+    - id: web.home.home.promo-dismiss-24h
+      title: A closed promo banner stays away for 24 hours
+      type: restore
+      priority: P2
+      status: ready
+      note: The steps cover the restart inside the 24 hours; the return after them needs the device clock moved, which no tool does.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is on a device that is not signed in, owns no cloud and has not closed the promo in the last 24 hours
+      steps:
+          - actor: guest
+            do: go to the home screen on DoU Home
+            path: /
+          - actor: guest
+            do: if the missing-profile banner shows, close it so the promo banner can take its place
+          - actor: guest
+            do: close the promo banner
+            target: { role: button, name: 't:cloudPromo.dismiss' }
+          - actor: guest
+            do: start the app again on the home screen
+            path: /
+          - actor: guest
+            do: if the missing-profile banner shows again, close it
+      expect:
+          - actor: guest
+            target: { role: tab, name: 't:homePage.tabs.chats' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: guest
+            target: { text: 't:cloudPromo.title' }
+            assert: { count: 0 }
+
+    - id: web.home.home.profile-banner-returns-on-relaunch
+      title: A closed missing-profile banner is back after the app starts again
+      type: restore
+      priority: P2
+      status: ready
+      note: Each run makes a place with no profile; the cleanup deletes it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: once the profile step shows, start the app again so the new place is left with no profile
+            path: /
+          - actor: owner
+            do: close the banner
+            target: { role: button, name: 't:placeProfileBanner.dismiss' }
+          - actor: owner
+            do: start the app again on the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:placeProfileBanner.action' }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+
+    - id: web.home.home.foreign-self-chat-row
+      title: The previous account's self chat row left over right after an account change does nothing harmful
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a guest signing in with a social account, which the local run cannot do; the leftover row also lasts one render only, and its missing swipe actions need a touch-only gesture to check.
+      actors: [guest]
+      seed: base
+      given:
+          - guest has a self chat on DoU Home and then signs in with a social account, so the list still holds the guest's row for a moment
+      steps:
+          - actor: guest
+            do: go to the home screen right after the sign-in
+            path: /
+          - actor: guest
+            do: swipe the leftover self chat row to the right, then to the left (with a profile name in the place the row is titled MY and that name instead)
+            target: { role: button, name: 't:channelList.selfChannel' }
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:channelList.swipe.pin' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:channelList.swipe.mute' }
+            assert: { count: 0 }

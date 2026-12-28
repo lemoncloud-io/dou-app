@@ -1,0 +1,504 @@
+screen:
+    id: web.home.profile-menu
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/home/pages/HomePage.tsx
+        - apps/web/src/app/features/home/lib/resolveHeaderProfile.ts
+        - apps/web/src/app/utils/placeInviteGate.ts
+    docs: apps/web/docs/feature/home/README.md
+    not_applicable:
+        - type: error
+          reason: The menu makes no server call of its own.
+scenarios:
+    - id: web.home.profile-menu.open-place-settings
+      title: The place settings entry opens the settings hub
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home has a place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place settings entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/overlay-exit-before-transition.spec.ts
+
+    - id: web.home.profile-menu.invite-hidden
+      title: The invite entry is absent on the relay, in someone else's place, for a guest and with the experiment off
+      type: permission
+      priority: P0
+      status: ready
+      note: The steps cover the experiment being off and a place the user does not own; the relay and guest cases hide the entry by the same gate.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place selected, and has never turned on the place invite experiment
+          - member is signed in and home shows the owner's cloud with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: member
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: member
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: member
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.home.profile-menu.open-place-invite
+      title: A place owner with the experiment on opens the place invite screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place, which they own, selected
+      steps:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place invite entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeInvite.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.home.profile-menu.close-menu
+      title: The X button closes the menu
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home has a place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: press the X beside the profile name
+            target: { role: button, name: 't:homePage.menuClose' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:homePage.profile' }
+            assert: { visible: true }
+
+    - id: web.home.profile-menu.setup-profile-label
+      title: With no place profile the name slot shows the set up your profile label
+      type: empty
+      priority: P1
+      status: ready
+      note: Each run makes a place with no profile; the cleanup deletes it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home is on the owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: once the profile step shows, start the app again so the new place is left with no profile
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { text: 't:homePage.setupProfile' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
+
+    - id: web.home.profile-menu.tier-pro
+      title: A valid subscription or an active cloud shows PRO
+      type: permission
+      priority: P1
+      status: ready
+      note: The pill text is a hard-coded string in the design system, not a translation key.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own, which is active
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { text: 'PRO' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'FREE' }
+            assert: { count: 0 }
+
+    - id: web.home.profile-menu.profile-edit-shows-without-reload
+      title: An edited profile name shows in the menu without signing in again
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home has a place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place settings entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open my profile from the settings hub
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: replace the name with a new one
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save the profile and wait for the form to close
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { text: 'n${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.profile-menu.relay-tier-free
+      title: On the relay the tier always reads FREE
+      type: permission
+      priority: P2
+      status: ready
+      note: The pill text is a hard-coded string in the design system, not a translation key.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own, so their tier on a cloud reads PRO
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: pick the DoU home row to move to the relay
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'FREE' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the menu
+            target: { role: button, name: 't:homePage.menuClose' }
+          - actor: owner
+            do: open the cloud switcher and enter the owner's own cloud again
+            target: { role: button, name: 't:homePage.switchCloud' }
+
+    - id: web.home.profile-menu.canceled-subscriber-reads-free
+      title: A subscriber with a scheduled cancellation and no active cloud reads FREE
+      type: permission
+      priority: P2
+      status: undefined
+      note: The module doc calls this reading a known gap, not an intended rule; whether such a subscriber should read PRO until the paid period ends is not decided.
+      actors: [owner]
+      seed: base
+
+    - id: web.home.profile-menu.long-name-truncates
+      title: A long profile name is cut to one line
+      type: boundary
+      priority: P2
+      status: ready
+      note: The expectations check that the name and the X stay in the row; the ellipsis itself is a visual check on a screenshot.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home has a place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place settings entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open my profile from the settings hub
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: replace the name with the widest twenty characters the field takes
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'WWWWWWWWWWWWWWWWWWWW'
+          - actor: owner
+            do: save the profile and wait for the form to close
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { text: 'WWWWWWWWWWWWWWWWWWWW' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:homePage.menuClose' }
+            assert: { visible: true }
+
+    - id: web.home.profile-menu.tier-undecided-placeholder
+      title: Until the tier is decided a pulsing placeholder holds the pill's slot
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the membership and cloud catalog reads held in flight, which the Studio tools cannot do reliably. The placeholder in HomePage.tsx (SubscriptionBadgeSkeleton) is aria-hidden with invisible text, so it can only be judged by the absence of both pills.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: slow the network so the tier stays undecided
+            studio: { latency_ms: 10000 }
+          - actor: owner
+            do: open the home screen again
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'PRO' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: remove the delay
+            studio: { latency_ms: 0 }
+
+    - id: web.home.profile-menu.invite-disabled-while-switching
+      title: The invite entry is disabled while a place switch is in flight
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the place switch held in flight long enough to open the menu, which the Studio tools cannot do; it also needs a second place the owner owns, which no seed has.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own that holds two places they own
+          - the place invite experiment is on
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: slow the network so the switch stays in flight
+            studio: { latency_ms: 10000 }
+          - actor: owner
+            do: tap the chip of the place that is not selected
+          - actor: owner
+            do: open the profile menu from the header avatar while the switch is still running
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: remove the delay
+            studio: { latency_ms: 0 }
+
+    - id: web.home.profile-menu.menu-leaves-before-transition
+      title: An entry that changes screens lets the menu leave first
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home has a place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place settings entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: go back to home
+            path: /
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:homePage.profile' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/overlay-exit-before-transition.spec.ts
+
+    - id: web.home.profile-menu.settings-disabled-no-place
+      title: With no place selected the place settings entry is disabled
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud with no selected place; the only place can be deleted from the UI, but it is not confirmed from code that the deleted selection is then dropped.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own that has no place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+            assert: { enabled: false }

@@ -1,0 +1,387 @@
+screen:
+    id: web.place.channel-sort-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/place/components/ChannelSortSheet.tsx
+        - apps/web/src/app/utils/sortChannels.ts
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: empty
+          reason: The two choices are fixed.
+        - type: error
+          reason: The sort is a device setting and never calls the server.
+        - type: permission
+          reason: The sort is a personal setting and does not depend on the role.
+        - type: boundary
+          reason: Nothing in the sheet has a length or count limit.
+        - type: offline
+          reason: The sheet never calls the server.
+scenarios:
+    - id: web.place.channel-sort-sheet.pick-unread-sort
+      title: Picking "Unread first" brings rooms with unread messages to the top of the home list
+      type: happy
+      priority: P1
+      status: ready
+      note: The order of the rows is read by the agent from the room rows, since no assert key states an order. Each run makes a second room; the cleanup deletes it.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the sort is on the default, latest message first
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room
+          - actor: member
+            do: type a message there
+            target: { testid: composer-input }
+            input: 'unread ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the new room and send a message, so the new room is the newer one
+            target: { testid: composer-input }
+            input: 'newer ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: go to the home screen and read the order of the room rows
+            path: /
+      expect:
+          - actor: owner
+            target: { testid: room-row }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radiogroup, name: 't:channelSort.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: go back to place settings and open the sort sheet again if it is closed
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: put the sort back to the default
+            target: { role: radio, name: 't:channelSort.recent' }
+          - actor: owner
+            do: delete the room g${run} from the chat management screen of its place
+
+    - id: web.place.channel-sort-sheet.pick-recent-sort
+      title: The sort can be put back to "Latest message"
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first, which closes the sheet
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick latest message, which closes the sheet
+            target: { role: radio, name: 't:channelSort.recent' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.recent' }
+            assert: { checked: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.unread' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: close the sheet with its close button
+            target: { role: button, name: Close }
+
+    - id: web.place.channel-sort-sheet.pinned-stays-on-top
+      title: A pinned room stays at the top when the sort changes
+      type: navigation
+      priority: P1
+      status: ready
+      note: The order of the rows is read by the agent from the room rows, since no assert key states an order. Each run makes a second room; the cleanup deletes it.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: send a message in the new room
+            target: { testid: composer-input }
+            input: 'newer ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open chat management
+            target: { role: button, name: 't:placeSettings.channelManage' }
+          - actor: owner
+            do: pin the new room, which has nothing unread
+            target: { role: button, name: 't:channelManage.pin' }
+          - actor: owner
+            do: go back to place settings
+            target: { role: button, name: 't:common.back' }
+          - actor: member
+            do: open the seeded group room
+          - actor: member
+            do: type a message there
+            target: { testid: composer-input }
+            input: 'unread ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: go to the home screen and read the order of the room rows
+            path: /
+      expect:
+          - actor: owner
+            target: { label: 't:channelList.pinned' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: room-row }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: unpin the room in chat management and put the sort back to latest message
+          - actor: owner
+            do: delete the room g${run} from the chat management screen of its place
+
+    - id: web.place.channel-sort-sheet.sort-survives-relaunch
+      title: The picked sort is still picked after the app is started again
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the sort is on the default, latest message first
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first, which closes the sheet
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: reload the app so it starts again, landing on the same place settings screen
+            path: /place/:placeId/settings
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.unread' }
+            assert: { checked: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.recent' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: put the sort back to the default
+            target: { role: radio, name: 't:channelSort.recent' }
+
+    - id: web.place.channel-sort-sheet.per-place-scope
+      title: "Changing one place's sort leaves another place's sort as it was"
+      type: multi
+      priority: P2
+      status: ready
+      note: Each run makes a second place; the cleanup deletes it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on their own cloud, and the seeded place is on the default sort
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type a profile name for the new place
+            target: { label: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: tap the chip of the seeded place, the first one
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+          - actor: owner
+            do: pick unread first for the first place
+            target: { role: radio, name: 't:channelSort.unread' }
+          - actor: owner
+            do: go to the home screen and switch to the new place
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.recent' }
+            assert: { checked: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.unread' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: switch back to the first place and put its sort back to latest message
+          - actor: owner
+            do: delete the new place from its place information screen

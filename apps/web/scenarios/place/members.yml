@@ -1,0 +1,658 @@
+screen:
+    id: web.place.members
+    kind: route
+    route: /place/:placeId/settings/members
+    sources:
+        - apps/web/src/app/features/place/pages/PlaceMembersPage.tsx
+        - apps/web/src/app/features/place/components/PlaceMemberRow.tsx
+        - apps/web/src/app/features/place/hooks/usePlaceMembers.ts
+        - apps/web/src/app/features/place/lib/orderPlaceMembers.ts
+        - apps/web/src/app/features/place/lib/placeActionFailure.ts
+    overlays:
+        - confirm-dialog
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: offline
+          reason: A dropped connection is covered by the list error and the check-your-connection toast.
+scenarios:
+    - id: web.place.members.list-members
+      title: A member sees the members ordered as owner, then themselves, then everyone else
+      type: happy
+      priority: P0
+      status: ready
+      note: The row order is judged from the order page_query lists the rows in.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+          - actor: member
+            do: read the rows and check that the row with the owner badge comes first and the row with the you badge second
+      expect:
+          - actor: member
+            target: { text: { t: placeMembers.count, vars: { count: 2 } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { text: 't:placeMembers.badge.owner' }
+            assert: { visible: true }
+          - actor: member
+            target: { text: 't:placeMembers.badge.me' }
+            assert: { visible: true }
+
+    - id: web.place.members.remove-member
+      title: When the owner removes a member the row goes and a toast shows
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the place has exactly one other member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+          - actor: owner
+            do: "press remove on the other member's row"
+            target: { role: button, name: 't:placeMembers.remove' }
+          - actor: owner
+            do: press remove in the confirm dialog
+            target: { role: button, name: 't:placeMembers.removeDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: { t: placeMembers.removed, vars: { name: '*' } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: { t: placeMembers.count, vars: { count: 1 } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeMembers.remove' }
+            assert: { count: 0 }
+
+    - id: web.place.members.owner-sees-remove
+      title: Only the owner sees remove, on every row except their own and the owner row
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the place has exactly one other member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: owner
+            target: { text: { t: placeMembers.count, vars: { count: 2 } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:placeMembers.remove' }
+            assert: { count: 1 }
+
+    - id: web.place.members.member-no-remove
+      title: A member has no remove button
+      type: permission
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: member
+            target: { text: { t: placeMembers.count, vars: { count: 2 } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: button, name: 't:placeMembers.remove' }
+            assert: { count: 0 }
+
+    - id: web.place.members.not-member-403-back-to-hub
+      title: Someone who is not a member is sent back to the hub with a toast
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and the seeded place is active for both
+          - member is removed while standing on the settings hub, so the next read of the list is refused
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+          - actor: owner
+            do: "press remove on member's row"
+            target: { role: button, name: 't:placeMembers.remove' }
+          - actor: owner
+            do: press remove in the confirm dialog
+            target: { role: button, name: 't:placeMembers.removeDialog.confirm' }
+          - actor: member
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: member
+            target: { text: 't:placeMembers.notMember' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: heading, name: 't:placeMembers.title' }
+            assert: { count: 0 }
+
+    - id: web.place.members.owner-alone
+      title: A place with only its owner shows one person
+      type: empty
+      priority: P1
+      status: ready
+      note: Each run leaves one more place in the cloud; the place cap does not apply in dev and local builds.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type the profile name for the new place
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'm${run}'
+          - actor: owner
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: owner
+            target: { text: { t: placeMembers.count, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:placeMembers.badge.owner' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeMembers.remove' }
+            assert: { count: 0 }
+
+    - id: web.place.members.list-failed-retry
+      title: A list that cannot be read shows an error and a retry button
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The list is read over the chat connection, which the Studio offline switch does not cut, and nothing in the UI can make the server fail it.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and the server fails the member list
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: member
+            target: { text: 't:placeMembers.loadFailed' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: member
+            target: { role: button, name: 't:placeMembers.retry' }
+            assert: { visible: true }
+
+    - id: web.place.members.remove-failed-403
+      title: A removal refused with 403 shows the "you can't remove this member" toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Only an owner gets the remove button and the server allows the owner, so the refusal needs a server failure that nothing in the UI can cause.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, the seeded place is the active place, and the server refuses the removal with status 403
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+          - actor: owner
+            do: "press remove on the other member's row"
+            target: { role: button, name: 't:placeMembers.remove' }
+          - actor: owner
+            do: press remove in the confirm dialog
+            target: { role: button, name: 't:placeMembers.removeDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeMembers.removeDenied' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:placeMembers.remove' }
+            assert: { visible: true }
+
+    - id: web.place.members.remove-failed-connection
+      title: A removal that gets no answer (408 or 503) shows the check-your-connection toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The removal goes over the chat connection, which the Studio offline switch does not cut.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: "press remove on the other member's row"
+            target: { role: button, name: 't:placeMembers.remove' }
+          - actor: owner
+            do: press remove in the confirm dialog
+            target: { role: button, name: 't:placeMembers.removeDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeSettings.networkError' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:placeMembers.remove' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.place.members.pending-invitee-listed
+      title: An invited person who has not accepted yet is also listed
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place, which they own, selected
+          - the place has exactly one other member
+      steps:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place invite entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+          - actor: owner
+            do: press send invite link
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name for the invited person
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'i${run}'
+          - actor: owner
+            do: type a well-formed mobile number that belongs to nobody, different on each run
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: create the invite link and wait for the link screen
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: owner
+            target: { text: { t: placeMembers.count, vars: { count: 3 } } }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.place.members.entry-from-hub
+      title: The members row of the hub opens this screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeMembers.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { count: 0 }
+
+    - id: web.place.members.owner-badge-before-you
+      title: A row has one badge, and the owner badge wins over the you badge
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeMembers.badge.owner' }
+            assert: { count: 1 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:placeMembers.badge.me' }
+            assert: { count: 0 }
+
+    - id: web.place.members.count-is-rows-received
+      title: The count shown is the number of rows received
+      type: boundary
+      priority: P2
+      status: ready
+      note: The difference between the server total and the rows received cannot be produced from the UI, so this checks that the count matches the rows listed.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - the place holds two people
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+          - actor: member
+            do: count the member rows and compare the number with the count in the group label
+      expect:
+          - actor: member
+            target: { text: { t: placeMembers.count, vars: { count: 2 } } }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.place.members.slow-answer-other-place-dropped
+      title: A late answer for another place is not shown on the screen
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the member list answer to be held back over the chat connection while the place changes, which the Studio tools cannot do.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns two places with different numbers of members, and the list answer of the first is delayed
+      steps:
+          - actor: owner
+            do: open the member screen of the first place and, before the answer arrives, move to the member screen of the second
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeMembers.title' }
+            assert: { visible: true }
+
+    - id: web.place.members.reads-every-open
+      title: The list is read again every time the screen opens
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and the seeded place is active for both
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row and see two people
+            target: { role: button, name: 't:placeSettings.members' }
+          - actor: owner
+            do: go back to the hub
+            target: { role: button, name: 't:common.back' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+          - actor: member
+            do: press OK on the notice
+            target: { role: button, name: 't:common.confirm' }
+          - actor: owner
+            do: press the members row again
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: owner
+            target: { text: { t: placeMembers.count, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.place.members.no-reread-after-remove
+      title: Right after a removal the list is not read again, so the removed person does not reappear
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the place has exactly one other member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the members row
+            target: { role: button, name: 't:placeSettings.members' }
+          - actor: owner
+            do: "press remove on the other member's row"
+            target: { role: button, name: 't:placeMembers.remove' }
+          - actor: owner
+            do: press remove in the confirm dialog
+            target: { role: button, name: 't:placeMembers.removeDialog.confirm' }
+          - actor: owner
+            do: stay on the screen for ten seconds, then look at the list again
+      expect:
+          - actor: owner
+            target: { text: { t: placeMembers.count, vars: { count: 1 } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeMembers.remove' }
+            assert: { count: 0 }

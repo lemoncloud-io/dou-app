@@ -1,0 +1,520 @@
+screen:
+    id: web.home.create-channel-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/home/components/CreateChannelDialog.tsx
+        - apps/web/src/app/features/home/pages/HomePage.tsx
+        - apps/web/src/app/ui/components/StepFlowDialog.tsx
+    docs: apps/web/docs/feature/home/place-channel-create.md
+    not_applicable:
+        - type: permission
+          reason: The menu that opens it already filters to a PRO owner.
+        - type: offline
+          reason: There is no handling of its own for a dropped network; it falls into the failure notice.
+scenarios:
+    - id: web.home.create-channel-dialog.create-and-enter
+      title: An owner names a group room, creates it and lands in that room
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+          - the owner's cloud is active, so their tier reads PRO
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'g${run}' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/overlay-exit-before-transition.spec.ts
+
+    - id: web.home.create-channel-dialog.create-with-photo
+      title: An owner picks a photo and creates a group room with it
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload for the room photo, and the photo is picked through the system file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press the avatar and choose a small image in the file chooser
+            target: { role: button, name: 't:createChannel.photoLabel' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:createChannel.saveError' }
+            assert: { count: 0 }
+
+    - id: web.home.create-channel-dialog.empty-name-disabled
+      title: With an empty name the next button is disabled
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '0/20' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.next' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createChannel.close' }
+
+    - id: web.home.create-channel-dialog.save-failed
+      title: A failed create leaves the dialog open with an error notice
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the room create, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+          - the room create call fails
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
+      expect:
+          - actor: owner
+            target: { text: 't:createChannel.saveError' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:createChannel.submit' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: go back to the previous step
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: go back to the previous step
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createChannel.close' }
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createChannel.exitLeave' }
+
+    - id: web.home.create-channel-dialog.name-over-20
+      title: A name over 20 characters shows 21/20 and an error, and blocks the submit
+      type: boundary
+      priority: P1
+      status: ready
+      note: The error line reuses the hint's own text, so the over-limit state is read from the counter and the disabled button.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type a name of 21 characters
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'abcdefghijklmnopqrstu'
+      expect:
+          - actor: owner
+            target: { text: '21/20' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { value: 'abcdefghijklmnopqrstu' }
+          - actor: owner
+            target: { text: 't:createChannel.nameHint' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.next' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createChannel.close' }
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createChannel.exitLeave' }
+
+    - id: web.home.create-channel-dialog.exit-confirm-when-dirty
+      title: Closing after typing asks before leaving
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type a room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press the close button in the top bar
+            target: { role: button, name: 't:createChannel.close' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:createChannel.exitTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:createChannel.exitLeave' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:createChannel.exitContinue' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { value: 'g${run}' }
+      cleanup:
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createChannel.exitLeave' }
+
+    - id: web.home.create-channel-dialog.exit-clean-closes
+      title: Closing with nothing entered closes at once
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: press the close button in the top bar without typing anything
+            target: { role: button, name: 't:createChannel.close' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:createChannel.exitTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:channelList.createChat' }
+            assert: { visible: true }
+
+    - id: web.home.create-channel-dialog.image-prepare-failed
+      title: A photo that cannot be prepared shows an error notice
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is picked through the system file chooser, which the Studio tools cannot drive; it needs an image file that fails to decode.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: press the avatar and choose a broken image file under 10MB in the file chooser
+            target: { role: button, name: 't:createChannel.photoLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:createChannel.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.next' }
+            assert: { visible: true }
+
+    - id: web.home.create-channel-dialog.image-over-10mb
+      title: A photo over 10MB shows the size error
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is picked through the system file chooser, which the Studio tools cannot drive; it needs an image file over 10MB.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: press the avatar and choose an image over 10MB in the file chooser
+            target: { role: button, name: 't:createChannel.photoLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:createChannel.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.create-channel-dialog.place-gone-closes
+      title: The dialog closes with a toast when the place goes away while it is open
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the owner signed in on a second device to delete the place, and a cloud whose only place it is; with another place left home falls back to it and the dialog stays open.
+      actors: [owner, owner-other-device]
+      seed: chatting
+      given:
+          - owner is signed in on two devices and the cloud holds one place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner-other-device
+            do: delete the place from its settings
+      expect:
+          - actor: owner
+            target: { text: 't:homePage.selectPlaceFirst' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.home.create-channel-dialog.done-key-closes-keyboard
+      title: The keyboard's done key closes the keyboard without creating the room
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the on-screen keyboard and its done key, which the Studio tools cannot press.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type a room name and press the keyboard's done key
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { value: 'g${run}' }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.next' }
+            assert: { enabled: true }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createChannel.close' }
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createChannel.exitLeave' }
+
+    - id: web.home.create-channel-dialog.reopen-resets-form
+      title: Opening the dialog again shows an empty name and no photo
+      type: restore
+      priority: P2
+      status: ready
+      note: The steps check the name; the photo half needs the file chooser.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home shows a cloud they own with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type a room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press the close button in the top bar
+            target: { role: button, name: 't:createChannel.close' }
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createChannel.exitLeave' }
+          - actor: owner
+            do: open the create menu again
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry again
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '0/20' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.next' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createChannel.close' }

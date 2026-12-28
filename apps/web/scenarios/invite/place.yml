@@ -1,0 +1,407 @@
+screen:
+    id: web.invite.place
+    kind: route
+    route: /invite/place/:placeId
+    sources:
+        - apps/web/src/app/features/invite/pages/PlaceInvitePage.tsx
+        - apps/web/src/app/features/channels/components/ContactInviteTab.tsx
+        - apps/web/src/app/features/channels/components/AddFriendSheet.tsx
+        - apps/web/src/app/features/channels/hooks/useCreateInviteBatch.ts
+        - apps/web/src/app/utils/placeInviteGate.ts
+    docs: apps/web/docs/feature/invite/place-invite.md
+    not_applicable:
+        - type: boundary
+          reason: The limits on this screen are set by the shared contact invite parts in channels.
+        - type: offline
+          reason: There is no handling of its own for a dropped network.
+scenarios:
+    - id: web.invite.place.issue-link-from-sheet
+      title: The owner creates one invite from a name and number and moves to the link screen
+      type: happy
+      priority: P0
+      status: ready
+      note: The invited number becomes a place member as soon as the invite is issued, so each run leaves one more pending member.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place, which they own, selected
+      steps:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place invite entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+          - actor: owner
+            do: press the send invite link button under the guide
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { label: 't:addFriend.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: enter a fictional mobile number from the US 555-01xx test range in international form, one that no earlier run used
+            target: { label: 't:addFriend.phonePlaceholder' }
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteLink.copyLink' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.invite.place.non-owner-sent-home
+      title: A direct visit by someone who does not own the place is sent home
+      type: permission
+      priority: P0
+      status: ready
+      note: The owner opens the screen first only to learn the address of the seeded place.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place selected
+          - member is signed in and home shows the owner's cloud with the seeded place selected
+      steps:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place invite entry and note the address
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+          - actor: member
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: member
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: member
+            do: open the place invite screen of that place by address
+            path: /invite/place/:placeId
+      expect:
+          - actor: member
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: heading, name: 't:placeInvite.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: member
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: member
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.invite.place.invite-one-contact
+      title: The owner picks one contact and sends the invite through the SMS composer
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's contacts and SMS composer (env), and the composer is a system screen the Studio tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in inside the mobile app, owns the selected place, has the experiment on and allowed contacts
+      steps:
+          - actor: owner
+            do: open the place invite screen from the home profile menu
+          - actor: owner
+            do: select one contact from the list
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:inviteFriends.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.sentSms' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.invite.place.invite-many-contacts
+      title: When the owner picks several contacts, the server sends the invite texts
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's contacts, and the server sends text messages.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in inside the mobile app, owns the selected place, has the experiment on and allowed contacts
+      steps:
+          - actor: owner
+            do: open the place invite screen from the home profile menu
+          - actor: owner
+            do: select two contacts from the list
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:inviteFriends.done' }
+      expect:
+          - actor: owner
+            target: { text: { t: inviteFriends.batchSuccess, vars: { count: 2 } } }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.invite.place.web-guide
+      title: On the web a guide about inviting into the place replaces the contact list
+      type: empty
+      priority: P1
+      status: ready
+      note: The guide is written for the place and does not include the place name.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place selected, on the web with no contacts bridge
+      steps:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place invite entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeInvite.webGuideDescription' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:inviteFriends.searchPlaceholder' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.invite.place.experiment-off-sent-home
+      title: With the experiment off, even the owner's visit is sent home
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place, which they own, selected
+      steps:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place invite entry and note the address
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment off
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: open the place invite screen of that place by address
+            path: /invite/place/:placeId
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:placeInvite.title' }
+            assert: { count: 0 }
+
+    - id: web.invite.place.sent-goes-back
+      title: After sending, the screen returns to the previous one
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Only a send from the contact picker goes back, and the picker needs the app shell's contacts; the link sheet moves to the link screen instead.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in inside the mobile app, owns the selected place, has the experiment on and allowed contacts
+      steps:
+          - actor: owner
+            do: open the place invite screen from the home profile menu
+          - actor: owner
+            do: select one contact and press the done button
+            target: { role: button, name: 't:inviteFriends.done' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: heading, name: 't:placeInvite.title' }
+            assert: { count: 0 }
+
+    - id: web.invite.place.entry-from-profile-menu
+      title: The place invite entry of the home profile menu opens this screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a cloud they own with the seeded place, which they own, selected
+      steps:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment on
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu from the header avatar
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: pick the place invite entry
+            target: { role: menuitem, name: 't:homePage.menuPlaceInvite' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeInvite.title' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the place invite experiment off again
+            target: { role: switch, name: 't:mypage.lab.placeInvite' }
+
+    - id: web.invite.place.place-changed-on-send
+      title: Sending while the session is on another place shows the place changed toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the session moved to another place while this screen stays open, which the Studio tools cannot do.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the link sheet filled in on the place invite screen, and the session has moved to another place
+      steps:
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeInvite.placeChanged' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.invite.place.contacts-permission-states
+      title: The picker screen differs by the state of the contacts permission
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's contacts (env), and the permission is answered in an OS dialog the Studio tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is inside the mobile app, owns the selected place and has the experiment on
+      steps:
+          - actor: owner
+            do: open the place invite screen and refuse the contacts permission
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.contacts.offTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { label: 't:inviteFriends.searchPlaceholder' }
+            assert: { count: 0 }
+
+    - id: web.invite.place.other-tab-moves-session
+      title: When another tab or a push moves the session, sending is refused
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a second tab of the same session or a push that moves the session while this screen stays open, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the link sheet filled in on the place invite screen
+      steps:
+          - actor: owner
+            do: move the same session to another place from a second tab
+          - actor: owner
+            do: press the share button of the sheet
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeInvite.placeChanged' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.invite.place.switch-off-in-open-tab
+      title: Turning the experiment off while the screen is open makes it leave and refuse to send
+      type: restore
+      priority: P2
+      status: draft
+      note: Not confirmed how the switch can be turned off in the same tab without leaving this screen first; the lab switch lives on another screen.
+      actors: [owner]
+      seed: chatting

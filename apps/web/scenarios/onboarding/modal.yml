@@ -1,0 +1,296 @@
+screen:
+    id: web.onboarding.modal
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/onboarding/components/OnboardingModal.tsx
+        - apps/web/src/app/features/onboarding/components/OnboardingHeader.tsx
+        - apps/web/src/app/features/onboarding/components/OnboardingContent.tsx
+        - apps/web/src/app/features/onboarding/components/OnboardingFooter.tsx
+        - apps/web/src/app/features/onboarding/hooks/useOnboardingSteps.ts
+        - apps/web/src/app/hooks/useOnboarding.ts
+        - apps/web/src/app/features/home/pages/HomePage.tsx
+    docs: apps/web/docs/feature/onboarding/README.md
+    not_applicable:
+        - type: empty
+          reason: The four slides are fixed.
+        - type: error
+          reason: The tour calls no server.
+        - type: permission
+          reason: The tour does not depend on the role.
+        - type: offline
+          reason: The tour calls no server.
+        - type: multi
+          reason: No other user's action reaches the tour.
+scenarios:
+    - id: web.onboarding.modal.next-to-done
+      title: A first-run user moves to the fourth slide with next and finishes the tour
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open settings by address
+            path: /mypage/settings
+          - actor: owner
+            do: tap view onboarding again to start the tour
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+          - actor: owner
+            do: press next on the first slide
+            target: { role: button, name: 't:onboarding.next' }
+          - actor: owner
+            do: press next on the second slide
+            target: { role: button, name: 't:onboarding.next' }
+          - actor: owner
+            do: press next on the third slide and check that the done button replaces next
+            target: { role: button, name: 't:onboarding.next' }
+          - actor: owner
+            do: press done
+            target: { role: button, name: 't:onboarding.done' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: Onboarding }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+
+    - id: web.onboarding.modal.swipe-slides
+      title: A user swipes left and right to move between slides
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The swipe is handled by touch events only, which the Studio tools cannot make.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the tour open on the first slide
+      steps:
+          - actor: owner
+            do: swipe the slide to the left
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:onboarding.prev' }
+            assert: { visible: true }
+
+    - id: web.onboarding.modal.skip
+      title: Skip closes the tour
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open settings by address
+            path: /mypage/settings
+          - actor: owner
+            do: tap view onboarding again to start the tour
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+          - actor: owner
+            do: press skip
+            target: { role: button, name: SKIP }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: Onboarding }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+
+    - id: web.onboarding.modal.dismiss-counts-as-done
+      title: Any way of closing the dialog counts as finishing the tour
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open settings by address
+            path: /mypage/settings
+          - actor: owner
+            do: tap view onboarding again to start the tour
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+          - actor: owner
+            do: press the Escape key on the dialog
+            target: { role: dialog, name: Onboarding }
+          - actor: owner
+            do: reload the app on the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: dialog, name: Onboarding }
+            assert: { count: 0 }
+
+    - id: web.onboarding.modal.invite-link-waits-for-tour
+      title: A first run from an invite link shows the accept screen after the tour ends
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [invitee]
+      seed: invite-waiting
+      given:
+          - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
+      steps:
+          - actor: invitee
+            do: open settings by address
+            path: /mypage/settings
+          - actor: invitee
+            do: tap view onboarding again so the tour is not done
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+          - actor: invitee
+            do: open the invite link at the root address and check that the tour stays in front
+            path: '/?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: press skip
+            target: { role: button, name: SKIP }
+      expect:
+          - actor: invitee
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: invitee
+            target: { role: dialog, name: Onboarding }
+            assert: { count: 0 }
+
+    - id: web.onboarding.modal.not-shown-after-relaunch
+      title: A finished tour does not come back after a restart
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open settings by address
+            path: /mypage/settings
+          - actor: owner
+            do: tap view onboarding again to start the tour
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+          - actor: owner
+            do: press skip
+            target: { role: button, name: SKIP }
+          - actor: owner
+            do: restart the app and wait for home
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: dialog, name: Onboarding }
+            assert: { count: 0 }
+
+    - id: web.onboarding.modal.limits-from-constants
+      title: The place and room limits on the first slide match the current limits
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open settings by address
+            path: /mypage/settings
+          - actor: owner
+            do: tap view onboarding again to start the tour
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+      expect:
+          - actor: owner
+            target:
+                text:
+                    t: onboarding.steps.privateCommunity.description
+                    vars: { maxPlaces: 5, maxChannels: 100 }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the tour with its skip button
+            target: { role: button, name: SKIP }
+
+    - id: web.onboarding.modal.wide-screen-no-bleed
+      title: On a wide screen the next slide does not show at the edge
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: All four slides are in the page at once and the hidden ones are only clipped, which page checks cannot tell apart; it needs a visual judgement on a wide device.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has the tour open on a wide screen
+      steps:
+          - actor: owner
+            do: open settings by address
+            path: /mypage/settings
+          - actor: owner
+            do: tap view onboarding again and look at both edges of the first slide
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+
+    - id: web.onboarding.modal.reset-from-settings
+      title: Resetting from settings brings the tour back on home
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has finished the tour
+      steps:
+          - actor: owner
+            do: open settings by address
+            path: /mypage/settings
+          - actor: owner
+            do: tap view onboarding again
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: Onboarding }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:onboarding.next' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the tour with its skip button
+            target: { role: button, name: SKIP }
+
+    - id: web.onboarding.modal.legacy-flag-read
+      title: A done mark left by an older app is read and the tour is not shown again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell feature, the old preference store of an earlier app version that holds the first-run answer.
+      actors: [owner]
+      seed: base
+      given:
+          - an install whose first-run answer is stored only in the old app preference, marked as done
+      steps:
+          - actor: owner
+            do: start the app and wait for home
+            path: /
+      expect:
+          - actor: owner
+            target: { role: dialog, name: Onboarding }
+            assert: { count: 0 }

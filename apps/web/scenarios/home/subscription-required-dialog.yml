@@ -1,0 +1,130 @@
+screen:
+    id: web.home.subscription-required-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/home/components/SubscriptionRequiredDialog.tsx
+        - apps/web/src/app/features/home/pages/HomePage.tsx
+    docs: apps/web/docs/feature/home/place-channel-create.md
+    not_applicable:
+        - type: empty
+          reason: The dialog has no data list to show.
+        - type: error
+          reason: The dialog makes no server call.
+        - type: boundary
+          reason: There is no length or count limit in it.
+        - type: offline
+          reason: The dialog makes no server call.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+        - type: restore
+          reason: The open state is not stored anywhere.
+scenarios:
+    - id: web.home.subscription-required-dialog.go-subscribe
+      title: The subscribe action opens the subscription guide screen
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); no seed has such an owner.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own, with a place selected, and their tier reads FREE
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: press the subscribe action
+            target: { role: button, name: 't:subscriptionRequired.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.heroAccent' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:subscriptionRequired.title' }
+            assert: { count: 0 }
+
+    - id: web.home.subscription-required-dialog.free-tier-only
+      title: The dialog appears only when a free-tier owner tries to create a group room
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); no seed has such an owner. The PRO half, where the create dialog opens instead, runs in the create menu's own scenario.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own, with a place selected, and their tier reads FREE
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:subscriptionRequired.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:subscriptionRequired.description' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: cancel the dialog
+            target: { role: button, name: 't:subscriptionRequired.cancel' }
+
+    - id: web.home.subscription-required-dialog.cancel-closes
+      title: Cancel or a tap outside closes the dialog
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); no seed has such an owner. The dimmed area in SubscriptionRequiredDialog.tsx has no accessible name, so the outside tap is described without a target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own, with a place selected, and their tier reads FREE
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: press cancel and see the dialog go
+            target: { role: button, name: 't:subscriptionRequired.cancel' }
+          - actor: owner
+            do: open the create menu again
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry again
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: tap the dimmed area outside the dialog
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:subscriptionRequired.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:channelList.createChat' }
+            assert: { visible: true }

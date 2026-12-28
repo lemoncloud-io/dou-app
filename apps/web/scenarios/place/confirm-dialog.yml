@@ -1,0 +1,237 @@
+screen:
+    id: web.place.confirm-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/place/components/PlaceConfirmDialog.tsx
+        - apps/web/src/app/features/place/pages/PlaceDetailPage.tsx
+        - apps/web/src/app/features/place/pages/PlaceMembersPage.tsx
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: empty
+          reason: The dialog has no list of data to show.
+        - type: permission
+          reason: The screen that opens it has already filtered by role.
+        - type: offline
+          reason: A dropped connection is covered by the check-your-connection toast of the screen that opens it.
+        - type: multi
+          reason: "Another user's action does not reach the dialog."
+        - type: restore
+          reason: The open state is not saved.
+scenarios:
+    - id: web.place.confirm-dialog.confirm-leave
+      title: After a member confirms leaving, a spinner shows until the server answers
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: unnamed
+      note: The spinner that replaces the confirm label in apps/web/src/app/features/place/components/PlaceConfirmDialog.tsx is a bare element with no role and no accessible name, and the button loses its name while it spins. The wait is also too short to observe unless the chat connection is slowed, which the Studio tools cannot do.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+      expect:
+          - actor: member
+            target: { role: button, name: 't:common.cancel' }
+            assert: { enabled: false }
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.doneTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.dialog.title' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: member
+            do: press OK on the notice
+            target: { role: button, name: 't:common.confirm' }
+
+    - id: web.place.confirm-dialog.confirm-remove-member
+      title: The owner confirms removing a member
+      type: happy
+      priority: P0
+      status: ready
+      note: The dialog title and the success toast carry the member name, so the dialog is found by its description and the toast is not asserted.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the place has exactly one other member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the member screen by address
+            path: /place/:placeId/settings/members
+          - actor: owner
+            do: "press remove on the other member's row"
+            target: { role: button, name: 't:placeMembers.remove' }
+          - actor: owner
+            do: read the confirm dialog, then press its remove button
+            target: { role: button, name: 't:placeMembers.removeDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeMembers.removeDialog.description' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeMembers.remove' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:placeMembers.title' }
+            assert: { visible: true }
+
+    - id: web.place.confirm-dialog.stays-open-on-failure
+      title: A failed request shows the failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the leave request to fail on the server; needs a server failure, which the Studio tools cannot inject. The code closes the dialog on a failure and leaves the toast.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - the server fails the leave request with an error other than 403, 408 or 503
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: 't:placeLeave.failed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.dialog.title' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { visible: true }
+
+    - id: web.place.confirm-dialog.cancel-closes
+      title: Cancel closes the dialog and changes nothing
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.dialog.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: member
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:placeDetail.leave' }
+            assert: { visible: true }
+          - actor: member
+            target: { text: 't:placeDetail.invitedNameLabel' }
+            assert: { visible: true }
+
+    - id: web.place.confirm-dialog.korean-wraps-between-words
+      title: Korean copy in the dialog wraps only between words
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Where a line breaks is a drawing property; no assert key reads it, so the verdict needs a person or a screenshot comparison on a narrow phone width in Korean.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+          - the app language is Korean and the screen is as narrow as a small phone
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: member
+            do: press the leave row at the foot of the screen
+            target: { role: button, name: 't:placeDetail.leave' }
+          - actor: member
+            do: read each line of the title and the description and check that no line ends in the middle of a word
+      expect:
+          - actor: member
+            target: { role: alertdialog, name: 't:placeLeave.dialog.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:placeLeave.dialog.description' }
+            assert: { visible: true }
+      cleanup:
+          - actor: member
+            do: cancel the dialog
+            target: { role: button, name: 't:common.cancel' }

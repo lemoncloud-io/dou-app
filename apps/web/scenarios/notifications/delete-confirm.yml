@@ -1,0 +1,285 @@
+screen:
+    id: web.notifications.delete-confirm
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/notifications/pages/NotificationsPage.tsx
+        - apps/web/src/app/features/notifications/components/FindMeSheet.tsx
+    docs: apps/web/docs/feature/notifications/README.md
+    not_applicable:
+        - type: empty
+          reason: With nothing picked the delete button is off, so the dialog never opens.
+        - type: error
+          reason: The dialog does not call the server.
+        - type: permission
+          reason: There is no difference between roles.
+        - type: offline
+          reason: The dialog does not call the server.
+        - type: multi
+          reason: No action of another user reaches this dialog.
+scenarios:
+    - id: web.notifications.delete-confirm.confirm-delete
+      title: Confirming removes the picked notifications and closes selection mode
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: press delete in the action bar
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 1 } } }
+          - actor: owner
+            do: check that the confirm dialog is up, then confirm
+            target: { role: button, name: 't:notifications.inbox.deleteConfirm.confirm' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.cancel' }
+            assert: { count: 0 }
+
+    - id: web.notifications.delete-confirm.cancel-keeps-selection
+      title: Cancelling keeps the picks
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: press delete in the action bar
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 1 } } }
+          - actor: owner
+            do: press cancel in the dialog, not the one in the header behind it
+            target: { role: button, name: 't:notifications.inbox.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: { t: notifications.inbox.selectedCount, vars: { count: 1 } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+
+    - id: web.notifications.delete-confirm.messages-stay
+      title: Deleting notifications leaves the messages in the room
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: press delete in the action bar
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 1 } } }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:notifications.inbox.deleteConfirm.confirm' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the seeded group room
+            target: { testid: room-row }
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.notifications.delete-confirm.title-counts-picks
+      title: The dialog title shows how many items are picked
+      type: boundary
+      priority: P2
+      status: draft
+      note: The code passes the pick count to the title, but the title message has no count placeholder in either language, so whether the dialog should show the number is unconfirmed.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has two notifications picked in selection mode
+      steps:
+          - actor: owner
+            do: press delete in the action bar and read the dialog title
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 2 } } }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:notifications.inbox.deleteConfirm.title' }
+            assert: { visible: true }
+
+    - id: web.notifications.delete-confirm.undo-restores-read-state
+      title: Undoing the delete of a read notification brings it back read
+      type: restore
+      priority: P2
+      status: ready
+      note: The toast lasts three seconds, so undo has to be pressed right after the confirm.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: press mark all read and wait for that toast to go away
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the read mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: press delete in the action bar
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 1 } } }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:notifications.inbox.deleteConfirm.confirm' }
+          - actor: owner
+            do: press undo on the toast at once
+            target: { role: button, name: 't:notifications.inbox.undo' }
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+            assert: { enabled: false }

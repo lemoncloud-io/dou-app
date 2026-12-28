@@ -1,0 +1,595 @@
+screen:
+    id: web.invite.accept-failure-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/invite/accept/components/InviteAcceptFailureDialog.tsx
+        - apps/web/src/app/features/invite/accept/components/VerifiedInviteAcceptScreen.tsx
+        - apps/web/src/app/features/invite/accept/components/CloudInviteAccept.tsx
+    docs: apps/web/docs/feature/invite/cloud-invite-and-save.md
+    not_applicable:
+        - type: empty
+          reason: The dialog has no list of data to show.
+        - type: boundary
+          reason: The dialog has no length or count limits.
+        - type: multi
+          reason: The causes are produced by the scenarios of the accept screen.
+        - type: restore
+          reason: The dialog state is not stored anywhere.
+scenarios:
+    - id: web.invite.accept-failure-dialog.phone-mismatch
+      title: A server refusal for another number shows the not-the-invited-number dialog
+      type: error
+      priority: P0
+      status: ready
+      actors: [invitee]
+      seed: invite-waiting
+      given:
+          - 'invitee has the link of an unused cloud room invite, whose screen checks only the last four digits of the number'
+          - 'invitee proves a number that is not the invited one'
+          - 'the run is on the local backend'
+      steps:
+          - actor: invitee
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type a new valid mobile number, different from the invited one, that ends with the same four digits, in international form into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.phoneMismatch.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: invitee
+            target: { role: button, name: 't:inviteAcceptVerify.verifyAgain' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { role: button, name: 't:common.close' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-access.spec.ts
+
+    - id: web.invite.accept-failure-dialog.account-mismatch
+      title: A refusal for an account mismatch shows a dialog with OK only
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud invite whose number belongs to an account other than the invited user, which no screen can produce.'
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee is signed in to an account the cloud invite was not issued for
+          - invitee has the link of that unused cloud room invite
+      steps:
+          - actor: invitee
+            do: open the cloud invite link and go through the number step up to a typed code
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.accountMismatch.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: invitee
+            target: { role: button, name: 't:inviteAccept.confirm' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { role: button, name: 't:common.close' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.retry-accept-enters-once
+      title: Try again sends the accept again with the same token and enters exactly once
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: 'Needs a server failure on the first accept, which the Studio tools cannot inject.'
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee passed the number check of an unused cloud room invite
+          - the first accept failed with a server error and the unfinished-accept dialog is open
+      steps:
+          - actor: invitee
+            do: open the cloud invite link and pass the number check while the accept is failing
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: try the accept again from the dialog
+            target: { role: button, name: 't:inviteAcceptVerify.retry' }
+      expect:
+          - actor: invitee
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.retryAccept.title' }
+            assert: { count: 0 }
+          - actor: invitee
+            target: { label: 't:phoneVerify.codeLabel' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.verify-again-back-to-number
+      title: Verify again clears the code and goes back to the number step
+      type: happy
+      priority: P1
+      status: ready
+      actors: [invitee]
+      seed: invite-waiting
+      given:
+          - 'invitee has the link of an unused cloud room invite and proves a number that only ends like the invited one'
+          - 'the run is on the local backend'
+      steps:
+          - actor: invitee
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: invitee
+            do: 'type a new valid mobile number, different from the invited one, that ends with the same four digits, in international form into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'choose to verify again in the dialog'
+            target: { role: button, name: 't:inviteAcceptVerify.verifyAgain' }
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: invitee
+            target: { label: 't:phoneVerify.codeLabel' }
+            assert: { value: '', enabled: false }
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.phoneMismatch.title' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.conflict-409
+      title: A 409 refusal shows the cannot-join-with-this-invite dialog
+      type: error
+      priority: P1
+      status: ready
+      actors: [invitee, stranger]
+      seed: invite-waiting
+      given:
+          - 'invitee signs in to the account of the invited number and accepts the invite first'
+          - 'stranger is on another device and signs up with an e-mail address'
+          - 'both have the link of the same cloud room invite'
+          - 'the run is on the local backend'
+      steps:
+          - actor: invitee
+            do: 'open the login screen'
+            path: '/mypage/login'
+          - actor: invitee
+            do: 'choose to sign in with a phone number'
+            target: { role: button, name: 't:oneScreenLogin.phone' }
+          - actor: invitee
+            do: 'if a sheet asks about other accounts, say it is the first time and continue with the number'
+            target: { role: button, name: 't:newAccountCheck.firstTime' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: invitee
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: 'accept the invitation with the single accept button'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: invitee
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: invitee
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: invitee
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: invitee
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: invitee
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: stranger
+            do: 'open the e-mail sign-up screen'
+            path: '/account/signup'
+          - actor: stranger
+            do: 'type a new e-mail address'
+            target: { label: 't:signup.emailPlaceholder' }
+            input: 'stranger${run}@example.test'
+          - actor: stranger
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:signup.emailVerify' }
+          - actor: stranger
+            do: 'read the newest code sent to the e-mail address and type it into the six boxes'
+          - actor: stranger
+            do: 'finish the e-mail check'
+            target: { role: button, name: 't:signup.complete' }
+          - actor: stranger
+            do: 'type a password'
+            target: { label: 't:signup.passwordPlaceholder' }
+            input: 'pw-${run}-Aa1'
+          - actor: stranger
+            do: 'type the password again'
+            target: { label: 't:signup.confirmPasswordPlaceholder' }
+            input: 'pw-${run}-Aa1'
+          - actor: stranger
+            do: 'finish the sign-up and wait for the login screen'
+            target: { role: button, name: 't:signup.complete' }
+          - actor: stranger
+            do: 'open the e-mail login screen'
+            path: '/mypage/login/email'
+          - actor: stranger
+            do: 'type the e-mail address'
+            target: { label: 't:mypageLogin.emailLabel' }
+            input: 'stranger${run}@example.test'
+          - actor: stranger
+            do: 'type the password'
+            target: { label: 't:mypageLogin.passwordLabel' }
+            input: 'pw-${run}-Aa1'
+          - actor: stranger
+            do: 'sign in'
+            target: { role: button, name: 't:mypageLogin.submit' }
+          - actor: stranger
+            do: 'open the same cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: stranger
+            do: 'press accept on the invite confirm screen'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: stranger
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: stranger
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: stranger
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: stranger
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+      expect:
+          - actor: stranger
+            target: { text: 't:inviteAcceptVerify.dialog.memberConflict.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: stranger
+            target: { role: button, name: 't:inviteAccept.confirm' }
+            assert: { visible: true }
+          - actor: stranger
+            target: { role: button, name: 't:common.close' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.verify-failed
+      title: A code that cannot be turned into an accept token is reported and returns to the code step
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: 'Needs a server failure when the code is exchanged, which the Studio tools cannot inject.'
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee has typed the received code in the number step of an unused cloud room invite
+          - the exchange of the code for an accept token fails
+      steps:
+          - actor: invitee
+            do: open the cloud invite link and go through the number step up to a typed code
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: invitee
+            do: choose to try again in the dialog that names the failed check
+            target: { role: button, name: 't:inviteAcceptVerify.retry' }
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.verifyFailed.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: invitee
+            target: { label: 't:phoneVerify.codeLabel' }
+            assert: { visible: true, enabled: true }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-access.spec.ts
+
+    - id: web.invite.accept-failure-dialog.ended-invite
+      title: An ended invite shows the ended-invite title with OK
+      type: error
+      priority: P1
+      status: ready
+      note: The run reaches the ended-invite copy with a refused code, not with an invite that ran out; the read draws the same copy from the accept page's own notice.
+      actors: [invitee]
+      seed: invite-waiting
+      given:
+          - invitee has the cloud address of the seed's unused room invite and a made-up code, which the cloud refuses on the read the way it refuses an ended invite
+      steps:
+          - actor: invitee
+            do: open a cloud invite link that carries a made-up code
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.expired.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.expired.description' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { role: button, name: 't:inviteAccept.confirm' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { role: button, name: 't:common.close' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.own-cloud
+      title: An invite into the person's own cloud shows Open cloud
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: invite-waiting
+      given:
+          - 'owner is signed in on their own cloud and has the link of the unused room invite of the seed'
+          - 'the run is on the local backend'
+      steps:
+          - actor: owner
+            do: 'open the own cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: owner
+            do: 'press accept on the invite confirm screen'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: owner
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: owner
+            do: 'open the cloud from the dialog'
+            target: { role: button, name: 't:inviteAcceptVerify.openCloud' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteAcceptVerify.dialog.ownCloud.title' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 15000
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.accept-503-try-again
+      title: A 5xx or a lost connection during the accept shows the unfinished-accept dialog with Try again
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: "Needs the network cut exactly while the accept is sent, which Studio's offline switch cannot time."
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee has typed the received code in the number step of an unused cloud room invite
+      steps:
+          - actor: invitee
+            do: open the cloud invite link and go through the number step up to a typed code
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: cut the network
+            studio: { net: offline }
+          - actor: invitee
+            do: confirm the number check
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.retryAccept.title' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: invitee
+            target: { role: button, name: 't:inviteAcceptVerify.retry' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { role: button, name: 't:common.close' }
+            assert: { visible: true }
+      cleanup:
+          - actor: invitee
+            do: bring the network back
+            studio: { net: online }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.accept-token-expired
+      title: An expired accept token returns to the code step with the number kept
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'The accept is sent as soon as the token is issued, so the Studio tools cannot let it run out in between; no dialog opens for this cause, a line under the code field reports it.'
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee passed the code step of an unused cloud room invite and the accept token ran out before the accept
+      steps:
+          - actor: invitee
+            do: open the cloud invite link and go through the number step up to a typed code
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: confirm the number check after the accept token has run out
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.error.tokenExpired' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.title' }
+            assert: { visible: true }
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.generic.title' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.cloud-gone
+      title: A released or deleted cloud shows a dialog with a single Close
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the server to refuse the accept because the cloud was released or deleted, which the Studio tools cannot inject.
+      actors: [invitee]
+      seed: invite-waiting
+      given:
+          - invitee has the link of a cloud room invite whose cloud has been released or deleted
+      steps:
+          - actor: invitee
+            do: open the cloud invite link and accept up to the point where the accept is sent
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.cloudGone.title' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: invitee
+            target: { role: button, name: 't:common.close' }
+            assert: { count: 1 }
+          - actor: invitee
+            target: { role: button, name: 't:inviteAccept.confirm' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.update-app
+      title: An accept that needs a newer app asks for an update and opens the store
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs the app shell's store hand-off and a server that asks for an accept token from an old app; opening the store leaves the page, which the Studio tools cannot follow.
+      actors: [invitee]
+      seed: chatting
+      given:
+          - invitee runs the page inside an app shell that offers the store update
+          - the server refuses the accept because the app is too old
+      steps:
+          - actor: invitee
+            do: open the cloud invite link and accept up to the point where the accept is sent
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: choose to update in the dialog
+            target: { role: button, name: 't:inviteAcceptVerify.update' }
+      expect:
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.updateApp.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
+    - id: web.invite.accept-failure-dialog.read-error-leaves-home-once
+      title: The read-error notice leaves for home once, whether by OK or by the dialog closing
+      type: navigation
+      priority: P2
+      status: ready
+      note: Leaving once is seen as a single home screen with no second one behind it. The notice is raised with a refused code.
+      actors: [invitee]
+      seed: invite-waiting
+      given:
+          - invitee has the cloud address of the seed's unused room invite and a made-up code, which the cloud refuses on the read the way it refuses an ended invite
+      steps:
+          - actor: invitee
+            do: open a cloud invite link that carries a made-up code
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: press OK on the notice
+            target: { role: button, name: 't:inviteAccept.confirm' }
+      expect:
+          - actor: invitee
+            target: { testid: bottom-tab-chat }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.expired.title' }
+            assert: { count: 0 }
+
+    - id: web.invite.accept-failure-dialog.close-disabled-mid-retry
+      title: The dialog closes the moment Try again is sent, so the screen cannot be left during the request
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'Needs a failed first accept, which the Studio tools cannot inject.'
+      actors: [invitee]
+      seed: chatting
+      given:
+          - the unfinished-accept dialog is open after the first accept failed
+      steps:
+          - actor: invitee
+            do: open the cloud invite link and pass the number check while the accept is failing
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: invitee
+            do: try the accept again from the dialog
+            target: { role: button, name: 't:inviteAcceptVerify.retry' }
+      expect:
+          - actor: invitee
+            target: { role: button, name: 't:common.close' }
+            assert: { count: 0 }
+            within_ms: 1000
+          - actor: invitee
+            target: { text: 't:inviteAcceptVerify.dialog.retryAccept.title' }
+            assert: { count: 0 }

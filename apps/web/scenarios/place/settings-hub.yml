@@ -1,0 +1,373 @@
+screen:
+    id: web.place.settings-hub
+    kind: route
+    route: /place/:placeId/settings
+    sources:
+        - apps/web/src/app/features/place/pages/PlaceSettingsHubPage.tsx
+        - apps/web/src/app/features/place/components/ChannelSortSheet.tsx
+    overlays:
+        - channel-sort-sheet
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: empty
+          reason: The hub is a fixed menu, not a list of data.
+        - type: error
+          reason: The hub writes nothing to the server.
+        - type: boundary
+          reason: Nothing on the hub has a length or count limit.
+        - type: offline
+          reason: The hub only reads the place row from the cache.
+        - type: multi
+          reason: "Another user's action does not change the menu."
+        - type: restore
+          reason: The hub keeps no screen state to restore.
+scenarios:
+    - id: web.place.settings-hub.non-owner-place-profile-disabled
+      title: For someone who is not the owner the "Place Profile" row is disabled and says why
+      type: permission
+      priority: P0
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:placeSettings.ownerOnly' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+            assert: { enabled: false }
+          - actor: member
+            target: { role: button, name: 't:placeSettings.myProfile' }
+            assert: { enabled: true }
+
+    - id: web.place.settings-hub.guest-no-members-row
+      title: A guest has no members row
+      type: permission
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: chatting
+      given:
+          - guest is on a guest account (no verified phone) and the active place is a cloud place the guest was invited into
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: guest
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+      expect:
+          - actor: guest
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:placeSettings.placeDetail' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:placeSettings.members' }
+            assert: { count: 0 }
+
+    - id: web.place.settings-hub.open-my-profile
+      title: The "My Profile" row opens the profile screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeProfileEdit.header' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { count: 0 }
+
+    - id: web.place.settings-hub.open-place-edit
+      title: The "Place Profile" row opens the edit screen for the owner
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the row
+            target: { role: button, name: 't:placeSettings.placeProfile' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeEdit.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { count: 0 }
+
+    - id: web.place.settings-hub.open-place-detail
+      title: The "Place Information" row opens the information screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the row
+            target: { role: button, name: 't:placeSettings.placeDetail' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeDetail.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { count: 0 }
+
+    - id: web.place.settings-hub.open-members
+      title: The "Members" row opens the member screen for a member
+      type: happy
+      priority: P1
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in, is in the seeded place without owning it, and it is the active place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: member
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: member
+            do: press the row
+            target: { role: button, name: 't:placeSettings.members' }
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:placeMembers.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { count: 0 }
+
+    - id: web.place.settings-hub.open-channel-manage
+      title: The "Manage Chats" row opens the chat management screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the row
+            target: { role: button, name: 't:placeSettings.channelManage' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:channelManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { count: 0 }
+
+    - id: web.place.settings-hub.open-sort-sheet
+      title: The "Sort Chats" row opens the sort sheet
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the chat sort sheet
+            target: { role: button, name: 't:placeSettings.channelSort' }
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: 't:channelSort.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.recent' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: radio, name: 't:channelSort.unread' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet with its close button
+            target: { role: button, name: Close }
+
+    - id: web.place.settings-hub.relay-place-no-members-row
+      title: "The relay's default place has no members row"
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - "owner is signed in and the session is on the relay's default place (DoU Home), not on a cloud place"
+      steps:
+          - actor: owner
+            do: "open the settings hub of the relay's default place by address"
+            path: /place/0000/settings
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeSettings.placeDetail' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeSettings.members' }
+            assert: { count: 0 }
+
+    - id: web.place.settings-hub.entry-from-home-menu
+      title: The "Place Settings" entry of the home profile menu opens this screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeSettings.sectionSettings' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:placeSettings.sectionChats' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeSettings.channelSort' }
+            assert: { visible: true }
+
+    - id: web.place.settings-hub.entry-from-place-limit
+      title: The "Manage places" button of the place limit notice opens this screen
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The place limit check is skipped in dev and local builds, so the limit notice never opens there; it also needs an owner who already owns five places, which no seed has.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud where they already own five places
+          - the build is not a dev build, so the place limit is checked
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: ask to add a place from the place list, which opens the place limit notice instead of the create dialog
+          - actor: owner
+            do: press the manage places button of the notice
+            target: { role: button, name: 't:homePage.placeLimit.manage' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:homePage.placeLimit.title' }
+            assert: { count: 0 }

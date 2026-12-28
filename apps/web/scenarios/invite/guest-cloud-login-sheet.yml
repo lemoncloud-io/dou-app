@@ -1,0 +1,191 @@
+screen:
+    id: web.invite.guest-cloud-login-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/invite/components/GuestCloudLoginSheet.tsx
+        - apps/web/src/app/features/invite/components/HiddenCloudPromptHost.tsx
+        - apps/web/src/app/features/invite/components/GuestSignInButtons.tsx
+        - apps/web/src/app/features/invite/utils/hiddenCloudGuard.ts
+    docs: apps/web/docs/feature/invite/cloud-invite-and-save.md
+    not_applicable:
+        - type: empty
+          reason: The sheet has no list of data to show.
+        - type: error
+          reason: A failed link is reported by the row of the cloud list, not by this sheet.
+        - type: boundary
+          reason: The sheet has no limit of length or count.
+        - type: offline
+          reason: The sheet has no handling of its own for a lost connection.
+        - type: multi
+          reason: No other user's action reaches this sheet.
+        - type: restore
+          reason: The open state of the sheet is not stored.
+scenarios:
+    - id: web.invite.guest-cloud-login-sheet.sign-in-links-tapped-cloud
+      title: A sign-in from the sheet links the tapped cloud once
+      type: happy
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: invite-waiting
+      given:
+          - 'guest joins the cloud of the seed invite on this device without signing in'
+          - 'the run is on the local backend'
+      steps:
+          - actor: guest
+            do: 'open the cloud invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: guest
+            do: 'choose to accept without signing in'
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
+          - actor: guest
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: guest
+            do: 'if a profile form appears, type a name into the profile form'
+            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            input: 'guest ${run}'
+          - actor: guest
+            do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: guest
+            do: 'go to the home screen'
+            path: '/'
+          - actor: guest
+            do: 'open the cloud list from the header'
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: guest
+            do: 'tap Link on the row of the device-only cloud, which opens the sign-in sheet'
+            target: { role: button, name: 't:guestCloud.list.move' }
+          - actor: guest
+            do: 'choose to sign in with a phone number'
+            target: { role: button, name: 't:guestCloud.signIn.phone' }
+          - actor: guest
+            do: 'type the number the seed invite was sent to into the number field'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: guest
+            do: 'wait until 15 seconds have passed since the last code to this number, then ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: guest
+            do: 'read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: guest
+            do: 'finish the verification if its screen is still open'
+            target: { role: button, name: 't:phoneVerify.complete' }
+          - actor: guest
+            do: 'open the cloud list from the header if it is no longer open'
+            target: { role: button, name: 't:homePage.switchCloud' }
+      expect:
+          - actor: guest
+            target: { text: { t: guestCloud.loginSheet.title, vars: { name: '*' } } }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: guest
+            target: { text: 't:guestCloud.loginSheet.description' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: guest
+            target: { role: button, name: 't:guestCloud.list.move' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: guest
+            target: { text: 't:guestCloud.kind.deviceOnly' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
+
+    - id: web.invite.guest-cloud-login-sheet.other-account-cannot-open
+      title: A hidden cloud opened while signed in as another account shows that this account cannot open it
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet is raised only by a notification or app link that names the hidden cloud; a test push takes no cloud id and opening an address does not go through the check.'
+      actors: [stranger]
+      seed: base
+      given:
+          - this device holds a cloud that another account linked, hidden from stranger
+          - stranger is signed in with their own account
+      steps:
+          - actor: stranger
+            do: open a link that leads into a room of the hidden cloud
+      expect:
+          - actor: stranger
+            target: { text: 't:guestCloud.hidden.otherAccount.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: stranger
+            target: { text: 't:guestCloud.hidden.otherAccount.description' }
+            assert: { visible: true }
+          - actor: stranger
+            target: { role: button, name: 't:inviteAccept.confirm' }
+            assert: { visible: true, enabled: true }
+          - actor: stranger
+            target: { role: button, name: 't:guestCloud.signIn.phone' }
+            assert: { count: 0 }
+
+    - id: web.invite.guest-cloud-login-sheet.hidden-cloud-reopens-path
+      title: A sign-in from a link into a hidden cloud opens the same address again
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet is raised only by a notification or app link that names the hidden cloud; a test push takes no cloud id and opening an address does not go through the check.'
+      actors: [member]
+      seed: base
+      given:
+          - member linked a cloud joined on this device to their account and then logged out
+      steps:
+          - actor: member
+            do: open a link that leads into a room of the hidden cloud
+          - actor: member
+            do: sign in from the sheet with the account the cloud is linked to
+            target: { role: button, name: 't:guestCloud.signIn.google' }
+      expect:
+          - actor: member
+            target: { text: 't:guestCloud.hidden.signIn.description' }
+            assert: { count: 0 }
+            within_ms: 15000
+          - actor: member
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.invite.guest-cloud-login-sheet.push-into-hidden-cloud
+      title: A tapped notification of a hidden cloud raises the sheet before any cloud switch
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet is raised only by a notification or app link that names the hidden cloud; a test push takes no cloud id and opening an address does not go through the check.'
+      actors: [member]
+      seed: base
+      given:
+          - member linked a cloud joined on this device to their account and then logged out
+          - a notification of a room in that cloud has arrived on the device
+      steps:
+          - actor: member
+            do: tap the notification
+      expect:
+          - actor: member
+            target: { role: dialog, name: 't:guestCloud.hidden.signIn.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:guestCloud.signIn.phone' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: group, name: 't:homePage.places' }
+            assert: { count: 0 }
+          - actor: member
+            target: { testid: composer-input }
+            assert: { count: 0 }

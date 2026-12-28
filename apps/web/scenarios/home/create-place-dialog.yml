@@ -1,0 +1,528 @@
+screen:
+    id: web.home.create-place-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/home/components/CreatePlaceDialog.tsx
+        - apps/web/src/app/ui/components/PlaceProfileCreateDialog.tsx
+        - apps/web/src/app/ui/components/PlaceProfileForm.tsx
+        - apps/web/src/app/ui/components/PlaceProfileStep.tsx
+        - apps/web/src/app/ui/components/StepFlowDialog.tsx
+        - apps/web/src/app/features/home/components/PlaceChipRow.tsx
+    docs: apps/web/docs/feature/home/place-channel-create.md
+    not_applicable:
+        - type: permission
+          reason: The add button is drawn for the cloud's owner only, so the filter has already run.
+        - type: offline
+          reason: There is no handling of its own for a dropped network; it falls into the failure notice.
+        - type: multi
+          reason: Another user's action does not reach this form.
+scenarios:
+    - id: web.home.create-place-dialog.create-switch-profile
+      title: An owner creates a place, is moved into it and saves their profile there
+      type: happy
+      priority: P0
+      status: ready
+      note: Each run leaves one more place in the cloud; the place cap does not apply in dev and local builds.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type the profile name for the new place
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'm${run}'
+          - actor: owner
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press create the first group room
+            target: { role: button, name: 't:createPlace.firstRoom' }
+          - actor: owner
+            do: close the room dialog without typing anything
+            target: { role: button, name: 't:createChannel.close' }
+      expect:
+          - actor: owner
+            target: { text: { t: placeProfileCreate.title, vars: { place: 'p${run}' } } }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 'p${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.create-place-dialog.create-with-photo
+      title: An owner picks a photo and creates a place with it
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload for the place photo, and the photo is picked through the system file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press the avatar and choose a small image in the file chooser
+            target: { role: button, name: 't:createPlace.photoLabel' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:createPlace.saveError' }
+            assert: { count: 0 }
+
+    - id: web.home.create-place-dialog.empty-name-disabled
+      title: With an empty name the next button is disabled
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '0/20' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.next' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createPlace.close' }
+
+    - id: web.home.create-place-dialog.create-failed
+      title: A failed create leaves the dialog open with an error notice and the button pressable again
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the place create, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+          - the place create call fails
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
+      expect:
+          - actor: owner
+            target: { text: 't:createPlace.saveError' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:createPlace.submit' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: go back to the previous step
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createPlace.close' }
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createPlace.exitLeave' }
+
+    - id: web.home.create-place-dialog.name-over-20
+      title: A name over 20 characters shows 21/20 and an error, and blocks the submit
+      type: boundary
+      priority: P1
+      status: ready
+      note: The error line reuses the hint's own text, so the over-limit state is read from the counter and the disabled button.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type a name of 21 characters
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'abcdefghijklmnopqrstu'
+      expect:
+          - actor: owner
+            target: { text: '21/20' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            assert: { value: 'abcdefghijklmnopqrstu' }
+          - actor: owner
+            target: { text: 't:createPlace.nameHint' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.next' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createPlace.close' }
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createPlace.exitLeave' }
+
+    - id: web.home.create-place-dialog.exit-confirm-when-dirty
+      title: Closing after typing asks before leaving
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type a place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the close button in the top bar
+            target: { role: button, name: 't:createPlace.close' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:createPlace.exitTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:createPlace.exitLeave' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:createPlace.exitContinue' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            assert: { value: 'p${run}' }
+      cleanup:
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createPlace.exitLeave' }
+
+    - id: web.home.create-place-dialog.switch-failed-retry
+      title: When the switch fails after the create, pressing again still leaves one new place
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the place create to succeed and the switch that follows to fail once, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+          - the first place switch after the create fails and the next one succeeds
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the error notice
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: press create place again
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type the profile name for the new place
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'm${run}'
+          - actor: owner
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 'p${run}' }
+            assert: { count: 1 }
+            within_ms: 10000
+
+    - id: web.home.create-place-dialog.profile-save-failed-escape
+      title: After a failed profile save the profile step can be closed
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a server failure on the profile save, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+          - the profile save call fails
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: type the profile name for the new place
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'm${run}'
+          - actor: owner
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileCreate.saveError' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:createPlace.close' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the profile step
+            target: { role: button, name: 't:createPlace.close' }
+          - actor: owner
+            do: confirm leaving the profile step
+            target: { role: button, name: 't:placeProfileCreate.exitLeave' }
+
+    - id: web.home.create-place-dialog.image-prepare-failed
+      title: A photo that cannot be prepared shows an error notice
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is picked through the system file chooser, which the Studio tools cannot drive; it needs an image file that fails to decode.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: press the avatar and choose a broken image file under 10MB in the file chooser
+            target: { role: button, name: 't:createPlace.photoLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:createPlace.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:createPlace.submit' }
+            assert: { visible: true }
+
+    - id: web.home.create-place-dialog.image-over-10mb
+      title: A photo over 10MB shows the size error
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is picked through the system file chooser, which the Studio tools cannot drive; it needs an image file over 10MB.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: press the avatar and choose an image over 10MB in the file chooser
+            target: { role: button, name: 't:createPlace.photoLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:createPlace.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.home.create-place-dialog.profile-step-not-dismissible
+      title: The profile step cannot be closed before a save has failed
+      type: navigation
+      priority: P2
+      status: draft
+      note: The profile step of the create flow can now be closed or put off with later, so this case no longer holds; it waits to be rewritten or removed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileCreate.close' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:placeProfileCreate.save' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: type a profile name so the step can finish
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'm${run}'
+          - actor: owner
+            do: press create profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: press later on the place-created screen
+            target: { role: button, name: 't:stepFlow.later' }
+
+    - id: web.home.create-place-dialog.reopen-resets-form
+      title: Opening the dialog again shows an empty name and no photo
+      type: restore
+      priority: P2
+      status: ready
+      note: The steps check the name; the photo half needs the file chooser.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type a place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the close button in the top bar
+            target: { role: button, name: 't:createPlace.close' }
+          - actor: owner
+            do: confirm leaving
+            target: { role: button, name: 't:createPlace.exitLeave' }
+          - actor: owner
+            do: press the add button again
+            target: { role: button, name: 't:placeList.addPlace' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '0/20' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.next' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:createPlace.close' }
