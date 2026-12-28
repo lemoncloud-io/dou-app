@@ -211,6 +211,8 @@ export const REPOSITORY_METHODS = {
         observeItem: 'stream',
         getMyProfile: 'call',
         updateProfile: 'call',
+        getMyWorkEmail: 'call',
+        updateMyWorkEmail: 'call',
         requestInvite: 'call',
         requestInviteBatch: 'call',
         syncChannelUsers: 'call',

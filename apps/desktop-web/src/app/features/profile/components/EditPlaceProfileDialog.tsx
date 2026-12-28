@@ -19,6 +19,7 @@ import {
     DialogTitle,
     DialogFooter,
     Input,
+    cn,
     toast,
 } from '@chatic/design-system-primitives';
 import { FormError, FormField } from '@chatic/design-system-components-desktop';
@@ -56,9 +57,15 @@ export const EditPlaceProfileDialog = () => {
     const { t } = useTranslation();
     const isOpen = useEditPlaceProfileDialogStore(s => s.isOpen);
     const close = useEditPlaceProfileDialogStore(s => s.close);
+    const startsOnWorkEmail = useEditPlaceProfileDialogStore(s => s.startsOnWorkEmail);
     const { isLoading, load } = useMyProfile();
     const { isSaving, save } = useSaveMyProfile();
-
+    const {
+        status: emailStatus,
+        email,
+        save: saveWorkEmail,
+        retry: retryEmail,
+    } = runtime.data.useMyWorkEmail({ enabled: isOpen });
     const { placeName } = useCurrentPlace();
     const placeLabel = placeName || t('profile.thisPlaceFallback');
 
@@ -70,6 +77,7 @@ export const EditPlaceProfileDialog = () => {
     const accountImageKey = avatarKey(accountImage);
 
     const [nick, setNick] = useState('');
+    const [seedNick, setSeedNick] = useState('');
     const [saved, setSaved] = useState<AvatarRef>(NO_AVATAR);
     const [avatar, setAvatar] = useState<AvatarChange>(undefined);
     const [filled, setFilled] = useState<AvatarChange>(undefined);
@@ -80,26 +88,44 @@ export const EditPlaceProfileDialog = () => {
     const shown = draftAvatar(avatar === undefined ? filled : avatar, saved);
     const isPending = isSaving || isSubmitting;
     const busy = isLoading || isPending;
-    const [isError, setIsError] = useState(false);
+    const [emailDraft, setEmailDraft] = useState<string | null>(null);
+    const [leftEmail, setLeftEmail] = useState(false);
+    const [failed, setFailed] = useState<'profile' | 'email' | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const nickRef = useRef<HTMLInputElement>(null);
+    const emailRef = useRef<HTMLInputElement>(null);
+    const focusEmail = useRef(false);
     const hasActiveProfile = useSiteProfilesStore(s => (myUid ? !!s.profiles[myUid] : false));
+
+    const hasEmailField = emailStatus === 'ready';
+    const workEmail = emailDraft ?? email;
+    const emailDirty = hasEmailField && workEmail.trim() !== email;
+    const emailValid = runtime.data.isValidWorkEmail(workEmail);
+    const profileDirty = nick.trim() !== seedNick.trim() || avatar !== undefined;
+    const savesProfile = profileDirty || !emailDirty;
 
     useEffect(() => {
         if (!isOpen) return;
         let isLive = true;
         session.current += 1;
         setIsEncoding(false);
-        setIsError(false);
+        setFailed(null);
+        setEmailDraft(null);
+        setLeftEmail(false);
+        focusEmail.current = startsOnWorkEmail;
         setAvatar(undefined);
         setFilled(undefined);
         filling.current = Promise.resolve(undefined);
+        const seedWith = (next: string) => {
+            setSeedNick(next);
+            setNick(next);
+        };
         const cached = myUid ? useSiteProfilesStore.getState().profiles[myUid] : undefined;
-        setNick(cached?.nick || globalName);
+        seedWith(cached?.nick || globalName);
         setSaved(cached?.avatar ?? NO_AVATAR);
         void load().then(profile => {
             if (!isLive) return;
-            setNick(profile?.nick || cached?.nick || globalName);
+            seedWith(profile?.nick || cached?.nick || globalName);
             const own = firstAvatar(recordAvatar(profile), cached?.avatar);
             setSaved(own);
             if (!profile || isImageRemoved(profile) || hasAvatar(own) || !hasAvatar(accountImage)) return;
@@ -111,11 +137,11 @@ export const EditPlaceProfileDialog = () => {
         return () => {
             isLive = false;
         };
-    }, [isOpen, load, myUid, globalName, accountImageKey]);
+    }, [isOpen, startsOnWorkEmail, load, myUid, globalName, accountImageKey]);
 
     const wasBusy = useRef(busy);
     useEffect(() => {
-        if (wasBusy.current && !busy) nickRef.current?.focus();
+        if (wasBusy.current && !busy) ((focusEmail.current && emailRef.current) || nickRef.current)?.focus();
         wasBusy.current = busy;
     }, [busy]);
 
@@ -142,15 +168,22 @@ export const EditPlaceProfileDialog = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const trimmed = nick.trim();
-        if (!trimmed || isPending || isEncoding) return;
-        setIsError(false);
+        if (isPending || isEncoding || (savesProfile && !trimmed) || (emailDirty && !emailValid)) return;
+        setFailed(null);
+        focusEmail.current = false;
         setIsSubmitting(true);
+        let step: 'profile' | 'email' = 'email';
         try {
-            await save({ nick: trimmed, active: true }, avatar === undefined ? filling.current : avatar);
+            if (emailDirty) await saveWorkEmail(workEmail);
+            step = 'profile';
+            if (savesProfile) {
+                await save({ nick: trimmed, active: true }, avatar === undefined ? await filling.current : avatar);
+            }
             close();
             toast({ description: t('profile.place.saved') });
         } catch {
-            setIsError(true);
+            focusEmail.current = step === 'email';
+            setFailed(step);
         } finally {
             setIsSubmitting(false);
         }
@@ -158,16 +191,24 @@ export const EditPlaceProfileDialog = () => {
 
     const handleUseAccount = async () => {
         if (isPending) return;
-        setIsError(false);
+        setFailed(null);
+        focusEmail.current = false;
         try {
             await save({ nick: nick.trim() || globalName || '-', active: false }, avatar);
             close();
             toast({ description: t('profile.place.reset') });
         } catch {
-            setIsError(true);
+            setFailed('profile');
         }
     };
 
+    const showsFormatError = leftEmail && !emailValid;
+    const emailNote =
+        failed === 'email'
+            ? 'profile.workEmail.saveFailed'
+            : showsFormatError
+              ? 'profile.workEmail.invalid'
+              : 'profile.workEmail.hint';
     const initial = (nick || accountName).charAt(0).toUpperCase() || '?';
 
     return (
@@ -212,7 +253,7 @@ export const EditPlaceProfileDialog = () => {
                         label={t('profile.place.nick')}
                         htmlFor="place-nick"
                         errorId="place-nick-error"
-                        invalid={isError}
+                        invalid={failed === 'profile'}
                     >
                         <Input
                             id="place-nick"
@@ -225,7 +266,59 @@ export const EditPlaceProfileDialog = () => {
                         />
                     </FormField>
 
-                    {isError && <FormError id="place-nick-error">{t('profile.place.failed')}</FormError>}
+                    {failed === 'profile' && <FormError id="place-nick-error">{t('profile.place.failed')}</FormError>}
+
+                    {hasEmailField && (
+                        <FormField
+                            label={t('profile.workEmail.field')}
+                            htmlFor="work-email"
+                            invalid={failed === 'email' || showsFormatError}
+                        >
+                            <Input
+                                id="work-email"
+                                ref={emailRef}
+                                type="email"
+                                autoComplete="email"
+                                spellCheck={false}
+                                value={workEmail}
+                                onChange={e => {
+                                    setEmailDraft(e.target.value);
+                                    setLeftEmail(false);
+                                    if (failed === 'email') setFailed(null);
+                                }}
+                                onBlur={() => setLeftEmail(true)}
+                                placeholder="name@company.com"
+                                aria-describedby="work-email-hint"
+                                disabled={busy}
+                            />
+                        </FormField>
+                    )}
+                    {hasEmailField && (
+                        <p
+                            key={emailNote}
+                            id="work-email-hint"
+                            role={failed === 'email' || showsFormatError ? 'alert' : undefined}
+                            className={cn(
+                                '-mt-2.5 min-h-8 break-keep text-micro animate-in fade-in duration-fast',
+                                failed === 'email' || showsFormatError ? 'text-destructive' : 'text-muted-foreground'
+                            )}
+                        >
+                            {t(emailNote)}
+                        </p>
+                    )}
+                    {emailStatus === 'error' && (
+                        <div role="alert" className="flex items-center justify-between gap-3">
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <span className="text-caption font-medium">{t('profile.workEmail.field')}</span>
+                                <span className="text-caption text-muted-foreground">
+                                    {t('profile.workEmail.loadFailed')}
+                                </span>
+                            </div>
+                            <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={retryEmail}>
+                                {t('profile.workEmail.retry')}
+                            </Button>
+                        </div>
+                    )}
 
                     {hasActiveProfile && (
                         <div className="flex items-center justify-between gap-3 border-t border-hairline pt-3">
@@ -236,7 +329,7 @@ export const EditPlaceProfileDialog = () => {
                                 size="sm"
                                 className="shrink-0"
                                 onClick={() => void handleUseAccount()}
-                                disabled={busy || isEncoding}
+                                disabled={busy || isEncoding || emailDirty}
                             >
                                 {t('profile.place.useAccount')}
                             </Button>
@@ -252,7 +345,12 @@ export const EditPlaceProfileDialog = () => {
                         >
                             {t('profile.place.cancel')}
                         </Button>
-                        <Button type="submit" disabled={busy || isEncoding || !nick.trim()}>
+                        <Button
+                            type="submit"
+                            disabled={
+                                busy || isEncoding || (savesProfile && !nick.trim()) || (emailDirty && !emailValid)
+                            }
+                        >
                             {isPending ? t('profile.place.saving') : t('profile.place.save')}
                         </Button>
                     </DialogFooter>

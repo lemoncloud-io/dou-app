@@ -206,7 +206,7 @@ test('a notification into another place leaves a changed edit screen without ask
     shell.push('OnNavigate', { path: settings(CLOUD_PLACE.id), replace: false });
     await expect.poll(() => currentPath(page)).toBe(settings(CLOUD_PLACE.id));
     const depthOfSettings = await historyIndex(page);
-    shell.push('OnNavigate', { path: `${settings(CLOUD_PLACE.id)}/profile`, replace: false });
+    shell.push('OnNavigate', { path: `${settings(CLOUD_PLACE.id)}/profile/edit`, replace: false });
 
     const name = page.getByRole('textbox').first();
     const guard = page.getByRole('alertdialog');

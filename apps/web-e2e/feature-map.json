@@ -74,7 +74,7 @@
         "notifications": [],
         "onboarding": [],
         "pairing": ["device-pairing-scenarios.spec.ts", "device-pairing.spec.ts"],
-        "place": [],
+        "place": ["profile-work-email.spec.ts"],
         "search": ["search-thread-source.spec.ts"],
         "share": ["share-sheet.spec.ts"],
         "subscription": [
