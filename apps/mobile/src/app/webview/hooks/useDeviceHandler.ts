@@ -31,8 +31,10 @@ export const useDeviceHandler = () => {
     const { deviceService, logService: logger } = useServices();
 
     const handleOpenSettings = useCallback(
-        async (_message: WebMessageData<'OpenSettings'>) => {
-            const opened = await deviceService.openSettings();
+        async (message: WebMessageData<'OpenSettings'>) => {
+            const opened = await deviceService.openSettings(
+                message.data?.target === 'notifications' ? 'notifications' : 'app'
+            );
             if (!opened) {
                 return {
                     type: 'OnOpenSettings' as const,

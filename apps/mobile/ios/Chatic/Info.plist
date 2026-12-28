@@ -82,17 +82,17 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>프로필 사진과 채팅 사진 촬영을 위해 사용됩니다.</string>
+	<string>사진을 찍어 보내거나 QR 코드를 읽을 때 카메라를 사용해요.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>음성 메시지를 녹음하려면 마이크 접근이 필요해요.</string>
+	<string>음성 메시지를 녹음할 때 마이크를 사용해요.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>프로필 사진 설정과 채팅 사진·동영상 전송을 위해 사진첩 접근 권한이 필요합니다.</string>
+	<string>앨범에서 사진과 동영상을 골라 보낼 때 사용해요.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>채팅 사진과 동영상을 사진첩에 저장하기 위해 사용됩니다.</string>
+	<string>받은 사진과 동영상을 앨범에 저장할 때 사용해요.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>친구 추가 및 초대를 위해 연락처 목록 접근 권한이 필요합니다.</string>
+	<string>초대할 친구를 연락처에서 고를 때 사용해요.</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>INSendMessageIntent</string>

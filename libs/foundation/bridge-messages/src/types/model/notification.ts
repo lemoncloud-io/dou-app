@@ -2,7 +2,9 @@ import type { LocalBannerRequest, NotificationContent, ReceivedNotification } fr
 
 export type NotificationInfo = NotificationContent;
 
-export type FetchFcmTokenPayload = {};
+export type FetchFcmTokenPayload = {
+    prompt?: boolean;
+};
 
 export type DeleteFcmTokenPayload = {};
 
@@ -34,6 +36,15 @@ export type OnFetchBadgeBasePayload = {
 };
 
 export type OnSetBadgeCountPayload = {
+    success: boolean;
+};
+
+export type ClearRoomNotificationsPayload = {
+    cid: string;
+    channelId: string;
+};
+
+export type OnClearRoomNotificationsPayload = {
     success: boolean;
 };
 

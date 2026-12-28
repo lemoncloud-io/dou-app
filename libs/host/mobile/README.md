@@ -26,19 +26,23 @@ version from the one the workspace root carries, and a library under `libs/` wou
 against the app's native module. An app that installs this package lists the native SDKs below in
 its own `package.json` so React Native autolinks them.
 
-| Export                                                                      | Does                                                                                    | Native SDK                                                                             |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `ClipboardService(logger)`                                                  | writes text                                                                             | `@react-native-clipboard/clipboard`                                                    |
-| `DeviceService(logger)`                                                     | photo and camera picking, document picking, contacts, the share sheet, opening Settings | `react-native-image-picker`, `@react-native-documents/picker`, `react-native-contacts` |
-| `PermissionService(logger)`                                                 | `check`, `status`, `request`                                                            | `react-native-permissions`                                                             |
-| `SmsService(logger)`                                                        | opens the composer with recipients and body                                             | React Native `Linking`                                                                 |
-| `UnfurlService(logger)`                                                     | fetches a link's `og:` tags behind a public-host guard                                  | —                                                                                      |
-| `VersionService(logger)`                                                    | the store's live version, cached, and opening the store page                            | `react-native-device-info`                                                             |
-| `DynamicAppIconService(logger, store, switcher)`                            | lists, reads and changes the app icon, remembering the choice in `store`                | the app's own icon module, as `switcher`                                               |
-| `DeepLinkManager(logger)` · `DeeplinkService(manager, logger)`              | the cold-start URL, later URLs, and their resolution into a route or a push-tap path    | React Native `Linking`                                                                 |
-| `PendingReportQueueService()`                                               | error reports waiting for the web to collect them                                       | `react-native-mmkv`                                                                    |
-| `installNativeErrorDetection(deps)` · `checkCrashOnPreviousExecution(deps)` | queues uncaught JS errors, unhandled rejections and a crash of the previous run         | the app's Crashlytics and promise tracker, as `deps`                                   |
-| `createAppRestart(deps)`                                                    | reloads the JS context and leaves the next one a note of why                            | the app's own reload module, as `deps.reload`                                          |
+| Export                                                                         | Does                                                                                                                           | Native SDK                                                                                       |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `ClipboardService(logger)`                                                     | writes text                                                                                                                    | `@react-native-clipboard/clipboard`                                                              |
+| `DeviceService(logger)`                                                        | photo and camera picking, document picking, contacts, the share sheet, opening Settings                                        | `react-native-image-picker`, `@react-native-documents/picker`, `react-native-contacts`           |
+| `PermissionService(logger)`                                                    | `read` (five statuses, never prompts), `check`, `status`, `request`, `onGranted`                                               | `react-native-permissions`                                                                       |
+| `SmsService(logger)`                                                           | opens the composer with recipients and body                                                                                    | React Native `Linking`                                                                           |
+| `UnfurlService(logger)`                                                        | fetches a link's `og:` tags behind a public-host guard                                                                         | —                                                                                                |
+| `VersionService(logger)`                                                       | the store's live version, cached, and opening the store page                                                                   | `react-native-device-info`                                                                       |
+| `DynamicAppIconService(logger, store, switcher)`                               | lists, reads and changes the app icon, remembering the choice in `store`                                                       | the app's own icon module, as `switcher`                                                         |
+| `DeepLinkManager(logger)` · `DeeplinkService(manager, logger)`                 | the cold-start URL, later URLs, and their resolution into a route or a push-tap path                                           | React Native `Linking`                                                                           |
+| `BootSplashService(logger, splash)`                                            | decides when the launch splash lifts — the web's handshake, its first screen, or a load error — and tells listeners why        | the app's own splash module, as `splash`                                                         |
+| `PreferenceService(logger, store)` · `ConfigKvService(logger, store)`          | the app's preferences, and `@chatic/config`'s shell lane under the `config:` prefix, on one key-value store                    | the app's MMKV store, as `store`                                                                 |
+| `BootMetricsService(logger, store)` · `createNativeTelemetryRecorder(options)` | times each launch into a ring buffer of boot records, and writes native `boot` and `first_screen` traces into the upload queue | the app's MMKV store, as `store`; traces go to the backend the app registers with `@chatic/perf` |
+| `NativeStorageService(logger, database, store, …)`                             | the debug panel's native storage inventory — rows and size per SQLite table, stored length per MMKV key — and the cache clear  | the app's SQLite database and MMKV store, as `database` and `store`                              |
+| `PendingReportQueueService()`                                                  | error reports waiting for the web to collect them                                                                              | `react-native-mmkv`                                                                              |
+| `installNativeErrorDetection(deps)` · `checkCrashOnPreviousExecution(deps)`    | queues uncaught JS errors, unhandled rejections and a crash of the previous run                                                | the app's Crashlytics and promise tracker, as `deps`                                             |
+| `createAppRestart(deps)`                                                       | reloads the JS context and leaves the next one a note of why                                                                   | the app's own reload module, as `deps.reload`                                                    |
 
 **`@chatic/host-mobile/links` loads no native SDK but `react-native-config`.** It holds the deep-link helpers
 (`resolveDeepLink`, `CUSTOM_SCHEMES`, `DEEP_LINK_DOMAINS`, `isChannelRoomPath`, …) so the WebView's URL
@@ -76,6 +80,41 @@ The mobile app reads the Google web client id in `apps/mobile/src/config/familie
   A new provider must keep that split: a failure that returns `null` is invisible to the web.
 - **Google signs out before every sign-in.**
 - **Apple's sign-out is a no-op**: Apple has no session on the device to end.
+
+## Log
+
+**`@chatic/host-mobile/log` holds the shell's log services**: the logger every service takes, the upload
+queue the web drains over the bridge, the run id and device context stamped on every entry, and the
+bridge that brings pure-native lines onto the hub. It is a subpath of its own so the log SDK wiring stays
+apart from the device services; the app re-exports it from `services/index.ts`.
+
+```ts
+import {
+    LogService,
+    LogUploadQueueService,
+    MmkvLogUploadQueuePersistence,
+    attachNativeLogContext,
+    attachNativeLoggerBridge,
+} from '@chatic/host-mobile/log';
+
+const logger = new LogService();
+const queue = new LogUploadQueueService(new MmkvLogUploadQueuePersistence(), __DEV__);
+attachNativeLogContext();
+queue.init();
+attachNativeLoggerBridge(NativeModules.ChaticNativeLogger);
+```
+
+| Export                                                                                     | Does                                                                                                    | Native SDK                                      |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `LogService()`                                                                             | `ILogService`: the `@chatic/logger` calls plus `subscribe` on the hub                                   | —                                               |
+| `LogUploadQueueService(persistence, keepDebug)`                                            | collects hub entries until the web fetches and acks them; restores them after a restart                 | —                                               |
+| `MmkvLogUploadQueuePersistence()`                                                          | the queue and its last-log time in MMKV                                                                 | `react-native-mmkv`                             |
+| `attachNativeLogContext()` · `readNativeLogContext()` · `setLogSessionOwnerSource(source)` | stamps the run id (`NATIVE_RUN_ID`), the device and the session owner read from `source` on every entry | `react-native-device-info`                      |
+| `attachNativeLoggerBridge(nativeLogger)`                                                   | subscribes to the app's `ChaticNativeLog` events and signals `ready()`                                  | the app's own native logger module, as argument |
+
+- **The persistence builds its own `MmkvStorage` wrapper, on the default MMKV store, instead of taking the
+  app's.** The app's wrapper reports its failures through the logger, and a failed queue write that
+  published a log entry would be collected, written again and fail again; this wrapper only reaches `console`.
 
 How each service behaves where the reason is not visible in the code (permission states, the SMS URL
 per platform, the unfurl guard) is in

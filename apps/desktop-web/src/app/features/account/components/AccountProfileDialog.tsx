@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImagePlus } from 'lucide-react';
 
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { logger } from '@chatic/logger';
+import { accountAvatar, draftAvatar, hasAvatar } from '@chatic/runtime-react';
 import {
     Button,
     Dialog,
@@ -12,14 +12,18 @@ import {
     DialogTitle,
     DialogFooter,
     Input,
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     toast,
 } from '@chatic/design-system-primitives';
 import { FormError, FormField } from '@chatic/design-system-components-desktop';
 
-import { useRelayAccount, type RelayAccount, toastFailure } from '../../../shared';
+import {
+    useRelayAccount,
+    type RelayAccount,
+    toastFailure,
+    RecordAvatar,
+    prepareAvatar,
+    type AvatarChange,
+} from '../../../shared';
 
 export const ACCOUNT_NAME_MAX = 30;
 const ACCOUNT_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
@@ -34,7 +38,8 @@ export const AccountProfileDialog = ({ open, onOpenChange, initial }: AccountPro
     const { t } = useTranslation();
     const { updateAccount } = useRelayAccount();
     const [name, setName] = useState(initial.name ?? '');
-    const [photo, setPhoto] = useState<string | undefined>(initial.photo);
+    const [avatar, setAvatar] = useState<AvatarChange>(undefined);
+    const shown = draftAvatar(avatar, accountAvatar(initial));
     const [encoding, setEncoding] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [failure, setFailure] = useState<string | null>(null);
@@ -44,7 +49,7 @@ export const AccountProfileDialog = ({ open, onOpenChange, initial }: AccountPro
     useEffect(() => {
         if (open && !wasOpen.current) {
             setName(initial.name ?? '');
-            setPhoto(initial.photo);
+            setAvatar(undefined);
             setFailure(null);
             setSubmitting(false);
             setEncoding(false);
@@ -54,7 +59,7 @@ export const AccountProfileDialog = ({ open, onOpenChange, initial }: AccountPro
 
     const trimmed = name.trim();
     const nameChanged = trimmed !== (initial.name ?? '').trim();
-    const photoChanged = photo !== initial.photo;
+    const photoChanged = avatar !== undefined;
     const canSave = !!trimmed && (nameChanged || photoChanged) && !submitting && !encoding;
 
     const handleOpenChange = (next: boolean) => {
@@ -73,9 +78,7 @@ export const AccountProfileDialog = ({ open, onOpenChange, initial }: AccountPro
         }
         setEncoding(true);
         try {
-            const { avatar } = await prepareImage(file, AVATAR_IMAGE);
-            if (!avatar) throw new Error('Failed to prepare account image');
-            setPhoto(avatar);
+            setAvatar(await prepareAvatar(file));
         } catch (error) {
             logger.warn('ACCOUNT', '[AccountProfile] image failed', { error });
             setFailure(t('account.profile.photoFailed'));
@@ -90,7 +93,7 @@ export const AccountProfileDialog = ({ open, onOpenChange, initial }: AccountPro
         setSubmitting(true);
         setFailure(null);
         try {
-            await updateAccount({ name: trimmed, ...(photoChanged ? { photo } : {}) });
+            await updateAccount({ name: trimmed, ...(photoChanged ? { avatar } : {}) });
             toast({ title: t('account.profile.saved') });
             onOpenChange(false);
         } catch (error) {
@@ -108,12 +111,14 @@ export const AccountProfileDialog = ({ open, onOpenChange, initial }: AccountPro
                 <DialogDescription>{t('account.profile.subtitle')}</DialogDescription>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-2">
                     <div className="flex items-center gap-3">
-                        <Avatar className="h-14 w-14 rounded-xl">
-                            {photo && <AvatarImage src={photo} alt={trimmed} />}
-                            <AvatarFallback className="rounded-xl bg-muted text-muted-foreground">
-                                <ImagePlus className="h-5 w-5" aria-hidden />
-                            </AvatarFallback>
-                        </Avatar>
+                        <RecordAvatar
+                            avatar={shown}
+                            alt={trimmed}
+                            className="h-14 w-14 rounded-xl"
+                            fallbackClassName="rounded-xl bg-muted text-muted-foreground"
+                        >
+                            <ImagePlus className="h-5 w-5" aria-hidden />
+                        </RecordAvatar>
                         <div className="flex gap-2">
                             <Button
                                 type="button"
@@ -122,7 +127,7 @@ export const AccountProfileDialog = ({ open, onOpenChange, initial }: AccountPro
                                 disabled={submitting || encoding}
                                 onClick={() => fileRef.current?.click()}
                             >
-                                {t(photo ? 'account.profile.changePhoto' : 'account.profile.addPhoto')}
+                                {t(hasAvatar(shown) ? 'account.profile.changePhoto' : 'account.profile.addPhoto')}
                             </Button>
                             <input
                                 ref={fileRef}

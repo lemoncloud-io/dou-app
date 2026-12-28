@@ -69,7 +69,9 @@ Source: `system.ts`, `device.ts`, `clipboard.ts`, `haptic.ts`. See the [index](.
 - **`OpenURL`** (web→native) — open a URL in the default browser or another app (`http`, `mailto`, `tel`,
   ...). Passing the app's own scheme (`chatic://...`) round-trips through the OS and returns as an inbound
   deep link, which is why this message is also how deep-link routing is tested.
-- **`OpenSettings`** (web→native) — open the app's page in the OS settings.
+- **`OpenSettings`** (web→native) — open the app's page in the OS settings. `target: 'notifications'` opens
+  the app's notification settings where the OS has such a page, and falls back to the app's page. An app
+  that does not know `target` opens the app's page.
 - **`SendSms`** (web→native) — open the SMS composer; `phoneNumbers` is one number or an array. The reply's
   `success` means the composer opened, not that a message was sent.
 
@@ -78,6 +80,14 @@ Source: `system.ts`, `device.ts`, `clipboard.ts`, `haptic.ts`. See the [index](.
 - **`RequestPermission`** (web→native) — show the OS permission prompt for `CONTACTS`, `NOTIFICATIONS`,
   `CAMERA`, `PHOTO_LIBRARY` or `MICROPHONE`; the reply carries a `status` of `GRANTED`, `DENIED`, `BLOCKED`
   or `UNAVAILABLE`. A new permission name only needs this union extended when the shell already maps it.
+- **`GetPermissionStatus`** (web→native, reply `OnGetPermissionStatus`) — read where one of the same five
+  permissions stands, without ever showing an OS prompt. `status` is `GRANTED`, `LIMITED` (the user shared
+  only some photos), `DENIED`, `BLOCKED` or `UNAVAILABLE`. On iOS `DENIED` means never asked and `BLOCKED`
+  means refused. On Android `DENIED` means only "not granted": the OS does not say whether it was asked
+  before, so the web keeps its own record of a refusal. `BLOCKED` from a read on Android means
+  notifications turned off on Android 12 or older, which has no prompt for them; every other `BLOCKED`
+  comes from a request. A failed read is `PERMISSION_ERROR`, never a status. An app that lacks the message
+  leaves it out of its handshake list; do not fall back to `RequestPermission`, which can prompt.
 - **`GetContacts`** (web→native) — read the contact list after the permission is obtained.
   `permission` is `granted | denied`; it is optional because a shell from before it never sends it, and
   without it an empty list is ambiguous (a denial and an empty address book look the same). On iOS,

@@ -18,7 +18,7 @@ else. English.
   `Verified-by: gate, web-e2e, chaos`, or `Verified-by: none` (by convention with the reason in the body). The commit
   hook blocks a commit whose `yarn gate` fails (`gate-before-commit: enforce`) and only logs a missing trailer
   (`verified-by-trailer: observe` in `.claude/hooks/modes.json`). A gate that could not run (timeout, no merge
-  base, `node_modules` out of sync with `yarn.lock` per `yarn check --integrity`, stale `dist/out-tsc` (TS6305), a `cd` or `-C` the hook cannot
+  base, `node_modules` missing packages `yarn.lock` names, a run killed before a step failed, stale `dist/out-tsc` (TS6305), a `cd` or `-C` the hook cannot
   resolve) and a `wip` commit pass with a note instead.
 
 ```

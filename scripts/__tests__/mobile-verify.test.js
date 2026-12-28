@@ -6,11 +6,24 @@ const { execFileSync } = require('child_process');
 const { parseArgs } = require('../mobile-verify/args');
 const { formatProblems, EnvironmentError } = require('../mobile-verify/errors');
 const { listScenarios, selectScenarios, findUnknownFeatures } = require('../mobile-verify/scenarios');
-const { tryAcquireLock, releaseLock, findHeavyWork, busyFixes, isAlive } = require('../mobile-verify/machine');
+const {
+    HARNESS_HOME,
+    tryAcquireLock,
+    releaseLock,
+    findHeavyWork,
+    busyFixes,
+    isAlive,
+} = require('../mobile-verify/machine');
 const { redactLine } = require('../mobile-verify/proc');
-const { nodeVersionWarning, isEnUs } = require('../mobile-verify/index');
+const { nodeVersionWarning, isEnUs, webServerCommand } = require('../mobile-verify/index');
 const { pickPort, seedFrom } = require('../mobile-verify/ports');
-const { NATIVE_RUNTIME_ENV_KEYS, parseEnv, deriveEnv, withNativeRuntimeEnv } = require('../mobile-verify/envfile');
+const {
+    NATIVE_RUNTIME_ENV_KEYS,
+    parseEnv,
+    deriveEnv,
+    webServeEnv,
+    withNativeRuntimeEnv,
+} = require('../mobile-verify/envfile');
 const { parseStatus, snapshot, restore, changedSince } = require('../mobile-verify/treeGuard');
 const { buildFingerprint } = require('../mobile-verify/fingerprint');
 const { javaMajor, pickIosRuntime, listSystemImages } = require('../mobile-verify/toolchain');
@@ -238,6 +251,22 @@ describe('mobile-verify', () => {
         });
     });
 
+    describe('webServerCommand', () => {
+        it('serves the web through nx from the workspace root, so the shared env files are loaded', () => {
+            const env = { LANG: 'en_US.UTF-8' };
+            expect(webServerCommand({ port: 5123, env, stateDir: '/state', root: '/checkout' })).toEqual({
+                command: '/checkout/node_modules/.bin/nx',
+                args: ['serve', 'web', '--port', '5123', '--strictPort', '--host', 'localhost', '--skip-sync'],
+                cwd: '/checkout',
+                env: {
+                    ...env,
+                    NX_WORKSPACE_DATA_DIRECTORY: '/state/nx',
+                    NX_SOCKET_DIR: path.join(HARNESS_HOME, 'nx'),
+                },
+            });
+        });
+    });
+
     describe('redactLine', () => {
         it('hides the env react-native-config prints into the build log, and nothing else', () => {
             expect(redactLine('read dotenv {"VITE_ENV"=>"LOCAL", "KEY"=>"secret"}')).toBe(
@@ -298,7 +327,7 @@ describe('mobile-verify', () => {
                 key => `${key}=${key === 'VITE_ENV' ? 'LOCAL' : `web-${key}`}`
             ).join('\n');
 
-            const { values, missing, stageMismatch } = withNativeRuntimeEnv(merged, web);
+            const { values, missing, stageMismatch } = withNativeRuntimeEnv(merged, parseEnv(web));
 
             expect(stageMismatch).toBe(false);
             expect(missing).toEqual([]);
@@ -306,17 +335,30 @@ describe('mobile-verify', () => {
             expect(values.get('VITE_HOST')).toBe('web-VITE_HOST');
         });
 
+        it("reads the web's env as nx serve does: its own file wins, even with a blank, and the shared one adds the rest", () => {
+            const values = webServeEnv({
+                appText: 'VITE_ENV=LOCAL\nVITE_DOU_ENDPOINT=\n',
+                sharedText: 'VITE_ENV=DEV\nVITE_DOU_ENDPOINT=https://shared\nVITE_WS_ENDPOINT=wss://shared\n',
+            });
+            expect([...values]).toEqual([
+                ['VITE_ENV', 'LOCAL'],
+                ['VITE_DOU_ENDPOINT', ''],
+                ['VITE_WS_ENDPOINT', 'wss://shared'],
+            ]);
+        });
+
         it('refuses web values from another stage, and names what neither env has', () => {
             expect(
-                withNativeRuntimeEnv(parseEnv('VITE_ENV=LOCAL\n'), 'VITE_ENV=PROD\nVITE_HOST=h\n').stageMismatch
+                withNativeRuntimeEnv(parseEnv('VITE_ENV=LOCAL\n'), parseEnv('VITE_ENV=PROD\nVITE_HOST=h\n'))
+                    .stageMismatch
             ).toBe(true);
-            const { missing } = withNativeRuntimeEnv(parseEnv('VITE_ENV=LOCAL\n'), 'VITE_HOST=h\n');
+            const { missing } = withNativeRuntimeEnv(parseEnv('VITE_ENV=LOCAL\n'), parseEnv('VITE_HOST=h\n'));
             expect(missing).toEqual(NATIVE_RUNTIME_ENV_KEYS.filter(key => !['VITE_ENV', 'VITE_HOST'].includes(key)));
         });
 
         it("never takes the app's stage from the web env: an empty one is missing", () => {
             const web = NATIVE_RUNTIME_ENV_KEYS.map(key => `${key}=web`).join('\n');
-            const { values, missing } = withNativeRuntimeEnv(parseEnv('VITE_ENV=\n'), web);
+            const { values, missing } = withNativeRuntimeEnv(parseEnv('VITE_ENV=\n'), parseEnv(web));
 
             expect(values.get('VITE_ENV')).toBe('');
             expect(missing).toEqual(['VITE_ENV']);
@@ -441,6 +483,16 @@ describe('mobile-verify', () => {
         });
     });
 
+    describe('metro config', () => {
+        it('is the app config with watchman off', async () => {
+            const app = await require('../../apps/mobile/metro.config');
+            const harness = await require('../mobile-verify/metro.config');
+            expect(harness.projectRoot).toBe(app.projectRoot);
+            expect(harness.watchFolders).toEqual(app.watchFolders);
+            expect(harness.resolver).toEqual({ ...app.resolver, useWatchman: false });
+        });
+    });
+
     describe('toolchain parsing', () => {
         it('reads the Java major version from both version schemes', () => {
             expect(javaMajor('openjdk version "21.0.3" 2024-04-16')).toBe(21);
@@ -492,6 +544,13 @@ describe('mobile-verify', () => {
                 `mkdir -p "apps/mobile" && cp "${path.join(main, 'apps/mobile/.env')}" "apps/mobile/.env"`
             );
             expect(JSON.stringify(problems)).not.toContain('secret');
+        });
+
+        it('asks for the shared web env only when this checkout serves the web', () => {
+            const names = web =>
+                missingLocalFiles({ root, platform: 'ios', web, mainCheckout: null }).map(p => p.message.split(' ')[1]);
+            expect(names('local')).toContain('.env.serve');
+            expect(names('dev')).not.toContain('.env.serve');
         });
 
         it('asks only for the files the platform and web mode need', () => {

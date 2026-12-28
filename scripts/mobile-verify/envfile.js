@@ -67,16 +67,19 @@ const NATIVE_RUNTIME_ENV_KEYS = [
     'VITE_DOU_ENDPOINT',
 ];
 
+function webServeEnv({ appText, sharedText }) {
+    return new Map([...parseEnv(sharedText), ...parseEnv(appText)]);
+}
+
 /**
- * Fills the runtime's values a merged mobile env leaves empty from the web app's env (`webText`).
+ * Fills the runtime's values a merged mobile env leaves empty from the web's env (`web`, from `webServeEnv`).
  * Fills nothing when the two envs name different stages (`VITE_ENV`): the runtime would then sign in
  * against one stage's services while the page loads another's. `VITE_ENV` itself is never taken from
  * the web: it is the app's own stage, which also decides whether the development switch is offered.
  * Returns the values, the names still empty, and whether the stages differ — never the values
  * themselves in a message.
  */
-function withNativeRuntimeEnv(merged, webText) {
-    const web = parseEnv(webText);
+function withNativeRuntimeEnv(merged, web) {
     const values = new Map(merged);
     const stage = values.get('VITE_ENV');
     const webStage = web.get('VITE_ENV');
@@ -92,4 +95,12 @@ function writeEnvFile(file, values) {
     fs.writeFileSync(file, serializeEnv(values), { mode: 0o600 });
 }
 
-module.exports = { NATIVE_RUNTIME_ENV_KEYS, parseEnv, serializeEnv, deriveEnv, withNativeRuntimeEnv, writeEnvFile };
+module.exports = {
+    NATIVE_RUNTIME_ENV_KEYS,
+    parseEnv,
+    serializeEnv,
+    deriveEnv,
+    webServeEnv,
+    withNativeRuntimeEnv,
+    writeEnvFile,
+};

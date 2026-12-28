@@ -11,6 +11,10 @@ export type OnAudioRecordingStartedPayload = {
 
 export type StartAudioRecordingErrorCode = 'PERMISSION_DENIED' | 'BUSY' | 'INTERNAL';
 
+export type StartAudioRecordingPermissionDetails = {
+    canAskAgain: boolean;
+};
+
 export type StopAudioRecordingPayload = {
     action: 'send' | 'cancel';
 };

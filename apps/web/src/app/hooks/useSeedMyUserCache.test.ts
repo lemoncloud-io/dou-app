@@ -38,6 +38,15 @@ describe('useSeedMyUserCache', () => {
         expect(cacheWriteMock).toHaveBeenCalledWith({ id: 'me', name: 'Seed', photo: 'seed.png' });
     });
 
+    it('leaves the sign-up email of the session user out of the seeded row', async () => {
+        const sessionUser = { name: 'Seed', email: 'signup@home.example' };
+        (runtime.session.getActiveSessionUser as jest.Mock).mockReturnValue(sessionUser);
+        renderHook(() => useSeedMyUserCache());
+
+        await waitFor(() => expect(cacheWriteMock).toHaveBeenCalledWith({ id: 'me', name: 'Seed' }));
+        expect(sessionUser.email).toBe('signup@home.example');
+    });
+
     it('does not clobber an existing cached user (seed only when empty)', async () => {
         cacheReadMock.mockResolvedValue({ id: 'me', name: 'FromCache' });
 

@@ -192,7 +192,6 @@ export interface MediaPort {
     readonly picker: AppAttachmentPicker | null;
     readonly photoLibrary: DevicePhotoLibrary | null;
     readonly videoConverter: VideoConverter | null;
-    readonly cameraPermission: CameraPermission | null;
     readonly camera: DeviceCamera | null;
     readonly images: MediaImages | null;
 }
@@ -241,8 +240,4 @@ export type CameraCapture = {
 
 export interface DeviceCamera {
     capture(request: CameraCaptureRequest): Promise<CameraCapture | undefined>;
-}
-
-export interface CameraPermission {
-    request(): Promise<PermissionStatus | null>;
 }

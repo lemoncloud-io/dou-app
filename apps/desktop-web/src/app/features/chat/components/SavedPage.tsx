@@ -4,19 +4,19 @@ import { useTranslation } from 'react-i18next';
 
 import { AudioLines, Bookmark, FileText, Film, Image, Paperclip, type LucideIcon } from 'lucide-react';
 
-import { RELAY_CLOUD_ID } from '@chatic/runtime-react';
+import { avatarOf, NO_AVATAR, RELAY_CLOUD_ID, type AvatarRef } from '@chatic/runtime-react';
 import type { ChatAttachmentKind, DomainChannel, DomainChat, DomainPlace } from '@chatic/runtime-react';
-import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
+import { cn } from '@chatic/design-system-primitives';
 import { Hint, PANE_HEADER } from '@chatic/design-system-components-desktop';
 
 import {
     attachmentLabel,
-    avatarStyle,
     threadRootNo,
     useSavedItemsStore,
     useSavedPageStore,
     type SavedAttachment,
     type SavedItem,
+    RecordAvatar,
 } from '../../../shared';
 import { useCardReactionEvents } from '../hooks/useCardReactionEvents';
 import { useIntersecting } from '../hooks/useIntersecting';
@@ -117,6 +117,9 @@ interface SavedCardProps {
     onRemove: () => void;
 }
 
+const savedAvatar = ({ avatar }: SavedItem): AvatarRef =>
+    typeof avatar === 'string' ? avatarOf({ legacy: avatar }) : (avatar ?? NO_AVATAR);
+
 const SavedCard = ({ item, source, where, isCurrent, onOpen, onRemove }: SavedCardProps) => {
     // A file-only message was saved with its attachment's name for a line; the tile already says it.
     const body = item.attachment && item.content === attachmentLabel(item.attachment) ? '' : item.content;
@@ -133,15 +136,15 @@ const SavedCard = ({ item, source, where, isCurrent, onOpen, onRemove }: SavedCa
                 onClick={onOpen}
                 className="focus-ring flex w-full items-start gap-3 rounded-xl p-4 pr-14 text-left"
             >
-                <Avatar className="h-9 w-9 shrink-0">
-                    {item.avatar && <AvatarImage src={item.avatar} alt={item.ownerName} />}
-                    <AvatarFallback
-                        className="text-callout font-semibold"
-                        style={avatarStyle(item.colorSeed ?? item.ownerName)}
-                    >
-                        {item.ownerName.charAt(0).toUpperCase() || '?'}
-                    </AvatarFallback>
-                </Avatar>
+                <RecordAvatar
+                    avatar={savedAvatar(item)}
+                    alt={item.ownerName}
+                    className="h-9 w-9 shrink-0"
+                    fallbackClassName="text-callout font-semibold"
+                    colorSeed={item.colorSeed ?? item.ownerName}
+                >
+                    {item.ownerName.charAt(0).toUpperCase() || '?'}
+                </RecordAvatar>
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <SourceLine source={source} where={where} savedAt={item.savedAt} />
                     <span className="flex items-baseline gap-2">

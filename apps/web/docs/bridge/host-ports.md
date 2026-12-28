@@ -41,10 +41,8 @@ that moves one port to the page, or a host that does the work a third way, chang
 
 - **media** — the phone app's `picker` (its own picker for photos, videos and documents),
   `photoLibrary` (the device library the in-app grid reads), `videoConverter` (turns a video it keeps
-  into one the server takes, with its poster), `cameraPermission` (asked before the page opens a
-  capturing input: Android's WebView never asks for itself, so without it a refusal never reaches the
-  page) and `camera` (the app's own camera, which the pairing QR fallback photographs the code with).
-  All five are `null` in a browser, where the attach panel opens the page's own input.
+  into one the server takes, with its poster) and `camera` (the app's own camera, which the pairing QR fallback photographs the code with).
+  All four are `null` in a browser, where the attach panel opens the page's own input.
   `images` (`prepareImage`, `videoPoster`) is the page's canvas on both sides; screens still call the
   same functions from `@chatic/host-web-browser`, so nothing reads the member yet.
 - **files** — `put` everywhere: the phone app's transfer module, which hands the page's own PUT
@@ -67,12 +65,13 @@ that moves one port to the page, or a host that does the work a third way, chang
 - **appShell** — `ownsWindow` and `reportsKeyboardHeight` (the keyboard in the attach panel), and the
   phone app's `haptics`, `preferences` (its own store: the theme and language sync, the preference
   loader), `backGesture` (whether back is the page's to spend, and `edgeSwipe`: who draws iOS's edge
-  swipe, [page-transitions](../shell/page-transitions.md#the-edge-swipe-on-ios)), `iconBadge` (the badge `UnreadBadgeRunner` writes, and reads back for logs; the iOS/Android
+  swipe, [page-transitions](../shell/page-transitions.md#the-edge-swipe-on-ios)), `iconBadge` (the badge `UnreadBadgeRunner` writes, and reads back for logs, and `clearRoom` for the notifications of a read room; the iOS/Android
   split lives in the implementation), `appIcon`, `storeUpdate` (the update check, the update prompt,
-  the required-update screen and the settings page's store link) and `systemSettings` (the app's page
-  in the OS settings, which the contact invite's permission banner `PermissionDeniedBanner`, the attach
-  panel's and the voice recorder's permission prompts, the refused save and download toasts and the
-  pairing camera prompt open).
+  the required-update screen and the settings page's store link), `permissions` (`status` reads one of
+  the five device permissions without a prompt and answers `null` when the app cannot say, which is
+  every app without `GetPermissionStatus`; `request` shows the OS prompt) and `systemSettings` (the app's
+  page in the OS settings, or its notification page with `open('notifications')`, which the
+  [permissions feature](../feature/permissions/README.md) and the refused save and download toasts open).
   `dockBadge` and `selfUpdate` are the desktop app's
   ([desktop-web `docs/host/`](../../../desktop-web/docs/host/README.md)), `null` here; in a browser
   every capability is `null`.
@@ -122,8 +121,8 @@ which `diagnostics.debugMode.enabled()` reads, because the same member writes it
 - **Attaching.** The picker (`bridge/attachmentPicker.ts`) and the photo library
   (`bridge/photoLibrary.ts`) are unsupported where their member is `null`, and the attach panel then
   opens the page's own input. The recent-photos strip shows outside the grid only with a
-  `photoLibrary`; the camera input waits for the app's camera permission (`ChatImageAttach`,
-  `bridge/cameraAccess.ts`) only where there is a `cameraPermission`; a send hands a video to the app
+  `photoLibrary`; the camera, the album and the voice entry wait for their permission (`ChatImageAttach`,
+  the permissions feature) only where `appShell` has `permissions`; a send hands a video to the app
   to convert (`useSendImages`) only with a `videoConverter`.
 - **Moving files.** `shellUpload` hands uploads to `files.put` and catches up with the ones the app
   finished through `transfers.syncUploads`. With a transfer module, `useFileDownloads` lets the app
@@ -135,12 +134,12 @@ which `diagnostics.debugMode.enabled()` reads, because the same member writes it
 
 ## checkout
 
-| What the host sells through | Implementation                          | What it does                                                                                                |
-| --------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `apple`, `google`           | `adapters/checkout/storeCheckout.ts`    | `mobileShellStoreCheckout(webClient)`: the store's catalog, purchase, finish, held purchases and management |
-| `web`                       | `adapters/checkout/webCheckout.ts`      | Leaves for a page of the website (`leaveForWeb`); the purchase completes there                              |
-| `web`, in the virtual shell | `adapters/checkout/shellWebCheckout.ts` | As `web`, carrying the shell's sandbox, and sending it to a local website when one answered                 |
-| nothing                     | `{ kind: 'none' }` from `checkout.host` | Nothing to sell                                                                                             |
+| What the host sells through | Implementation                             | What it does                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apple`, `google`           | `adapters/checkout/storeCheckout.ts`       | `mobileShellStoreCheckout(webClient)`: the store's catalog, purchase, finish, held purchases and management                                                                   |
+| `web`                       | `@chatic/host-web-browser`'s `webCheckout` | Leaves for a page of the website (`leaveForWeb`); the purchase completes there                                                                                                |
+| `web`, in the virtual shell | `adapters/checkout/hybridWebCheckout.ts`   | `@chatic/runtime-hybrid-web`'s `hybridWebCheckout`, handed `isProductionBuild()`: as `web`, carrying the shell's sandbox, and sending it to a local website when one answered |
+| nothing                     | `{ kind: 'none' }` from `checkout.host`    | Nothing to sell                                                                                                                                                               |
 
 The phone app declares its store and the desktop app declares that it sells nothing, from the first
 builds made after they began to declare; the e2e fake shell declares as the phone does. A shell that

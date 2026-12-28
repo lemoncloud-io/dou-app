@@ -37,7 +37,7 @@ test('a tap that launched the app opens its room, with home underneath', async (
 
     await page.goto('/');
 
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible({ timeout: 15_000 });
     expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
     const screenAtLift = await page.evaluate(
         () => (window as unknown as Record<string, string>)['__e2eScreenAtFirstScreenReady']

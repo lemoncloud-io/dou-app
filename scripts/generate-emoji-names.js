@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Regenerate the emoji name tables the pickers show on hover (desktop) and long press (mobile).
+ * Regenerate the emoji name tables the pickers show on hover (desktop) and long press (mobile), and
+ * the keyword tables the mobile picker searches.
  *
  * Names are the Unicode CLDR short names — the same names the operating systems use for emoji
  * search and screen readers — taken from `emojibase-data`, which publishes CLDR as JSON per locale.
@@ -46,18 +47,24 @@ const readCuratedEmojis = () => {
     return [...new Set(quoted.filter(value => /\p{Extended_Pictographic}/u.test(value)))];
 };
 
-const fetchLabels = async locale => {
+const fetchEntries = async locale => {
     const url = `https://cdn.jsdelivr.net/npm/emojibase-data@${EMOJIBASE_VERSION}/${locale}/compact.json`;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    const labels = new Map();
+    const entries = new Map();
     for (const entry of await response.json()) {
-        if (entry.unicode && entry.label) labels.set(nameKey(entry.unicode), entry.label);
+        if (entry.unicode && entry.label) entries.set(nameKey(entry.unicode), entry);
     }
-    return labels;
+    return entries;
 };
 
-const writeOutputs = (locale, table) => {
+const writeKeywords = (locale, keywords) => {
+    const file = path.join(ROOT, `apps/web/public/locales/${locale}/emoji-keywords.json`);
+    fs.writeFileSync(file, `${JSON.stringify(keywords, null, 4)}\n`);
+    return file;
+};
+
+const writeNames = (locale, table) => {
     const json = `${JSON.stringify(table, null, 4)}\n`;
     const webFile = path.join(ROOT, `apps/web/public/locales/${locale}/emoji.json`);
     fs.writeFileSync(webFile, json);
@@ -82,17 +89,20 @@ const main = async () => {
     const emojis = readCuratedEmojis();
     const written = [];
     for (const locale of LOCALES) {
-        const labels = await fetchLabels(locale);
+        const entries = await fetchEntries(locale);
         const table = {};
+        const keywords = {};
         const missing = [];
         for (const emoji of emojis) {
-            const label = labels.get(nameKey(emoji));
-            if (label) table[nameKey(emoji)] = label;
-            else missing.push(emoji);
+            const entry = entries.get(nameKey(emoji));
+            if (entry?.tags?.length) {
+                table[nameKey(emoji)] = entry.label;
+                keywords[nameKey(emoji)] = entry.tags.join('|');
+            } else missing.push(emoji);
         }
-        if (missing.length > 0) throw new Error(`${locale}: no CLDR name for ${missing.join(' ')}`);
-        written.push(...writeOutputs(locale, table));
-        console.log(`${locale}: ${Object.keys(table).length} names`);
+        if (missing.length > 0) throw new Error(`${locale}: no CLDR name or keywords for ${missing.join(' ')}`);
+        written.push(...writeNames(locale, table), writeKeywords(locale, keywords));
+        console.log(`${locale}: ${Object.keys(table).length} names and keyword lists`);
     }
     execFileSync('npx', ['prettier', '--write', ...written], { cwd: ROOT, stdio: 'inherit' });
 };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
+import type { DomainChat } from '@chatic/data-model';
 import { logger } from '@chatic/logger';
 import {
     beginMediaSendTiming,
@@ -30,6 +31,7 @@ import {
 import { makeVideoPoster, prepareChatAttachment } from '@chatic/host-web-browser';
 
 import { clearImageSendProgress, setImageSendProgress } from './imageSendProgress';
+import { dropSentPreviews, holdSentPreviews, keepSentPreviews } from './sentImagePreviews';
 import { beginUserFeedActivity } from './userFeedActivity';
 
 interface PendingImages {
@@ -194,11 +196,11 @@ const subscribe = (listener: () => void) => {
 };
 const getVersion = () => version;
 
-const release = (pendingId: string) => {
+const release = (pendingId: string, keptUrls: readonly string[] = []) => {
     const entry = pendingImages.get(pendingId);
     if (!entry) return;
     clearImageSendProgress(pendingId);
-    entry.urls.forEach(revoke);
+    entry.urls.filter(url => !keptUrls.includes(url)).forEach(revoke);
     entry.files.forEach(file => isShellFileRef(file) && goneShellFiles.delete(file.uri));
     pendingImages.delete(pendingId);
     changed();
@@ -231,6 +233,9 @@ const keepUnsent = async (sent: PendingImages, files: ChatAttachmentSource[], re
 };
 
 const chatOf = (cid: string) => getCloudRepositories(cid).chat;
+
+const hasAddresses = (chat: Pick<DomainChat, 'upload$$'> | undefined): boolean =>
+    !!chat?.upload$$?.some(slot => !isPendingUploadSlot(slot) && !!slot.orgUrl);
 
 const switchToThumbnailPreviews = async (pendingId: string, thumbnails: (Blob | null)[]): Promise<void> => {
     const entry = pendingImages.get(pendingId);
@@ -423,9 +428,16 @@ export const useSendImages = ({
                         put: putFor(putRef.current, putShellFileRef.current, abort.signal),
                         send: async ({ uploadIds }) => {
                             stopIfCancelled();
-                            const sent = await repository.sendPendingImageChat(pendingId, { uploadIds });
-                            timing?.mark('sent');
-                            return sent;
+                            holdSentPreviews(pendingId, uploadIds.length === entry.files.length ? [...entry.urls] : []);
+                            try {
+                                const sent = await repository.sendPendingImageChat(pendingId, { uploadIds });
+                                timing?.mark('sent');
+                                if (!hasAddresses(sent)) dropSentPreviews(pendingId);
+                                return sent;
+                            } catch (error) {
+                                dropSentPreviews(pendingId);
+                                throw error;
+                            }
                         },
                     };
                     return sendImageMessage(
@@ -453,7 +465,7 @@ export const useSendImages = ({
                 const lost = unsent.filter(isGone);
                 const again = unsent.filter(file => !isGone(file));
                 timing?.end(left.length > 0 ? 'partial' : 'ok');
-                release(pendingId);
+                release(pendingId, keepSentPreviews(pendingId));
                 if (again.length > 0) await keepUnsent(entry, again);
                 if (lost.length > 0) await keepUnsent(entry, lost, false);
                 return;

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 
 import { HomeRoutes } from '../features/home';
+import { PermissionResumeRunner } from '../features/permissions';
 import { PlaceDeletedNotice } from '../features/place/components/PlaceDeletedNotice';
 import { UnifiedLayout } from '../ui/layouts';
 import { InviteEntryGate } from './InviteEntryGate';
@@ -87,6 +88,7 @@ const PrivateShell = () => {
         <>
             <UnifiedLayout />
             <PlaceDeletedNotice />
+            <PermissionResumeRunner />
             <Suspense fallback={null}>
                 <AddCloudFlowHost />
                 <EmailBindRequestHost />

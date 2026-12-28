@@ -7,6 +7,7 @@ const relayVerified = vi.hoisted(() => ({ value: false }));
 const tokenUser = vi.hoisted(() => ({ value: null as { name?: string; photo?: string } | null }));
 const patchRelaySessionUser = vi.hoisted(() => vi.fn());
 const gatewayProfile = vi.hoisted(() => vi.fn(async () => ({ $user: { name: 'Ada', photo: 'p' } })));
+const fieldsOf = vi.hoisted(() => vi.fn(async (..._args: unknown[]): Promise<object | undefined> => undefined));
 const gatewayUpdate = vi.hoisted(() => vi.fn(async (data: unknown) => data));
 
 vi.mock('@chatic/runtime-react', async () =>
@@ -22,6 +23,7 @@ vi.mock('@chatic/runtime-react', async () =>
             fetchAccountProfile: () => gatewayProfile(),
             updateAccountProfile: (data: unknown) => gatewayUpdate(data),
         },
+        avatar: { avatarFieldsOf: (...args: unknown[]) => fieldsOf(...args) },
     })
 );
 
@@ -93,12 +95,16 @@ describe('useRelayAccount', () => {
     it('falls back to the sent values when the echo comes back thin', async () => {
         relayVerified.value = true;
         gatewayUpdate.mockResolvedValueOnce({});
+        fieldsOf.mockResolvedValueOnce({ uploadId: '7' });
+        const picked = { file: new File(['x'], 'me.jpg'), dataUrl: 'data:me' };
         const { result } = renderHook(() => useRelayAccount());
 
         await act(async () => {
-            await result.current.updateAccount({ name: 'Ada II', photo: 'p9' });
+            await result.current.updateAccount({ name: 'Ada II', avatar: picked });
         });
 
-        expect(patchRelaySessionUser).toHaveBeenCalledWith({ name: 'Ada II', photo: 'p9' });
+        expect(fieldsOf).toHaveBeenCalledWith(picked, { cid: 'default', field: 'photo' });
+        expect(gatewayUpdate).toHaveBeenCalledWith({ name: 'Ada II', uploadId: '7' });
+        expect(patchRelaySessionUser).toHaveBeenCalledWith({ name: 'Ada II', uploadId: '7' });
     });
 });

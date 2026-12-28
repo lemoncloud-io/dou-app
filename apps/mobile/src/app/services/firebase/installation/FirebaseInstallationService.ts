@@ -1,6 +1,6 @@
 import installations from '@react-native-firebase/installations';
 import type { IFirebaseInstallationService } from './types';
-import type { ILogService } from '../../log';
+import type { ILogService } from '@chatic/host-mobile/log';
 
 export class FirebaseInstallationService implements IFirebaseInstallationService {
     constructor(private readonly logger: ILogService) {}

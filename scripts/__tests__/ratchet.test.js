@@ -214,7 +214,7 @@ describe('ratchet modes', () => {
     it('accepts off, observe and enforce for every kind', () => {
         expect(
             readModes(
-                '{"source":"enforce","knip":"observe","jscpd":"off","testTypecheck":"enforce","boundaryDisable":"enforce"}'
+                '{"source":"enforce","knip":"observe","jscpd":"off","testTypecheck":"enforce","boundaryDisable":"enforce","platformApi":"enforce","webDesktopDuplication":"observe","runtimeModuleState":"enforce"}'
             )
         ).toEqual({
             source: 'enforce',
@@ -222,10 +222,13 @@ describe('ratchet modes', () => {
             jscpd: 'off',
             testTypecheck: 'enforce',
             boundaryDisable: 'enforce',
+            platformApi: 'enforce',
+            webDesktopDuplication: 'observe',
+            runtimeModuleState: 'enforce',
         });
         expect(() =>
             readModes(
-                '{"source":"enforce","knip":"warn","jscpd":"off","testTypecheck":"off","boundaryDisable":"enforce"}'
+                '{"source":"enforce","knip":"warn","jscpd":"off","testTypecheck":"off","boundaryDisable":"enforce","platformApi":"enforce","webDesktopDuplication":"enforce","runtimeModuleState":"enforce"}'
             )
         ).toThrow('knip must be one of off, observe, enforce');
         expect(() => readModes('{"source":"enforce","knip":"observe"}')).toThrow('jscpd must be one of');
@@ -238,6 +241,9 @@ describe('ratchet modes', () => {
             jscpd: 'observe',
             testTypecheck: 'enforce',
             boundaryDisable: 'enforce',
+            platformApi: 'enforce',
+            webDesktopDuplication: 'enforce',
+            runtimeModuleState: 'enforce',
         });
     });
 });
@@ -247,7 +253,16 @@ describe('ratchet CLI arguments', () => {
         expect(parseArgs(['verify-baseline', '--base', 'origin/develop'])).toMatchObject({
             command: 'verify-baseline',
             base: 'origin/develop',
-            only: ['source', 'knip', 'jscpd', 'testTypecheck', 'boundaryDisable'],
+            only: [
+                'source',
+                'knip',
+                'jscpd',
+                'testTypecheck',
+                'boundaryDisable',
+                'platformApi',
+                'webDesktopDuplication',
+                'runtimeModuleState',
+            ],
         });
         expect(parseArgs(['check', '--only', 'source']).only).toEqual(['source']);
     });

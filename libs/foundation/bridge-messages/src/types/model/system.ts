@@ -9,7 +9,10 @@ import type {
     ContactsPermission,
     ContactsReadout,
     ContactUrlAddress,
+    DevicePermissionKind,
+    DevicePermissionStatus,
     PermissionStatus,
+    SettingsTarget,
     SmsResult,
 } from '@chatic/ports';
 
@@ -51,9 +54,9 @@ export type InstantMessageAddress = ContactMessagingAddress;
 
 export type UrlAddress = ContactUrlAddress;
 
-export type AppPermissionType = 'CONTACTS' | 'NOTIFICATIONS' | 'CAMERA' | 'PHOTO_LIBRARY' | 'MICROPHONE';
+export type AppPermissionType = DevicePermissionKind;
 
-export type { PermissionStatus };
+export type { DevicePermissionStatus, PermissionStatus, SettingsTarget };
 
 export type AppBackgroundStatus = 'active' | 'background' | 'inactive';
 
@@ -99,6 +102,10 @@ export type RequestPermissionPayload = {
     permission: AppPermissionType;
 };
 
+export type GetPermissionStatusPayload = {
+    permission: AppPermissionType;
+};
+
 export type SetCanGoBackPayload = {
     canGoBack: boolean;
     includesHistory?: boolean;
@@ -113,7 +120,9 @@ export type ChangeAppIconPayload = {
     iconName?: string | null;
 };
 
-export type OpenSettingsPayload = {};
+export type OpenSettingsPayload = {
+    target?: SettingsTarget;
+};
 
 export type WebAppReadyPayload = {
     webVersion?: string;
@@ -144,6 +153,11 @@ export type OnOpenPhotoLibraryPayload = {
 export type OnRequestPermissionPayload = {
     permission: AppPermissionType;
     status: PermissionStatus;
+};
+
+export type OnGetPermissionStatusPayload = {
+    permission: AppPermissionType;
+    status: DevicePermissionStatus;
 };
 
 export type OnBackgroundStatusChangedPayload = {

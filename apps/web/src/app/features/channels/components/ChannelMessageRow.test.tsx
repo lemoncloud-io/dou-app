@@ -2,6 +2,8 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import type { AvatarRef } from '@chatic/runtime-react';
+
 import { ChannelMessageRow, type MessageReadInfo, sameRowData } from './ChannelMessageRow';
 import type { ClientChatView } from '../types';
 import { openExternalUrl } from '../utils/openExternalUrl';
@@ -102,7 +104,7 @@ const baseProps = {
     showProfileAndName: true,
     showTimeAndStatus: true,
     ownerDisplayName: '친구',
-    ownerAvatar: undefined as string | undefined,
+    ownerAvatar: { kind: 'none' } as AvatarRef,
     time: '오전 11:58',
     read,
     isActionOpen: false,
@@ -129,7 +131,7 @@ describe('ChannelMessageRow', () => {
     });
 
     it('renders a 32px ImageAvatar for a peer with an avatar', () => {
-        render(<ChannelMessageRow {...baseProps} ownerAvatar="https://example.com/a.png" />);
+        render(<ChannelMessageRow {...baseProps} ownerAvatar={{ kind: 'inline', src: 'https://example.com/a.png' }} />);
 
         const avatar = screen.getByTestId('image-avatar');
         expect(avatar).toHaveAttribute('data-size', '32');
@@ -154,7 +156,9 @@ describe('ChannelMessageRow', () => {
             <ChannelMessageRow
                 {...baseProps}
                 message={mine}
-                avatarOf={id => (id === 'u3' ? 'https://example.com/u3.png' : undefined)}
+                avatarOf={id =>
+                    id === 'u3' ? { kind: 'inline', src: 'https://example.com/u3.png' } : { kind: 'none' }
+                }
                 read={{
                     show: true,
                     isReady: true,
@@ -979,7 +983,7 @@ describe('ChannelMessageRow — opening the sender profile', () => {
             <ChannelMessageRow
                 {...baseProps}
                 ownerDisplayName="프로필 닉"
-                ownerAvatar="https://example.com/a.png"
+                ownerAvatar={{ kind: 'inline', src: 'https://example.com/a.png' }}
                 onOpenProfile={onOpenProfile}
             />
         );
@@ -989,7 +993,7 @@ describe('ChannelMessageRow — opening the sender profile', () => {
         expect(onOpenProfile).toHaveBeenCalledWith({
             id: 'u2',
             name: '프로필 닉',
-            avatar: 'https://example.com/a.png',
+            avatar: { kind: 'inline', src: 'https://example.com/a.png' },
         });
     });
 
@@ -999,7 +1003,7 @@ describe('ChannelMessageRow — opening the sender profile', () => {
 
         fireEvent.click(screen.getByText('친구'));
 
-        expect(onOpenProfile).toHaveBeenCalledWith({ id: 'u2', name: '친구', avatar: undefined });
+        expect(onOpenProfile).toHaveBeenCalledWith({ id: 'u2', name: '친구', avatar: { kind: 'none' } });
     });
 
     it('does not open the action sheet from the avatar', () => {
@@ -1065,7 +1069,16 @@ describe('ChannelMessageRow — opening the sender profile', () => {
             ids: ['me-cloud', 'me'],
             tokens: ['@레인', '@channel'],
             roomTokens: ['@레인', '@Minsu', '@channel'],
-            people: new Map([['@minsu', { id: 'u2', name: 'Minsu', avatar: 'https://example.test/minsu.png' }]]),
+            people: new Map([
+                [
+                    '@minsu',
+                    {
+                        id: 'u2',
+                        name: 'Minsu',
+                        avatar: { kind: 'inline', src: 'https://example.test/minsu.png' } as AvatarRef,
+                    },
+                ],
+            ]),
         };
         const mentioning = (fields: Partial<ClientChatView>) =>
             ({ ...message, content: '@레인 @Minsu 확인해 줘', ...fields }) as ClientChatView;
@@ -1129,7 +1142,7 @@ describe('ChannelMessageRow — opening the sender profile', () => {
             expect(onOpenProfile).toHaveBeenCalledWith({
                 id: 'u2',
                 name: 'Minsu',
-                avatar: 'https://example.test/minsu.png',
+                avatar: { kind: 'inline', src: 'https://example.test/minsu.png' },
             });
         });
 

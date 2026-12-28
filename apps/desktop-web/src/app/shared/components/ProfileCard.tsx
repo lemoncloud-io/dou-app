@@ -3,28 +3,22 @@ import { useTranslation } from 'react-i18next';
 
 import { Check, Copy, MessageCircle, StickyNote, UserMinus } from 'lucide-react';
 
-import { runtime } from '@chatic/runtime-react';
+import { recordAvatar, runtime, type AvatarRef } from '@chatic/runtime-react';
 
-import {
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '@chatic/design-system-primitives';
+import { Popover, PopoverContent, PopoverTrigger } from '@chatic/design-system-primitives';
 import { useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
 import { useDisplayProfile, useStartDm, useUser } from '../hooks';
 import { useIsActiveCloudOwner } from '../hooks/useCloudMembership';
+import { RecordAvatar } from './RecordAvatar';
 import { RemoveFromCloudDialog } from './RemoveFromCloudDialog';
 import { useProfilePanelStore } from '../stores/useProfilePanelStore';
-import { avatarStyle } from '../utils';
+import { COPIED_RESET_MS, CopyStatusIcon, CopyStatusText } from './CopyStatus';
 
 interface UserProfilePopoverProps {
     userId: string;
     fallbackName?: string;
-    fallbackThumbnail?: string;
+    fallbackAvatar?: AvatarRef;
     colorSeed?: string;
     isOwner?: boolean;
     isMe?: boolean;
@@ -39,7 +33,7 @@ interface ProfileCardContentProps extends Omit<UserProfilePopoverProps, 'childre
 export const ProfileCardContent = ({
     userId,
     fallbackName,
-    fallbackThumbnail,
+    fallbackAvatar,
     colorSeed,
     isOwner,
     isMe,
@@ -49,6 +43,7 @@ export const ProfileCardContent = ({
     const { t } = useTranslation();
     const user = useUser(userId || null);
     const [copied, copy] = useCopyToClipboard();
+    const [emailCopied, copyEmail] = useCopyToClipboard(COPIED_RESET_MS);
     const { startDm, openSelf, isStarting, isAvailable: canStartDm, canOpenSelf } = useStartDm();
     const myUid = runtime.session.useSessionIdentity().userId;
     const myCloudUid = runtime.session.useUidInCloud(runtime.session.useGlobalSession().cloud.cloudId ?? '');
@@ -62,9 +57,10 @@ export const ProfileCardContent = ({
     const [isRemoving, setIsRemoving] = useState(false);
 
     const globalName = fallbackName ?? user?.name ?? user?.nick ?? userId;
-    const { name, thumbnail } = useDisplayProfile(userId, globalName, fallbackThumbnail ?? user?.thumbnail);
+    const { name, avatar } = useDisplayProfile(userId, globalName, fallbackAvatar ?? recordAvatar(user));
     const nick = user?.nick && user.nick !== name ? user.nick : undefined;
     const initial = name.charAt(0).toUpperCase() || '?';
+    const workEmail = isMine ? '' : (user?.email?.trim() ?? '');
     const seed = colorSeed || userId || name;
     const sharedChannelCount = isMine ? 0 : (user?.channelIds?.length ?? 0);
 
@@ -72,12 +68,15 @@ export const ProfileCardContent = ({
         <div>
             <div className="h-16 w-full bg-muted" />
             <div className="px-4 pb-4">
-                <Avatar className="-mt-8 size-16 ring-4 ring-popover">
-                    {thumbnail && <AvatarImage src={thumbnail} alt={name} />}
-                    <AvatarFallback className="text-title font-semibold" style={avatarStyle(seed)}>
-                        {initial}
-                    </AvatarFallback>
-                </Avatar>
+                <RecordAvatar
+                    avatar={avatar}
+                    alt={name}
+                    className="-mt-8 size-16 ring-4 ring-popover"
+                    fallbackClassName="text-title font-semibold"
+                    colorSeed={seed}
+                >
+                    {initial}
+                </RecordAvatar>
 
                 <div className="mt-3 flex items-center gap-2">
                     <span className="truncate text-lead font-bold tracking-tight text-foreground">{name}</span>
@@ -104,6 +103,32 @@ export const ProfileCardContent = ({
                         {isMine ? <StickyNote size={14} aria-hidden /> : <MessageCircle size={14} aria-hidden />}
                         {t(isMine ? 'dm.new.self' : 'dm.start.message')}
                     </button>
+                )}
+
+                {workEmail && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => copyEmail(workEmail)}
+                            aria-label={t('profile.workEmail.copyOf', { email: workEmail })}
+                            className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <span className="flex min-w-0 flex-col">
+                                <span className="text-nano font-medium uppercase tracking-wide text-muted-foreground">
+                                    <CopyStatusText
+                                        copied={emailCopied}
+                                        idle={t('profile.workEmail')}
+                                        done={t('profile.copied')}
+                                    />
+                                </span>
+                                <span className="truncate text-micro text-foreground">{workEmail}</span>
+                            </span>
+                            <CopyStatusIcon copied={emailCopied} />
+                        </button>
+                        <span role="status" className="sr-only">
+                            {emailCopied ? t('profile.workEmail.copied') : ''}
+                        </span>
+                    </>
                 )}
 
                 {userId && !onExpand && (
@@ -163,7 +188,7 @@ export const ProfileCardContent = ({
 export const UserProfilePopover = ({
     userId,
     fallbackName,
-    fallbackThumbnail,
+    fallbackAvatar,
     colorSeed,
     isOwner,
     isMe,
@@ -174,7 +199,7 @@ export const UserProfilePopover = ({
 
     const expand = () => {
         setOpen(false);
-        openPanel({ userId, fallbackName, fallbackThumbnail, colorSeed, isOwner, isMe });
+        openPanel({ userId, fallbackName, fallbackAvatar, colorSeed, isOwner, isMe });
     };
 
     return (
@@ -184,7 +209,7 @@ export const UserProfilePopover = ({
                 <ProfileCardContent
                     userId={userId}
                     fallbackName={fallbackName}
-                    fallbackThumbnail={fallbackThumbnail}
+                    fallbackAvatar={fallbackAvatar}
                     colorSeed={colorSeed}
                     isOwner={isOwner}
                     isMe={isMe}

@@ -45,6 +45,7 @@ test('an invite into a place with no profile yet asks for one, and saves it ther
     page,
     shell,
     backend,
+    evidence,
 }) => {
     const cloud = installCloud(backend, { profileInPlace: false });
 
@@ -54,7 +55,10 @@ test('an invite into a place with no profile yet asks for one, and saves it ther
 
     await expect(profileDialog(page)).toBeVisible();
     await page.getByPlaceholder('Enter a name').fill('Kim');
-    await page.getByRole('button', { name: 'Done' }).click();
+    await evidence.shot('the invited guest is asked for a profile in the place');
+    await page.getByRole('button', { name: 'Create profile' }).click();
+    await expect(page.getByRole('button', { name: 'Enter the room' })).toBeVisible();
+    await evidence.shot('the profile is ready, and the room opens by itself a moment later');
 
     await expect.poll(() => currentPath(page)).toBe(`/channels/${CLOUD_ROOM.id}/room`);
     expect(cloud.profileWrites.map(write => write.site)).toEqual([CLOUD_PLACE.id]);

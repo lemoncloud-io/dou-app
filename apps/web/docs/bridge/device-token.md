@@ -14,7 +14,7 @@ apps/web/src/
 │   ├── GlobalBridgeListener.tsx      mounts the hook app-wide, above the router
 │   ├── useDeviceTokenRegistration.ts the delegate — the push port's token, the platform, the mirror
 │   └── appBridge.ts                  `fetchPreference`, `savePreferenceConfirmed` (the mirror)
-└── config/adapters/push.ts           the `push` port, `mobileShellPush(webClient)`: `deviceToken` asks the shell (`FetchFcmToken`)
+└── config/adapters/push.ts           the `push` port, `mobileShellPush(webClient)`: `deviceToken` asks the shell (`FetchFcmToken`, `prompt: false`)
 ```
 
 The hook has one test (`useDeviceTokenRegistration.test.ts`). There is no
@@ -43,19 +43,23 @@ if (!deviceToken || !platform) return null; // browser → the runtime hook is a
 
 return {
     fetchDeviceToken: () => deviceToken.fetch().catch(() => null),
+    subscribeTokenChange,
     platform,
     application: 'chatic',
     nativeRecordMirror,
 };
 ```
 
-Four fields, and each one is a decision:
+Five fields, and each one is a decision:
 
 - **`fetchDeviceToken`** is the whole reason this adapter exists. It reads the `push` port's
   `deviceToken` (the phone app's implementation asks the shell over `fetchFcmToken`), the same member
   the debug overlay's Push screen reads, so the two cannot disagree about whether this device has a
-  token. A rejected fetch resolves to `null` rather than throwing — a denied permission prompt is an
+  token. The fetch never raises the OS prompt; asking is the [permissions](../feature/permissions/README.md)
+  feature's job. A rejected fetch resolves to `null` rather than throwing — a missing permission is an
   ordinary outcome, and the runtime retries on the next trigger.
+- **`subscribeTokenChange`** registers again at once when notifications are turned on
+  (`bridge/permissionGrants.ts`), rather than at the next return to the app.
 - **`platform`** is the injected `CHATIC_APP_PLATFORM`, as the host profile kept it at boot
   (`hostProfile().globals`). Shell globals are written before the web app boots, so the `useMemo` has
   no dependencies and resolves once. The push-mute toggle (`useDevicePushMute`) is supported under the

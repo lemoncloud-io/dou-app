@@ -240,8 +240,9 @@ describe('toChatImages and toChatFiles', () => {
                 size: 2048,
                 contentType: 'application/pdf',
                 url: 'https://s/o2',
+                slot: 1,
             },
-            { id: 'up-3', kind: 'video', name: 'clip.mp4', url: 'https://s/o3' },
+            { id: 'up-3', kind: 'video', name: 'clip.mp4', url: 'https://s/o3', slot: 2 },
         ]);
     });
 
@@ -298,7 +299,7 @@ describe('toChatImages and toChatFiles', () => {
             ] as DomainChat['upload$$'])
         ).toEqual([
             { id: 'a', kind: 'file', url: '', isFailed: true },
-            { id: 'b', kind: 'file', url: '', isUploading: true },
+            { id: 'b', kind: 'file', url: '', slot: 1, isUploading: true },
             { id: 'c', kind: 'video', url: '', isFailed: true },
         ]);
     });
@@ -312,15 +313,15 @@ describe('toChatImages', () => {
                 { localStatus: 'failed', localThumbUrl: 'blob:2' },
             ])
         ).toEqual([
-            { id: 'row-1:0', name: 'image-1', url: 'blob:1', isUploading: true, isFailed: false },
-            { id: 'row-1:1', name: 'image-2', url: 'blob:2', isUploading: false, isFailed: true },
+            { id: 'row-1:0', name: 'image-1', url: 'blob:1', slot: 0, isUploading: true, isFailed: false },
+            { id: 'row-1:1', name: 'image-2', url: 'blob:2', slot: 1, isUploading: false, isFailed: true },
         ]);
     });
 
     it('shows a stored upload from its thumbnail, and opens the original', () => {
         expect(
             toChatImages('row-1', [{ id: 'up-1', status: 'stored', orgUrl: 'https://s/o', thumbUrl: 'https://s/t' }])
-        ).toEqual([{ id: 'up-1', name: 'image-1', url: 'https://s/o', thumbUrl: 'https://s/t' }]);
+        ).toEqual([{ id: 'up-1', name: 'image-1', url: 'https://s/o', slot: 0, thumbUrl: 'https://s/t' }]);
     });
 
     it('names a stored image by the name it was sent under, when the server kept one', () => {
@@ -359,13 +360,13 @@ describe('toChatImages', () => {
             ] as never)
         ).toEqual([
             { id: 'up-1', name: 'image-1', url: '', isFailed: true },
-            { id: 'up-2', name: 'image-2', url: 'https://s/o' },
+            { id: 'up-2', name: 'image-2', url: 'https://s/o', slot: 1 },
         ]);
     });
 
     it('shows an upload with no address yet as still on its way', () => {
         expect(toChatImages('row-1', [{ id: 'up-1', status: 'stored' }])).toEqual([
-            { id: 'up-1', name: 'image-1', url: '', isUploading: true },
+            { id: 'up-1', name: 'image-1', url: '', slot: 0, isUploading: true },
         ]);
     });
 

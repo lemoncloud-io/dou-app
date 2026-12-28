@@ -5,6 +5,8 @@ import type { DomainPlace } from '@chatic/data-model';
 import { useRuntimeRepositories } from './useRuntimeRepositories';
 import { useUpdatePlace } from './useUpdatePlace';
 
+const mockAvatar = jest.fn();
+jest.mock('@chatic/runtime/api/avatar', () => ({ selectedCloudAvatar: (change: unknown) => mockAvatar(change) }));
 jest.mock('./useRuntimeRepositories', () => ({ useRuntimeRepositories: jest.fn() }));
 
 const place = { updatePlace: jest.fn() };
@@ -23,6 +25,7 @@ const deferred = <T>() => {
 beforeEach(() => {
     jest.mocked(useRuntimeRepositories).mockReturnValue({ place } as never);
     place.updatePlace.mockReset();
+    mockAvatar.mockReset().mockResolvedValue({});
 });
 
 describe('useUpdatePlace', () => {
@@ -68,5 +71,23 @@ describe('useUpdatePlace', () => {
         });
 
         expect(result.current.isPending).toBe(false);
+    });
+
+    it('saves the fields its image turned into, and saves nothing when the upload fails', async () => {
+        place.updatePlace.mockResolvedValue(saved);
+        const avatar = { file: { name: 'a.jpg', type: 'image/jpeg', size: 1 }, dataUrl: 'data:a' };
+        const { result } = renderHook(() => useUpdatePlace());
+
+        mockAvatar.mockResolvedValue({ uploadId: '9' });
+        await act(async () => void (await result.current.updatePlace({ id: 'place-1', avatar })));
+        expect(mockAvatar).toHaveBeenCalledWith(avatar);
+        expect(place.updatePlace).toHaveBeenCalledWith({ id: 'place-1', uploadId: '9' });
+
+        place.updatePlace.mockClear();
+        mockAvatar.mockRejectedValue(new Error('upload failed'));
+        await act(async () => {
+            await expect(result.current.updatePlace({ id: 'place-1', avatar })).rejects.toThrow('upload failed');
+        });
+        expect(place.updatePlace).not.toHaveBeenCalled();
     });
 });

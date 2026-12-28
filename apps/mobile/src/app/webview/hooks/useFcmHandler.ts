@@ -7,9 +7,11 @@ import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { WebMessageData } from '@chatic/bridge-messages';
 
 export const useFcmHandler = (bridge: IAppBridgeHost) => {
-    const fetchFcmToken = useCallback(async (_message: WebMessageData<'FetchFcmToken'>) => {
+    const fetchFcmToken = useCallback(async (message: WebMessageData<'FetchFcmToken'>) => {
         try {
-            const token = await acquirePushToken(notificationService, Platform.OS);
+            const token = await acquirePushToken(notificationService, Platform.OS, {
+                prompt: message.data?.prompt !== false,
+            });
             logger.info('NOTIFICATION', 'push token acquired', { platform: Platform.OS });
             return { type: 'OnFetchFcmToken' as const, success: true, data: { token } };
         } catch (e: any) {
@@ -67,6 +69,21 @@ export const useFcmHandler = (bridge: IAppBridgeHost) => {
             logger.error('NOTIFICATION', 'Fetch badge base error.', e);
             return {
                 type: 'OnFetchBadgeBase' as const,
+                success: false,
+                error: { code: 'BADGE_ERROR', message: e.message },
+            };
+        }
+    }, []);
+
+    const handleClearRoomNotifications = useCallback(async (message: WebMessageData<'ClearRoomNotifications'>) => {
+        try {
+            const { cid, channelId } = message.data;
+            await BadgeSyncBridge.clearRoom(cid, channelId);
+            return { type: 'OnClearRoomNotifications' as const, success: true, data: { success: true } };
+        } catch (e: any) {
+            logger.error('NOTIFICATION', 'Clear room notifications error.', e);
+            return {
+                type: 'OnClearRoomNotifications' as const,
                 success: false,
                 error: { code: 'BADGE_ERROR', message: e.message },
             };
@@ -166,6 +183,7 @@ export const useFcmHandler = (bridge: IAppBridgeHost) => {
         handleFetchBadgeCount,
         handleFetchBadgeBase,
         handleSetBadgeCount,
+        handleClearRoomNotifications,
         handleFetchPushMarks,
     };
 };

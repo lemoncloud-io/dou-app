@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "사진을 찍어 보내거나 QR 코드를 읽을 때 카메라를 사용해요.";
+"NSMicrophoneUsageDescription" = "음성 메시지를 녹음할 때 마이크를 사용해요.";
+"NSPhotoLibraryUsageDescription" = "앨범에서 사진과 동영상을 골라 보낼 때 사용해요.";
+"NSPhotoLibraryAddUsageDescription" = "받은 사진과 동영상을 앨범에 저장할 때 사용해요.";
+"NSContactsUsageDescription" = "초대할 친구를 연락처에서 고를 때 사용해요.";

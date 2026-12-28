@@ -22,6 +22,14 @@ read is in [the WebView document](../webview/README.md#device-contacts).
   A failed `status` reads `DENIED` (askable) rather than `BLOCKED`, so a later request can give the
   real answer where reading it as blocked would not.
 
+- **`read` answers `GetPermissionStatus` and differs from `status` on purpose.** It never prompts, keeps
+  `LIMITED` apart from `GRANTED`, and throws when the read fails, because a page that shows "off" needs a
+  known answer. Two Android cases are not what the library says: notifications off on Android 12 or older
+  read `BLOCKED`, since there is no prompt to show, and photos on Android 14 or newer read `LIMITED` when
+  only `READ_MEDIA_VISUAL_USER_SELECTED` is granted.
+- **`onGranted` fires when a `request` ends in a grant**, which is how the native push registration retries
+  at once instead of waiting for the next return to the foreground.
+
 ## Sign-in (`@chatic/host-mobile/signIn`)
 
 The Google and Apple sign-in service is a subpath of `@chatic/host-mobile`; its rules (a cancel resolves `null`, every

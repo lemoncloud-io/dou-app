@@ -33,6 +33,15 @@ export const canCreatePlace = (
     return active?.kind === 'owned' && !isLapsedCloud(active);
 };
 
+export const canCreateChannel = (
+    clouds: readonly RailCloud[],
+    activeCloudId: string | null,
+    isCloudOwner: boolean
+): boolean => {
+    if (!activeCloudId || isRelayCloud(activeCloudId)) return false;
+    return isCloudOwner || clouds.some(cloud => cloud.id === activeCloudId && cloud.kind === 'owned');
+};
+
 export const useClouds = () => {
     const { t } = useTranslation();
     const { clouds: rawClouds, isFetchingClouds, isCloudsError, refetchClouds } = useCloudSessionCatalog();

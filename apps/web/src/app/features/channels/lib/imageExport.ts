@@ -173,6 +173,7 @@ export interface MediaExportToast {
     values?: Record<string, number>;
     variant: 'default' | 'destructive';
     settings?: boolean;
+    canAskAgain?: boolean;
 }
 
 export const toastFor = (outcome: MediaExportOutcome, kind: ExportMediaKind = 'image'): MediaExportToast | null => {
@@ -184,7 +185,12 @@ export const toastFor = (outcome: MediaExportOutcome, kind: ExportMediaKind = 'i
                 variant: 'default',
             };
         case 'permission':
-            return { titleKey: 'chat.attach.export.permission', variant: 'destructive', settings: true };
+            return {
+                titleKey: 'chat.attach.export.permission',
+                variant: 'destructive',
+                settings: true,
+                canAskAgain: outcome.canAskAgain,
+            };
         case 'unsupported-type':
             return { titleKey: 'chat.attach.export.unsupportedType', variant: 'destructive' };
         case 'network':

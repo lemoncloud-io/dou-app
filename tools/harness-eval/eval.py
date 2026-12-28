@@ -19,7 +19,7 @@ if ROOT == SRC or SRC in ROOT.parents or MAIN in ROOT.parents:
 HISTORY_DEPTH = 50
 HARNESS_REF = os.environ.get('EVAL_HARNESS_REF', 'origin/develop')
 HARNESS_PATHS = os.environ.get(
-    'EVAL_HARNESS_PATHS', 'AGENTS.md,CLAUDE.md,REVIEW.md,.claude/agents,.claude/skills,docs/config/skills').split(',')
+    'EVAL_HARNESS_PATHS', 'AGENTS.md,CLAUDE.md,REVIEW.md,.claude/agents,.claude/skills,docs/config/skills,docs/architecture').split(',')
 DROP_PATHS = [] if os.environ.get('EVAL_KEEP_HOOKS') else ['.claude/settings.json']
 NODE_MODULES = Path(os.environ.get('EVAL_NODE_MODULES', MAIN / 'node_modules'))
 IDENT = {'GIT_AUTHOR_NAME': 'eval', 'GIT_AUTHOR_EMAIL': 'eval@example.invalid',

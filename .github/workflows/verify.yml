@@ -203,6 +203,19 @@ jobs:
               if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn check:internal-paths
 
+            # AGENTS.md and each skill's SKILL.md against their line budgets in
+            # scripts/instructions-size-budget.json.
+            - name: Instruction size
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: yarn check:instructions-size
+
+            # Every app's env files against the backend table in scripts/env-keys.js. CI has no env
+            # files, so here it passes after checking nothing; the same step in `yarn gate` reads a
+            # developer's local files.
+            - name: Env files
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: yarn check:env
+
             # The repository scripts' own tests (scripts/__tests__), which no Nx project runs. They also
             # compare the hand-kept lists (tsconfig, jest mappers, workspaces, path filters, REVIEW.md)
             # with the Nx graph.
@@ -314,6 +327,45 @@ jobs:
                       JUDGE="$GITHUB_WORKSPACE"
                   fi
                   node "$JUDGE/scripts/ratchet.js" check --only testTypecheck ${BASE:+--reference "$BASE"}
+
+            # Platform API calls and bridge-client imports in app feature code, and lines copied between
+            # apps/web and apps/desktop-web. A judge from before these checks existed does not know them,
+            # so this tree judges itself until the base carries them.
+            - name: Ratchet · platform API calls in app feature code
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
+              env:
+                  BASE: ${{ needs.base.outputs.judge }}
+                  JUDGE: ${{ steps.judge.outputs.dir }}
+                  RATCHET_ROOT: ${{ github.workspace }}
+              run: |
+                  if ! grep -q '"platformApi"' "$JUDGE/scripts/ratchet/modes.json"; then
+                      JUDGE="$GITHUB_WORKSPACE"
+                  fi
+                  node "$JUDGE/scripts/ratchet.js" check --only platformApi ${BASE:+--reference "$BASE"}
+
+            - name: Ratchet · web ↔ desktop-web copy-paste (jscpd)
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
+              env:
+                  BASE: ${{ needs.base.outputs.judge }}
+                  JUDGE: ${{ steps.judge.outputs.dir }}
+                  RATCHET_ROOT: ${{ github.workspace }}
+              run: |
+                  if ! grep -q '"webDesktopDuplication"' "$JUDGE/scripts/ratchet/modes.json"; then
+                      JUDGE="$GITHUB_WORKSPACE"
+                  fi
+                  node "$JUDGE/scripts/ratchet.js" check --only webDesktopDuplication ${BASE:+--reference "$BASE"}
+
+            - name: Ratchet · module-level let in runtime core
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
+              env:
+                  BASE: ${{ needs.base.outputs.judge }}
+                  JUDGE: ${{ steps.judge.outputs.dir }}
+                  RATCHET_ROOT: ${{ github.workspace }}
+              run: |
+                  if ! grep -q '"runtimeModuleState"' "$JUDGE/scripts/ratchet/modes.json"; then
+                      JUDGE="$GITHUB_WORKSPACE"
+                  fi
+                  node "$JUDGE/scripts/ratchet.js" check --only runtimeModuleState ${BASE:+--reference "$BASE"}
 
     lint:
         needs: base
@@ -443,9 +495,9 @@ jobs:
     # rather than after it.
     #
     # Each browser project runs in four shards, a job each, so the suite runs side by side instead
-    # of sharing two workers in one job. Two Playwright workers per job: the runner has four cores
-    # and the Vite dev server shares them; three or four workers ran no faster and timed out
-    # locators (apps/web-e2e/README.md § Limits). Playwright splits by test, so one spec's
+    # of sharing two workers in one job. Two Playwright workers per job: the runner has four cores,
+    # and beside the Vite dev server three or four workers ran no faster and timed out locators
+    # (apps/web-e2e/README.md § Limits). Each job now builds the app and serves the build instead. Playwright splits by test, so one spec's
     # scenarios may land in different shards.
     #
     # Inside Playwright's own image, because the browsers' system libraries are already in it.

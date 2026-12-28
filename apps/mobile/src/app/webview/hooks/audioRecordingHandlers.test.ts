@@ -28,8 +28,10 @@ const createRecorderMock = (): jest.Mocked<IAudioRecorderBridge> => ({
 
 const createPermissionsMock = (): jest.Mocked<IPermissionService> => ({
     check: jest.fn(),
+    read: jest.fn(),
     status: jest.fn(),
     request: jest.fn(),
+    onGranted: jest.fn(),
 });
 
 const sent: OnAudioRecordingEndedPayload = {
@@ -101,9 +103,12 @@ describe('audioRecordingHandlers', () => {
             expect(res.success).toBe(true);
         });
 
-        it.each(['DENIED', 'BLOCKED'] as const)(
-            'answers PERMISSION_DENIED for %s and records nothing',
-            async status => {
+        it.each([
+            ['DENIED', true],
+            ['BLOCKED', false],
+        ] as const)(
+            'answers PERMISSION_DENIED for %s, says whether it can ask again (%s) and records nothing',
+            async (status, canAskAgain) => {
                 permissions.check.mockResolvedValue(false);
                 permissions.request.mockResolvedValue(status);
 
@@ -113,7 +118,7 @@ describe('audioRecordingHandlers', () => {
                 expect(res).toMatchObject({
                     type: 'OnAudioRecordingStarted',
                     success: false,
-                    error: { code: 'PERMISSION_DENIED' },
+                    error: { code: 'PERMISSION_DENIED', details: { canAskAgain } },
                 });
             }
         );

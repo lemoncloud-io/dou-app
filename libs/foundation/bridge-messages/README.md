@@ -1,7 +1,7 @@
 # @chatic/bridge-messages
 
 **The vocabulary the web and the native shell both compile against.** It declares every message that
-can cross the WebView boundary — 122 web→app request types, 136 app→web message types, the payload
+can cross the WebView boundary — 123 web→app request types, 137 app→web message types, the payload
 shape of each, and the one map that says which reply a request is owed. It carries no transport and
 almost no runtime code: the reply map, a few constant tables — the chat media kinds, the User-Agent
 prefixes the phone app stamps on its WebView — and types either side of them.
@@ -335,7 +335,7 @@ message needs a fallback on the web side until the shell that answers it is ever
 
 ### 1. A request and its reply
 
-`FetchBadgeCount` → `OnFetchBadgeCount`, above. All 122 request types work this way and each maps to
+`FetchBadgeCount` → `OnFetchBadgeCount`, above. All 123 request types work this way and each maps to
 a distinct reply — no two requests share a reply type.
 
 ### 2. A push nobody asked for

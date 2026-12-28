@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { sameAvatar } from '@chatic/runtime-react';
+
 import type { PlaceProfileEntry } from './useSiteProfilesStore';
 
 const sameProfiles = (
@@ -9,7 +11,7 @@ const sameProfiles = (
     if (!a) return false;
     const keys = Object.keys(b);
     if (keys.length !== Object.keys(a).length) return false;
-    return keys.every(uid => a[uid]?.nick === b[uid]?.nick && a[uid]?.thumbnail === b[uid]?.thumbnail);
+    return keys.every(uid => a[uid]?.nick === b[uid]?.nick && sameAvatar(a[uid]?.avatar, b[uid]?.avatar));
 };
 
 interface PlaceProfilesState {

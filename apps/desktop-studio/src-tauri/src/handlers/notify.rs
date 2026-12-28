@@ -8,6 +8,16 @@ use crate::fcm::{BODY_MAX, TITLE_MAX, clip};
 use crate::profile_host::{ProfileHost, ProfileId};
 
 pub const PROFILE_EXTRA: &str = "profile";
+const PROFILE_SEPARATOR: &str = " · ";
+
+pub fn titled(title: &str, profile: Option<&str>) -> String {
+    let Some(name) = profile else {
+        return title.to_string();
+    };
+    let tail = format!("{PROFILE_SEPARATOR}{name}");
+    let room = TITLE_MAX.saturating_sub(tail.chars().count());
+    format!("{}{tail}", clip(title, room).trim_end())
+}
 
 pub fn present(host: &ProfileHost, title: &str, body: &str, path: Option<&str>) -> bool {
     if title.trim().is_empty() {
@@ -16,11 +26,12 @@ pub fn present(host: &ProfileHost, title: &str, body: &str, path: Option<&str>) 
     if crate::studio::switcher::count_hidden(host) {
         return false;
     }
+    let profile = crate::studio::profiles::notification_name(host.app(), host.paths.root());
     let mut builder = host
         .app()
         .notification()
         .builder()
-        .title(title)
+        .title(titled(title, profile.as_deref()))
         .body(body)
         .extra(PROFILE_EXTRA, host.id.as_str());
     if let Some(path) = path {
@@ -127,6 +138,24 @@ mod tests {
             None
         );
         assert_eq!(fields_of(&json!({ "data": { "title": 5 } })), None);
+    }
+
+    #[test]
+    fn a_title_ends_with_the_profile_name_and_gives_up_its_own_end_for_it() {
+        assert_eq!(titled("Alex", None), "Alex");
+        assert_eq!(titled("Alex", Some("Profile 7")), "Alex · Profile 7");
+        assert_eq!(
+            titled("[테스트] 홍길동", Some("업무")),
+            "[테스트] 홍길동 · 업무"
+        );
+        let long = titled(&"a".repeat(TITLE_MAX), Some("Profile 7"));
+        assert_eq!(long.chars().count(), TITLE_MAX);
+        assert!(long.ends_with("a · Profile 7"));
+        let spaced = titled(
+            &format!("{} b", "a".repeat(TITLE_MAX - 13)),
+            Some("Profile 7"),
+        );
+        assert!(spaced.ends_with("a · Profile 7"));
     }
 
     #[test]

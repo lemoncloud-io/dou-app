@@ -33,7 +33,12 @@ commit passes and `could-not-run` names both versions. In order:
    slots, and the block goes to `gate-slot.jsonl`, apart from gate failures. It follows the mode of
    `gate-before-commit` and has its own count for `DOU_HOOK_REASON`.
 3. Up to 25 minutes to run, counted from the slot. A gate stopped there is logged as `could-not-run` and the
-   commit passes with a note.
+   commit passes with a note, and so does one killed from outside before any step had failed.
+
+A gate that fails blocks the commit, unless `node_modules` does not hold the packages `yarn.lock` names; then the
+failure may be the install, and the commit passes with a note. The hook compares the two files itself
+(`nodeModulesDrift` in `scripts/worktree-setup.js`). `yarn check --integrity` is not used: it also fails when a
+workspace package was added or moved since the install, which most worktrees are.
 
 The hook's own timeout is 50 minutes: Claude Code lets the command through when a hook times out, so it has to
 stay above the two limits together. Desktop sessions read it from the main checkout's settings, so run

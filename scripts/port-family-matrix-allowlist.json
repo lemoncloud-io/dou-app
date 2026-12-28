@@ -1,0 +1,50 @@
+{
+    "families": [
+        {
+            "family": "runtime-adapters",
+            "reason": "No contract suite for transport, auth or foreground yet; the runtime boots on the fakes in @chatic/transport/testing/platform and @chatic/auth/testing/platform instead."
+        },
+        {
+            "family": "checkout",
+            "reason": "No suite of its own yet; runHostPortsContract checks the kind of every published checkout on the composed hosts."
+        },
+        {
+            "family": "push",
+            "reason": "No suite of its own yet; the page side of push is checked by runHostPortsContract with the other host ports."
+        }
+    ],
+    "packages": [
+        {
+            "name": "@chatic/db-memory",
+            "reason": "Has no chat-media index and no global search, the two things the db suites cover."
+        },
+        {
+            "name": "@chatic/db-sqlite-node",
+            "reason": "A driver that @chatic/db-sqlite runs over; the chat-media suite runs on @chatic/db-sqlite."
+        },
+        {
+            "name": "@chatic/db-sqlite-op",
+            "reason": "A driver that @chatic/db-sqlite runs over; the chat-media suite runs on @chatic/db-sqlite."
+        },
+        {
+            "name": "@chatic/host-desktop",
+            "reason": "The native end of the desktop shell; the suite runs on the page-side host it answers, in apps/desktop-web/src/config/desktop-web.spec.ts."
+        },
+        {
+            "name": "@chatic/host-mobile",
+            "reason": "The native end of the mobile shell; the suite runs on the page-side host it answers, in apps/web/src/config/webHybrid.test.ts."
+        },
+        {
+            "name": "@chatic/host-web-browser",
+            "reason": "The suite runs on the host the web app composes from it, in apps/web/src/config/webBrowser.test.ts, not on the package alone."
+        },
+        {
+            "name": "@chatic/host-web-desktop-shell",
+            "reason": "The suite runs on the host desktop-web composes from it, in apps/desktop-web/src/config/desktop-web.spec.ts, not on the package alone."
+        },
+        {
+            "name": "@chatic/host-web-mobile-shell",
+            "reason": "The suite runs on the host the web app composes from it in the shell, in apps/web/src/config/webHybrid.test.ts, not on the package alone."
+        }
+    ]
+}

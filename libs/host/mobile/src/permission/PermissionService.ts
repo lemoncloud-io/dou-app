@@ -10,7 +10,7 @@ import {
     type PermissionStatus as PermissionResult,
 } from 'react-native-permissions';
 import type { AppPermissionType, DevicePermissionType, IPermissionService, RequestedPermissionStatus } from './types';
-import type { PermissionStatus } from '@chatic/bridge-messages';
+import type { DevicePermissionStatus, PermissionStatus } from '@chatic/bridge-messages';
 import type { Logger } from '@chatic/logger';
 
 const PERMISSION_MAP: Record<Exclude<AppPermissionType, 'NOTIFICATIONS'>, Permission | null> = {
@@ -45,8 +45,30 @@ const toRequestedStatus = (result: PermissionResult): RequestedPermissionStatus 
     return 'DENIED';
 };
 
+const toReadStatus = (result: PermissionResult): DevicePermissionStatus => {
+    if (result === RESULTS.UNAVAILABLE) return 'UNAVAILABLE';
+    if (result === RESULTS.LIMITED) return 'LIMITED';
+    return toRequestedStatus(result);
+};
+
+const androidVersion = (): number => (Platform.OS === 'android' ? Number(Platform.Version) : 0);
+
+const asksForNotifications = (): boolean => Platform.OS !== 'android' || androidVersion() >= 33;
+
+const hasPartialPhotos = async (): Promise<boolean> =>
+    androidVersion() >= 34 && (await check(PERMISSIONS.ANDROID.READ_MEDIA_VISUAL_USER_SELECTED)) === RESULTS.GRANTED;
+
 export class PermissionService implements IPermissionService {
+    private readonly grantListeners = new Set<(type: AppPermissionType) => void>();
+
     constructor(private readonly logger: Logger) {}
+
+    onGranted(listener: (type: AppPermissionType) => void): () => void {
+        this.grantListeners.add(listener);
+        return () => {
+            this.grantListeners.delete(listener);
+        };
+    }
 
     async check(type: AppPermissionType): Promise<boolean> {
         try {
@@ -85,6 +107,12 @@ export class PermissionService implements IPermissionService {
         }
     }
 
+    async read(type: AppPermissionType): Promise<DevicePermissionStatus> {
+        const status = await this.readStatus(type);
+        this.logger.info('PERMISSION', `Read ${type}: ${status}`);
+        return status;
+    }
+
     async request(type: AppPermissionType): Promise<RequestedPermissionStatus> {
         try {
             const result =
@@ -92,11 +120,25 @@ export class PermissionService implements IPermissionService {
                     ? (await requestNotifications(['alert', 'sound', 'badge'])).status
                     : await this.requestMapped(type);
             this.logger.info('PERMISSION', `Request ${type}: ${result}`);
-            return toRequestedStatus(result);
+            const status = toRequestedStatus(result);
+            if (status === 'GRANTED') this.grantListeners.forEach(listener => listener(type));
+            return status;
         } catch (error) {
             this.logger.error('PERMISSION', `Request failed: ${type}`, error);
             return 'DENIED';
         }
+    }
+
+    private async readStatus(type: AppPermissionType): Promise<DevicePermissionStatus> {
+        if (type === 'NOTIFICATIONS') {
+            const status = toReadStatus((await checkNotifications()).status);
+            return status === 'DENIED' && !asksForNotifications() ? 'BLOCKED' : status;
+        }
+        const permission: Permission | null = PERMISSION_MAP[type];
+        if (!permission) return 'UNAVAILABLE';
+        const status = toReadStatus(await check(permission));
+        if (type === 'PHOTO_LIBRARY' && status === 'DENIED' && (await hasPartialPhotos())) return 'LIMITED';
+        return status;
     }
 
     private async requestMapped(type: Exclude<AppPermissionType, 'NOTIFICATIONS'>): Promise<PermissionResult> {
@@ -105,6 +147,8 @@ export class PermissionService implements IPermissionService {
             this.logger.warn('PERMISSION', `Permission not supported on this platform: ${type}`);
             return RESULTS.GRANTED;
         }
-        return request(permission);
+        const result = await request(permission);
+        if (type !== 'PHOTO_LIBRARY' || result === RESULTS.GRANTED || result === RESULTS.LIMITED) return result;
+        return (await hasPartialPhotos()) ? RESULTS.LIMITED : result;
     }
 }

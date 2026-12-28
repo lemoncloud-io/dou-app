@@ -20,6 +20,7 @@ export type {
     AlternateAppIcon,
     AppShellHaptics,
     AppShellPort,
+    DevicePermissions,
     PaintableDockBadge,
     IconBadge,
     SelfUpdate,
@@ -51,7 +52,6 @@ export type {
 export type { AppFileTransfers, FilesMethod, FilesPort } from './files';
 export type {
     AppAttachmentPicker,
-    CameraPermission,
     CameraCapture,
     CameraCaptureRequest,
     CapturedMedia,

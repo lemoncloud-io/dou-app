@@ -1,6 +1,7 @@
 import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type {
     StartAudioRecordingErrorCode,
+    StartAudioRecordingPermissionDetails,
     StopAudioRecordingErrorCode,
     WebMessageData,
     WebMessageHandlerResponse,
@@ -35,11 +36,12 @@ export const createAudioRecordingHandlers = (
             error: { code, message: text },
         });
 
-        const granted =
-            (await permissions.check('MICROPHONE')) || (await permissions.request('MICROPHONE')) === 'GRANTED';
-        if (!granted) {
+        const access = (await permissions.check('MICROPHONE')) ? 'GRANTED' : await permissions.request('MICROPHONE');
+        if (access !== 'GRANTED') {
             logger.info('DEVICE', 'StartAudioRecording: no microphone permission');
-            return fail('PERMISSION_DENIED', 'microphone permission is not granted');
+            const details: StartAudioRecordingPermissionDetails = { canAskAgain: access === 'DENIED' };
+            const refusal = fail('PERMISSION_DENIED', 'microphone permission is not granted');
+            return { ...refusal, error: { ...refusal.error, details } };
         }
 
         try {

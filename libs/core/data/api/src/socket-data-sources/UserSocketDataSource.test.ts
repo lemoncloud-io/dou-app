@@ -26,6 +26,17 @@ describe('UserSocketDataSource', () => {
             expect(mockGateways.user.listUser).toHaveBeenCalledWith(payload);
         });
 
+        it('reads and writes the work email on its own actions, never on the account ones', async () => {
+            (mockGateways.user.getProfile as jest.Mock).mockResolvedValue({ id: 'me', email: 'kim@company.com' });
+            (mockGateways.user.updateProfile as jest.Mock).mockResolvedValue({ id: 'me', email: '' });
+
+            await expect(dataSource.getMyWorkEmail()).resolves.toBe('kim@company.com');
+            await expect(dataSource.updateMyWorkEmail('')).resolves.toBe('');
+            expect(mockGateways.user.updateProfile).toHaveBeenCalledWith({ email: '' });
+            expect(mockGateways.user.profile).not.toHaveBeenCalled();
+            expect(mockGateways.user.update).not.toHaveBeenCalled();
+        });
+
         it('getMyProfile sends the request as the user.profile action', async () => {
             await dataSource.getMyProfile(context);
             expect(mockGateways.user.profile).toHaveBeenCalledTimes(1);

@@ -29,7 +29,14 @@ const EXIT_TIMED_OUT = 124;
 const KILL_GRACE_MS = 10_000;
 const PASS_DAYS = 14;
 
-const LOWERED_KINDS = { source: 'source', testTypecheck: 'test-typecheck', boundaryDisable: 'boundary-disable' };
+const LOWERED_KINDS = {
+    source: 'source',
+    testTypecheck: 'test-typecheck',
+    boundaryDisable: 'boundary-disable',
+    platformApi: 'platform-api',
+    webDesktopDuplication: 'web-desktop-duplication',
+    runtimeModuleState: 'runtime-module-state',
+};
 const LOWERED_BASELINES = Object.values(LOWERED_KINDS).map(name => `scripts/ratchet/${name}-ratchet-baseline.json`);
 
 const parseArgs = argv => {
@@ -304,6 +311,8 @@ const buildSteps = ({ scope, base, only }) => {
         { group: 'checks', name: 'doc language', cmd: ['node', 'scripts/check-doc-korean.js'] },
         { group: 'checks', name: 'code comment language', cmd: ['node', 'scripts/check-code-korean.js'] },
         { group: 'checks', name: 'internal paths', cmd: ['node', 'scripts/check-internal-paths.js'] },
+        { group: 'checks', name: 'instruction size', cmd: ['node', 'scripts/check-instructions-size.js'] },
+        { group: 'checks', name: 'env files', cmd: ['node', 'scripts/check-env.js'] },
         {
             group: 'checks',
             name: 'script tests',
@@ -324,6 +333,9 @@ const buildSteps = ({ scope, base, only }) => {
             ['jscpd', 'copy-paste (jscpd)'],
             ['testTypecheck', 'test files outside every typecheck'],
             ['boundaryDisable', 'module boundary eslint-disable lines'],
+            ['platformApi', 'platform API calls in app feature code'],
+            ['webDesktopDuplication', 'web ↔ desktop-web copy-paste (jscpd)'],
+            ['runtimeModuleState', 'module-level let in runtime core'],
         ].map(([kind, name]) => ({
             group: 'ratchets',
             name,

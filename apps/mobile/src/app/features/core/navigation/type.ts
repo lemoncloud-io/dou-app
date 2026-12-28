@@ -1,3 +1,4 @@
+import type { SubWebViewMiniApp } from '@chatic/bridge-messages';
 import type { SubWebViewTrust } from '@chatic/mini-app-protocol';
 
 export type RootStackParamList = {
@@ -8,6 +9,7 @@ export type RootStackParamList = {
         title?: string;
         params: Record<string, unknown>;
         appId?: string;
+        miniApp?: SubWebViewMiniApp;
         trust: SubWebViewTrust;
     };
 };

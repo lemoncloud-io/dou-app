@@ -179,7 +179,9 @@ down from this page. The form seeds once, on open, so opened any earlier it latc
 and kept it after my profile arrived.
 Its top bar reads "내 프로필", and the heading under it names the place the profile applies to
 ("{{place}}에 적용 중인 프로필 입니다."), since editing it changes nothing in any other place. The
-loading screen shows the same top bar, so swapping to the form does not jump.
+loading screen shows the same top-bar title, so swapping to the form does not jump. The form is
+`PlaceProfileForm` on the shared edit frame (`EditScreen`): back on the left, Done on the right, a
+toast on save. Removing a photo the profile had is saved as `thumbnail: ''`.
 
 The screen reports **member divergence** on unmount: how many roster ids have no join row, and how
 many active join rows the roster does not list. On unmount specifically, because the join cache
@@ -190,19 +192,23 @@ streams in and a mid-hydration snapshot would count every member as roster-only.
 ### `UpdateChannelDialog` — the room's shared name, photo and description
 
 Owner-only: edit the room name, photo and description, write with `channel.update`. It is built from
-the mobile design system like `PlaceEditPage`: `ModalTopBar` (close only), `ProfileAvatar`, `TextField`
-for the name (up to 20, counter inside the field), `Textarea` for the description (up to 250, the
-count in its helper line) and one `FloatingButton` Done. There is no second save in the header. Done
-is on only when something changed, the name is not empty and the description is within 250
-characters. Only the changed fields are sent; the description is trimmed at the ends with its line
-breaks kept, and an emptied description goes out as `desc: ''`, which clears it. The room settings row
-shows the description's first non-empty line under the room name, truncated.
+the mobile design system on the shared edit frame, like `PlaceEditPage`: `EditScreen` in its dialog
+container (a `ModalTopBar` with back on the left and a text Done on the right), `PhotoField` for the
+photo, `TextField` for the name (up to 20, counter inside the field) and `Textarea` for the
+description (up to 250, the count in its helper line). Done in the top bar is the only save; there is
+no floating button. Done is on only when something changed, the name is not empty and the description
+is within 250 characters; while the write is in flight it shows a spinner. Leaving with unsaved
+changes asks first. Only the changed fields are sent; the description is trimmed at the ends with its
+line breaks kept, an emptied description goes out as `desc: ''`, which clears it, and a removed photo
+goes out as `thumbnail: ''`. The room settings row shows the description's first non-empty line under
+the room name, truncated.
 
-While the keyboard is up (`useKeyboardOpen`) the photo hint folds away and the gaps tighten, the same
-motion as `PlaceEditPage`; Done stays above the keyboard through `KeyboardSafeAreaSpacer`. The picker
-resizes images to base64 and caps them at 10MB.
-A photo that cannot be encoded (a codec failure) shows the same "too large" message as an oversized one, so the log
-records the file's size and type to tell them apart and never its contents. `JoinNickDialog`'s self-chat photo
+A tap on the photo opens the photo sheet — album, camera, and remove when there is a photo. While the
+keyboard is up (`useKeyboardOpen`) the photo hint folds away and the gaps tighten, the same motion as
+`PlaceEditPage`; Done sits in the top bar, so it stays in view above the keyboard. The picker resizes
+images to base64 and caps them at 10MB.
+A photo that cannot be read (a codec failure) shows its own message, `photoSheet.readError`, apart from the size one, and
+the log records the error with the file's size and type, never its contents. `JoinNickDialog`'s self-chat photo
 follows the same rule.
 
 It once had a second mode, for an invited member, whose name field saved **my `join.nick`** as a
@@ -228,7 +234,8 @@ the self variant the photo — in both variants. What it opened with is seeded o
 background sync of the channel does not throw away an edit in progress.
 
 The self variant also sets the room's photo: a picked image is prepared as an avatar (10 MB ceiling,
-the same as a group room's photo) and written to `channel.thumbnail` with `channel.update`. A save
+the same as a group room's photo) and saved with `channel.update` as an upload
+([avatars](../../../../../libs/core/data/docs/uploads/avatars.md)). A save
 that changes both writes the photo first and the name after it; a refused photo leaves the dialog
 open and writes nothing else. A save that includes the photo says `selfChat.name.infoSuccess`.
 
@@ -248,6 +255,10 @@ Rows depend on the viewer's role and on the target:
 | me                                             | profile settings → `PlaceProfileEditDialog` |
 | room owner and/or place owner → another member | (`1:1 대화하기`) · remove                   |
 | anyone else → another member                   | (`1:1 대화하기`), or no action list at all  |
+
+Another member's **work email** sits above those rows as a card with a copy button, for every viewer, when the
+member's cached row carries one (`useMemberWorkEmail`). It is not drawn on my own profile: my row is not a source
+for my work email, and my profile page shows it instead ([place](../place/README.md)).
 
 `1:1 대화하기` leads the rows only where a cloud 1:1 can open from here: the host passes `onStartDm`
 when `canStartDmFromProfile` holds — a cloud group room in the session's cloud and place, another

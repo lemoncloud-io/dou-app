@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { SetupWizardPage } from './SetupWizardPage';
 
+import type { PickImageOptions } from '../../../hooks/usePickImage';
+
 const updateCloudName = jest.fn();
 const createPlace = jest.fn();
 const switchSite = jest.fn();
@@ -11,11 +13,15 @@ const setMyPlaceProfile = jest.fn();
 const navigate = jest.fn();
 const toast = jest.fn();
 const calls: string[] = [];
+let mockPickError: PickImageOptions['onError'] = () => undefined;
 
 jest.mock('../../../hooks', () => ({
     useUpdateCloudProfile: () => ({ mutateAsync: updateCloudName }),
     useSetMyPlaceProfile: () => setMyPlaceProfile,
-    usePickImage: () => ({ open: jest.fn(), inputProps: { type: 'file', hidden: true } }),
+    usePickImage: ({ onError }: PickImageOptions) => {
+        mockPickError = onError;
+        return { open: jest.fn(), inputProps: { type: 'file', hidden: true } };
+    },
 }));
 jest.mock('../../../runtime/useSiteSwitch', () => ({ useSiteSwitch: () => ({ switchSite }) }));
 jest.mock('@chatic/runtime-react', () =>
@@ -70,6 +76,17 @@ beforeEach(() => {
 });
 
 describe('SetupWizardPage', () => {
+    it.each([
+        ['tooLarge', 'setupWizard.imageSizeError'],
+        ['unreadable', 'photoSheet.readError'],
+    ] as const)('says what was wrong with a %s photo', (error, title) => {
+        render(<SetupWizardPage />);
+
+        mockPickError(error);
+
+        expect(toast).toHaveBeenCalledWith({ title, variant: 'destructive' });
+    });
+
     it('switches into the created place before writing the profile there', async () => {
         render(<SetupWizardPage />);
         await reachProfileStep();

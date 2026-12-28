@@ -1,12 +1,13 @@
 import { act, render } from '@testing-library/react';
 
 import { useOnBackgroundStatusChanged } from '../../bridge/useHandleAppMessage';
-import { useActiveCloudUnreads, useOtherCloudUnread } from '../../hooks';
+import { useActiveCloudChannels, useActiveCloudUnreads, useOtherCloudUnread } from '../../hooks';
 import { divergenceReporter } from '../../runtime/logging/divergenceReporter';
 import { UnreadBadgeRunner } from './UnreadBadgeRunner';
 
 const mockReadBadge = jest.fn();
 const mockSetBadge = jest.fn();
+const mockClearRoom = jest.fn();
 let mockIconBadge = true;
 jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
@@ -15,7 +16,11 @@ jest.mock('@chatic/runtime-react', () => {
             return {
                 ...browserAppShell(),
                 iconBadge: mockIconBadge
-                    ? { read: () => mockReadBadge(), set: (count: number) => mockSetBadge(count) }
+                    ? {
+                          read: () => mockReadBadge(),
+                          set: (count: number) => mockSetBadge(count),
+                          clearRoom: (cid: string, channelId: string) => mockClearRoom(cid, channelId),
+                      }
                     : null,
             };
         },
@@ -27,12 +32,14 @@ jest.mock('@chatic/runtime-react', () => {
 jest.mock('../../bridge/useHandleAppMessage', () => ({ useOnBackgroundStatusChanged: jest.fn() }));
 jest.mock('../../runtime/logging/divergenceReporter', () => ({ divergenceReporter: { badge: jest.fn() } }));
 jest.mock('../../hooks', () => ({
+    useActiveCloudChannels: jest.fn(),
     useActiveCloudUnreads: jest.fn(),
     useOtherCloudUnread: jest.fn(),
 }));
 
 const setBadge = mockSetBadge;
 const useBg = useOnBackgroundStatusChanged as jest.Mock;
+const channelsMock = useActiveCloudChannels as jest.Mock;
 const unreadsMock = useActiveCloudUnreads as jest.Mock;
 const otherMock = useOtherCloudUnread as jest.Mock;
 const fetchBadge = mockReadBadge;
@@ -45,7 +52,8 @@ describe('UnreadBadgeRunner — 앱 뱃지 동기화', () => {
         jest.clearAllMocks();
         mockIconBadge = true;
         mockReadBadge.mockResolvedValue(null);
-        unreadsMock.mockReturnValue({ total: 3 });
+        channelsMock.mockReturnValue([]);
+        unreadsMock.mockReturnValue({ byChannel: {}, total: 3 });
         otherMock.mockReturnValue({ byCloud: { cloud_2: 2 }, total: 2 });
     });
 
@@ -63,7 +71,7 @@ describe('UnreadBadgeRunner — 앱 뱃지 동기화', () => {
     });
 
     it('전부 읽으면 뱃지가 0이 된다', () => {
-        unreadsMock.mockReturnValue({ total: 0 });
+        unreadsMock.mockReturnValue({ byChannel: {}, total: 0 });
         otherMock.mockReturnValue({ byCloud: {}, total: 0 });
 
         render(<UnreadBadgeRunner />);
@@ -99,12 +107,50 @@ describe('UnreadBadgeRunner — 앱 뱃지 동기화', () => {
         expect(setBadge).not.toHaveBeenCalled();
     });
 
+    describe('notifications of a room read elsewhere', () => {
+        const show = (cid: string, byChannel: Record<string, number>) => {
+            channelsMock.mockReturnValue(Object.keys(byChannel).map(id => ({ id, cid })));
+            unreadsMock.mockReturnValue({ byChannel, total: 0 });
+        };
+
+        it('clears only the room whose unread count fell to zero', () => {
+            show('cloud_1', { a: 2, b: 3 });
+            const { rerender } = render(<UnreadBadgeRunner />);
+
+            show('cloud_1', { a: 0, b: 1 });
+            rerender(<UnreadBadgeRunner />);
+
+            expect(mockClearRoom).toHaveBeenCalledTimes(1);
+            expect(mockClearRoom).toHaveBeenCalledWith('cloud_1', 'a');
+        });
+
+        it('leaves a room that was at zero from the first render', () => {
+            show('cloud_1', { a: 0 });
+            const { rerender } = render(<UnreadBadgeRunner />);
+
+            show('cloud_1', { a: 0 });
+            rerender(<UnreadBadgeRunner />);
+
+            expect(mockClearRoom).not.toHaveBeenCalled();
+        });
+
+        it('does not take the same room id in another cloud for the room that was read', () => {
+            show('cloud_1', { a: 2 });
+            const { rerender } = render(<UnreadBadgeRunner />);
+
+            show('cloud_2', { a: 0 });
+            rerender(<UnreadBadgeRunner />);
+
+            expect(mockClearRoom).not.toHaveBeenCalled();
+        });
+    });
+
     describe('뱃지 정합성 대조 (ADR-0099)', () => {
         beforeEach(() => fetchBadge.mockResolvedValue(null));
 
         it('첫 push 전에 아이콘 값을 읽어 곧 쓸 총합과 대조한다', async () => {
             fetchBadge.mockResolvedValue(2);
-            unreadsMock.mockReturnValue({ total: 0 });
+            unreadsMock.mockReturnValue({ byChannel: {}, total: 0 });
             otherMock.mockReturnValue({ byCloud: {}, total: 0 });
 
             await act(async () => {
@@ -143,7 +189,7 @@ describe('UnreadBadgeRunner — 앱 뱃지 동기화', () => {
             const { rerender } = await act(async () => render(<UnreadBadgeRunner />));
             badgeDivergence.mockClear();
 
-            unreadsMock.mockReturnValue({ total: 7 });
+            unreadsMock.mockReturnValue({ byChannel: {}, total: 7 });
             await act(async () => {
                 rerender(<UnreadBadgeRunner />);
             });

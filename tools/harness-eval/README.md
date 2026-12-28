@@ -27,12 +27,13 @@ today's `AGENTS.md` names folders those checkouts do not have yet, so prefer the
 
 `build` makes one repository per case and run under `$EVAL_ROOT/cases/<tag>/<id>/r<k>/repo`. It fetches the parent
 with 50 commits of history (no alternates, so the answer commit is not in the repository even by hash), lays the
-harness of `EVAL_HARNESS_REF` (default `origin/develop`, resolved once per tag and kept in `cases/<tag>/harness.sha`: `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, agents and skills) over
+harness of `EVAL_HARNESS_REF` (default `origin/develop`, resolved once per tag and kept in `cases/<tag>/harness.sha`: `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, agents, skills and `docs/architecture`) over
 it in one commit that becomes `develop` and `origin/develop`, clones the main checkout's `node_modules` copy-on-write
 and runs `yarn install --frozen-lockfile --ignore-scripts` so dependencies match the parent's lockfile (the copy leaves out the test and build caches, which list today's
 files). Project hooks
 (`.claude/settings.json`) are dropped unless `EVAL_KEEP_HOOKS=1`; `EVAL_HARNESS_PATHS` (comma-separated) changes what is
-laid over, for example to add a generator folder. `meta.json` lists any file the answer created whose path appears in
+laid over, for example to add `tools/generators`, which runs only on a parent whose `package.json` lists it as a
+workspace. `meta.json` lists any file the answer created whose path appears in
 the laid-over harness text (`leaks`).
 
 `run` starts `claude -p` in the case repository with only the task (and a short note that it runs unattended), the

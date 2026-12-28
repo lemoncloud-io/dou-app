@@ -13,11 +13,7 @@ import { SUB_WEBVIEW_TITLE_LIMIT, subWebViewTrustOf } from '@chatic/mini-app-pro
 import type { IHapticBridge } from '../bridge';
 import { HAPTIC_KINDS } from '../bridge/hapticKinds';
 import type { IClipboardService, IPermissionService, ISubWebViewService } from '../services';
-import {
-    SUB_WEBVIEW_STORAGE_LIMIT,
-    type StorageResult,
-    type SubWebViewStorage,
-} from '../services/subWebView/subWebViewStorage';
+import { SUB_WEBVIEW_STORAGE_LIMIT, type StorageResult, type SubWebViewStorage } from '@chatic/mini-app-host/mobile';
 import { originOf } from '../utils/url';
 import { decideSubWebViewNavigation } from './subWebViewNavigation';
 import { deriveSubWebViewUserKey } from './subWebViewUserKey';

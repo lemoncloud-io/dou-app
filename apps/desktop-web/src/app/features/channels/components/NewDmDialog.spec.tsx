@@ -26,6 +26,7 @@ vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<object>('../../../shared/utils/displayName')),
     ...(await vi.importActual<object>('../../../shared/utils/avatarColor')),
     ...(await vi.importActual<object>('../../../shared/utils/displayProfile')),
+    ...(await vi.importActual<object>('../../../shared/components/RecordAvatar')),
     useSiteProfileMap: () => placeProfiles,
     useStartDm: () => ({ startDm, openSelf, isStarting, isAvailable: true, canOpenSelf }),
     useUser: () => me,

@@ -183,7 +183,8 @@
                 "app": "App Settings",
                 "support": "Support & Info"
             },
-            "help": "Help"
+            "help": "Help",
+            "appPermissions": "App permissions"
         },
         "lab": {
             "title": "Lab",
@@ -588,7 +589,11 @@
             "edit": {
                 "title": "Cloud profile",
                 "nameLabel": "Cloud name",
-                "nameHelper": "Up to {{max}} characters."
+                "nameHelper": "Up to {{max}} characters.",
+                "exitTitle": "Stop editing the cloud profile?",
+                "exitDescription": "If you leave now, your changes will not be saved.",
+                "exitLeave": "Leave",
+                "exitContinue": "Keep editing"
             },
             "places": {
                 "title": "Manage places",
@@ -1635,15 +1640,6 @@
                 "limit": "You can send up to {{max}} at a time",
                 "empty": "Empty files cannot be sent"
             },
-            "permission": {
-                "cameraTitle": "No access to the camera",
-                "photosTitle": "No access to your photos",
-                "description": "You can change this in Settings",
-                "cancel": "Cancel",
-                "settings": "Open Settings",
-                "microphoneTitle": "No access to the microphone",
-                "microphoneDescription": "Allow the microphone in Settings"
-            },
             "preview": "Photo",
             "previewCount": "{{count}} photos",
             "previewVideo": "Video",
@@ -1791,6 +1787,24 @@
                 "again": "Ready to share. Tap again",
                 "failed": "Couldn’t share the file",
                 "saveFailed": "Couldn’t save the file"
+            },
+            "off": "Off",
+            "photosOff": {
+                "hint": "Turn it on to see recent photos here",
+                "turnOn": "Turn on"
+            },
+            "photosAsk": {
+                "title": "Pick recent photos right here",
+                "hint": "Allow photo access to see them"
+            },
+            "photosEmpty": {
+                "title": "No photos yet",
+                "hint": "Photos and videos on this device appear here"
+            },
+            "photosNoneChosen": {
+                "title": "No photos chosen",
+                "hint": "Choose the photos DoU can show",
+                "choose": "Choose photos"
             }
         },
         "preview": {
@@ -1991,7 +2005,8 @@
         "exitTitle": "Stop setting up the profile?",
         "exitDescription": "If you stop, your changes won't be saved.",
         "exitLeave": "Stop",
-        "exitContinue": "Keep editing"
+        "exitContinue": "Keep editing",
+        "saved": "Place profile updated."
     },
     "workspace": {
         "list": {
@@ -2059,15 +2074,17 @@
         "namePlaceholder": "Enter a name",
         "photoLabel": "Profile photo",
         "photoOptional": "[Optional]",
-        "done": "Done",
         "close": "Close",
-        "successToast": "Your profile has been set up.",
         "saveError": "Failed to set up the profile.",
         "imageSizeError": "Image must be 10MB or less",
         "exitTitle": "Stop setting up your profile?",
         "exitDescription": "Stopping now means no profile is created.\nYou can set it up any time from place settings.",
         "exitLeave": "Leave",
-        "exitContinue": "Keep setting up"
+        "exitContinue": "Keep setting up",
+        "save": "Create profile",
+        "doneTitle": "Your profile is ready",
+        "doneSubtitle": "You will use this profile in {{place}}.",
+        "enter": "Enter the room"
     },
     "placeProfileEdit": {
         "loading": "Loading your profile...",
@@ -2088,6 +2105,28 @@
         "exitLeave": "Stop",
         "exitContinue": "Keep setting up"
     },
+    "workEmail": {
+        "sectionContact": "Contact",
+        "sectionAccount": "Account",
+        "label": "Work email",
+        "fieldLabel": "Work email (optional)",
+        "register": "Add a work email",
+        "audience": "Shown to people in your chat rooms",
+        "fieldHint": "Shown in your chat rooms. Your sign-up email stays.",
+        "scopeNote": "Your photo and name are for this place only. Your work email is shared by every place in this cloud.",
+        "invalid": "Check the email address.",
+        "clear": "Clear work email",
+        "copy": "Copy work email",
+        "copied": "Copied",
+        "loading": "Loading your work email",
+        "loadError": "Couldn't load it",
+        "retry": "Try again",
+        "saveError": "Couldn't save your work email. Please try again.",
+        "edit": "Edit",
+        "editTitle": "Edit profile",
+        "signupLabel": "Sign-up email",
+        "signupHint": "Used only to sign in. Other people cannot see it."
+    },
     "profileEdit": {
         "title": "Edit Profile",
         "description1": "Set your name and photo",
@@ -2098,11 +2137,16 @@
         "photoOptional": "[Optional]",
         "save": "Done",
         "saveSuccess": "Your profile has been set.",
+        "saveFailed": "Couldn't save your profile. Please try again.",
         "imageSizeError": "Image must be less than 10MB",
         "tabBasic": "Basic Profile",
         "thumbnailLabel": "Profile Image",
         "cloudSaveSuccess": "Cloud profile updated.",
-        "cloudSaveError": "Failed to update Cloud profile."
+        "cloudSaveError": "Failed to update Cloud profile.",
+        "exitTitle": "Stop editing your profile?",
+        "exitDescription": "If you leave now, your changes will not be saved.",
+        "exitLeave": "Leave",
+        "exitContinue": "Keep editing"
     },
     "mypageLogin": {
         "title": "Sign In",
@@ -2191,14 +2235,21 @@
         "namePlaceholder": "Enter a name",
         "photoLabel": "Place Photo",
         "photoOptional": "[Optional]",
-        "done": "Done",
         "close": "Close",
         "saveError": "Couldn't create the place. Please try again.",
         "imageSizeError": "Images must be 10MB or smaller.",
         "exitTitle": "Stop creating this place?",
-        "exitDescription": "Your input won't be saved.",
+        "exitDescription": "If you leave now, what you entered will be lost.",
         "exitLeave": "Leave",
-        "exitContinue": "Keep editing"
+        "exitContinue": "Keep editing",
+        "nameTitle": "Name your place",
+        "detailTitle": "Add a photo and\na description",
+        "detailSubtitle": "You can leave these empty\nand change them later in place settings.",
+        "descLabel": "Place description · optional",
+        "submit": "Create place",
+        "doneTitle": "{{place}}\nis ready",
+        "doneSubtitle": "Create your first group room to start talking.",
+        "firstRoom": "Create first group room"
     },
     "createChannel": {
         "title": "Create a group room\nand start the conversation",
@@ -2208,14 +2259,26 @@
         "namePlaceholder": "e.g., Summer Trip, Family, Project A",
         "photoLabel": "Room Photo",
         "photoOptional": "[Optional]",
-        "done": "Done",
         "close": "Close",
         "saveError": "Couldn't create the group room. Please try again.",
         "imageSizeError": "Images must be 10MB or smaller.",
         "exitTitle": "Stop creating this group room?",
-        "exitDescription": "Your input won't be saved.",
+        "exitDescription": "If you leave now, what you entered will be lost.",
         "exitLeave": "Leave",
-        "exitContinue": "Keep editing"
+        "exitContinue": "Keep editing",
+        "nameTitle": "Name your group room",
+        "detailTitle": "Add a photo and\na description",
+        "detailSubtitle": "You can leave these empty\nand change them later in room settings.",
+        "inviteTitle": "Invite friends\nto the room",
+        "inviteSubtitle": "You can also invite friends after the room is created.",
+        "submit": "Create group room",
+        "submitWithFriends": "Create group room with {{count}}",
+        "doneTitle": "{{name}}\nis ready",
+        "doneSubtitle": "You can start talking now.",
+        "start": "Start chatting",
+        "detailSaveError": "The group room was created, but its photo and description couldn't be saved. Try again in room settings.",
+        "inviteEmpty": "No friends to invite yet",
+        "inviteEmptyHint": "You can invite friends after the room is created."
     },
     "visibility": {
         "public": "Public",
@@ -2260,10 +2323,9 @@
             "title": "Invite friends with an invite link",
             "description": "Enter a name and phone number to generate an invite link. Share the link to invite friends to the conversation."
         },
-        "permissionDenied": {
-            "title": "Contacts access is turned off",
-            "description": "To find friends quickly and start a conversation, DoU needs access to your contacts. Contact info is used only for picking friends and sending invites, and is kept secure.",
-            "action": "Allow contacts in Settings"
+        "loadFailed": {
+            "title": "Couldn't load your contacts",
+            "retry": "Try again"
         }
     },
     "inviteLink": {
@@ -2295,14 +2357,17 @@
         "nameFieldLabel": "Room name",
         "namePlaceholder": "e.g., UIUX Study Room",
         "selectPhoto": "Select photo",
-        "updating": "Updating...",
         "done": "Done",
         "success": "Channel updated successfully",
         "error": "Failed to update channel",
         "photoHint": "Tap the photo to change it",
         "descFieldLabel": "Description · optional",
         "descPlaceholder": "Say what this room is for",
-        "descHint": "Everyone in the room sees it in room settings. {{length}}/{{max}}"
+        "descHint": "Everyone in the room sees it in room settings. {{length}}/{{max}}",
+        "exitTitle": "Stop editing the room info?",
+        "exitDescription": "If you leave now, your changes will not be saved.",
+        "exitLeave": "Leave",
+        "exitContinue": "Keep editing"
     },
     "dmChat": {
         "name": {
@@ -2800,6 +2865,9 @@
     },
     "emoji": {
         "recent": "Recently used",
+        "search": "Search emoji",
+        "noResults": "No matching emoji",
+        "results": "Search results · {{total}}",
         "cat": {
             "smileys": "Smileys",
             "gestures": "Gestures",
@@ -2826,7 +2894,7 @@
         "nameHint": "Up to {{max}} characters.",
         "nameTooLong": "Up to {{max}} characters.",
         "photoOptional": "[optional]",
-        "imageSizeError": "That image could not be loaded. Please pick another.",
+        "imageSizeError": "Images must be 10MB or smaller.",
         "saveError": "Could not save. Please try again.",
         "cloud": {
             "title": "Create your own cloud",
@@ -2899,14 +2967,9 @@
             "codeLabel": "Sign-in number",
             "scan": "Scan QR",
             "scanHint": "Hold the QR on the other device's screen inside the square",
-            "scanDenied": "Camera access is off. Allow it in Settings, or enter the number.",
-            "cameraRefused": {
-                "title": "No access to the camera",
-                "description": "Allow the camera in Settings to scan QR codes.",
-                "settings": "Open Settings"
-            },
             "scanOldApp": "Update the app to scan QR codes. For now, enter the number.",
             "scanNotOurs": "This isn't a DoU sign-in QR",
+            "scanBlocked": "The camera didn't open. Enter the number instead.",
             "scanNoQr": "Couldn't read a QR. Try again or enter the number.",
             "question": "Sign in this device?",
             "justShown": "The device that just showed a QR",
@@ -3135,6 +3198,52 @@
             "user": "Your details",
             "chatSend": "Send messages",
             "chatReact": "React to messages"
+        },
+        "all": "All",
+        "badge": {
+            "dou": "DoU",
+            "mine": "Mine"
+        },
+        "banner": {
+            "title": "Register a mini app",
+            "description": "Build a mini app and register it here"
+        },
+        "mine": {
+            "entry": "My mini apps",
+            "title": "Mini apps I registered",
+            "empty": "You haven't registered a mini app yet"
+        },
+        "register": {
+            "title": "Register a mini app",
+            "step": "Step {{step}} of 2",
+            "linkHeading": "Enter the link first",
+            "linkBody": "Enter a link and the mini app's name, icon and description are filled in for you. You can change them in the next step.",
+            "urlLabel": "Mini app address (URL)",
+            "nameLabel": "Mini app name",
+            "reading": "Reading the name, icon and description from the link. One moment.",
+            "readFailed": "Couldn't read the link's details. Use \"Enter by hand\" to fill in the name.",
+            "urlInvalid": "That address isn't valid. Enter one that starts with https://",
+            "fetched": "These details came from the link. You can change the name.",
+            "next": "Next",
+            "manual": "Enter by hand",
+            "submit": "Register",
+            "done": "Mini app registered",
+            "leave": {
+                "title": "Stop registering?",
+                "body": "What you entered won't be saved.",
+                "stay": "Keep writing",
+                "leave": "Leave"
+            }
+        },
+        "edit": {
+            "title": "Edit mini app",
+            "urlLocked": "The link can't be changed after registering",
+            "save": "Save",
+            "remove": {
+                "title": "Delete {{name}}?",
+                "body": "This can't be undone.",
+                "confirm": "Delete"
+            }
         }
     },
     "inviteAcceptVerify": {
@@ -3432,5 +3541,128 @@
                 "a": "A signed-in desktop app can approve too. In the desktop app, open Settings › Approve web sign-in and enter the 8-digit number shown on screen."
             }
         }
+    },
+    "permissions": {
+        "actions": {
+            "continue": "Continue",
+            "allow": "Allow",
+            "openSettings": "Open Settings"
+        },
+        "steps": {
+            "openApp": "1. Open DoU in Settings",
+            "turnOn": "2. Turn on {{name}}"
+        },
+        "status": {
+            "granted": "Allowed",
+            "limited": "Limited",
+            "off": "Off",
+            "notAsked": "Not asked yet",
+            "unavailable": "Not available"
+        },
+        "sample": {
+            "sender": "Design team",
+            "message": "The files are up"
+        },
+        "alternatives": {
+            "album": "Choose from album",
+            "files": "Choose from files",
+            "enterCode": "Enter the number",
+            "close": "Close",
+            "later": "Later",
+            "phone": "Invite by number"
+        },
+        "page": {
+            "title": "App permissions"
+        },
+        "notifications": {
+            "name": "Notifications",
+            "use": "New messages · Mentions · Cloud news",
+            "offTitle": "Notifications are off",
+            "reason": "For now, you see new messages only when you open the app.",
+            "headline": "Turn on notifications to know about new messages right away",
+            "granted": "Notifications are on",
+            "firstTitle": "We'll let you know when a message arrives",
+            "firstReason": "DoU sends notifications for room messages, mentions of you and when your cloud is ready."
+        },
+        "camera": {
+            "name": "Camera",
+            "use": "Taking photos · QR sign-in",
+            "offTitle": "The camera is off",
+            "reason": "DoU needs the camera to take photos you send and to sign in with a QR code.",
+            "headline": "Turn on the camera to take and send photos right away",
+            "granted": "The camera is on"
+        },
+        "microphone": {
+            "name": "Microphone",
+            "use": "Recording voice messages",
+            "offTitle": "The microphone is off",
+            "reason": "DoU needs the microphone to record voice messages.",
+            "headline": "Turn on the microphone to send voice messages",
+            "granted": "The microphone is on"
+        },
+        "photos": {
+            "name": "Photos",
+            "use": "Sending from your album · Saving photos",
+            "offTitle": "Photo access is off",
+            "reason": "DoU needs photo access so you can pick photos and videos to send.",
+            "headline": "Turn on photo access to pick from your album",
+            "granted": "Photo access is on"
+        },
+        "contacts": {
+            "name": "Contacts",
+            "use": "Inviting friends",
+            "offTitle": "Contacts access is off",
+            "reason": "DoU needs contacts access so you can choose friends to invite.",
+            "headline": "Turn on contacts access to choose friends to invite",
+            "granted": "Contacts access is on"
+        }
+    },
+    "photoSheet": {
+        "title": "Photo",
+        "description": "Choose a photo or remove the current one.",
+        "album": "Choose from album",
+        "camera": "Take a photo",
+        "remove": "Remove photo",
+        "tapAgain": "Tap again",
+        "readError": "That image could not be loaded. Please pick another."
+    },
+    "stepFlow": {
+        "progress": "{{step}}/{{total}}",
+        "progressLabel": "Progress",
+        "next": "Next",
+        "later": "Maybe later"
+    },
+    "addCloud": {
+        "confirmTitle": "Create a cloud?",
+        "confirmSubtitle": "You name it once it is ready.",
+        "planLabel": "Plan",
+        "countLabel": "Clouds",
+        "countChange": "{{from}} → {{to}}",
+        "countChangeOfMax": "{{from}} → {{to}} (up to {{max}})",
+        "timeLabel": "Setup time",
+        "timeValue": "Up to 10 minutes",
+        "create": "Create cloud",
+        "preparingTitle": "Getting your cloud\nready",
+        "preparingSubtitle": "This continues even if you close the app.\nWe will let you know when it is ready.",
+        "close": "Close",
+        "readyTitle": "Your cloud\nis ready",
+        "readySubtitle": "Give your cloud a name.",
+        "nameIt": "Name it",
+        "failedTitle": "We couldn't get\nyour cloud ready",
+        "failedSubtitle": "Please try again.",
+        "failedNoRetrySubtitle": "Check its status in cloud management.",
+        "nameTitle": "Name your cloud",
+        "nameSubtitle": "You can change the name any time in the cloud profile.",
+        "saveName": "Save",
+        "nameSaveError": "Couldn't save the name. Please try again.",
+        "enterError": "Couldn't enter the cloud. Please try again.",
+        "doneTitle": "{{name}}\nis all set",
+        "doneSubtitle": "Create your first place to start talking.",
+        "firstPlace": "Create first place",
+        "exitTitle": "Stop naming your cloud?",
+        "exitDescription": "You can name it any time in the cloud profile.",
+        "exitLeave": "Leave",
+        "exitContinue": "Keep editing",
+        "doneTitleUnnamed": "Your cloud\nis all set"
     }
 }

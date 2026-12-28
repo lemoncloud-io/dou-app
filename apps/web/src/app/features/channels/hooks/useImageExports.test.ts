@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react';
+
 import { act, renderHook } from '@testing-library/react';
 
 import type { DownloadResult } from '../../../runtime/transfer';
@@ -153,6 +155,24 @@ describe('useImageExports', () => {
                 action: expect.anything(),
             })
         );
+    });
+
+    it('asks again from the refusal where the system still lets it, and saves on a yes', async () => {
+        capable();
+        saveToPhotoLibrary
+            .mockRejectedValueOnce(
+                Object.assign(new Error('denied'), { code: 'PERMISSION_DENIED', details: { canAskAgain: true } })
+            )
+            .mockResolvedValueOnce({ data: {} });
+        const { result } = renderHook(() => useImageExports({ cid: 'c', chatId: 'm' }));
+        await act(() => result.current.run('save', image));
+        const { action } = toast.mock.calls[0][0] as { action: ReactElement<{ altText: string; onClick: () => void }> };
+        expect(action.props.altText).toBe('permissions.actions.allow');
+
+        await act(async () => action.props.onClick());
+
+        expect(saveToPhotoLibrary).toHaveBeenCalledTimes(2);
+        expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'chat.attach.export.saved' }));
     });
 
     it('stays quiet after a share', async () => {

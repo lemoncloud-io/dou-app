@@ -1,6 +1,6 @@
 import { keyValueStoreOn, setSecretLogoutPending } from '@chatic/runtime-mobile';
 
-import { clearPushAvatars } from '../pushAvatar';
+import { clearPushAvatars } from '../../../config/pushAvatars';
 import { openRuntimeStorageFiles } from './runtimeStorageFiles';
 
 export const recordPageVaultClear = (ok: boolean): void => {

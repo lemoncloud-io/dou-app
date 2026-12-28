@@ -31,6 +31,7 @@ export type DomainUser = CacheUserView;
 export type DomainCloudLeaveStatus = 'leaved' | 'banned';
 
 export type DomainPlaceMember = Pick<DomainUser, 'id' | 'cid' | 'name' | 'nick' | 'thumbnail'> & {
+    uploadId?: string;
     isOwner?: boolean;
     leaveStatus?: DomainCloudLeaveStatus;
 };

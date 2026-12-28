@@ -15,6 +15,7 @@ a failure. Every method below waits on something other than the shell itself —
 | `oauthLogin` (account linking)               | 3 minutes    | The user in the provider's own UI. Three minutes means "walked away".                           |
 | `getContacts`, `RequestPermission`           | 60 s         | The first call raises the OS permission prompt inside the same request.                         |
 | `ListPhotoAlbums`, `ListPhotos`              | 60 s         | The same permission prompt, on first use of the library.                                        |
+| `OpenCamera`                                 | 30 minutes   | The user framing and accepting a photo; iOS keeps the page visible, so the clock runs.          |
 | `ReadPhoto`                                  | 2 minutes    | An original kept only in iCloud is downloaded first.                                            |
 | `KeepLibraryVideo`                           | 10 minutes   | A video kept only in iCloud is downloaded first, with no progress to show.                      |
 | `ReadVideoFrame`                             | 25 s         | The shell gives up after 20 s; the page waits a little longer so the shell's answer settles it. |
@@ -84,20 +85,20 @@ Other small contracts on the facade:
 - The picker is asked at the tap rather than when the attach menu opens, because the message itself
   opens it.
 
-## Camera access
+## Permissions
 
-`cameraAccess.request()` asks the app for the camera before the page opens one. Android's WebView
-never asks for itself when a capturing file input is tapped — without the permission it silently
-drops the camera and the page hears nothing — so asking first is the only way to learn there is a
-refusal to explain. Results are `granted`, `refused` (`DENIED` or `BLOCKED`; only Settings changes
-it) and `unknown` (an error, a timeout, or a host with no camera permission port). On `unknown` the
-page opens the camera as before and lets the OS have its say, provided the answer still arrived
-inside the tap window.
+The page asks the app about a permission in two messages, and only the
+[permissions feature](../feature/permissions/README.md) sends them:
 
-A grant is remembered for the life of the page: both OSes end the app's process when a permission is
-taken back in Settings, so later taps can open the camera straight from the gesture instead of
-waiting on a round trip that may miss the tap window. A refusal is not remembered — the person may
-allow it in Settings and come back.
+- `GetPermissionStatus` never shows a prompt, so it is safe on a screen's mount and on every return to
+  the app. An app without it reads as "cannot say", never as refused.
+- `RequestPermission` may show the OS prompt. It is never used to find out a state.
+
+Android's WebView never asks for the camera itself when a capturing file input is tapped — without the
+permission it silently drops the camera and the page hears nothing — so the page settles the permission
+before it opens one. A capturing input also needs a recent tap (`INPUT_CLICK_WINDOW_MS`): when the
+answer took longer, the page takes the photo with the app's camera (`OpenCamera`) instead of clicking
+an input that would open nothing.
 
 ## Share intake
 

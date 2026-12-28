@@ -40,7 +40,7 @@ const EMPTY_SETTLE_MS = 600;
 
 const UNVERIFIED_CEILING_MS = 4000;
 
-const RUN_STARTED_AT = Date.now();
+const RUN_STARTED_AT = performance.timeOrigin;
 
 const GAP_DIVIDER_MIN_MISSING = 11;
 

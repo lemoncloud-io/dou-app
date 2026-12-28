@@ -18,6 +18,7 @@ export { useSendImages } from './hooks/useSendImages';
 export { useSwitchGuard } from './hooks/useSwitchGuard';
 export type { LiveSelection, SwitchGuard } from './hooks/useSwitchGuard';
 export { useImageSendProgress } from './hooks/imageSendProgress';
+export { useSentImagePreviews } from './hooks/sentImagePreviews';
 export type {
     PreparedShellVideo,
     PrepareVideoPort,
@@ -32,6 +33,8 @@ export { useMyProfile } from './hooks/useMyProfile';
 export type { MyProfile } from './hooks/useMyProfile';
 export { useSaveMyProfile } from './hooks/useSaveMyProfile';
 export type { SaveMyProfile } from './hooks/useSaveMyProfile';
+export { useMyWorkEmail } from './hooks/useMyWorkEmail';
+export type { MyWorkEmail, MyWorkEmailStatus } from './hooks/useMyWorkEmail';
 export { useCloudSessionCatalog } from './hooks/useCloudSessionCatalog';
 export { useCloudCatalogRelayResync } from './hooks/useCloudCatalogRelayResync';
 export { useStartDm } from './hooks/useStartDm';

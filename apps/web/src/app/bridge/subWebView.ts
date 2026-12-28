@@ -1,4 +1,4 @@
-import type { SubWebViewParams } from '@chatic/bridge-messages';
+import type { SubWebViewMiniApp, SubWebViewParams } from '@chatic/bridge-messages';
 import { runtime } from '@chatic/runtime-react';
 
 import { shellCapabilities } from './shellCapabilities';
@@ -10,11 +10,13 @@ export const openSubWebView = async ({
     title,
     params,
     appId,
+    miniApp,
 }: {
     url: string;
     title?: string;
     params?: SubWebViewParams;
     appId?: string;
+    miniApp?: SubWebViewMiniApp;
 }): Promise<SubWebViewOpening> => {
     const { subWebView } = runtime.links;
     if (!subWebView) {
@@ -25,6 +27,6 @@ export const openSubWebView = async ({
         runtime.links.openUrl(url);
         return { via: 'external' };
     }
-    const viewId = await subWebView.open(url, { title, params, appId });
+    const viewId = await subWebView.open(url, { title, params, appId, miniApp });
     return { via: 'subWebView', viewId };
 };

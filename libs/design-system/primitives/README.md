@@ -193,7 +193,8 @@ Three files hold something the name does not give away:
     lift too tall for the screen puts the snackbar below the status bar instead of past it. The exit keyframe starts from Radix's
     `--radix-toast-swipe-end-y`, so a swiped toast keeps moving instead of snapping back first; the
     toast is `touch-none`, without which a WebView claims the vertical drag as a scroll and Radix never
-    sees the swipe finish.
+    sees the swipe finish. A closing snackbar lets taps through: its
+    way out crosses the composer, and a tap on Send there was lost.
 
 - `utils/index.ts` is where the `font-size` class group is registered with `tailwind-merge`, which
   is the reason `cn` is a wrapper rather than a re-export.

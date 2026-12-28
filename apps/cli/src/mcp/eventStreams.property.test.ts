@@ -64,7 +64,7 @@ describe('event streams, for any interleaving of settings changes and messages',
                 for (const next of steps) {
                     if (next.op === 'allow') settings = parseSettings({ allowRooms: next.rooms });
                     else if (next.op === 'message') {
-                        streams.publish('rooms', { roomId: next.room }, next.room);
+                        streams.publish('rooms', { roomId: next.room }, { roomId: next.room });
                     } else if (next.op === 'socket') {
                         socketSent += 1;
                         streams.publish('socket', { kind: 'in' });

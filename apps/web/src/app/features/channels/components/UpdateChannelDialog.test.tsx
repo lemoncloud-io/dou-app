@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import { prepareImage } from '@chatic/host-web-browser';
 
 import { UpdateChannelDialog } from './UpdateChannelDialog';
 
@@ -39,6 +41,26 @@ beforeEach(() => {
 });
 
 describe('UpdateChannelDialog — owner only', () => {
+    it('tells a photo it could not read apart from one over the size limit', async () => {
+        (prepareImage as jest.Mock).mockRejectedValueOnce(new Error('decode'));
+        mockChannel = { id: 'c1', name: '방', isOwner: true };
+        renderDialog();
+        const pick = (file: File) =>
+            act(async () => {
+                fireEvent.change(screen.getByTestId('photo-album-input'), { target: { files: [file] } });
+            });
+        const big = new File(['x'], 'big.png', { type: 'image/png' });
+        Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+        await pick(new File(['x'], 'small.png', { type: 'image/png' }));
+        expect(screen.getByText('photoSheet.readError')).toBeInTheDocument();
+        expect(screen.queryByText('placeEdit.imageSizeError')).not.toBeInTheDocument();
+
+        await pick(big);
+        expect(screen.getByText('placeEdit.imageSizeError')).toBeInTheDocument();
+        expect(screen.queryByText('photoSheet.readError')).not.toBeInTheDocument();
+    });
+
     it('lets the owner change the photo and the name, and sends only the name', async () => {
         mockChannel = { name: '방', thumbnail: '', isOwner: true, $join: undefined };
         renderDialog();
@@ -49,7 +71,37 @@ describe('UpdateChannelDialog — owner only', () => {
         fireEvent.change(nameInput(), { target: { value: '새 방 이름' } });
         fireEvent.click(doneButton() as HTMLButtonElement);
 
-        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', name: '새 방 이름' }));
+        await waitFor(() =>
+            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', name: '새 방 이름' }, undefined)
+        );
+    });
+
+    it('stays open with the picked photo and the typed name when the photo cannot be uploaded', async () => {
+        const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
+        (prepareImage as jest.Mock).mockResolvedValue({ avatar: 'data:new', file: { file, width: 150, height: 150 } });
+        updateChannel.mockRejectedValueOnce(new Error('not uploaded'));
+        const onOpenChange = jest.fn();
+        mockChannel = { name: '방', thumbnail: '', isOwner: true, $join: undefined };
+        render(<UpdateChannelDialog open onOpenChange={onOpenChange} channelId="c1" />);
+
+        await act(async () => {
+            fireEvent.change(screen.getByTestId('photo-album-input'), {
+                target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+            });
+        });
+        fireEvent.change(nameInput(), { target: { value: '새 방 이름' } });
+        fireEvent.click(doneButton() as HTMLButtonElement);
+
+        await waitFor(() =>
+            expect(updateChannel).toHaveBeenCalledWith(
+                { channelId: 'c1', name: '새 방 이름' },
+                { file, dataUrl: 'data:new' }
+            )
+        );
+        await waitFor(() => expect(doneButton()).toBeEnabled());
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(nameInput()).toHaveValue('새 방 이름');
+        expect(document.querySelector('img')).toHaveAttribute('src', 'data:new');
     });
 
     it('saves nothing for a member who reaches it anyway', () => {
@@ -106,7 +158,7 @@ describe('UpdateChannelDialog — description', () => {
         fireEvent.click(doneButton() as HTMLButtonElement);
 
         await waitFor(() =>
-            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '우리 방은\n스터디 방' })
+            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '우리 방은\n스터디 방' }, undefined)
         );
     });
 
@@ -117,7 +169,7 @@ describe('UpdateChannelDialog — description', () => {
         fireEvent.change(descInput(), { target: { value: '' } });
         fireEvent.click(doneButton() as HTMLButtonElement);
 
-        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '' }));
+        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '' }, undefined));
     });
 });
 

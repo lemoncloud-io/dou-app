@@ -14,6 +14,28 @@ const kinds = (rows: ReturnType<typeof buildMessageRows>) => rows.map(row => row
 const groupsOf = (rows: ReturnType<typeof buildMessageRows>) =>
     rows.flatMap(row => (row.kind === 'group' ? [row.group] : []));
 
+describe('buildMessageRows — a send the server dates in the next minute', () => {
+    it('stays in the group it was drawn in while pending', () => {
+        const first = chat({ id: 'C1:1', chatNo: 1, ownerId: 'me', createdAt: DAY, createdAtMs: DAY });
+        const pending = chat({ id: 't', tempId: 't', isPending: true, ownerId: 'me', createdAtMs: DAY + 50_000 });
+        const confirmed = chat({
+            id: 'C1:2',
+            tempId: 't',
+            isPending: false,
+            chatNo: 2,
+            ownerId: 'me',
+            createdAt: DAY + 65_000,
+            createdAtMs: DAY + 65_000,
+        });
+
+        const before = groupsOf(buildMessageRows([first, pending], VIEWER));
+        const after = groupsOf(buildMessageRows([first, confirmed], VIEWER));
+
+        expect(before.map(group => group.messages.length)).toEqual([2]);
+        expect(after.map(group => group.messages.length)).toEqual([2]);
+    });
+});
+
 describe('buildMessageRows — system rows', () => {
     it('emits a system row carrying the chat and its resolved author', () => {
         const rows = buildMessageRows(
@@ -68,12 +90,12 @@ describe('buildMessageRows — author avatar', () => {
                 chat({ id: 'C1:1', chatNo: 1, ownerId: 'me-cloud', content: 'mine' }),
                 chat({ id: 'C1:2', chatNo: 2, ownerId: 'ada', content: 'theirs' }),
             ],
-            { ...VIEWER, photo: 'data:me' }
+            { ...VIEWER, avatar: { kind: 'inline', src: 'data:me' } }
         );
 
         const groups = rows.flatMap(row => (row.kind === 'group' ? [row.group] : []));
-        expect(groups[0]).toMatchObject({ isMine: true, avatar: 'data:me' });
-        expect(groups[1]).toMatchObject({ isMine: false, avatar: undefined });
+        expect(groups[0]).toMatchObject({ isMine: true, avatar: { kind: 'inline', src: 'data:me' } });
+        expect(groups[1]).toMatchObject({ isMine: false, avatar: { kind: 'none' } });
     });
 });
 
@@ -168,13 +190,13 @@ describe('buildMessageRows — webhook sender', () => {
                 chat({ id: 'C1:1', chatNo: 1, ownerId: 'me', content: 'read' }),
                 webhook({ id: 'C1:2', chatNo: 2, ownerId: 'me-cloud', content: 'card' }),
             ],
-            { ...VIEWER, photo: 'data:me' },
+            { ...VIEWER, avatar: { kind: 'inline', src: 'data:me' } },
             undefined,
             1
         );
 
         expect(kinds(rows)).toEqual(['date', 'group', 'unread', 'group']);
-        expect(groupsOf(rows)[1]).toMatchObject({ isWebhook: true, isMine: false, avatar: undefined });
+        expect(groupsOf(rows)[1]).toMatchObject({ isWebhook: true, isMine: false, avatar: { kind: 'none' } });
     });
 
     it('still merges consecutive webhook messages from one sender', () => {

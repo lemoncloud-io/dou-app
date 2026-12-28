@@ -1,6 +1,6 @@
 import type { NativeRuntimeBoot } from '@chatic/runtime-mobile';
 
-import type { ILogService } from '../log';
+import type { ILogService } from '@chatic/host-mobile/log';
 import type { SessionOwner } from './sessionOwner';
 
 type Engine = NativeRuntimeBoot['engine'];

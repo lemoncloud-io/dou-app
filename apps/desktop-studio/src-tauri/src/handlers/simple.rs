@@ -53,6 +53,27 @@ fn set_badge(app: &AppHandle, count: i64, _overlay: Option<&str>) -> bool {
         .is_ok()
 }
 
+pub fn badge_total(counts: impl IntoIterator<Item = i64>) -> i64 {
+    counts
+        .into_iter()
+        .fold(0_i64, |total, count| total.saturating_add(count.max(0)))
+}
+
+fn hosted_badge_total(app: &AppHandle) -> i64 {
+    badge_total(
+        crate::profile_host::all(app)
+            .iter()
+            .filter_map(|host| host.get::<super::data::ShellData>())
+            .map(|shell| shell.badge_count()),
+    )
+}
+
+pub fn refresh_icon_badge(app: &AppHandle) {
+    if !cfg!(windows) {
+        set_badge(app, hosted_badge_total(app), None);
+    }
+}
+
 pub fn register(host: &mut BridgeHost, context: &Context) {
     let profile = context.host.clone();
     host.register(
@@ -77,14 +98,23 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
         "SetBadgeCount",
         sync(move |message| {
             let count = message["data"]["count"].as_i64().unwrap_or(0);
-            if let Some(shell) = profile
+            let shell = profile
                 .upgrade()
-                .and_then(|host| host.get::<super::data::ShellData>())
-            {
+                .and_then(|host| host.get::<super::data::ShellData>());
+            let before = shell.as_ref().map(|shell| shell.badge_count());
+            if let Some(shell) = &shell {
                 shell.set_badge_count(count);
             }
             let overlay = message["data"]["overlayIconDataUrl"].as_str();
-            let ok = set_badge(&app, count, overlay);
+            let shown = if cfg!(windows) {
+                count
+            } else {
+                hosted_badge_total(&app)
+            };
+            let ok = set_badge(&app, shown, overlay);
+            if before != shell.map(|shell| shell.badge_count()) {
+                crate::studio::switcher::emit(&app);
+            }
             json!({ "type": "OnSetBadgeCount", "success": true, "data": { "success": ok } })
         }),
     );
@@ -115,6 +145,14 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_shared_icon_badge_adds_up_every_profile_and_ignores_negative_counts() {
+        assert_eq!(badge_total([]), 0);
+        assert_eq!(badge_total([5, 1, 3]), 9);
+        assert_eq!(badge_total([5, -2, 0]), 5);
+        assert_eq!(badge_total([i64::MAX, 1]), i64::MAX);
+    }
 
     #[test]
     fn the_fcm_token_reply_carries_the_token() {
