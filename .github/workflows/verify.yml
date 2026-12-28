@@ -443,9 +443,9 @@ jobs:
     # rather than after it.
     #
     # Each browser project runs in four shards, a job each, so the suite runs side by side instead
-    # of sharing two workers in one job. Two Playwright workers per job: the runner has four cores
-    # and the Vite dev server shares them; three or four workers ran no faster and timed out
-    # locators (apps/web-e2e/README.md § Limits). Playwright splits by test, so one spec's
+    # of sharing two workers in one job. Two Playwright workers per job: the runner has four cores,
+    # and beside the Vite dev server three or four workers ran no faster and timed out locators
+    # (apps/web-e2e/README.md § Limits). Each job now builds the app and serves the build instead. Playwright splits by test, so one spec's
     # scenarios may land in different shards.
     #
     # Inside Playwright's own image, because the browsers' system libraries are already in it.

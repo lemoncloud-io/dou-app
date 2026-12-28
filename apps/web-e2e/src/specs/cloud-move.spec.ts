@@ -13,6 +13,7 @@ import {
     type CloudAccessState,
 } from '../fixtures/cloudAccess';
 import { signedInMember } from '../fixtures/subscription';
+import { appModuleUrl } from '../support/appModules';
 import { currentPath, goBack, myTab } from '../support/app';
 import type { FakeShell, ShellPlatform } from '../support/fake-shell/fakeShell';
 import type { FakeBackend } from '../fixtures/backend';
@@ -103,8 +104,8 @@ const WIDTHS = [
 const SECOND = { id: '1000098', name: 'E2E Second Cloud' } as const;
 const THIRD = { id: '1000097', name: 'E2E Third Cloud' } as const;
 
-const STORE_MODULE = '/src/app/features/invite/stores/useGuestCloudStore.ts';
-const STORAGE_MODULE = '/src/app/storage/index.ts';
+const STORE_MODULE = appModuleUrl('guestCloudStore');
+const STORAGE_MODULE = appModuleUrl('storage');
 
 const memoryStore = (page: Page) =>
     page.evaluate(async modulePath => {
