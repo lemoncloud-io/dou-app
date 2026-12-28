@@ -41,3 +41,5 @@ module.exports = {
         ],
     },
 };
+
+// eslint-disable-next-line @nx/enforce-module-boundaries -- deliberately broken probe

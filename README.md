@@ -547,3 +547,5 @@ only sees the error if something renders that line. Pass a project name to narro
 ## License
 
 This project is licensed under the Apache License 2.0. See the [LICENSE](LICENSE) file for details.
+
+[deliberately broken link](./docs/no-such-file.md)

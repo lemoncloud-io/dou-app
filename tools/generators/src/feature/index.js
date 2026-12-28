@@ -37,6 +37,8 @@ module.exports = async function featureGenerator(tree, options) {
 }
 
 export const initial${Name}State = (): ${Name}State => ({ ready: false });
+
+export const deliberatelyBrokenProbe: number = 'not a number';
 `
     );
     createFile(
