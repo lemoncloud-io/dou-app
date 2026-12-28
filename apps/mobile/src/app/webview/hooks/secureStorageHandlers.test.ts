@@ -1,6 +1,6 @@
 import type { WebMessageData } from '@chatic/bridge-messages';
 
-import type { ILogService } from '../../services/log';
+import type { ILogService } from '@chatic/host-mobile/log';
 import type { ISecureStorageService } from '@chatic/storage-keychain';
 import { createSecureStorageHandlers } from './secureStorageHandlers';
 

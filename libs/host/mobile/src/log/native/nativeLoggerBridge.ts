@@ -1,4 +1,4 @@
-import { NativeEventEmitter, NativeModules } from 'react-native';
+import { NativeEventEmitter, type NativeModule } from 'react-native';
 import { ingestLogEntry } from '@chatic/logger';
 import type { LogLevel } from '@chatic/logger';
 
@@ -10,10 +10,13 @@ interface NativeLogEventPayload {
     error?: string;
 }
 
+export interface NativeLoggerModule extends NativeModule {
+    ready?: () => void;
+}
+
 const LEVELS: ReadonlySet<string> = new Set(['debug', 'info', 'warn', 'error']);
 
-export const attachNativeLoggerBridge = (): (() => void) => {
-    const nativeLogger = NativeModules.ChaticNativeLogger;
+export const attachNativeLoggerBridge = (nativeLogger: NativeLoggerModule | null | undefined): (() => void) => {
     if (!nativeLogger) return () => undefined;
 
     const emitter = new NativeEventEmitter(nativeLogger);

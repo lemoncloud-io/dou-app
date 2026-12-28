@@ -9,12 +9,9 @@ const mockReady = jest.fn();
 const mockRemove = jest.fn();
 let nativeModuleAvailable = true;
 
+const nativeLogger = () => (nativeModuleAvailable ? { ready: mockReady } : undefined) as never;
+
 jest.mock('react-native', () => ({
-    NativeModules: {
-        get ChaticNativeLogger() {
-            return nativeModuleAvailable ? { ready: mockReady } : undefined;
-        },
-    },
     NativeEventEmitter: class {
         addListener(event: string, handler: (payload: unknown) => void) {
             listeners.set(event, handler);
@@ -39,7 +36,7 @@ describe('attachNativeLoggerBridge', () => {
 
     it('구독 후 ready를 호출하고, 이벤트를 source:native로 코어에 발행한다', () => {
         const { entries, unsubscribe } = collect();
-        const teardown = attachNativeLoggerBridge();
+        const teardown = attachNativeLoggerBridge(nativeLogger());
 
         expect(mockReady).toHaveBeenCalledTimes(1);
         listeners.get('ChaticNativeLog')?.({
@@ -66,7 +63,7 @@ describe('attachNativeLoggerBridge', () => {
 
     it('필드가 빠지거나 미지의 level이면 안전한 기본값으로 정규화한다', () => {
         const { entries, unsubscribe } = collect();
-        const teardown = attachNativeLoggerBridge();
+        const teardown = attachNativeLoggerBridge(nativeLogger());
         const before = Date.now();
 
         listeners.get('ChaticNativeLog')?.({ level: 'verbose' });
@@ -83,7 +80,7 @@ describe('attachNativeLoggerBridge', () => {
     it('네이티브 모듈이 없으면(테스트·미탑재 빌드) no-op으로 강등된다', () => {
         nativeModuleAvailable = false;
 
-        const teardown = attachNativeLoggerBridge();
+        const teardown = attachNativeLoggerBridge(nativeLogger());
 
         expect(mockReady).not.toHaveBeenCalled();
         expect(() => teardown()).not.toThrow();
