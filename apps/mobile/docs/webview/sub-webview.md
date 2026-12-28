@@ -565,7 +565,7 @@ WebView's.
 
 The main WebView (`webview/`) and the sub WebView (`subWebView/`, `features/subWebView/`) never
 import
-each other. They meet only in `services/subWebView`, which holds the allowlist and the view that is
+each other. They meet only in the `SubWebViewService` of `@chatic/mini-app-host/mobile` (one instance, from `services`), which holds the allowlist and the view that is
 showing and tells two listeners about each change: `routeSubWebViewEvents`, which shows and
 dismisses
 the screen, and the main WebView's handler, which tells the web. `apps/mobile/eslint.config.mjs`
@@ -583,7 +583,7 @@ an import the other way ties the main WebView to a screen it should only know th
 
 | File                                                   | Role                                                                    |
 | ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `src/app/services/subWebView/SubWebViewService.ts`     | Validates, records the view, reports opened/closed                      |
+| `libs/mini-app/host/src/mobile/SubWebViewService.ts`   | Validates, records the view, reports opened/closed                      |
 | `libs/mini-app/host/src/subWebViewAllowlist.ts`        | `SUB_WEBVIEW_DOMAINS`, `isAllowedSubWebViewUrl` (the `reviewed` tier)   |
 | `src/app/webview/hooks/subWebViewHandlers.ts`          | `OpenSubWebView` / `CloseSubWebView`, and the `OnSubWebViewClosed` push |
 | `src/app/subWebView/SubWebView.tsx`                    | The second WebView: its context, its host, the origin check             |
@@ -595,8 +595,8 @@ an import the other way ties the main WebView to a screen it should only know th
 | `src/app/subWebView/subWebViewReadBudget.ts`           | A view's budgets: server reads, and messages sent                       |
 | `src/app/subWebView/subBridgeHandlers.ts`              | The page-facing handlers, typed by `SubWebViewRequestType`              |
 | `src/app/subWebView/subWebViewUserKey.ts`              | The page's key, from the device id and its origin                       |
-| `src/app/services/subWebView/subWebViewStorage.ts`     | A page's storage: the limits, the count, all-or-none writes             |
-| `src/app/services/subWebView/subWebViewStorageFile.ts` | Opens an origin's MMKV file                                             |
+| `libs/mini-app/host/src/mobile/subWebViewStorage.ts`   | A page's storage: the limits, the count, all-or-none writes             |
+| `src/app/subWebView/subWebViewStorageFile.ts`          | Opens an origin's MMKV file                                             |
 | `src/app/subWebView/subWebViewCloseGuard.ts`           | Whether the user's close asks the page first, and the forced second one |
 | `src/app/subWebView/useSubWebViewBack.ts`              | Android back: the page's claim, then history, then close                |
 | `src/app/subWebView/chaticAppsSdk.contract.test.ts`    | `chatic-apps-sdk` run against this host and its handlers                |

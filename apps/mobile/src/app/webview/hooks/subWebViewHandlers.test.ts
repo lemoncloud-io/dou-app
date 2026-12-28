@@ -1,4 +1,4 @@
-import { SubWebViewService } from '../../services/subWebView/SubWebViewService';
+import { SubWebViewService } from '@chatic/mini-app-host/mobile';
 import { pushedEventErrors, pushedEvents } from './appEventContract';
 import { createSubWebViewHandlers, forwardSubWebViewClosed } from './subWebViewHandlers';
 

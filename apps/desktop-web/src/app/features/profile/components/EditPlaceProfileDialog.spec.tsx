@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as BrowserModule from '@chatic/host-web-browser';
@@ -8,6 +8,9 @@ import type { AvatarRef } from '@chatic/runtime-react';
 
 import type * as SharedModule from '../../../shared';
 
+const workEmail = vi.hoisted(() => ({
+    current: { status: 'ready' as string, email: '', save: vi.fn(), retry: vi.fn() },
+}));
 const account = vi.hoisted(() => ({ avatar: { kind: 'none' } as AvatarRef }));
 const avatarFile = vi.hoisted(() => vi.fn());
 const prepareImage = vi.hoisted(() => vi.fn());
@@ -27,6 +30,7 @@ vi.mock('@chatic/runtime-react', async () =>
             AvatarSource: ({ children }: { children: (src?: string, reject?: () => void) => ReactNode }) =>
                 children('data:shown'),
         },
+        data: { useMyWorkEmail: () => workEmail.current },
     })
 );
 
@@ -124,6 +128,100 @@ describe('EditPlaceProfileDialog focus after a failed save', () => {
 
         await waitFor(() => expect(document.activeElement).toBe(nick));
         expect(nick.disabled).toBe(false);
+    });
+});
+
+describe('EditPlaceProfileDialog work email', () => {
+    const emailField = () => screen.getByLabelText('Work email (optional)') as HTMLInputElement;
+    const saveButton = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    const type = (value: string) => fireEvent.change(emailField(), { target: { value } });
+    const openDialog = async () => {
+        const view = render(<EditPlaceProfileDialog />);
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        return view;
+    };
+
+    beforeEach(() => {
+        load.mockResolvedValue({ nick: 'Kimmy' });
+        setMyProfile.mockResolvedValue(undefined);
+        workEmail.current = { status: 'ready', email: '', save: vi.fn().mockResolvedValue(''), retry: vi.fn() };
+        act(() => useEditPlaceProfileDialogStore.getState().openOnWorkEmail());
+    });
+    afterEach(() => {
+        act(() => useEditPlaceProfileDialogStore.getState().close());
+        vi.clearAllMocks();
+    });
+
+    it('starts on the email when opened to register one, and sends only the email', async () => {
+        await openDialog();
+        await waitFor(() => expect(document.activeElement).toBe(emailField()));
+        type('kim@company.com');
+        fireEvent.click(saveButton());
+
+        await waitFor(() => expect(useEditPlaceProfileDialogStore.getState().isOpen).toBe(false));
+        expect(workEmail.current.save).toHaveBeenCalledWith('kim@company.com');
+        expect(setMyProfile).not.toHaveBeenCalled();
+    });
+
+    it('sends only the profile when the email did not change', async () => {
+        await openDialog();
+        fireEvent.change(screen.getByLabelText('Nickname'), { target: { value: 'Lee' } });
+        fireEvent.click(saveButton());
+
+        await waitFor(() => expect(setMyProfile).toHaveBeenCalledWith({ nick: 'Lee', active: true }, undefined));
+        expect(workEmail.current.save).not.toHaveBeenCalled();
+    });
+
+    it('stays open and writes no profile when the email fails', async () => {
+        workEmail.current.save.mockRejectedValue(new Error('x'));
+        await openDialog();
+        fireEvent.change(screen.getByLabelText('Nickname'), { target: { value: 'Lee' } });
+        type('kim@company.com');
+        fireEvent.click(saveButton());
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not save your work email');
+        expect(setMyProfile).not.toHaveBeenCalled();
+        expect(useEditPlaceProfileDialogStore.getState().isOpen).toBe(true);
+    });
+
+    it('sends the profile alone on a retry after the email was stored', async () => {
+        const { rerender } = await openDialog();
+        setMyProfile.mockRejectedValueOnce(new Error('offline'));
+        fireEvent.change(screen.getByLabelText('Nickname'), { target: { value: 'Lee' } });
+        type('kim@company.com');
+        fireEvent.click(saveButton());
+        await screen.findByRole('alert');
+
+        workEmail.current = { ...workEmail.current, email: 'kim@company.com' };
+        rerender(<EditPlaceProfileDialog />);
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(setMyProfile).toHaveBeenCalledTimes(2));
+        expect(workEmail.current.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('blocks a malformed address and names it only after the field is left', async () => {
+        await openDialog();
+        type('kim');
+        expect(saveButton().disabled).toBe(true);
+        expect(screen.queryByText('Check the email address.')).toBeNull();
+        fireEvent.blur(emailField());
+        expect(screen.getByText('Check the email address.')).toBeTruthy();
+    });
+
+    it('has no email field where the server has none', async () => {
+        workEmail.current = { ...workEmail.current, status: 'unavailable' };
+        await openDialog();
+        expect(screen.queryByLabelText('Work email (optional)')).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('says the email could not be read, and retries without closing', async () => {
+        workEmail.current = { ...workEmail.current, status: 'error' };
+        await openDialog();
+        expect(screen.queryByLabelText('Work email (optional)')).toBeNull();
+        fireEvent.click(within(screen.getByRole('alert')).getByRole('button'));
+        expect(workEmail.current.retry).toHaveBeenCalledTimes(1);
+        expect(useEditPlaceProfileDialogStore.getState().isOpen).toBe(true);
     });
 });
 

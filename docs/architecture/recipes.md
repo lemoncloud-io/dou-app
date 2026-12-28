@@ -19,7 +19,7 @@ Then:
 - Add the cases that define the port to `<NAME>_PORT_CONTRACT_CASES` in the runtime's `testing/<name>PortContract.ts`,
   and run `describe<Name>Contract` from every family that implements it.
 - If the port crosses the bridge, add its messages as [`bridge-messages`](../../libs/foundation/bridge-messages/README.md)
-  says, and the port's name to the `host-port-kind` lint rule's `ports`.
+  says. The `host-port-kind` lint rule reads its ports from `HOST_PORT_NAMES`, so it needs no edit.
 - Add the port to the docs that list host ports by name: `libs/contracts/ports/README.md`, `libs/host/README.md`,
   `libs/runtime/core/README.md` and `libs/runtime/core/docs/`. The phone's shell is not edited by the generator.
 

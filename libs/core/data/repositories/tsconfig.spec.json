@@ -1,7 +1,7 @@
 {
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "outDir": "../../../../dist/out-tsc",
+        "outDir": "../../../../dist/out-tsc/data-repositories-spec",
         "types": ["jest", "node"]
     },
     "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/__mocks__/**/*.ts"],

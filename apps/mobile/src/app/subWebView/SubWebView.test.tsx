@@ -75,9 +75,8 @@ jest.mock('../stores', () => ({
 jest.mock('../utils/device', () => ({ getAppLanguage: () => 'en' }));
 jest.mock('react-native-config', () => ({ __esModule: true, default: { VITE_ENV: 'PROD' } }));
 jest.mock('../bridge', () => ({ HapticBridge: { trigger: jest.fn(() => true) } }));
-jest.mock('../services/subWebView/subWebViewStorageFile', () => {
-    const { SubWebViewStorage } = jest.requireActual('../services/subWebView/subWebViewStorage');
-    const { memoryStorageFile } = jest.requireActual('../services/subWebView/memoryStorageFile');
+jest.mock('./subWebViewStorageFile', () => {
+    const { SubWebViewStorage, memoryStorageFile } = jest.requireActual('@chatic/mini-app-host/mobile');
     return { openSubWebViewStorage: jest.fn(() => new SubWebViewStorage(memoryStorageFile())) };
 });
 let mockRuntimeAccess: unknown = null;
@@ -469,7 +468,7 @@ describe('SubWebView', () => {
     });
 
     it('opens the storage of the opened origin, on the first request that needs it', async () => {
-        const { openSubWebViewStorage } = jest.requireMock('../services/subWebView/subWebViewStorageFile');
+        const { openSubWebViewStorage } = jest.requireMock('./subWebViewStorageFile');
         openSubWebViewStorage.mockClear();
         renderView({ permissions: new Set() });
 

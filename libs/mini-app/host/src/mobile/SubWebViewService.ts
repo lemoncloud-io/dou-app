@@ -7,12 +7,12 @@ import {
     subWebViewTrustOf,
 } from '@chatic/mini-app-protocol';
 
-import type { ILogService } from '@chatic/host-mobile/log';
 import type {
     ISubWebViewService,
     SubWebViewCloseResult,
     SubWebViewEntry,
     SubWebViewEvent,
+    SubWebViewLogger,
     SubWebViewOpenResult,
 } from './types';
 
@@ -39,7 +39,7 @@ export class SubWebViewService implements ISubWebViewService {
     private readonly listeners = new Set<(event: SubWebViewEvent) => void>();
 
     constructor(
-        private readonly logger: ILogService,
+        private readonly logger: SubWebViewLogger,
         private readonly nextViewId: () => string = defaultViewId
     ) {}
 

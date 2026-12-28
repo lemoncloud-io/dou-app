@@ -1,4 +1,4 @@
-import { SubWebViewService } from '../../services/subWebView/SubWebViewService';
+import { SubWebViewService } from '@chatic/mini-app-host/mobile';
 import { routeSubWebViewEvents } from './routeSubWebViewEvents';
 
 const createService = () => new SubWebViewService({ warn: jest.fn(), error: jest.fn() } as any, () => 'view-1');

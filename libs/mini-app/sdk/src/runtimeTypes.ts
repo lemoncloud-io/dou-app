@@ -70,6 +70,11 @@ export interface CloudUserView {
     name?: string;
     thumbnail?: string;
     nick?: string;
+    /**
+     * Contact detail: the work email the person registered on their profile. Not their sign-up email, except
+     * that your user's own row can still hold it on a device that cached the row before work emails existed.
+     */
+    email?: string;
     /** Account detail: the user's sign-in id. */
     loginId?: string;
     /** Account detail: the user's identity id with the sign-in provider. */
@@ -671,6 +676,11 @@ export interface CloudUser {
     next?: number;
     meta?: unknown;
     _id?: string;
+    /**
+     * Contact detail: the work email the person registered on their profile. Not their sign-up email, except
+     * that your user's own row can still hold it on a device that cached the row before work emails existed.
+     */
+    email?: string;
     /** Account detail: the user's sign-in id. */
     loginId?: string;
     /** Account detail: the user's identity id with the sign-in provider. */

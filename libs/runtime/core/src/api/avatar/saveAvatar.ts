@@ -3,7 +3,7 @@ import { uploadAvatar } from '@chatic/data-repositories';
 
 import { getCloudRepositories, holdCloud } from '../data/dataCommands';
 import { getGlobalSessionContext, getRelaySessionUser } from '../session/sessionReads';
-import { avatarHost, avatarImages, type AvatarFile } from './avatarHost';
+import { configuredAvatars, type AvatarFile } from './avatarHost';
 
 export interface PickedAvatar<F extends AvatarFile = AvatarFile> {
     file: F;
@@ -22,14 +22,6 @@ export class AvatarSaveError extends Error {
 }
 
 const UPLOAD_LIMIT_MS = 30_000;
-
-const serversWithoutPublicUploads = new Set<string>();
-let stored = new WeakMap<object, Map<string, string>>();
-
-export const resetAvatarsForTest = (): void => {
-    serversWithoutPublicUploads.clear();
-    stored = new WeakMap();
-};
 
 const canShellRead = async (cid: string): Promise<boolean> => {
     try {
@@ -60,10 +52,12 @@ const transferLimit = () => {
 };
 
 const uploadTo = async (cid: string, file: AvatarFile): Promise<string | null> => {
-    const known = stored.get(file)?.get(cid);
+    const avatars = configuredAvatars();
+    if (!avatars) return null;
+    const { host, images, uploads, serversWithoutPublicUploads } = avatars;
+    const known = uploads.get(file)?.get(cid);
     if (known) return known;
-    const host = avatarHost();
-    if (!host || serversWithoutPublicUploads.has(cid) || !(await canShellRead(cid))) return null;
+    if (serversWithoutPublicUploads.has(cid) || !(await canShellRead(cid))) return null;
 
     const release = holdCloud(cid);
     const limit = transferLimit();
@@ -80,10 +74,8 @@ const uploadTo = async (cid: string, file: AvatarFile): Promise<string | null> =
             return null;
         }
         if (result.status === 'failed') throw new AvatarSaveError('the image was not uploaded');
-        stored.set(file, (stored.get(file) ?? new Map<string, string>()).set(cid, result.uploadId));
-        await avatarImages()
-            ?.put(cid, result.uploadId, file)
-            .catch(() => undefined);
+        uploads.set(file, (uploads.get(file) ?? new Map<string, string>()).set(cid, result.uploadId));
+        await images.put(cid, result.uploadId, file).catch(() => undefined);
         return result.uploadId;
     } finally {
         limit.clear();

@@ -80,6 +80,7 @@ describe('snackbar (ui-kit Toaster in apps/web)', () => {
             expect.arrayContaining([
                 'data-[state=open]:animate-snackbar-in',
                 'data-[state=closed]:animate-snackbar-out',
+                'data-[state=closed]:pointer-events-none',
                 'touch-none',
             ])
         );

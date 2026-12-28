@@ -65,8 +65,10 @@ import { FirebaseCrashlyticsService, FirebaseInstallationService, FirebasePerfTr
 import type { ISubscriptionIapService } from '@chatic/checkout-store';
 import { SubscriptionIapService } from '@chatic/checkout-store';
 import { pushBadgeMirror, pushCopy, signInOptions, storeCheckout } from '../../config/families';
-import type { ISubWebViewService, SubWebViewManifestStore } from './subWebView';
-import { createSubWebViewManifestStore, SubWebViewService } from './subWebView';
+import type { SubWebViewManifestStore } from '@chatic/mini-app-host';
+import { createSubWebViewManifestStore } from '@chatic/mini-app-host';
+import type { ISubWebViewService } from '@chatic/mini-app-host/mobile';
+import { SubWebViewService } from '@chatic/mini-app-host/mobile';
 import DeviceInfo from 'react-native-device-info';
 import { NativeModules } from 'react-native';
 import type { ISecureStorageService } from '@chatic/storage-keychain';
