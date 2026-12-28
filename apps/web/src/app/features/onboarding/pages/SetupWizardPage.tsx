@@ -13,7 +13,7 @@ import { usePickImage, useSetMyPlaceProfile, useUpdateCloudProfile } from '../..
 import type { PickedAvatar } from '../../../utils/prepareAvatar';
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 import { ROUTES } from '../../../routes/paths';
-import { WizardProgress } from '../components';
+import { WizardProgress } from '../../../ui/components/WizardProgress';
 
 const NAME_MAX = 20;
 const TOTAL_STEPS = 3;
