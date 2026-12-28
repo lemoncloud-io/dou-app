@@ -94,14 +94,12 @@ const installInputs = root => {
     };
 };
 
-const libc = () => process.report.getReport().header.glibcVersionRuntime ?? 'none';
-
-const installKey = (root, { platform = process.platform, arch = process.arch, glibc = libc() } = {}) => {
+const installKey = (root, { platform = process.platform, arch = process.arch } = {}) => {
     const hash = crypto
         .createHash('sha256')
         .update(JSON.stringify(installInputs(root)))
         .digest('hex');
-    return `${platform}-${arch}-glibc${glibc}-${hash}`;
+    return `${platform}-${arch}-${hash}`;
 };
 
 const installPaths = root => ['node_modules', ...workspacePatterns(root).map(pattern => `${pattern}/node_modules`)];

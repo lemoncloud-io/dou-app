@@ -80,14 +80,13 @@ describe('install key', () => {
         }
     );
 
-    it('differs by platform, architecture and glibc', () => {
+    it('differs by platform and architecture', () => {
         const keys = [
             installKey(root, { platform: 'linux', arch: 'x64' }),
             installKey(root, { platform: 'linux', arch: 'arm64' }),
             installKey(root, { platform: 'win32', arch: 'x64' }),
-            installKey(root, { platform: 'linux', arch: 'x64', glibc: '2.41' }),
         ];
-        expect(new Set(keys).size).toBe(4);
+        expect(new Set(keys).size).toBe(3);
     });
 
     it('caches the node_modules of the root and of every workspace', () => {
