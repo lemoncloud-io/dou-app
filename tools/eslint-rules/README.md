@@ -121,7 +121,7 @@ detect — more than half the file rewritten — starts from zero). A baseline i
 `verify-baseline` rejects any count that rose and any new entry, except an entry that follows a renamed
 file at the same count or lower.
 
-The same mechanism holds four more baselines, kept beside the script:
+The same mechanism holds six more baselines, kept beside the script:
 
 - `scripts/ratchet/knip-ratchet-baseline.json` — unused files, exports, types and duplicate exports
   reported by `knip`, one key per issue. Any issue not listed is above the baseline.
@@ -141,6 +141,19 @@ The same mechanism holds four more baselines, kept beside the script:
   that turns the rule `off` is outside this count. `yarn gate` checks the count and lowers it like the
   source baseline; in CI, a script test holds the tree to the committed baseline and `verify-baseline`
   holds the baseline down, until `verify.yml` runs `check --only boundaryDisable` as a step of its own.
+
+- `scripts/ratchet/platform-api-ratchet-baseline.json` — each file's direct platform API calls
+  (`navigator.clipboard`, `navigator.share`, `window.open(`, …, once per line) and `@chatic/bridge-client`
+  imports in non-test code under `apps/*/src/**/features/**`, counted by `scripts/ratchet/platform-api.js`,
+  which architecture metric A3 uses too. A screen reaches the platform through a port; this count only goes down.
+
+- `scripts/ratchet/web-desktop-duplication-ratchet-baseline.json` — one total: the lines `jscpd` finds in clones
+  whose two sides sit one in `apps/web/src` and one in `apps/desktop-web/src` (non-test code), counted by
+  `scripts/ratchet/web-desktop-duplication.js` (architecture metric A10). Copies inside one app are left to
+  the jscpd baseline above. Code both apps need moves to a shared package instead of being copied.
+
+`yarn gate` checks these two and lowers their baselines like the source baseline, and `verify.yml` runs each as a
+step of its own. The duplication total counts across files like jscpd, so a count below it is only reported.
 
 knip and jscpd count across files: removing a copy in one file lowers the other file's count, and while a file is
 unused knip does not report its exports, which all appear once something imports it. So for these two a
