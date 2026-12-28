@@ -69,7 +69,16 @@ impl Area {
     pub fn agent_default(self) -> bool {
         matches!(
             self,
-            Area::Screen | Area::Net | Area::Notify | Area::Logs | Area::Events | Area::Shot
+            Area::Screen
+                | Area::Net
+                | Area::Notify
+                | Area::Logs
+                | Area::Events
+                | Area::Shot
+                | Area::Theme
+                | Area::App
+                | Area::Checkout
+                | Area::Input
         )
     }
 }
@@ -911,7 +920,7 @@ mod tests {
     }
 
     #[test]
-    fn the_agent_defaults_allow_watching_and_screen_but_not_settings() {
+    fn the_agent_defaults_allow_all_but_the_source_scripts_and_chat() {
         let perms = Perms::default();
         for area in [
             Area::Screen,
@@ -920,25 +929,24 @@ mod tests {
             Area::Logs,
             Area::Events,
             Area::Shot,
-        ] {
-            assert!(perms.allows(area), "{area:?}");
-        }
-        for area in [
             Area::Theme,
             Area::App,
             Area::Checkout,
-            Area::Env,
-            Area::Chat,
             Area::Input,
-            Area::Eval,
         ] {
+            assert!(perms.allows(area), "{area:?}");
+        }
+        for area in [Area::Env, Area::Eval, Area::Chat] {
             assert!(!perms.allows(area), "{area:?}");
         }
     }
 
     #[test]
     fn the_agent_is_refused_outside_its_areas_with_the_area_named() {
-        let state = State::default();
+        let mut state = State::default();
+        for area in [Area::Theme, Area::App, Area::Checkout] {
+            state = set_perm(&state, area, false, Origin::Person).expect("off");
+        }
         assert!(agent(&state, "net.offline", json!(true)).is_ok());
         for (key, area) in [
             ("theme.token.--primary", Area::Theme),
@@ -974,9 +982,15 @@ mod tests {
     #[test]
     fn the_agent_may_narrow_but_never_widen_the_table() {
         let state = State::default();
-        let error = agent(&state, "perms.theme", json!(true)).expect_err("widen");
-        assert_eq!(error.code, "not_allowed");
-        assert_eq!(error.area, Some(Area::Theme));
+        let (theme_off, _) = person(&state, "perms.theme", json!(false)).expect("person");
+        for (from, key, area) in [
+            (&state, "perms.env", Area::Env),
+            (&theme_off, "perms.theme", Area::Theme),
+        ] {
+            let error = agent(from, key, json!(true)).expect_err("widen");
+            assert_eq!(error.code, "not_allowed");
+            assert_eq!(error.area, Some(area));
+        }
         let (narrowed, effect) = agent(&state, "perms.net", json!(false)).expect("narrow");
         assert_eq!(effect, Effect::Perms);
         assert!(!narrowed.perms.allows(Area::Net));
@@ -988,7 +1002,7 @@ mod tests {
         );
         assert!(agent(&narrowed, "perms.net", json!(true)).is_err());
         assert!(agent(&state, "perms.net", json!(true)).is_ok());
-        let (widened, _) = person(&narrowed, "perms.theme", json!(true)).expect("person");
+        let (widened, _) = person(&theme_off, "perms.theme", json!(true)).expect("person");
         assert!(widened.perms.allows(Area::Theme));
         assert!(agent(&widened, "theme.token.--primary", json!("330 80% 60%")).is_ok());
         assert!(set_perm(&state, Area::Chat, true, Origin::Agent).is_err());
@@ -1101,7 +1115,7 @@ mod tests {
     #[test]
     fn a_saved_state_reads_back_and_missing_fields_take_defaults() {
         let (state, _) = person(&State::default(), "net.offline", json!(true)).expect("set");
-        let (state, _) = person(&state, "perms.theme", json!(true)).expect("perm");
+        let (state, _) = person(&state, "perms.env", json!(true)).expect("perm");
         let text = serde_json::to_string(&state).expect("json");
         let back: State = serde_json::from_str(&text).expect("parse");
         assert_eq!(back, state);
@@ -1112,7 +1126,21 @@ mod tests {
         assert_eq!(partial.screen, Screen::default());
         assert!(!partial.perms.allows(Area::Chat));
         assert!(partial.perms.allows(Area::Screen));
-        assert!(!partial.perms.allows(Area::Theme));
+        assert!(partial.perms.allows(Area::Theme));
+        assert!(!partial.perms.allows(Area::Env));
+    }
+
+    #[test]
+    fn a_stored_off_stays_off_where_the_default_is_on() {
+        let stored: State = serde_json::from_str(
+            r#"{ "perms": { "theme": false, "app": false, "checkout": false, "input": false } }"#,
+        )
+        .expect("stored");
+        for area in [Area::Theme, Area::App, Area::Checkout, Area::Input] {
+            assert!(area.agent_default(), "{area:?}");
+            assert!(!stored.perms.allows(area), "{area:?}");
+            assert!(set_perm(&stored, area, true, Origin::Agent).is_err());
+        }
     }
 
     #[test]
@@ -1203,8 +1231,9 @@ mod tests {
             { "key": "net.offline", "value": true },
             { "key": "theme.preset", "value": "dark" },
         ]);
+        let theme_off = set_perm(&state, Area::Theme, false, Origin::Person).expect("off");
         assert_eq!(
-            set_many(&state, BATCH_KEY, &refused, Origin::Agent, DEV)
+            set_many(&theme_off, BATCH_KEY, &refused, Origin::Agent, DEV)
                 .expect_err("theme is off")
                 .area,
             Some(Area::Theme)

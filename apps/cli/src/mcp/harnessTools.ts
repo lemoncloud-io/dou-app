@@ -84,7 +84,7 @@ const pageWrittenError = (error: unknown): unknown =>
 const PUSH_FIELDS = ['body', 'roomId', 'cid', 'sid'] as const;
 
 const STUDIO_PERMS =
-    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env, input, eval and chat start off. The table also covers screenshot, page_query and page_expect (shot), logs_tail (logs), window_set (screen), app_source with set (env), page_scroll, page_click, page_type, page_key and page_navigate (input) and page_eval (eval). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
+    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events, shot, theme, app, checkout and input start allowed; env, eval and chat start off. The table also covers screenshot, page_query and page_expect (shot), logs_tail (logs), window_set (screen), app_source with set (env), page_scroll, page_click, page_type, page_key and page_navigate (input) and page_eval (eval). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
 
 const PAGE_KEYS = [
     'Enter',
