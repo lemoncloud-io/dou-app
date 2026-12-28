@@ -12,9 +12,14 @@ const repositories = { user: { observeItem } };
 jest.mock('@chatic/runtime-react', () => ({
     runtime: {
         data: { useRuntimeRepositories: () => repositories },
-        session: { useSessionIdentity: () => ({ userId: 'me' }) },
+        session: {
+            useSessionIdentity: () => ({ userId: 'me' }),
+            useUidInCloud: (cid: string) => (cid === 'c1' ? 'me-in-c1' : null),
+        },
     },
 }));
+
+jest.mock('../../../hooks', () => ({ useSelectedCloudId: () => 'c1' }));
 
 import { useMemberWorkEmail } from './useMemberWorkEmail';
 
@@ -35,8 +40,8 @@ describe('useMemberWorkEmail', () => {
         expect(result.current).toBe('');
     });
 
-    it('never reads my own row, which may hold my sign-up email', () => {
-        const { result } = renderHook(() => useMemberWorkEmail('me'));
+    it.each(['me', 'me-in-c1'])('never reads my own row (%s), which may hold my sign-up email', id => {
+        const { result } = renderHook(() => useMemberWorkEmail(id));
         expect(result.current).toBe('');
         expect(observeItem).not.toHaveBeenCalled();
     });
