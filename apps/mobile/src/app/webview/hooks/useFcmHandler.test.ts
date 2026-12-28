@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { pushedEventErrors, pushedEvents } from './appEventContract';
 import { useFcmHandler } from './useFcmHandler';
 import { notificationService, pushEventManager } from '../../services';
+import { acquirePushToken } from '@chatic/push-mobile';
 
 let mockOnMessageCb: ((msg: any) => void) | undefined;
 let mockOnReceiveCb: ((msg: any) => void) | undefined;
@@ -227,5 +228,21 @@ describe('useFcmHandler — DeleteFcmToken (ADR-0080 결정 11)', () => {
         const response = await result.current.handleDeleteFcmToken({ type: 'DeleteFcmToken', data: {} } as never);
 
         expect(response).toMatchObject({ success: true });
+    });
+});
+
+describe('useFcmHandler push token', () => {
+    it.each([
+        [{}, true],
+        [{ prompt: true }, true],
+        [{ prompt: false }, false],
+        [undefined, true],
+    ])('for %j raises the OS prompt: %s', async (data, prompt) => {
+        (acquirePushToken as jest.Mock).mockResolvedValue('tok');
+        const { result } = renderHook(() => useFcmHandler({ pushEvent: jest.fn() } as never));
+
+        await result.current.fetchFcmToken({ type: 'FetchFcmToken', data } as never);
+
+        expect(acquirePushToken).toHaveBeenLastCalledWith(notificationService, 'ios', { prompt });
     });
 });

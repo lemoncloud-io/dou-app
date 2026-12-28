@@ -38,10 +38,11 @@ photo". Removing the saved photo hands back `null`; removing one that was only p
 `undefined`, so nothing is left to save. The field never uploads: the save does
 ([avatars](../../../../libs/core/data/docs/uploads/avatars.md)). `readOnly` drops the tap, the sheet and the inputs. Picking goes through
 `usePickImage` (`app/hooks`), which owns two hidden inputs: the album one and a camera one with
-`capture="environment"`. Where the host reports a camera permission, the camera input is clicked
-only once access is granted: a WebView without the permission ignores a capture input silently. If
-the permission prompt outlives the tap that asked (about 0.8 s), the click would no longer count as a
-user gesture, so the field toasts "Tap again" instead; a refusal toasts that camera access is needed.
+`capture="environment"`. The camera goes through the shared
+[permission guide](../feature/permissions/README.md), because a WebView without the permission ignores
+a capture input silently; the guide offers the album instead. If the answer comes after the tap that
+asked has worn off (about 0.8 s), the click would no longer count as a user gesture, so the field
+toasts "Tap again".
 
 ## `EditScreen`
 

@@ -20,7 +20,6 @@ export const nodeHostPorts = ({ writeLine = writeToStdout, put = fetchPut }: Nod
         picker: null,
         photoLibrary: null,
         videoConverter: null,
-        cameraPermission: null,
         camera: null,
         images: null,
     },
@@ -51,6 +50,7 @@ export const nodeHostPorts = ({ writeLine = writeToStdout, put = fetchPut }: Nod
         storeUpdate: null,
         selfUpdate: null,
         systemSettings: null,
+        permissions: null,
     },
     signIn: {
         kind: NODE_HOST_KIND,

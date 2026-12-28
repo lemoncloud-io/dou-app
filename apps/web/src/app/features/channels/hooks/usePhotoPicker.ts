@@ -34,7 +34,8 @@ export interface PhotoPicker {
     supported: boolean | null;
     access: PhotoLibraryAccess | null;
     recent: PhotoItem[];
-    probe(): Promise<void>;
+    recentLoaded: boolean;
+    probe(): Promise<PhotoLibraryAccess | null>;
 
     gridOpen: boolean;
     openGrid(): void;
@@ -263,6 +264,7 @@ export const usePhotoPicker = ({
     const [supported, setSupported] = useState<boolean | null>(library.isUnsupported() ? false : null);
     const [access, setAccess] = useState<PhotoLibraryAccess | null>(null);
     const [recent, setRecent] = useState<PhotoItem[]>([]);
+    const [recentLoaded, setRecentLoaded] = useState(false);
     const [gridOpen, setGridOpen] = useState(false);
     const [albumsOpen, setAlbumsOpen] = useState(false);
     const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
@@ -425,23 +427,27 @@ export const usePhotoPicker = ({
         commitEdits(new Map([...snapshot].filter(([id]) => ids.has(id))));
     }, []);
 
-    const probe = useCallback(async () => {
+    const probe = useCallback(async (): Promise<PhotoLibraryAccess | null> => {
         if (library.isUnsupported()) {
             setSupported(false);
-            return;
+            return null;
         }
         try {
             const page = await library.photos({ limit: RECENT_COUNT, thumbSize: previewSize(RECENT_TILE) });
             if (!page) {
                 setSupported(false);
-                return;
+                return null;
             }
             setSupported(true);
             setAccess(page.access);
             setRecent(toItems(page.items));
+            setRecentLoaded(true);
+            return page.access;
         } catch (error) {
             logger.warn('chat.attach_recent_failed', 'The recent photos could not be listed', { error });
             setRecent([]);
+            setRecentLoaded(false);
+            return null;
         }
     }, [library]);
 
@@ -784,6 +790,7 @@ export const usePhotoPicker = ({
         supported,
         access,
         recent,
+        recentLoaded,
         probe,
         gridOpen,
         openGrid,

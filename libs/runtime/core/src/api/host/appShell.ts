@@ -2,6 +2,7 @@ export type {
     AlternateAppIcon,
     AppShellHaptics,
     AppShellPort,
+    DevicePermissions,
     PaintableDockBadge,
     IconBadge,
     SelfUpdate,

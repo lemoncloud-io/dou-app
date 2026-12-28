@@ -223,6 +223,20 @@ class PhotoLibraryModule(reactContext: ReactApplicationContext) : ReactContextBa
         requestPermissions { _ -> promise.resolve(currentAccess().photos) }
     }
 
+    @ReactMethod
+    fun requestAccess(promise: Promise) {
+        val current = currentAccess().photos
+        if (current != "denied") {
+            promise.resolve(current)
+            return
+        }
+        requestPermissions { answered ->
+            if (answered) recordAsked()
+            val access = currentAccess().photos
+            promise.resolve(if (access == "denied" && answered && !canAskAgain()) "blocked" else access)
+        }
+    }
+
     /**
      * Copies one library video into a new `attach-pick/<uuid>/` folder and answers it as
      * `PickAttachments` answers a picked video, so `PrepareVideo` and the upload take it from there.
@@ -274,11 +288,7 @@ class PhotoLibraryModule(reactContext: ReactApplicationContext) : ReactContextBa
         val prefs = reactApplicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         when {
             PhotoLibraryCore.shouldAsk(access.photos, prefs.getBoolean(PREF_ASKED, false)) -> requestPermissions { answered ->
-                if (answered) {
-                    val editor = prefs.edit().putBoolean(PREF_ASKED, true)
-                    if (PhotoLibraryCore.asksForVideo(sdk)) editor.putBoolean(PREF_ASKED_VIDEO, true)
-                    editor.apply()
-                }
+                if (answered) recordAsked()
                 proceed(currentAccess())
             }
             PhotoLibraryCore.shouldAskForVideo(
@@ -293,6 +303,17 @@ class PhotoLibraryModule(reactContext: ReactApplicationContext) : ReactContextBa
             }
             else -> proceed(access)
         }
+    }
+
+    private fun recordAsked() {
+        val editor = reactApplicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(PREF_ASKED, true)
+        if (PhotoLibraryCore.asksForVideo(Build.VERSION.SDK_INT)) editor.putBoolean(PREF_ASKED_VIDEO, true)
+        editor.apply()
+    }
+
+    private fun canAskAgain(): Boolean {
+        val activity = reactApplicationContext.currentActivity ?: return true
+        return activity.shouldShowRequestPermissionRationale(PhotoLibraryCore.permissionsFor(Build.VERSION.SDK_INT).first())
     }
 
     /**

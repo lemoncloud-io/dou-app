@@ -40,6 +40,7 @@ export const WEB_MESSAGE_RESPONSE_TYPE = {
     StorageSave: 'OnStorageSave',
     StorageClear: 'OnStorageClear',
     RequestPermission: 'OnRequestPermission',
+    GetPermissionStatus: 'OnGetPermissionStatus',
     OpenURL: 'OnOpenURL',
     SendSms: 'OnSendSms',
     FetchAppIcon: 'OnFetchAppIcon',

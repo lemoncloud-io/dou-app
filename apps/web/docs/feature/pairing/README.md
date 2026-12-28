@@ -253,10 +253,11 @@ DoU QR" for two seconds while scanning goes on.
   jsqr 1.4's own `onlyInvert` throws (it never builds the inverted image), so `readQrText` inverts the
   pixels itself.
 - **When the camera cannot be opened.** No `getUserMedia` (`canScanLive()` is false) goes straight to
-  the photo. A refusal of the camera (`getUserMedia`'s `NotAllowedError`) is the person's answer: no
-  photo camera is put up next. Only Settings can undo it, so a prompt offers the way there at once
-  ("Open Settings" → `OpenSettings`), and a note saying to allow the camera or type the digits stays
-  after the prompt is closed. Anything else — no camera, one in use, a stream whose `play()` is
+  the photo. The camera's permission is settled before the scanner opens
+  ([permissions](../permissions/README.md)); a refusal the stream still meets (`getUserMedia`'s
+  `NotAllowedError`) is the person's answer: no photo camera is put up next, and the camera's guide
+  opens with "enter the number" as the other way. While the camera is off a notice stays under the
+  number input. Anything else — no camera, one in use, a stream whose `play()` is
   refused — falls back to the photo. A refused `play()` is never read as a refusal of the camera: the
   iOS WebView keeps `mediaPlaybackRequiresUserAction`, an autoplay rule, and by then the camera was
   already granted.

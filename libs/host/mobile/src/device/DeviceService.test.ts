@@ -1,10 +1,11 @@
 import Contacts from 'react-native-contacts';
-import { PermissionsAndroid, Platform } from 'react-native';
+import { Linking, PermissionsAndroid, Platform } from 'react-native';
+import { openSettings } from 'react-native-permissions';
 
 import { DeviceService } from './DeviceService';
 
 jest.mock('react-native', () => ({
-    Linking: { openURL: jest.fn() },
+    Linking: { openURL: jest.fn(), openSettings: jest.fn() },
     PermissionsAndroid: {
         check: jest.fn(),
         request: jest.fn(),
@@ -16,6 +17,7 @@ jest.mock('react-native', () => ({
 }));
 jest.mock('react-native-image-picker', () => ({ launchCamera: jest.fn(), launchImageLibrary: jest.fn() }));
 jest.mock('@react-native-documents/picker', () => ({ pick: jest.fn(), types: {} }));
+jest.mock('react-native-permissions', () => ({ openSettings: jest.fn() }));
 jest.mock('react-native-contacts', () => ({
     __esModule: true,
     default: { getAllWithoutPhotos: jest.fn(), checkPermission: jest.fn() },
@@ -193,5 +195,40 @@ describe('DeviceService.openPhotoLibrary — cancel stays empty, denial rejects'
         );
 
         await expect(service.openPhotoLibrary()).rejects.toThrow('Photo library permission denied');
+    });
+});
+
+describe('DeviceService.openSettings', () => {
+    const logger = { error: jest.fn(), info: jest.fn(), warn: jest.fn(), debug: jest.fn() };
+    const service = new DeviceService(logger as never);
+    const openAppPage = Linking.openSettings as jest.Mock;
+    const openPage = openSettings as jest.Mock;
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        openAppPage.mockResolvedValue(undefined);
+        openPage.mockResolvedValue(undefined);
+    });
+
+    it('opens the app page by default', async () => {
+        await expect(service.openSettings()).resolves.toBe(true);
+
+        expect(openAppPage).toHaveBeenCalledTimes(1);
+        expect(openPage).not.toHaveBeenCalled();
+    });
+
+    it('opens the notification page when asked for it', async () => {
+        await expect(service.openSettings('notifications')).resolves.toBe(true);
+
+        expect(openPage).toHaveBeenCalledWith('notifications');
+        expect(openAppPage).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the app page when the notification page does not open', async () => {
+        openPage.mockRejectedValue(new Error('no page'));
+
+        await expect(service.openSettings('notifications')).resolves.toBe(true);
+
+        expect(openAppPage).toHaveBeenCalledTimes(1);
     });
 });

@@ -183,7 +183,7 @@ Requests `useFcmHandler` answers:
 
 | Request           | Result                                                                                                                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FetchFcmToken`   | requests permission, registers APNs on iOS, returns the APNs token (iOS) or FCM token (Android)                                                                                       |
+| `FetchFcmToken`   | requests permission unless `prompt` is `false` (then fails without it), registers APNs on iOS, returns the APNs token (iOS) or FCM token (Android)                                    |
 | `DeleteFcmToken`  | drops the FCM token so the next `FetchFcmToken` mints a fresh one (used by the web debug panel's push screen to test re-registration); reports success whether a token existed or not |
 | `FetchBadgeCount` | returns the native launcher badge count                                                                                                                                               |
 | `SetBadgeCount`   | sets the native launcher badge count                                                                                                                                                  |

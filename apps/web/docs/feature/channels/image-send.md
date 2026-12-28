@@ -71,30 +71,24 @@ Opening the panel requests the newest photos (`ListPhotos`); a failed request le
 this time and asks again on the next opening.
 
 The camera entry is a capturing file input in every shell. In a browser the tap opens it directly.
-Inside the app the page first asks for the camera permission through the host's `media` port
-(`runtime.media.cameraPermission`, which the phone app answers with `RequestPermission` `CAMERA`;
-`bridge/cameraAccess.ts`): Android's WebView never asks for itself when that input is tapped. Without
-the permission it leaves the camera out and opens nothing, and the page hears nothing back. A host
-whose port has no `cameraPermission` opens the input straight away, as a browser does. So:
+Inside the app the camera, the album and the voice entry each go through the shared permission step
+([permissions](../permissions/README.md)) before they open:
 
-- **Granted** (already, or at the OS prompt) opens the input when the answer comes back inside the tap
-  window (`INPUT_CLICK_WINDOW_MS`), which a grant that was already there does in one bridge round
-  trip. A grant given at a prompt comes after it and asks for another tap ("tap again"), because a late
-  `click()` would open nothing. A grant is remembered for the page — both OSes end the app's process
-  when a permission is taken back in Settings — so from then on the tap opens the camera itself, with
-  no round trip in front of it. That makes the second tap the last one asked for.
-- **Refused** (`DENIED` or `BLOCKED`) shows the settings prompt the grid shows for photos, titled for
-  the camera ("No access to the camera"). A refusal is not remembered: the next tap asks again, in
-  case the person allowed the camera in Settings meanwhile.
-- **No answer** (an error, no camera to ask about) opens the input as before when it still comes back
-  inside the tap window, and lets the OS have its say. A timeout, or a failure that comes later, asks
-  for another tap.
-- An answer that lands after the composer unmounted or moved to another conversation is dropped; its
-  prompt or toast would be about a tap on another screen.
+- **On** opens it. A camera whose answer came back inside the tap window (`INPUT_CLICK_WINDOW_MS`) opens
+  the capturing input; one that took longer, at a prompt or in Settings, opens the app's own camera
+  (`lib/capturedPhoto.ts`), because a late `click()` opens nothing.
+- **Off** draws its chip dimmed with an "Off" badge that is also in its accessible name. The chip is
+  never disabled: its tap opens the guide. The album grid's first cell, the camera, follows the same rule.
+- **Never asked** looks as usual, and the tap shows the OS prompt. Opening the panel reads the state and
+  asks nothing: the recent photos are listed only once photos are on.
+- **An app that cannot say** draws every chip as usual and lists the photos as before.
 
-iOS asks once more than it used to on the very first use: its WebView would raise the camera prompt
-itself and open the camera, where the page now raises it and asks for another tap. That is kept
-deliberately, for one rule on both platforms and the same settings prompt for a refusal.
+While photos are off, the strip's place says so with a button that turns them on. With access to some
+photos it keeps the strip and adds the line that lets the person choose more. The camera's guide offers
+the album as the other way, or files while photos are off too; the album's guide offers files. The
+album opens beneath the guide, which slides away to show it; the camera and the voice sheet open once
+the guide is gone. An answer that lands after the composer unmounted or moved to another conversation
+opens nothing.
 
 The photos entry's file input and the camera take photos only; the grid lists videos too, in an app
 that has them (below).
@@ -221,10 +215,21 @@ shell for the newest items (`ListPhotos`, the probe above), and the panel draws 
 comes — 170 ms on an iOS simulator, seconds on an Android emulator. Meanwhile the row stands at its
 full size in skeleton tiles (the kit's `RecentPhotoStrip` `loading`), so "사진", "카메라" and "파일"
 under it are where they will stay; the photos take the tiles' places as they come. Told there is no
-library, denied access, an empty library, or a probe that failed this time,
-the row closes on the slide's timing and the entries move with it to the middle of the panel
+library, or by a probe that failed this time, the row closes on the slide's timing and the entries move with it to the middle of the panel
 (`AttachPanel` `recentEmpty`), rather than staying at its top over the empty space the keyboard left. A
 browser never has a library, never draws the row, and shows the entries in the middle the same way.
+
+**A card stands where the photos would be** (`AttachPhotosCard`) when there is a reason to give:
+
+| Photo access                           | Card                     | Button                                        |
+| -------------------------------------- | ------------------------ | --------------------------------------------- |
+| never asked                            | what allowing it brings  | "허용하기", which opens the system's question |
+| off                                    | that it is off           | "켜기", which opens the permission guide      |
+| on, and the library is empty           | that there are no photos | none                                          |
+| only chosen photos, and none is chosen | that none is chosen      | "사진 선택"                                   |
+
+"Empty" is said only after the library answered (`usePhotoPicker`'s `recentLoaded`); a failed read shows no
+card. The grid shows the two empty cards above its camera tile.
 
 **The composer's send button sends the pick.** While anything is picked — in the open panel, or
 waiting above the field once the panel has closed (below) — the send button is live even with an empty
@@ -718,7 +723,7 @@ recoveries:
   more; a second 403 is a failure.
 - **`SOURCE`, once.** The OS cleared the file. It is forgotten and downloaded again.
 - **`PERMISSION_DENIED`.** Android 7–9 asks for the storage permission on the first save; a refusal
-  says saving needs it and offers the settings.
+  says saving needs it and offers to ask again while the OS allows it (`canAskAgain`), or the settings.
 - **`INVALID` from `SaveFile` for an audio file.** An app built before audio — newer than the app
   version floor, so still in use — refuses `.m4a`, `.mp3`, `.wav` and `.ogg`, saving only the other
   formats' extensions. A toast says an update
@@ -776,8 +781,9 @@ its limits and the microphone permission are
   stays, ready again.
 - **Closed before the shell answered** — × while it is starting — the recording is stopped the moment it
   starts, and nothing is said.
-- **Refused** (`PERMISSION_DENIED`) closes the sheet onto the settings prompt the camera and photos use,
-  titled for the microphone, with a button to Settings (`OpenSettings`). Any other refusal is a toast.
+- **Off**: the entry opens the microphone's guide instead of the sheet, and the sheet opens once it is on.
+  Nothing records by itself. A recording refused with `PERMISSION_DENIED` closes the sheet onto the same
+  guide. Any other refusal is a toast.
 - **The five-minute limit** ends the recording in the shell, which pushes the end with the file: it is
   sent as if Send were tapped there, and the sheet closes. **An interruption** — a call, the app leaving
   the screen — throws it away, pushed too; a toast says the recording stopped and the sheet stays, ready

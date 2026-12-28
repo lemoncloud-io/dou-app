@@ -21,7 +21,7 @@ with a channel id. What is described here is only the group case.
 ## Layout
 
 Two pages (the tab shell and the link page), five components (the place tab, the contact tab
-`ContactInviteTab`, the add-friend sheet, the link view `InviteLinkView`, the permission banner), and
+`ContactInviteTab`, the add-friend sheet, the link view `InviteLinkView`), and
 one pure module — `deviceContact.ts` for the name and phone chains, the second line, the sort order
 and the search text. Numbers are read with `@chatic/format/phone`, the same module the
 relay invite's field uses ([auth/international-phone-input.md](../auth/international-phone-input.md)).
@@ -59,7 +59,7 @@ while the re-request guard stays set, and the contact tab is then blank forever.
 The request waits **60 seconds**, not the bridge's 15-second default. On first use the OS prompt is
 raised inside this same request, so the clock also runs while somebody reads it — and the bridge
 drops an answer that arrives after its timeout. At 15 seconds, a person who took a while to tap
-"Allow" was shown the permission-denied banner for a list that had in fact been granted.
+"Allow" was shown an error for a list that had in fact been granted.
 
 ## The place tab
 
@@ -196,11 +196,11 @@ Selection caps at the seats the room has left ([the tab shell](#the-tab-shell)).
 that number, or the clipboard on web — the toast says which actually happened) and **several** as a
 batch the server fans out over SMS itself.
 
-When permission is refused, `PermissionDeniedBanner` explains and offers the app's page in the OS
-settings (`runtime.appShell.systemSettings`; a host without one leaves the button doing nothing).
-The page believes the permission the app reports, so a granted but empty address book shows the
-empty-list message rather than the banner. A failed or timed-out request lands on the banner too,
-which an app only produces when something is actually broken. On the app the guide (banner and link
+When permission is refused, the shared `PermissionNotice` explains and offers to ask again or to open the
+OS settings ([permissions](../permissions/README.md)); the contacts are read again once the person comes
+back with the permission on. The page believes the permission the app reports, so a granted but empty
+address book shows the empty-list message rather than the notice. A failed or timed-out request is not
+a refusal: it says the contacts could not be loaded, with a retry. On the app the guide (notice and link
 button) sits in a `CollapsePresence` inside the scroll area that takes the list's place while the contacts are
 read, so it opens in place once the read comes back refused; the web guide is there from the first paint and
 does not animate.
@@ -210,13 +210,13 @@ the permission says it is partial. The app cannot tell: the contacts library's s
 settles on iOS 18 while access is partial or not yet decided, so the iOS app never makes it and
 reads a refusal from the failed read instead (the reasoning is in
 [`apps/mobile/docs/webview`](../../../../mobile/docs/webview/README.md)). A person who grants partial
-access and picks nobody therefore sees the empty-list message, not the banner. The way out of a
+access and picks nobody therefore sees the empty-list message, not the notice. The way out of a
 short list is the search bar's link icon: a name and a number typed there reach somebody the picker
-never showed. The OS settings route stays on the banner.
+never showed. The OS settings route stays on the notice.
 
 ## The invite link
 
-The search bar's link icon (native), the web guide and the permission banner all open
+The search bar's link icon (native), the web guide and the permission notice all open
 `AddFriendSheet`: a name, a country and a mobile number. The country opens on the last explicit
 pick, else the device locale's region, else Korea — most invitees are Korean, and a region-less
 locale (`ko`) must not make the common case start with "pick a country". A pasted `+81…` moves the

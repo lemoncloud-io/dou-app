@@ -8,18 +8,31 @@ import {
 } from 'react-native-image-picker';
 import { type DocumentPickerResponse, pick, types } from '@react-native-documents/picker';
 import Contacts, { type Contact } from 'react-native-contacts';
+import { openSettings } from 'react-native-permissions';
+import type { SettingsTarget } from '@chatic/bridge-messages';
 import type { Logger, ObservationData } from '@chatic/logger';
 import type { ContactsReadResult, IDeviceService } from './types';
 
 export class DeviceService implements IDeviceService {
     constructor(private readonly logger: Logger) {}
 
-    async openSettings(): Promise<boolean> {
+    async openSettings(target: SettingsTarget = 'app'): Promise<boolean> {
+        if (target === 'notifications' && (await this.openNotificationSettings())) return true;
         try {
             await Linking.openSettings();
             return true;
         } catch (error) {
             this.logger.error('DEVICE', 'Failed to open settings', error);
+            return false;
+        }
+    }
+
+    private async openNotificationSettings(): Promise<boolean> {
+        try {
+            await openSettings('notifications');
+            return true;
+        } catch (error) {
+            this.logger.warn('DEVICE', 'Could not open the notification settings, opening the app page', error);
             return false;
         }
     }

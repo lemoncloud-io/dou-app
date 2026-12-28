@@ -1,40 +1,37 @@
 import { useCallback, useRef } from 'react';
 
 import { logger } from '@chatic/logger';
-import { runtime } from '@chatic/runtime-react';
 
-import { cameraAccess } from '../bridge/cameraAccess';
+import { usePermissionGate } from '../features/permissions/hooks/usePermissionGate';
 import { prepareAvatar, type PickedAvatar } from '../utils/prepareAvatar';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const CAMERA_TAP_WINDOW_MS = 800;
 
-export type CameraBlockReason = 'refused' | 'late';
-
 export interface PickImageOptions {
     onPicked: (avatar: PickedAvatar) => void;
     onError: () => void;
-    onCameraBlocked?: (reason: CameraBlockReason) => void;
+    onCameraLate?: () => void;
+    albumLabel?: string;
 }
 
-export const usePickImage = ({ onPicked, onError, onCameraBlocked }: PickImageOptions) => {
+export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: PickImageOptions) => {
+    const camera = usePermissionGate('CAMERA', false);
     const inputRef = useRef<HTMLInputElement>(null);
     const cameraRef = useRef<HTMLInputElement>(null);
 
     const open = useCallback(() => inputRef.current?.click(), []);
 
     const openCamera = useCallback(() => {
-        if (runtime.media.cameraPermission === null || cameraAccess.isGranted()) {
-            cameraRef.current?.click();
-            return;
-        }
         const tappedAt = Date.now();
-        void cameraAccess.request().then(access => {
-            if (access === 'refused') onCameraBlocked?.('refused');
-            else if (Date.now() - tappedAt <= CAMERA_TAP_WINDOW_MS) cameraRef.current?.click();
-            else onCameraBlocked?.('late');
+        void camera.start({
+            onReady: () => {
+                if (Date.now() - tappedAt <= CAMERA_TAP_WINDOW_MS) cameraRef.current?.click();
+                else if (cameraRef.current) onCameraLate?.();
+            },
+            alternative: albumLabel ? { label: albumLabel, run: open } : undefined,
         });
-    }, [onCameraBlocked]);
+    }, [camera, onCameraLate, albumLabel, open]);
 
     const handleChange = useCallback(
         async (event: React.ChangeEvent<HTMLInputElement>) => {

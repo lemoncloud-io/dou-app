@@ -35,7 +35,12 @@ const createDeviceIds = (): NativeRuntimeRunOptions['deviceIds'] => {
 const deviceIds = createDeviceIds();
 
 const pushDelegate: NonNullable<NativeRuntimeRunOptions['push']> = {
-    fetchDeviceToken: () => acquirePushToken(provider.notificationService, Platform.OS).catch(() => null),
+    fetchDeviceToken: () =>
+        acquirePushToken(provider.notificationService, Platform.OS, { prompt: false }).catch(() => null),
+    subscribeTokenChange: onChange =>
+        provider.permissionService.onGranted(permission => {
+            if (permission === 'NOTIFICATIONS') onChange();
+        }),
     platform: Platform.OS,
     application: 'chatic',
     nativeRecordMirror: {

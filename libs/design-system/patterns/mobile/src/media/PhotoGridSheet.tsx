@@ -53,6 +53,7 @@ export interface PhotoGridSheetProps {
     onToggle: (photo: PhotoItem) => void;
     max: number;
     onCamera?: () => void;
+    cameraOffLabel?: string;
     onVisibleRangeChange?: (range: PhotoGridRange) => void;
     columns?: number;
     onColumnsChange?: (columns: number) => void;
@@ -219,6 +220,7 @@ export const PhotoGridSheet = ({
     onToggle,
     max,
     onCamera,
+    cameraOffLabel,
     onVisibleRangeChange,
     loading = false,
     columns,
@@ -417,10 +419,18 @@ export const PhotoGridSheet = ({
                     key="camera"
                     type="button"
                     onClick={onCamera}
+                    aria-label={cameraOffLabel ? `${text.camera}, ${cameraOffLabel}` : undefined}
                     style={style}
                     className="absolute flex flex-col items-center justify-center gap-1 bg-media-tile px-2 text-media-tile-foreground"
                 >
-                    <IconCameraSolid className="text-white" />
+                    <span className="relative flex">
+                        <IconCameraSolid className={cn('text-white', cameraOffLabel && 'opacity-40')} />
+                        {cameraOffLabel && (
+                            <span className="absolute -right-7 -top-2 whitespace-nowrap rounded-full bg-white px-1.5 text-[11px] font-semibold leading-[18px] text-black">
+                                {cameraOffLabel}
+                            </span>
+                        )}
+                    </span>
                     <span className="text-[14px] font-medium leading-[1.4] tracking-[-0.07px]">{text.camera}</span>
                 </button>
             );

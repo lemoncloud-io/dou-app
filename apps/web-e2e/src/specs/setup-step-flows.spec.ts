@@ -74,6 +74,39 @@ test('a group room is made in four steps, and its description is saved on the ro
     await expect(page).toHaveURL(new RegExp(`/channels/${created.id}/room$`));
 });
 
+test('a camera that is off is explained over the create dialog, which stays as it was', async ({
+    page,
+    backend,
+    shell,
+    evidence,
+}) => {
+    installCloud(backend, { profileInPlace: true });
+    shell.handle('GetPermissionStatus', data => ({
+        permission: data.permission,
+        status: data.permission === 'CAMERA' ? 'BLOCKED' : 'GRANTED',
+    }));
+    shell.handle('OpenSettings', () => undefined as never);
+    await page.goto('/');
+    await enterCloud(page);
+    await page.getByRole('button', { name: 'Create Chat', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Create Group' }).click();
+    await page.getByRole('dialog').getByRole('textbox').fill('Weekend Hike');
+    await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Room Photo' }).click();
+    await page.getByRole('button', { name: 'Take a photo' }).click();
+
+    const guide = page.getByTestId('permission-guide');
+    await expect(guide).toBeVisible();
+    await evidence.shot('the camera guide over the create dialog');
+    await guide.getByRole('button', { name: 'Open Settings' }).click();
+    await expect.poll(() => shell.received('OpenSettings').length).toBe(1);
+
+    shell.push('OnBackPressed', {});
+    await expect(guide).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Add a photo and a description' })).toBeVisible();
+    expect(shell.received('RequestPermission').filter(({ data }) => data.permission === 'CAMERA')).toHaveLength(0);
+});
+
 test('a place is made, then its profile, and the flow ends on a first-room offer', async ({
     page,
     backend,

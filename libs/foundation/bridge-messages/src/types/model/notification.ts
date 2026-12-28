@@ -2,7 +2,9 @@ import type { LocalBannerRequest, NotificationContent, ReceivedNotification } fr
 
 export type NotificationInfo = NotificationContent;
 
-export type FetchFcmTokenPayload = {};
+export type FetchFcmTokenPayload = {
+    prompt?: boolean;
+};
 
 export type DeleteFcmTokenPayload = {};
 

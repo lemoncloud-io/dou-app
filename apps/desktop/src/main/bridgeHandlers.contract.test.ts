@@ -78,6 +78,7 @@ const DESKTOP_UNSUPPORTED = {
     ReleaseShareIntake: PHONE,
     SaveShareDestinations: PHONE,
     RequestPermission: PHONE,
+    GetPermissionStatus: PHONE,
     OpenURL: BROWSER,
     SendSms: PHONE,
     FetchAppIcon: PHONE,

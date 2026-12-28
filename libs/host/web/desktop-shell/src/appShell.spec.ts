@@ -30,6 +30,7 @@ describe('desktopShellAppShell — the desktop app', () => {
             appIcon: null,
             storeUpdate: null,
             systemSettings: null,
+            permissions: null,
         });
     });
 

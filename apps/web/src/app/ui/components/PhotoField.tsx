@@ -8,7 +8,7 @@ import { BottomSheet, SheetAction } from '@chatic/design-system-patterns-mobile'
 import { draftAvatar, hasAvatar, runtime, type AvatarRef } from '@chatic/runtime-react';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { type CameraBlockReason, usePickImage } from '../../hooks/usePickImage';
+import { usePickImage } from '../../hooks/usePickImage';
 
 import type { AvatarChange } from '../../utils/prepareAvatar';
 
@@ -39,12 +39,12 @@ export const PhotoField = ({
     const { toast } = useToast();
     const [sheetOpen, setSheetOpen] = useState(false);
 
-    const onCameraBlocked = (reason: CameraBlockReason) =>
-        toast({
-            title: t(reason === 'refused' ? 'photoSheet.cameraRefused' : 'photoSheet.tapAgain'),
-            variant: reason === 'refused' ? 'destructive' : undefined,
-        });
-    const photo = usePickImage({ onPicked: onChange, onError, onCameraBlocked });
+    const photo = usePickImage({
+        onPicked: onChange,
+        onError,
+        onCameraLate: () => toast({ title: t('photoSheet.tapAgain') }),
+        albumLabel: t('photoSheet.album'),
+    });
 
     const shown = draftAvatar(change, current);
     const removal = hasAvatar(current) ? null : undefined;

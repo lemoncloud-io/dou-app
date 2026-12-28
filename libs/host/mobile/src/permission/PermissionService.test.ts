@@ -1,4 +1,6 @@
-import { check, request, requestNotifications } from 'react-native-permissions';
+import { check, checkNotifications, request, requestNotifications } from 'react-native-permissions';
+
+import { Platform } from 'react-native';
 
 import { PermissionService } from './PermissionService';
 
@@ -17,7 +19,12 @@ jest.mock('react-native-permissions', () => ({
     requestNotifications: jest.fn(),
     PERMISSIONS: {
         IOS: { CONTACTS: 'ios.contacts', CAMERA: 'ios.camera', PHOTO_LIBRARY: 'ios.photo', MICROPHONE: 'ios.mic' },
-        ANDROID: { READ_CONTACTS: 'and.contacts', CAMERA: 'and.camera', READ_MEDIA_IMAGES: 'and.images' },
+        ANDROID: {
+            READ_CONTACTS: 'and.contacts',
+            CAMERA: 'and.camera',
+            READ_MEDIA_IMAGES: 'and.images',
+            READ_MEDIA_VISUAL_USER_SELECTED: 'and.partial',
+        },
     },
     RESULTS: {
         GRANTED: 'granted',
@@ -130,5 +137,88 @@ describe('PermissionService request', () => {
         const service = new PermissionService(logger);
 
         await expect(service.request('CAMERA')).resolves.toBe('DENIED');
+    });
+});
+
+describe('PermissionService read', () => {
+    const platform = Platform as unknown as { OS: string; Version: string | number };
+    const on = (OS: string, Version: string | number) => Object.assign(platform, { OS, Version });
+    const answers = (results: Record<string, string>) =>
+        (check as jest.Mock).mockImplementation(async (permission: string) => results[permission] ?? 'denied');
+
+    beforeEach(() => jest.clearAllMocks());
+    afterEach(() => on('ios', '17.0'));
+
+    it.each([
+        ['granted', 'GRANTED'],
+        ['limited', 'LIMITED'],
+        ['denied', 'DENIED'],
+        ['blocked', 'BLOCKED'],
+        ['unavailable', 'UNAVAILABLE'],
+    ])('reads %s as %s without asking', async (result, status) => {
+        (check as jest.Mock).mockResolvedValue(result);
+        (checkNotifications as jest.Mock).mockResolvedValue({ status: result });
+        const service = new PermissionService(logger);
+
+        await expect(service.read('PHOTO_LIBRARY')).resolves.toBe(status);
+        await expect(service.read('NOTIFICATIONS')).resolves.toBe(status);
+        expect(request).not.toHaveBeenCalled();
+        expect(requestNotifications).not.toHaveBeenCalled();
+    });
+
+    it('passes a failed read on instead of guessing a status', async () => {
+        (check as jest.Mock).mockRejectedValue(new Error('boom'));
+
+        await expect(new PermissionService(logger).read('CAMERA')).rejects.toThrow('boom');
+    });
+
+    it.each([
+        [32, 'BLOCKED'],
+        [33, 'DENIED'],
+    ])('reads notifications turned off on Android API %s as %s', async (version, status) => {
+        on('android', version);
+        (checkNotifications as jest.Mock).mockResolvedValue({ status: 'denied' });
+
+        await expect(new PermissionService(logger).read('NOTIFICATIONS')).resolves.toBe(status);
+    });
+
+    it.each([
+        [34, 'LIMITED'],
+        [33, 'DENIED'],
+    ])('reads photos picked one by one on Android API %s as %s', async (version, status) => {
+        on('android', version);
+        answers({ 'and.partial': 'granted' });
+
+        await expect(new PermissionService(logger).read('PHOTO_LIBRARY')).resolves.toBe(status);
+    });
+
+    it('answers a photo request GRANTED when the person picked some photos on Android 14', async () => {
+        on('android', 34);
+        (request as jest.Mock).mockResolvedValue('denied');
+        answers({ 'and.partial': 'granted' });
+
+        await expect(new PermissionService(logger).request('PHOTO_LIBRARY')).resolves.toBe('GRANTED');
+    });
+});
+
+describe('PermissionService onGranted', () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    it('tells listeners which permission was granted, until they leave, and stays quiet on a refusal', async () => {
+        const service = new PermissionService(logger);
+        const listener = jest.fn();
+        const leave = service.onGranted(listener);
+
+        (requestNotifications as jest.Mock).mockResolvedValueOnce({ status: 'blocked' });
+        await service.request('NOTIFICATIONS');
+        expect(listener).not.toHaveBeenCalled();
+
+        (requestNotifications as jest.Mock).mockResolvedValue({ status: 'granted' });
+        await service.request('NOTIFICATIONS');
+        expect(listener).toHaveBeenCalledWith('NOTIFICATIONS');
+
+        leave();
+        await service.request('NOTIFICATIONS');
+        expect(listener).toHaveBeenCalledTimes(1);
     });
 });

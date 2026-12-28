@@ -2,17 +2,21 @@ import '@testing-library/jest-dom';
 
 import type { ReactNode } from 'react';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { prepareImage } from '@chatic/host-web-browser';
 
 import { PhotoField, type PhotoFieldProps } from './PhotoField';
 
 const toast = jest.fn();
-let mockCameraPermission: { request: jest.Mock } | null = null;
+type Start = { onReady?: (answer: string) => void; alternative?: { label: string; run?: () => void } };
+const mockStart = jest.fn<Promise<void>, [Start]>();
 
 jest.mock('@chatic/host-web-browser', () => ({ AVATAR_IMAGE: {}, prepareImage: jest.fn() }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('../../features/permissions/hooks/usePermissionGate', () => ({
+    usePermissionGate: (kind: string) => ({ start: (options: Start) => mockStart(kind === 'CAMERA' ? options : {}) }),
+}));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('@chatic/runtime-react', () => ({
     ...jest.requireActual('@chatic/runtime'),
@@ -25,11 +29,6 @@ jest.mock('@chatic/runtime-react', () => ({
                 avatar?: { kind: string; src?: string };
                 children: (src?: string) => ReactNode;
             }) => children(avatar?.src),
-        },
-        media: {
-            get cameraPermission() {
-                return mockCameraPermission;
-            },
         },
     },
 }));
@@ -54,7 +53,7 @@ const cameraInput = () => screen.getByTestId('photo-camera-input') as HTMLInputE
 
 beforeEach(() => {
     jest.clearAllMocks();
-    mockCameraPermission = null;
+    mockStart.mockImplementation(async ({ onReady }) => onReady?.('granted'));
 });
 
 describe('PhotoField', () => {
@@ -111,18 +110,39 @@ describe('PhotoField', () => {
         expect(cameraInput()).toHaveAttribute('capture', 'environment');
     });
 
-    it('says so instead of opening the camera when the permission is refused', async () => {
-        mockCameraPermission = { request: jest.fn().mockResolvedValue('DENIED') };
-        renderField();
-        const cameraClick = jest.spyOn(cameraInput(), 'click');
-
+    const tapCamera = async () => {
         openSheet();
         fireEvent.click(await screen.findByRole('button', { name: 'photoSheet.camera' }));
+        return mockStart.mock.calls[0][0];
+    };
 
-        await waitFor(() =>
-            expect(toast).toHaveBeenCalledWith({ title: 'photoSheet.cameraRefused', variant: 'destructive' })
-        );
+    it('leaves the camera shut while the permission is explained, and offers the album there instead', async () => {
+        mockStart.mockResolvedValue(undefined);
+        renderField();
+        const cameraClick = jest.spyOn(cameraInput(), 'click');
+        const albumClick = jest.spyOn(albumInput(), 'click');
+
+        const { alternative } = await tapCamera();
+
         expect(cameraClick).not.toHaveBeenCalled();
+        expect(toast).not.toHaveBeenCalled();
+        expect(alternative?.label).toBe('photoSheet.album');
+        alternative?.run?.();
+        expect(albumClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for another tap when the permission came after the tap had worn off', async () => {
+        mockStart.mockResolvedValue(undefined);
+        renderField();
+        const cameraClick = jest.spyOn(cameraInput(), 'click');
+        const { onReady } = await tapCamera();
+
+        const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000);
+        onReady?.('granted');
+        later.mockRestore();
+
+        expect(cameraClick).not.toHaveBeenCalled();
+        expect(toast).toHaveBeenCalledWith({ title: 'photoSheet.tapAgain' });
     });
 
     it('hands over the resized picture, and reports a picture over 10 MB without resizing it', async () => {

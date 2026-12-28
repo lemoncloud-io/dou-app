@@ -82,7 +82,8 @@
             "subscription-purchase.spec.ts",
             "subscription-web-checkout.spec.ts",
             "visual/screens.spec.ts"
-        ]
+        ],
+        "permissions": ["device-permissions.spec.ts"]
     },
     "crossCutting": [
         "app-resume.spec.ts",

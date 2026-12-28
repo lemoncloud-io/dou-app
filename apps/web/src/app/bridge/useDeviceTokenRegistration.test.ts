@@ -24,6 +24,7 @@ import { resetHostProfileForTests } from '@chatic/bridge-client';
 import { logger } from '@chatic/logger';
 
 import { appBridge } from './appBridge';
+import { permissionGrants } from './permissionGrants';
 import { useDeviceTokenRegistration } from './useDeviceTokenRegistration';
 
 const mockRuntimeHook = runtime.push.useDeviceTokenRegistration as jest.Mock;
@@ -53,6 +54,22 @@ describe('useDeviceTokenRegistration, the delegate built from the push port', ()
         renderHook(() => useDeviceTokenRegistration());
 
         expect(mockRuntimeHook).toHaveBeenLastCalledWith(null);
+    });
+
+    it('registers again the moment notifications are allowed, and for no other permission', () => {
+        window.CHATIC_APP_PLATFORM = 'ios';
+        renderHook(() => useDeviceTokenRegistration());
+        const onChange = jest.fn();
+        const stop = lastDelegate().subscribeTokenChange(onChange);
+
+        permissionGrants.announce('CAMERA');
+        expect(onChange).not.toHaveBeenCalled();
+        permissionGrants.announce('NOTIFICATIONS');
+        expect(onChange).toHaveBeenCalledTimes(1);
+
+        stop();
+        permissionGrants.announce('NOTIFICATIONS');
+        expect(onChange).toHaveBeenCalledTimes(1);
     });
 
     it('hands over a delegate with the platform and application in the app', () => {

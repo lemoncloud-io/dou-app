@@ -1,4 +1,4 @@
-export const BRIDGE_VERSION = '2.36.0' as const;
+export const BRIDGE_VERSION = '2.37.0' as const;
 
 export const BRIDGE_VERSION_INFO = {
     bridgeVersion: BRIDGE_VERSION,

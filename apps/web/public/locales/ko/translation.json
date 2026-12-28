@@ -183,7 +183,8 @@
                 "app": "앱 설정",
                 "support": "지원 및 정보"
             },
-            "help": "도움말"
+            "help": "도움말",
+            "appPermissions": "앱 권한"
         },
         "lab": {
             "title": "실험실",
@@ -1639,15 +1640,6 @@
                 "limit": "한 번에 {{max}}개까지 보낼 수 있어요",
                 "empty": "빈 파일은 보낼 수 없어요"
             },
-            "permission": {
-                "cameraTitle": "카메라에 대한 액세스 권한이 없어요",
-                "photosTitle": "사진에 대한 액세스 권한이 없어요",
-                "description": "설정 앱에서 권한을 수정할 수 있어요",
-                "cancel": "취소",
-                "settings": "설정하기",
-                "microphoneTitle": "마이크에 대한 액세스 권한이 없어요",
-                "microphoneDescription": "설정에서 마이크를 허용해 주세요"
-            },
             "preview": "사진",
             "previewCount": "사진 {{count}}장",
             "previewVideo": "동영상",
@@ -1795,6 +1787,24 @@
                 "again": "공유할 준비가 됐어요. 다시 눌러 주세요",
                 "failed": "파일을 공유하지 못했어요",
                 "saveFailed": "파일을 저장하지 못했어요"
+            },
+            "off": "꺼짐",
+            "photosOff": {
+                "hint": "켜면 최근 사진이 여기에 보여요",
+                "turnOn": "켜기"
+            },
+            "photosAsk": {
+                "title": "최근 사진을 바로 고를 수 있어요",
+                "hint": "사진 접근을 허용하면 여기에 보여요"
+            },
+            "photosEmpty": {
+                "title": "사진이 없어요",
+                "hint": "이 기기에 저장된 사진과 동영상이 여기에 보여요"
+            },
+            "photosNoneChosen": {
+                "title": "선택한 사진이 없어요",
+                "hint": "DoU에서 볼 사진을 골라 주세요",
+                "choose": "사진 선택"
             }
         },
         "preview": {
@@ -2313,10 +2323,9 @@
             "title": "초대 링크로 친구를 초대해 보세요",
             "description": "이름과 전화번호를 입력하면 초대 링크가 만들어져요. 링크를 공유해 친구를 대화에 초대할 수 있어요."
         },
-        "permissionDenied": {
-            "title": "연락처 접근 허용이 꺼져 있어요",
-            "description": "친구를 빠르게 찾고, 대화를 시작하려면 연락처 접근 권한이 필요합니다. 연락처 정보는 친구 선택 및 초대에만 사용되며 안전하게 보호됩니다.",
-            "action": "설정에서 연락처 허용하기"
+        "loadFailed": {
+            "title": "연락처를 불러오지 못했어요",
+            "retry": "다시 시도"
         }
     },
     "inviteLink": {
@@ -2958,14 +2967,9 @@
             "codeLabel": "로그인 번호",
             "scan": "QR 찍기",
             "scanHint": "다른 기기 화면의 QR을 네모 안에 비추면 됩니다",
-            "scanDenied": "카메라를 쓸 수 없습니다. 설정에서 카메라를 허용하거나 번호를 입력하면 됩니다.",
-            "cameraRefused": {
-                "title": "카메라에 대한 액세스 권한이 없어요",
-                "description": "설정 앱에서 카메라를 허용하면 QR을 찍을 수 있습니다.",
-                "settings": "설정 열기"
-            },
             "scanOldApp": "앱을 업데이트하면 QR을 찍을 수 있습니다. 지금은 번호를 입력하면 됩니다.",
             "scanNotOurs": "DoU 로그인 QR이 아닙니다",
+            "scanBlocked": "카메라를 열지 못했어요. 번호를 입력해 주세요.",
             "scanNoQr": "QR을 읽지 못했습니다. 다시 찍거나 번호를 입력하면 됩니다.",
             "question": "이 기기를 로그인시킬까요?",
             "justShown": "방금 QR을 띄운 기기",
@@ -3538,13 +3542,87 @@
             }
         }
     },
+    "permissions": {
+        "actions": {
+            "continue": "계속",
+            "allow": "허용하기",
+            "openSettings": "설정 열기"
+        },
+        "steps": {
+            "openApp": "1. 설정에서 DoU 열기",
+            "turnOn": "2. {{name}} 켜기"
+        },
+        "status": {
+            "granted": "허용됨",
+            "limited": "일부 허용",
+            "off": "꺼짐",
+            "notAsked": "아직 묻지 않음",
+            "unavailable": "사용할 수 없음"
+        },
+        "sample": {
+            "sender": "디자인 모임",
+            "message": "자료 올려 두었어요"
+        },
+        "alternatives": {
+            "album": "앨범에서 선택",
+            "files": "파일에서 선택",
+            "enterCode": "번호 입력",
+            "close": "닫기",
+            "later": "나중에",
+            "phone": "번호로 초대"
+        },
+        "page": {
+            "title": "앱 권한"
+        },
+        "notifications": {
+            "name": "알림",
+            "use": "새 메시지 · 멘션 · 클라우드 소식",
+            "offTitle": "알림이 꺼져 있어요",
+            "reason": "지금은 앱을 열어야 새 메시지를 볼 수 있어요.",
+            "headline": "알림을 켜면 새 메시지를 바로 알 수 있어요",
+            "granted": "알림이 켜졌어요",
+            "firstTitle": "새 메시지가 오면 알려 드릴게요",
+            "firstReason": "대화방 메시지와 나를 부른 멘션, 클라우드 준비 소식을 알림으로 보내요."
+        },
+        "camera": {
+            "name": "카메라",
+            "use": "사진 촬영 · QR 로그인",
+            "offTitle": "카메라가 꺼져 있어요",
+            "reason": "사진을 찍어 보내거나 QR로 로그인하려면 카메라가 필요해요.",
+            "headline": "카메라를 켜면 바로 찍어 보낼 수 있어요",
+            "granted": "카메라가 켜졌어요"
+        },
+        "microphone": {
+            "name": "마이크",
+            "use": "음성 메시지 녹음",
+            "offTitle": "마이크가 꺼져 있어요",
+            "reason": "음성 메시지를 녹음하려면 마이크가 필요해요.",
+            "headline": "마이크를 켜면 음성 메시지를 보낼 수 있어요",
+            "granted": "마이크가 켜졌어요"
+        },
+        "photos": {
+            "name": "사진",
+            "use": "앨범에서 보내기 · 사진 저장",
+            "offTitle": "사진 접근이 꺼져 있어요",
+            "reason": "앨범에서 사진과 동영상을 골라 보내려면 사진 접근이 필요해요.",
+            "headline": "사진 접근을 켜면 앨범에서 골라 보낼 수 있어요",
+            "granted": "사진 접근이 켜졌어요"
+        },
+        "contacts": {
+            "name": "연락처",
+            "use": "친구 초대",
+            "offTitle": "연락처 접근이 꺼져 있어요",
+            "reason": "연락처에서 친구를 골라 초대하려면 연락처 접근이 필요해요.",
+            "headline": "연락처 접근을 켜면 친구를 골라 초대할 수 있어요",
+            "granted": "연락처 접근이 켜졌어요"
+        }
+    },
     "photoSheet": {
         "title": "사진",
         "description": "사진을 고르거나 지울 수 있어요.",
         "album": "앨범에서 선택",
         "camera": "카메라로 촬영",
         "remove": "사진 지우기",
-        "cameraRefused": "카메라 권한이 필요해요. 기기 설정에서 허용해 주세요.",
         "tapAgain": "다시 눌러 주세요"
     },
     "stepFlow": {

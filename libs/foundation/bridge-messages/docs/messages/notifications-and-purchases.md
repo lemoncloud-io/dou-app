@@ -5,7 +5,9 @@ for conventions.
 
 ## Notifications and badge
 
-- **`FetchFcmToken`** (web→native) — the device's FCM token (`token`).
+- **`FetchFcmToken`** (web→native) — the device's push token (`token`). `prompt: false` never shows the OS
+  prompt: without the permission the request fails. Absent, or on an app that does not know it, the app
+  asks for the notification permission first.
 - **`DeleteFcmToken`** — delete it. Exists so the re-registration path can be exercised: `FetchFcmToken` is
   read-only and cannot stand in for it (debug panel).
 - **`OnReceiveNotification`** (native→web push) — a notification was received or opened; carries

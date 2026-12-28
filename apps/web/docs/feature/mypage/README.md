@@ -36,6 +36,7 @@ plus feedback's, whose screen lives in another feature.
 | `MyKeysPage`                                                    | `/mypage/keys`                   | the access keys the signed-in user holds, by cloud                                                                                              |
 | `SettingsPage`                                                  | `/mypage/settings`               | device and app preferences, version, logout                                                                                                     |
 | `NotificationSettingsPage`                                      | `/mypage/settings/notifications` | push mute and message preview                                                                                                                   |
+| `AppPermissionsPage` ([permissions](../permissions/README.md))  | `/mypage/settings/permissions`   | the five device permissions and their state; the row is drawn only in an app that can say                                                       |
 | `LabPage`                                                       | `/mypage/settings/lab`           | experiments, the mini app card with DoU's games, debug-only pages, the debug unlock                                                             |
 | `PolicyListPage` · `TermsPage` · `PrivacyPage` · `LicensesPage` | `/mypage/policy/*`               | the legal text; terms and privacy read the published edition through `PolicyEditionView` and offer a retry when it cannot be read               |
 

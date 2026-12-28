@@ -103,7 +103,7 @@ const actionButton = (label: string, onClick: () => void) => (
     </ToastAction>
 );
 
-const report = (context: AppContext, file: ChatFileSlot, outcome: FileExportOutcome): void => {
+const report = (context: AppContext, file: ChatFileSlot, outcome: FileExportOutcome, retry: () => void): void => {
     const { t } = context;
     switch (outcome.kind) {
         case 'saved': {
@@ -116,11 +116,12 @@ const report = (context: AppContext, file: ChatFileSlot, outcome: FileExportOutc
             return;
         }
         case 'permission': {
-            const settings = t('chat.attach.export.settings');
             toast({
                 title: t('chat.attach.fileCard.storagePermission'),
                 variant: 'destructive',
-                action: actionButton(settings, () => runtime.appShell.systemSettings?.open()),
+                action: outcome.canAskAgain
+                    ? actionButton(t('permissions.actions.allow'), retry)
+                    : actionButton(t('chat.attach.export.settings'), () => runtime.appShell.systemSettings?.open()),
             });
             return;
         }
@@ -168,7 +169,7 @@ const perform = async (
         downloading.delete(file.key);
         changed();
     }
-    if (!quiet) report(context, file, outcome);
+    if (!quiet) report(context, file, outcome, () => void perform(context, use, file));
     return outcome;
 };
 
@@ -180,7 +181,7 @@ const reportBatch = (
     const { t } = context;
     const first = outcomes.find(outcome => outcome?.kind === 'permission' || outcome?.kind === 'save-update-required');
     if (first) {
-        report(context, {} as ChatFileSlot, first);
+        report(context, {} as ChatFileSlot, first, retry);
         return;
     }
     const failed = outcomes.filter(outcome => outcome?.kind === 'failed').length;
@@ -246,7 +247,7 @@ const saveFiles = async (context: Context, list: readonly BatchFile[], refresh: 
     const inApp = { ...context, transfers };
     const outcomes: (FileExportOutcome | undefined)[] = [];
     for (const { file, chatId } of list) outcomes.push(await perform({ ...inApp, chatId }, 'save', file, true));
-    const failed = list.filter((_, at) => outcomes[at]?.kind === 'failed');
+    const failed = list.filter((_, at) => outcomes[at]?.kind === 'failed' || outcomes[at]?.kind === 'permission');
     reportBatch(inApp, outcomes, () => void saveFiles(context, failed, refresh));
 };
 

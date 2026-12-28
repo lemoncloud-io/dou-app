@@ -109,6 +109,7 @@ export const ROUTES = {
         settings: {
             root: '/mypage/settings',
             notifications: '/mypage/settings/notifications',
+            permissions: '/mypage/settings/permissions',
             lab: '/mypage/settings/lab',
         },
         policy: {

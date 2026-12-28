@@ -15,7 +15,8 @@ export const mobileShellPush =
                 }),
         },
         deviceToken: {
-            fetch: async () => (await bridge.request({ type: 'FetchFcmToken', data: {} }))?.data?.token ?? null,
+            fetch: async () =>
+                (await bridge.request({ type: 'FetchFcmToken', data: { prompt: false } }))?.data?.token ?? null,
         },
         tokenRenewal: null,
         localBanner: null,
