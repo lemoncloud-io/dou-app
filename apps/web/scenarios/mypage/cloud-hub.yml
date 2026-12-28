@@ -79,7 +79,9 @@ scenarios:
       title: Pressing the profile row opens the cloud name editor
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -106,7 +108,9 @@ scenarios:
       title: Pressing the information row opens the cloud information
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -134,7 +138,9 @@ scenarios:
       title: Pressing the places row opens the cloud's place list
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -161,8 +167,9 @@ scenarios:
       title: Pressing the keys row opens the cloud's access keys
       type: happy
       priority: P1
-      status: ready
-      note: The keys screen's header carries the same words as the hub row, so the hub's other rows being gone is what tells the two apart.
+      status: blocked
+      blocked_by: seed
+      note: "Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The keys screen's header carries the same words as the hub row, so the hub's other rows being gone is what tells the two apart."
       actors: [owner]
       seed: base
       given:
@@ -189,7 +196,9 @@ scenarios:
       title: Pressing the usage row opens the cloud's usage
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:

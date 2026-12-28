@@ -58,7 +58,9 @@ scenarios:
       title: Cancelling closes the dialog and releases nothing
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -196,8 +198,9 @@ scenarios:
       title: The confirm text names the cloud that would be released
       type: boundary
       priority: P1
-      status: ready
-      note: 'The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.'
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.'
       actors: [owner]
       seed: base
       given:
@@ -240,7 +243,9 @@ scenarios:
       title: For the cloud the owner is inside, the confirm text carries one more warning line
       type: multi
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:

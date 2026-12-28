@@ -3,26 +3,27 @@ screen:
     kind: overlay
     sources:
         - apps/web/src/app/features/pairing/pages/PairingApprovePage.tsx
-        - libs/design-system/patterns/mobile/src/overlay/AlertDialog.tsx
-    docs: apps/web/docs/feature/pairing/README.md
+        - apps/web/src/app/features/permissions/components/PermissionGuideScreen.tsx
+        - apps/web/src/app/features/permissions/lib/permissionGate.ts
+    docs: apps/web/docs/feature/permissions/README.md
     not_applicable:
         - type: empty
-          reason: The dialog holds a sentence and two buttons, no list data.
+          reason: The guide holds a picture, a sentence and its buttons, no list data.
         - type: error
-          reason: The dialog calls no server and takes no input that could fail.
+          reason: The guide calls no server and takes no input that could fail.
         - type: permission
           reason: It opens only after the camera was refused, for whoever is on the approval screen.
         - type: boundary
-          reason: The dialog takes no input and has no count or size limit.
+          reason: The guide takes no input and has no count or size limit.
         - type: offline
-          reason: The dialog calls no server.
+          reason: The guide calls no server.
         - type: multi
-          reason: Nothing another device does reaches the dialog.
+          reason: Nothing another device does reaches the guide.
         - type: restore
-          reason: The dialog leaves no state on the screen apart from the note its navigation scenario covers.
+          reason: The guide leaves no state on the screen apart from the notice its navigation scenario covers.
 scenarios:
     - id: web.pairing.camera-refused-dialog.open-settings
-      title: Open Settings closes the dialog and hands over to the device settings
+      title: Open Settings on the camera guide hands over to the device settings
       type: happy
       priority: P2
       status: blocked
@@ -33,6 +34,7 @@ scenarios:
       given:
           - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
           - owner runs in the phone app shell, where the page can open the back camera
+          - the camera permission was refused for good, so only the device settings can turn it on
       steps:
           - actor: owner
             do: open the approval screen
@@ -41,20 +43,18 @@ scenarios:
             do: press the scan button
             target: { role: button, name: 't:pairing.approve.scan' }
           - actor: owner
-            do: refuse the camera permission prompt
-          - actor: owner
-            do: press open settings
-            target: { role: button, name: 't:pairing.approve.cameraRefused.settings' }
+            do: press the open settings button of the guide
+            target: { role: button, name: 't:permissions.actions.openSettings' }
       expect:
           - actor: owner
-            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
-            assert: { count: 0 }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { visible: true }
             within_ms: 5000
       e2e:
           - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
 
     - id: web.pairing.camera-refused-dialog.cancel
-      title: Cancel closes the dialog
+      title: Closing the camera guide returns to the approval screen
       type: happy
       priority: P2
       status: blocked
@@ -65,6 +65,7 @@ scenarios:
       given:
           - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
           - owner runs in the phone app shell, where the page can open the back camera
+          - the camera permission was refused for good, so only the device settings can turn it on
       steps:
           - actor: owner
             do: open the approval screen
@@ -73,13 +74,11 @@ scenarios:
             do: press the scan button
             target: { role: button, name: 't:pairing.approve.scan' }
           - actor: owner
-            do: refuse the camera permission prompt
-          - actor: owner
-            do: cancel the dialog
-            target: { role: button, name: 't:common.cancel' }
+            do: close the guide
+            target: { role: button, name: 't:common.close' }
       expect:
           - actor: owner
-            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
@@ -87,7 +86,7 @@ scenarios:
             assert: { visible: true }
 
     - id: web.pairing.camera-refused-dialog.note-stays-after-close
-      title: After the dialog is closed the note about allowing the camera or typing the number stays on the screen
+      title: After the guide is closed the notice that the camera is off stays on the screen
       type: navigation
       priority: P2
       status: blocked
@@ -98,6 +97,7 @@ scenarios:
       given:
           - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
           - owner runs in the phone app shell, where the page can open the back camera
+          - the camera permission was refused for good, so only the device settings can turn it on
       steps:
           - actor: owner
             do: open the approval screen
@@ -106,15 +106,13 @@ scenarios:
             do: press the scan button
             target: { role: button, name: 't:pairing.approve.scan' }
           - actor: owner
-            do: refuse the camera permission prompt
-          - actor: owner
-            do: cancel the dialog
-            target: { role: button, name: 't:common.cancel' }
+            do: close the guide
+            target: { role: button, name: 't:common.close' }
       expect:
           - actor: owner
-            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
-            target: { text: 't:pairing.approve.scanDenied' }
+            target: { text: 't:permissions.camera.offTitle' }
             assert: { visible: true }

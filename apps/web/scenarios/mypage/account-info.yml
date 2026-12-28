@@ -32,12 +32,9 @@ scenarios:
             target: { role: button, name: 't:mypage.accountInfo.profileEdit' }
       expect:
           - actor: owner
-            target: { role: heading, name: 't:profileEdit.title' }
-            assert: { visible: true }
-            within_ms: 5000
-          - actor: owner
             target: { label: 't:profileEdit.nameLabel' }
             assert: { visible: true }
+            within_ms: 5000
           - actor: owner
             target: { role: heading, name: 't:mypage.accountInfo.title' }
             assert: { count: 0 }

@@ -23,8 +23,9 @@ scenarios:
       title: The cloud's name, recovery email and status are shown
       type: happy
       priority: P0
-      status: ready
-      note: The created date is drawn only when the relay sends one, and its value is seed data, so only the labels and the status word are asserted.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The created date is drawn only when the relay sends one, and its value is seed data, so only the labels and the status word are asserted.'
       actors: [owner]
       seed: base
       given:
@@ -58,7 +59,9 @@ scenarios:
       title: Pressing the release row opens the confirm dialog
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -151,7 +154,9 @@ scenarios:
       title: A cloud without a recovery email says "not registered", offers to register and explains what the address is for
       type: empty
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -181,7 +186,9 @@ scenarios:
       title: Back returns from the cloud information to the hub
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:

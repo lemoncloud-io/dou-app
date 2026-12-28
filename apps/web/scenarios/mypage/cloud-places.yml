@@ -109,8 +109,9 @@ scenarios:
       title: Pressing a place row opens that place's settings
       type: happy
       priority: P1
-      status: ready
-      note: The row's name is the place's own name, which is seed data, so the step has no target.
+      status: blocked
+      blocked_by: seed
+      note: "Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The row's name is the place's own name, which is seed data, so the step has no target."
       actors: [owner]
       seed: chatting
       given:
@@ -139,8 +140,9 @@ scenarios:
       title: A cloud without a place shows the empty line
       type: empty
       priority: P1
-      status: ready
-      note: The empty line waits out a short cold-list window before it is drawn, hence the longer wait.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The empty line waits out a short cold-list window before it is drawn, hence the longer wait.'
       actors: [owner]
       seed: base
       given:
@@ -226,8 +228,9 @@ scenarios:
       title: Opening the places screen switches the whole app into that cloud, and it stays so after leaving
       type: multi
       priority: P1
-      status: ready
-      note: The extra warning line of the release confirm is drawn only for the cloud the session is inside, so it is the evidence here. It proves nothing if the session already started inside the seeded cloud.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The extra warning line of the release confirm is drawn only for the cloud the session is inside, so it is the evidence here. It proves nothing if the session already started inside the seeded cloud.'
       actors: [owner]
       seed: chatting
       given:
@@ -262,7 +265,9 @@ scenarios:
       title: Back returns from the places screen to the hub
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: chatting
       given:
@@ -327,8 +332,9 @@ scenarios:
       title: The section header shows the place count over the limit of five
       type: boundary
       priority: P2
-      status: ready
-      note: The figure is not translated copy; it is written literally for the one seeded place.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The figure is not translated copy; it is written literally for the one seeded place.'
       actors: [owner]
       seed: chatting
       given:
@@ -378,8 +384,9 @@ scenarios:
       title: When the session is already inside the cloud the list shows without another switch
       type: restore
       priority: P2
-      status: ready
-      note: That no second switch ran is seen only through the list coming back without the failure line; the "connecting" line being skipped is too brief to assert.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press. That no second switch ran is seen only through the list coming back without the failure line; the "connecting" line being skipped is too brief to assert.'
       actors: [owner]
       seed: chatting
       given:

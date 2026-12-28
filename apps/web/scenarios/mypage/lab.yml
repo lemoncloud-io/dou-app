@@ -6,7 +6,7 @@ screen:
         - apps/web/src/app/features/mypage/pages/LabPage.tsx
         - apps/web/src/app/features/mypage/components/MiniAppCard.tsx
         - apps/web/src/app/features/mypage/hooks/useMiniAppLauncher.ts
-        - apps/web/src/app/features/mypage/consts/inAppPages.ts
+        - apps/web/src/app/bridge/inAppPages.ts
         - apps/web/src/app/hooks/usePlaceInviteExperiment.ts
         - apps/web/src/app/hooks/useChatInputLockExperiment.ts
         - apps/web/src/app/features/debug/hooks/useDebugUnlock.ts
@@ -463,7 +463,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs a build whose page list in apps/web/src/app/features/mypage/consts/inAppPages.ts holds no mini app page; this build always lists three, so the card always has rows.
+      note: Needs a build whose page list in apps/web/src/app/bridge/inAppPages.ts holds no mini app page; this build always lists three, so the card always has rows.
       actors: [owner]
       seed: base
       given:
@@ -646,7 +646,7 @@ scenarios:
       type: permission
       priority: P2
       status: ready
-      note: The In-app card is drawn only when the build lists a debug page; apps/web/src/app/features/mypage/consts/inAppPages.ts lists none, so only the developer tools card can be seen. The hidden half needs a build that starts with debug mode off.
+      note: The In-app card is drawn only when the build lists a debug page; apps/web/src/app/bridge/inAppPages.ts lists none, so only the developer tools card can be seen. The hidden half needs a build that starts with debug mode off.
       actors: [owner]
       seed: base
       given:

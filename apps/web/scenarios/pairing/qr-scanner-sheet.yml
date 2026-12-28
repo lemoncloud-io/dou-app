@@ -93,7 +93,7 @@ scenarios:
             assert: { value: '' }
 
     - id: web.pairing.qr-scanner-sheet.camera-denied
-      title: Refusing the camera closes the scanner and opens the dialog that leads to Settings
+      title: With the camera refused the scanner does not open and the guide that leads to Settings shows
       type: permission
       priority: P1
       status: blocked
@@ -104,6 +104,7 @@ scenarios:
       given:
           - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
           - owner runs in the phone app shell, where the page can open the back camera
+          - the camera permission was refused for good, so only the device settings can turn it on
       steps:
           - actor: owner
             do: open the approval screen
@@ -111,21 +112,19 @@ scenarios:
           - actor: owner
             do: press the scan button
             target: { role: button, name: 't:pairing.approve.scan' }
-          - actor: owner
-            do: refuse the camera permission prompt
       expect:
           - actor: owner
             target: { testid: pairing-qr-scanner }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
-            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
             assert: { visible: true }
             within_ms: 5000
       cleanup:
           - actor: owner
-            do: cancel the dialog
-            target: { role: button, name: 't:common.cancel' }
+            do: close the guide
+            target: { role: button, name: 't:common.close' }
       e2e:
           - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
 
@@ -260,7 +259,7 @@ scenarios:
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
-            target: { role: alertdialog, name: 't:pairing.approve.cameraRefused.title' }
+            target: { role: dialog, name: 't:permissions.camera.headline' }
             assert: { count: 0 }
 
     - id: web.pairing.qr-scanner-sheet.no-get-user-media

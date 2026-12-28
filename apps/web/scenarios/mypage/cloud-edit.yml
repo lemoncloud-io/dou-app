@@ -4,6 +4,7 @@ screen:
     route: /mypage/cloud-manage/:cloudId/edit
     sources:
         - apps/web/src/app/features/mypage/pages/CloudEditPage.tsx
+        - apps/web/src/app/ui/components/EditScreen.tsx
         - apps/web/src/app/features/mypage/hooks/useOwnedCloud.ts
         - libs/design-system/components/mobile/src/input/TextField.tsx
         - libs/design-system/components/mobile/src/button/FloatingButton.tsx
@@ -17,8 +18,9 @@ scenarios:
       title: The owner saves a new cloud name, sees the success toast and is taken back
       type: happy
       priority: P0
-      status: ready
-      note: The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press. The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.'
       actors: [owner]
       seed: base
       given:
@@ -83,7 +85,9 @@ scenarios:
       title: Clearing the name turns the save button off
       type: empty
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -182,7 +186,9 @@ scenarios:
       title: Leaving with back and no save throws the typed name away
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -203,6 +209,9 @@ scenarios:
           - actor: owner
             do: press back in the header
             target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: leave without saving in the dialog that asks
+            target: { role: button, name: 't:mypage.cloudManage.edit.exitLeave' }
       expect:
           - actor: owner
             target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
@@ -289,7 +298,9 @@ scenarios:
       title: The name is cut at 20 characters and the counter reads 20
       type: boundary
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
@@ -322,7 +333,9 @@ scenarios:
       title: With nothing changed the save button is off
       type: boundary
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription: without one the management list has no cloud row to press.'
       actors: [owner]
       seed: base
       given:
