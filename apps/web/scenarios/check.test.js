@@ -298,3 +298,99 @@ test('checkout is set for a whole scenario, never by a step', () => {
         );
     }
 });
+
+function pushScenario(mutate) {
+    return problemsOf(doc => {
+        doc.scenarios[0].studio = { notify: 'inapp' };
+        doc.scenarios[0].steps = [
+            {
+                actor: 'owner',
+                do: 'receive a push',
+                studio: { push: { title: 'push ${run}', body: 'hello', room: ':channelId' } },
+            },
+        ];
+        mutate?.(doc.scenarios[0]);
+    });
+}
+
+test('a step sends a test push when the scenario shows pushes in the app', () => {
+    assert.deepEqual(pushScenario(), []);
+    for (const push of [{ title: 'a' }, { title: 'a', room: 'no-such.room_1:2' }]) {
+        assert.deepEqual(
+            pushScenario(scenario => {
+                scenario.steps[0].studio.push = push;
+            }),
+            [],
+            JSON.stringify(push)
+        );
+    }
+    assert.deepEqual(
+        pushScenario(scenario => {
+            scenario.cleanup = [{ actor: 'owner', do: 'restore notifications', studio: { notify: 'auto' } }];
+        }),
+        []
+    );
+});
+
+test('a malformed push and an unknown notify mode are refused', () => {
+    for (const push of [
+        {},
+        { title: '' },
+        { title: '  ' },
+        { title: 'a', room: ':roomId' },
+        { title: 'a', room: 'a b' },
+        { title: 'a', sender: 'b' },
+    ]) {
+        assertProblem(
+            pushScenario(scenario => {
+                scenario.steps[0].studio.push = push;
+            }),
+            /^schema: /
+        );
+    }
+    assertProblem(
+        pushScenario(scenario => {
+            scenario.studio.notify = 'os';
+        }),
+        /^schema: /
+    );
+});
+
+test('a push is refused outside steps and without notify inapp on the scenario', () => {
+    assertProblem(
+        pushScenario(scenario => {
+            scenario.studio.push = { title: 'a' };
+        }),
+        /studio sends studio\.push/
+    );
+    assertProblem(
+        pushScenario(scenario => {
+            scenario.cleanup = [{ actor: 'owner', do: 'push again', studio: { push: { title: 'a' } } }];
+        }),
+        /cleanup sends studio\.push/
+    );
+    for (const studio of [undefined, { notify: 'auto' }]) {
+        assertProblem(
+            pushScenario(scenario => {
+                scenario.studio = studio;
+                scenario.steps[0].studio.notify = 'inapp';
+            }),
+            /needs notify: inapp/
+        );
+    }
+});
+
+test('a step cannot push after switching notifications away from the app', () => {
+    assertProblem(
+        pushScenario(scenario => {
+            scenario.steps.unshift({ actor: 'owner', do: 'switch mode', studio: { notify: 'auto' } });
+        }),
+        /after a step set notify: auto/
+    );
+    assert.deepEqual(
+        pushScenario(scenario => {
+            scenario.steps.push({ actor: 'owner', do: 'switch mode', studio: { notify: 'auto' } });
+        }),
+        []
+    );
+});
