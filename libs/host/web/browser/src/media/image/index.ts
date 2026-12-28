@@ -10,3 +10,6 @@ export * from './strategies';
 
 export * from './policies';
 export * from './prepareImage';
+
+export * from './imageCache';
+export * from './sharedImageCache';

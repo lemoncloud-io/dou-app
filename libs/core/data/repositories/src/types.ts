@@ -60,6 +60,11 @@ export abstract class BaseRepository {
         throw new Error(`[Repository] ${fieldName} is required.`);
     }
 
+    protected undoing<T extends object>(patch: object, before: T): T {
+        const cleared = Object.fromEntries(Object.keys(patch).map(key => [key, undefined]));
+        return { ...cleared, ...before } as T;
+    }
+
     protected acceptsAnswer(requestContext: DataContext, source: ForeignDropSource): boolean {
         if (!isForeignContext(requestContext)) return true;
         foreignDropAggregator.record({

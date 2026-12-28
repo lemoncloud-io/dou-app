@@ -26,7 +26,8 @@ jest.mock('../../../hooks', () => ({
 }));
 jest.mock('../../channels/hooks', () => ({
     useCloudSelfChannels: () => ({ channels: mockSelfChannels, isLoading: false }),
-    useDmPeers: () => new Map([['dm-1', { id: 'alice', profileNick: 'Alice', thumbnail: 'alice.png' }]]),
+    useDmPeers: () =>
+        new Map([['dm-1', { id: 'alice', profileNick: 'Alice', avatar: { kind: 'inline', src: 'alice.png' } }]]),
 }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -58,14 +59,14 @@ describe('useShareDestinations', () => {
     it("lists notes-to-self, then 1:1s, then the place's rooms, named and pictured as home shows them", () => {
         const { result } = renderHook(() => useShareDestinations());
 
-        expect(
-            result.current.destinations.map(({ id, kind, title, avatarSrc }) => ({ id, kind, title, avatarSrc }))
-        ).toEqual([
-            { id: 'self', kind: 'self', title: 'Me', avatarSrc: 'me.png' },
-            { id: 'dm-1', kind: 'dm', title: 'Alice', avatarSrc: 'alice.png' },
-            { id: 'ch-1', kind: 'group', title: 'General', avatarSrc: undefined },
-            { id: 'ch-2', kind: 'group', title: 'Design', avatarSrc: undefined },
-        ]);
+        expect(result.current.destinations.map(({ id, kind, title, avatar }) => ({ id, kind, title, avatar }))).toEqual(
+            [
+                { id: 'self', kind: 'self', title: 'Me', avatar: { kind: 'inline', src: 'me.png' } },
+                { id: 'dm-1', kind: 'dm', title: 'Alice', avatar: { kind: 'inline', src: 'alice.png' } },
+                { id: 'ch-1', kind: 'group', title: 'General', avatar: { kind: 'none' } },
+                { id: 'ch-2', kind: 'group', title: 'Design', avatar: { kind: 'none' } },
+            ]
+        );
     });
 
     it("sends a room with no cloud on record to the session's cloud", () => {

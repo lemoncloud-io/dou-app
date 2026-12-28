@@ -20,7 +20,7 @@ const setup = () => {
         socket as unknown as ConstructorParameters<typeof ChatRepository>[0],
         local,
         context,
-        { start: jest.fn(), complete: jest.fn() }
+        { start: jest.fn(), complete: jest.fn(), read: jest.fn() }
     );
     const send = async (kind: string) => {
         if (kind === 'text') return repo.sendChat({ channelId, content });

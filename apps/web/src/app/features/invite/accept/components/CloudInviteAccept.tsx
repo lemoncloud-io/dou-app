@@ -10,7 +10,7 @@ import { InviteAcceptScreen } from './InviteAcceptScreen';
 import { VerifiedInviteAcceptScreen } from './VerifiedInviteAcceptScreen';
 import { useInviteAcceptPhoneVerifyEnabled } from '../../../../hooks/useCloudAccess';
 import { PlaceProfileCreateDialog } from '../../../../ui/components/PlaceProfileCreateDialog';
-import { useActivePlaceName, useSetMyPlaceProfile } from '../../../../hooks';
+import { useActivePlaceName, useSetMyPlaceProfile, type MyPlaceProfileInput } from '../../../../hooks';
 import { useSessionLogout } from '../../../../runtime/useSessionLogout';
 import { resolveInviteErrorKey, useInviteAccept } from '../hooks';
 import { resolveCloudInviteTargetKind } from '../lib/resolveCloudInviteTargetKind';
@@ -29,6 +29,8 @@ const resolveDialogVariant = (errorKey: string | null): InviteDialogVariant | nu
     return 'generic';
 };
 
+const alreadyAccepted = async () => true;
+
 interface CloudInviteAcceptProps {
     params: InviteParams;
 }
@@ -46,7 +48,7 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
     const setMyPlaceProfile = useSetMyPlaceProfile();
     const activePlaceName = useActivePlaceName();
     const [profileSaveFailed, setProfileSaveFailed] = useState(false);
-    const submitProfile = async (value: { nick: string; thumbnail?: string }) => {
+    const submitProfile = async (value: MyPlaceProfileInput) => {
         try {
             await setMyPlaceProfile(value);
         } catch (error) {
@@ -90,6 +92,7 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
                 placeName={activePlaceName || resolvePlaceDisplayName(info?.site$, { isDefaultCloud: false }, t)}
                 dismissible={profileSaveFailed}
                 onSubmit={submitProfile}
+                entry={{ request: alreadyAccepted, failedMessage: t('inviteAccept.enterFailed') }}
                 onDone={finishProfile}
                 onExit={finishProfile}
             />

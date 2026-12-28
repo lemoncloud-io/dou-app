@@ -22,6 +22,7 @@ libs/runtime/core/src/engine/
 ├── engine.ts           RuntimeEngine — what the app API starts its lifecycle work from
 ├── runtimeInstance.ts  the default instance: the state the runtime keeps between calls (see below)
 ├── platform.ts         the page facts type an adapter hands in (`RuntimePlatform`)
+├── avatar/             the avatar image loader (`AvatarImages`) and the avatar host the page hands in (`configureAvatars`)
 ├── config/             records the effective settings in the logs at boot
 ├── storage/            the runtime's own `device` store (the sync cursor watermark)
 ├── data/               the repository graph — see data.md
@@ -37,7 +38,8 @@ libs/runtime/core/src/engine/
 One `RuntimeInstance` holds the engine `initAppRuntime` hands over, the page facts `providePlatform`
 hands in, the device store, the local cache ports and the foreground signal, the data runtime and the options given before it exists, the outbox timing
 observer, whether `createRuntime` already ran, and the unsubscribes of the config log, the state-outbox
-observer and the sign-out callbacks. One module constant in `runtimeInstance.ts` keeps the default
+observer and the sign-out callbacks, and the avatar host `configureAvatars` hands in with the image loader
+built over it and what the uploads learned (`src/engine/avatar/avatarRuntime.ts`). One module constant in `runtimeInstance.ts` keeps the default
 instance, and every reader goes through `runtimeInstance()`. The instance exists before `createRuntime`
 runs, because the platform facts are handed in before the engine; `createRuntime` and `initAppRuntime`
 fill it.

@@ -125,7 +125,7 @@ Some domains have no `local` and some have no `socket`. Which domain receives wh
 
 ### User
 
-`observeList` · `observeItem` · `getMyProfile` · `updateProfile` · `requestInvite` ·
+`observeList` · `observeItem` · `getMyProfile` · `updateProfile` · `getMyWorkEmail` · `updateMyWorkEmail` · `requestInvite` ·
 `requestInviteBatch` · `syncChannelUsers` · `listPlaceMembers` · `listDevices` · `unlinkDevice` · `listRelayUsers` ·
 `tryFetchProfile` · `cache*`
 
@@ -135,8 +135,10 @@ Some domains have no `local` and some have no `socket`. Which domain receives wh
     - It rejects without asking while the socket is still bound to another cloud (`isForeignContext`).
 - `listDevices()` · `unlinkDevice(deviceId)` — `user.list-device` and `user.unlink-device`: my own devices on the server the session is on, which is the cloud while one is active (the socket layer sends them to the active slot, not the relay). Neither is cached — the device screen asks each time it opens — and both return the SDK view unchanged, `current` and `presence` included. Unlinking the device in use is the server's to refuse; signing this device out is `auth.logout`.
 
-- `syncChannelUsers` — writes the result of `channel.sync-users` to local.
+- `syncChannelUsers` — writes the result of `channel.sync-users` to local. Here and in `refreshList`, a member answered without `email` is written with an empty one, so a deleted work email does not survive the merge.
 - `updateProfile` (`user.update`) edits the user's own **account** profile, which is separate from the site profile (→ the Profile domain).
+    - The `email` of `user.profile` and `user.update` is the **sign-up** email. Both methods return it and neither writes it to the user cache, where `email` means a member's work email.
+- `getMyWorkEmail()` · `updateMyWorkEmail(email)` — `user.get-profile` and `user.update-profile`: the work email people in my rooms see. Empty text means none, and saving it deletes the address. Neither touches the cache; read my own only here, because a row cached earlier may still hold the sign-up email ([ADR-0467](../../../../../docs/adr/0467-the-work-email-is-read-on-its-own-and-never-from-my-cached-row.md)). A save whose answer does not carry the sent address rejects: an older server drops the field without an error.
 - The HTTP axis (`listRelayUsers`, `tryFetchProfile`) is the relay console and profile probe path.
 - It reads the `join` and `place` local sources too, in order to assemble invite candidates.
 - `refreshList` is **not on the interface** — it exists only as a public class method. Channel, Chat and Place declare it on their interfaces (Join has none), so User is the one exception.

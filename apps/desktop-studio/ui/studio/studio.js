@@ -36,7 +36,7 @@ const TEXT = {
         close: 'Studio 닫기',
         switchApp: '앱 바꾸기',
         profiles: '프로필',
-        unread: count => `안 읽은 알림 ${count}건`,
+        unread: count => `안 읽음 ${count}건`,
         local: 'local',
         localSource: '로컬 웹, 이번 실행 동안만',
         focusedProfile: '포커스',
@@ -474,12 +474,15 @@ function closeSettings(focusButton = false) {
     if (focusButton) $('settings-button').focus();
 }
 
+const tabCount = row => Math.max(row.badge, row.shown ? 0 : row.unread);
+const tabCountText = row => (tabCount(row) > 99 ? '99+' : String(tabCount(row)));
+
 const profileLabel = row => {
     const T = t();
     const parts = [row.name];
     if (row.focused) parts.push(T.focusedProfile);
     else if (row.shown) parts.push(T.onScreen);
-    if (!row.shown && row.unread > 0) parts.push(T.unread(row.unread));
+    if (tabCount(row) > 0) parts.push(T.unread(tabCount(row)));
     if (S.mixedStages && row.stage) parts.push(row.stage);
     if (row.loopback) parts.push(T.localSource);
     return parts.join(', ');
@@ -614,12 +617,8 @@ const paintTabs = () => {
                         row.loopback
                             ? el('span', { class: 'build-badge profile-stage', 'data-build': 'local' }, T.local)
                             : null,
-                        !row.shown && row.unread > 0
-                            ? el(
-                                  'span',
-                                  { class: 'profile-unread', 'aria-hidden': 'true' },
-                                  row.unread > 99 ? '99+' : String(row.unread)
-                              )
+                        tabCount(row) > 0
+                            ? el('span', { class: 'profile-unread', 'aria-hidden': 'true' }, tabCountText(row))
                             : null
                     ),
                     row.closable
@@ -1017,6 +1016,7 @@ const applyProfiles = listing => {
             shown: row.shown === true,
             closable: row.closable === true,
             unread: Number.isFinite(row.unread) ? Math.max(0, Math.floor(row.unread)) : 0,
+            badge: Number.isFinite(row.badge) ? Math.max(0, Math.floor(row.badge)) : 0,
             stage: row.stage === 'prod' || row.stage === 'dev' ? row.stage : null,
             loopback: row.loopback === true,
         }));

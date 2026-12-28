@@ -1,4 +1,4 @@
-import type { ImageLoadObserver, ImageLoadReport } from '../../features/channels/hooks/useCachedImages';
+import type { ImageLoadObserver, ImageLoadReport } from '@chatic/host-web-browser';
 import type { ImageRefreshObserver, ImageRefreshReport } from '../../features/channels/hooks/useImageAddressRefresh';
 
 import {

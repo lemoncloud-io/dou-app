@@ -81,8 +81,9 @@ the limit, an interruption — is the end, and the other finds nothing: a late `
 
 `PermissionService` asks for `MICROPHONE` in the handler, at the first start — `check` first, so a
 granted microphone costs nothing, then `request`, which shows the OS prompt while it is undecided and
-answers at once after a refusal. A refusal, or one made earlier, is `PERMISSION_DENIED`, and the web
-offers Settings through `OpenSettings`. The native modules only check the permission and refuse with
+answers at once after a refusal. A refusal, or one made earlier, is `PERMISSION_DENIED` with
+`details.canAskAgain`: `true` when the OS would still show the prompt, `false` when only Settings
+(`OpenSettings`) can turn it on. The native modules only check the permission and refuse with
 the same code when it is missing; they never prompt.
 
 On iOS, react-native-permissions answers `MICROPHONE` only because the Podfile's `setup_permissions`

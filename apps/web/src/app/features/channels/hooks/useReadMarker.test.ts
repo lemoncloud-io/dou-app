@@ -7,6 +7,21 @@ jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn() },
 }));
 
+const mockClearRoom = jest.fn();
+jest.mock('@chatic/runtime-react', () => {
+    const { browserAppShell, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
+    return fakeRuntimeModule({
+        appShell: {
+            ...browserAppShell(),
+            iconBadge: {
+                read: async () => null,
+                set: () => undefined,
+                clearRoom: (cid: string, channelId: string) => mockClearRoom(cid, channelId),
+            },
+        },
+    });
+});
+
 const markRead = jest.fn();
 
 const setup = (overrides: Partial<Parameters<typeof useReadMarker>[0]> = {}) =>
@@ -72,6 +87,64 @@ describe('useReadMarker', () => {
         const { result } = setup();
         act(() => result.current.markSent(7));
         expect(markRead).toHaveBeenCalledWith('cloud-a', { channelId: 'c1', chatNo: 7 });
+    });
+
+    it('clears the room’s notifications once the read succeeded', async () => {
+        let accept: () => void = () => undefined;
+        markRead.mockReturnValue(new Promise<void>(resolve => (accept = resolve)));
+        setup({ channelChatNo: 10 });
+        await flushPromises();
+        expect(mockClearRoom).not.toHaveBeenCalled();
+
+        accept();
+        await flushPromises();
+
+        expect(mockClearRoom).toHaveBeenCalledTimes(1);
+        expect(mockClearRoom).toHaveBeenCalledWith('cloud-a', 'c1');
+    });
+
+    describe('a read that settles late', () => {
+        let accept: () => void = () => undefined;
+        beforeEach(() => {
+            markRead.mockReturnValueOnce(new Promise<void>(resolve => (accept = resolve)));
+        });
+
+        it('clears nothing once the room was left', async () => {
+            const { unmount } = setup({ channelChatNo: 10 });
+            unmount();
+            accept();
+            await flushPromises();
+
+            expect(mockClearRoom).not.toHaveBeenCalled();
+        });
+
+        it('clears nothing while the page is hidden', async () => {
+            setup({ channelChatNo: 10 });
+            const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+            accept();
+            await flushPromises();
+            visibility.mockRestore();
+
+            expect(mockClearRoom).not.toHaveBeenCalled();
+        });
+
+        it('leaves the room to the newer read that followed it', async () => {
+            const { rerender } = setup({ channelChatNo: 10 });
+            markRead.mockReturnValueOnce(new Promise<void>(() => undefined));
+            rerender({ cid: 'cloud-a', channelId: 'c1', channelChatNo: 11, lastChatNo: undefined, markRead });
+            accept();
+            await flushPromises();
+
+            expect(mockClearRoom).not.toHaveBeenCalled();
+        });
+    });
+
+    it('leaves the notifications when the read failed', async () => {
+        markRead.mockRejectedValue(new Error('refused'));
+        setup({ channelChatNo: 10 });
+        await flushPromises();
+
+        expect(mockClearRoom).not.toHaveBeenCalled();
     });
 
     it('records the read for the divergence check only once the server accepted it', async () => {

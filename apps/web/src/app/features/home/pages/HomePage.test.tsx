@@ -171,6 +171,7 @@ jest.mock('../stores/useCloudPushMarkStore', () => ({
 }));
 jest.mock('../../../ui/components', () => ({ BottomNavSpacer: () => <div /> }));
 jest.mock('../../onboarding', () => ({ OnboardingModal: () => null }));
+jest.mock('../../permissions', () => ({ useNotificationReason: () => undefined }));
 
 jest.mock('../components', () => ({
     ChannelList: ({

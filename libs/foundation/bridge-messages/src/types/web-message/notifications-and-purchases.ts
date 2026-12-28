@@ -1,5 +1,6 @@
 import type {
     CheckAppUpdatePayload,
+    ClearRoomNotificationsPayload,
     DeleteFcmTokenPayload,
     FetchBadgeBasePayload,
     FetchBadgeCountPayload,
@@ -24,6 +25,7 @@ export type NotificationsAndPurchasesWebMessagePayloadMap = {
     FetchBadgeBase: FetchBadgeBasePayload;
     FetchPushMarks: FetchPushMarksPayload;
     SetBadgeCount: SetBadgeCountPayload;
+    ClearRoomNotifications: ClearRoomNotificationsPayload;
     ShowNotification: ShowNotificationPayload;
     FetchUrlMetadata: FetchUrlMetadataPayload;
     FetchProducts: FetchProductsPayload;

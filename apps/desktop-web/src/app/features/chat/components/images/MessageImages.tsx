@@ -6,6 +6,7 @@ import { cn, toast } from '@chatic/design-system-primitives';
 
 import { ConfirmDialog } from '../../../channels';
 import { useChatImages, useFreshAddress, useImageAddressRefresh, useRunWithFreshAddress } from '../../hooks';
+import { useSendingSlots } from '../../hooks/useSendingSlots';
 import { useChatImagesStore } from '../../stores';
 import { copyImageToClipboard, downloadImage, downloadImages, layoutImageGrid, type ChatImage } from '../../utils';
 import { useForwardFileStore } from './ForwardFileDialog';
@@ -35,6 +36,7 @@ const MessageImageGrid = ({
     images,
 }: MessageImagesProps & { images: ChatImage[] }) => {
     const { t } = useTranslation();
+    const { ratioOf, previewOf } = useSendingSlots(message);
     const removeImage = useChatImagesStore(s => s.removeImage);
     const refreshAddress = useImageAddressRefresh();
     const freshAddress = useFreshAddress();
@@ -93,8 +95,10 @@ const MessageImageGrid = ({
                     const isLast = i === tiles.length - 1;
                     return (
                         <ImageTile
-                            key={image.id}
+                            key={image.slot === undefined ? image.id : `slot-${image.slot}`}
                             image={image}
+                            progress={image.isUploading ? ratioOf(image.slot) : undefined}
+                            sentPreview={previewOf(image.slot)}
                             overflow={isLast ? overflow : 0}
                             onOpen={() => openViewerAt(isLast && overflow > 0 ? i + 1 : i)}
                             onDownload={() => download(image)}

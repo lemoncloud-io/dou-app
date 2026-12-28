@@ -416,10 +416,86 @@ describe('useRelayInviteFlow — 스텝 순서', () => {
         act(() => result.current.accept());
         await waitFor(() => expect(result.current.phase).toBe('profiling'));
 
-        act(() => result.current.onProfileSaved());
+        act(() => void result.current.onProfileSaved());
 
         await waitFor(() => expect(acceptInvite).toHaveBeenCalledWith(CODE));
         expect(getInvite).toHaveBeenCalledTimes(3);
+    });
+
+    const saveProfile = async () => {
+        isPlaceProfileAbsent.mockResolvedValue(true);
+        const { result } = mount();
+        await waitFor(() => expect(result.current.phase).toBe('review'));
+        act(() => result.current.accept());
+        await waitFor(() => expect(result.current.phase).toBe('profiling'));
+        const save = async () => {
+            let accepted: boolean | undefined;
+            await act(async () => {
+                accepted = await result.current.onProfileSaved();
+            });
+            return accepted;
+        };
+        return { result, save };
+    };
+
+    it('accepts right after the save but waits on the profile screen to enter the room', async () => {
+        const { result, save } = await saveProfile();
+
+        expect(await save()).toBe(true);
+        expect(acceptInvite).toHaveBeenCalledTimes(1);
+        expect(result.current.phase).toBe('profiling');
+        expect(enterStack).not.toHaveBeenCalled();
+
+        act(() => {
+            result.current.enterAcceptedRoom();
+            result.current.enterAcceptedRoom();
+        });
+        expect(setPendingChannel).toHaveBeenCalledWith('ch-new');
+        expect(enterStack).toHaveBeenCalledTimes(1);
+        expect(acceptInvite).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays on the profile screen when the accept fails for a passing reason, and accepts on a retry', async () => {
+        const { result, save } = await saveProfile();
+        acceptInvite.mockRejectedValueOnce(socketError(500));
+
+        expect(await save()).toBe(false);
+        expect(result.current.phase).toBe('profiling');
+        expect(result.current.notice).toBeNull();
+        expect(result.current.acceptFailed).toBe(true);
+
+        expect(await save()).toBe(true);
+        expect(result.current.acceptFailed).toBe(false);
+        expect(acceptInvite).toHaveBeenCalledTimes(2);
+    });
+
+    it('sends one accept when two saves overlap', async () => {
+        const { result, save } = await saveProfile();
+
+        const both = await Promise.all([save(), act(() => result.current.onProfileSaved())]);
+
+        expect(both[0]).toBe(true);
+        expect(acceptInvite).toHaveBeenCalledTimes(1);
+    });
+
+    it('enters on a retry when the server had accepted but the answer was lost', async () => {
+        const { result, save } = await saveProfile();
+        acceptInvite.mockRejectedValueOnce(socketError(408));
+        expect(await save()).toBe(false);
+
+        getInvite.mockResolvedValue(view({ state: 'accepted' }));
+
+        expect(await save()).toBe(true);
+        expect(result.current.notice).toBeNull();
+    });
+
+    it('still shows the notice when the accept is refused for good after the save', async () => {
+        const { result, save } = await saveProfile();
+        acceptInvite.mockRejectedValueOnce(socketError(409));
+
+        expect(await save()).toBe(false);
+        expect(result.current.notice).toBe('taken');
+        expect(result.current.phase).toBe('notice');
     });
 
     it('accepts without a profile when the profile step is skipped', async () => {
@@ -443,7 +519,7 @@ describe('useRelayInviteFlow — 스텝 순서', () => {
         act(() => result.current.accept());
         await waitFor(() => expect(result.current.phase).toBe('profiling'));
 
-        act(() => result.current.onProfileSaved());
+        act(() => void result.current.onProfileSaved());
 
         await waitFor(() => expect(acceptInvite).toHaveBeenCalledWith(CODE));
     });
@@ -468,7 +544,7 @@ describe('useRelayInviteFlow — 스텝 순서', () => {
         await waitFor(() => expect(result.current.phase).toBe('profiling'));
 
         getInvite.mockResolvedValue(view({ state: 'expired' }));
-        act(() => result.current.onProfileSaved());
+        act(() => void result.current.onProfileSaved());
 
         await waitFor(() => expect(result.current.notice).toBe('expired'));
         expect(acceptInvite).not.toHaveBeenCalled();
@@ -558,7 +634,7 @@ describe('useRelayInviteFlow — 스텝 순서', () => {
 
         act(() => result.current.accept());
         await waitFor(() => expect(result.current.phase).toBe('profiling'));
-        act(() => result.current.onProfileSaved());
+        act(() => void result.current.onProfileSaved());
 
         acceptInvite.mockRejectedValueOnce(socketError(403));
         await waitFor(() => expect(result.current.phase).toBe('verifying'));

@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { ArrowUp, Mic } from 'lucide-react';
 
 import type { OnAudioRecordingEndedPayload } from '@chatic/bridge-messages';
-import { runtime, type ChatAttachmentSource } from '@chatic/runtime-react';
+import type { ChatAttachmentSource } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { AlertDialog, BottomSheet, formatVideoDuration } from '@chatic/design-system-patterns-mobile';
+import { BottomSheet, formatVideoDuration } from '@chatic/design-system-patterns-mobile';
 
 import { toShellFile } from '../../../bridge/attachmentPicker';
 import {
@@ -15,6 +15,7 @@ import {
     VOICE_MESSAGE_MAX_MS,
 } from '../../../bridge/audioRecorder';
 import { haptics } from '../../../bridge/haptics';
+import { usePermissionGate } from '../../permissions';
 
 import { pauseInlineAudio } from './useInlineAudio';
 
@@ -31,7 +32,7 @@ interface UseVoiceMessageInput {
 
 export interface VoiceMessage {
     canRecord: boolean;
-    open: () => void;
+    open: (onOpening?: () => void) => void;
     sheet: ReactNode;
 }
 
@@ -51,7 +52,12 @@ export const useVoiceMessage = ({
     const phaseRef = useRef<Phase>('idle');
     const [startedAt, setStartedAt] = useState(0);
     const [elapsedMs, setElapsedMs] = useState(0);
-    const [permissionOpen, setPermissionOpen] = useState(false);
+    const { start: startWithMicrophone, refused: microphoneRefused } = usePermissionGate('MICROPHONE', false);
+    const isLive = useRef(false);
+    const scopeRef = useRef(scope);
+    scopeRef.current = scope;
+    const canRecordRef = useRef(canRecord);
+    canRecordRef.current = canRecord;
     const generationRef = useRef(0);
     const sendRef = useRef(sendImages);
     sendRef.current = sendImages;
@@ -127,10 +133,31 @@ export const useVoiceMessage = ({
         setIsOpen(false);
     }, [discard]);
 
-    useEffect(() => abandon, [scope, abandon]);
+    useEffect(() => {
+        isLive.current = true;
+        return () => {
+            isLive.current = false;
+            abandon();
+        };
+    }, [scope, abandon]);
     useEffect(() => {
         if (disabled) abandon();
     }, [disabled, abandon]);
+
+    const guideOptions = useCallback(
+        (onOpening?: () => void) => {
+            const openedIn = scopeRef.current;
+            return {
+                alternative: { label: t('permissions.alternatives.close') },
+                onReady: () => {
+                    if (!isLive.current || scopeRef.current !== openedIn || !canRecordRef.current) return;
+                    onOpening?.();
+                    setIsOpen(true);
+                },
+            };
+        },
+        [t]
+    );
 
     const start = async () => {
         if (phaseRef.current !== 'idle') return;
@@ -144,7 +171,8 @@ export const useVoiceMessage = ({
             if (generation !== generationRef.current) return;
             if (result.reason === 'PERMISSION_DENIED') {
                 setIsOpen(false);
-                setPermissionOpen(true);
+                const isExplained = await microphoneRefused(guideOptions());
+                if (!isExplained) toast({ title: t('chat.attach.voice.failed'), variant: 'destructive' });
             } else {
                 toast({ title: t('chat.attach.voice.failed'), variant: 'destructive' });
             }
@@ -162,9 +190,12 @@ export const useVoiceMessage = ({
         haptics.play('impact');
     };
 
-    const open = useCallback(() => {
-        if (canRecord) setIsOpen(true);
-    }, [canRecord]);
+    const open = useCallback(
+        (onOpening?: () => void) => {
+            if (canRecord) void startWithMicrophone(guideOptions(onOpening));
+        },
+        [canRecord, startWithMicrophone, guideOptions]
+    );
 
     const close = () => {
         if (phaseRef.current === 'stopping') return;
@@ -175,83 +206,67 @@ export const useVoiceMessage = ({
     const active = phase !== 'idle';
 
     const sheet = (
-        <>
-            <BottomSheet
-                open={isOpen}
-                onOpenChange={next => {
-                    if (!next && !active) close();
-                }}
-                onClose={close}
-                title={t('chat.attach.voice.title')}
-                description={t('chat.attach.voice.description')}
-                closeLabel={t('common.close')}
-                disableDragToDismiss={active}
-            >
-                <div className="flex flex-col items-center gap-4 px-6 pb-6 pt-2">
-                    <div role="timer" className="flex items-baseline gap-1.5 tabular-nums">
-                        <span
-                            aria-hidden
-                            className={cn(
-                                'mb-1 size-2.5 self-center rounded-full',
-                                phase === 'recording' ? 'animate-pulse bg-destructive' : 'bg-control-idle'
-                            )}
-                        />
-                        <span className="text-[32px] font-semibold text-foreground">
-                            {formatVideoDuration(phase === 'recording' || phase === 'stopping' ? elapsedMs : 0)}
-                        </span>
-                        <span className="text-[15px] text-description">
-                            / {formatVideoDuration(VOICE_MESSAGE_MAX_MS)}
-                        </span>
-                    </div>
-                    <p className="text-center text-[14px] text-description">
-                        {t(active ? 'chat.attach.voice.recordingHint' : 'chat.attach.voice.tapToRecord')}
-                    </p>
-                    {phase === 'recording' || phase === 'stopping' ? (
-                        <div className="flex w-full gap-3 pt-2">
-                            <button
-                                type="button"
-                                onClick={close}
-                                disabled={phase === 'stopping'}
-                                className="h-12 flex-1 rounded-full bg-secondary text-[16px] font-semibold text-foreground disabled:opacity-40"
-                            >
-                                {t('chat.attach.voice.cancel')}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void send()}
-                                disabled={phase === 'stopping'}
-                                className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-ink text-[16px] font-semibold text-white disabled:opacity-40"
-                            >
-                                <ArrowUp className="size-[18px]" strokeWidth={2.5} aria-hidden />
-                                {t('chat.attach.voice.send')}
-                            </button>
-                        </div>
-                    ) : (
+        <BottomSheet
+            open={isOpen}
+            onOpenChange={next => {
+                if (!next && !active) close();
+            }}
+            onClose={close}
+            title={t('chat.attach.voice.title')}
+            description={t('chat.attach.voice.description')}
+            closeLabel={t('common.close')}
+            disableDragToDismiss={active}
+        >
+            <div className="flex flex-col items-center gap-4 px-6 pb-6 pt-2">
+                <div role="timer" className="flex items-baseline gap-1.5 tabular-nums">
+                    <span
+                        aria-hidden
+                        className={cn(
+                            'mb-1 size-2.5 self-center rounded-full',
+                            phase === 'recording' ? 'animate-pulse bg-destructive' : 'bg-control-idle'
+                        )}
+                    />
+                    <span className="text-[32px] font-semibold text-foreground">
+                        {formatVideoDuration(phase === 'recording' || phase === 'stopping' ? elapsedMs : 0)}
+                    </span>
+                    <span className="text-[15px] text-description">/ {formatVideoDuration(VOICE_MESSAGE_MAX_MS)}</span>
+                </div>
+                <p className="text-center text-[14px] text-description">
+                    {t(active ? 'chat.attach.voice.recordingHint' : 'chat.attach.voice.tapToRecord')}
+                </p>
+                {phase === 'recording' || phase === 'stopping' ? (
+                    <div className="flex w-full gap-3 pt-2">
                         <button
                             type="button"
-                            onClick={() => void start()}
-                            disabled={phase === 'starting'}
-                            aria-label={t('chat.attach.voice.record')}
-                            className="mt-2 flex size-[72px] items-center justify-center rounded-full bg-destructive text-white transition-opacity active:opacity-80 disabled:opacity-40"
+                            onClick={close}
+                            disabled={phase === 'stopping'}
+                            className="h-12 flex-1 rounded-full bg-secondary text-[16px] font-semibold text-foreground disabled:opacity-40"
                         >
-                            <Mic className="size-8" strokeWidth={2.25} aria-hidden />
+                            {t('chat.attach.voice.cancel')}
                         </button>
-                    )}
-                </div>
-            </BottomSheet>
-            <AlertDialog
-                open={permissionOpen}
-                onOpenChange={setPermissionOpen}
-                title={t('chat.attach.permission.microphoneTitle')}
-                description={t('chat.attach.permission.microphoneDescription')}
-                cancelLabel={t('chat.attach.permission.cancel')}
-                confirmLabel={t('chat.attach.permission.settings')}
-                onConfirm={() => {
-                    setPermissionOpen(false);
-                    runtime.appShell.systemSettings?.open();
-                }}
-            />
-        </>
+                        <button
+                            type="button"
+                            onClick={() => void send()}
+                            disabled={phase === 'stopping'}
+                            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-ink text-[16px] font-semibold text-white disabled:opacity-40"
+                        >
+                            <ArrowUp className="size-[18px]" strokeWidth={2.5} aria-hidden />
+                            {t('chat.attach.voice.send')}
+                        </button>
+                    </div>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => void start()}
+                        disabled={phase === 'starting'}
+                        aria-label={t('chat.attach.voice.record')}
+                        className="mt-2 flex size-[72px] items-center justify-center rounded-full bg-destructive text-white transition-opacity active:opacity-80 disabled:opacity-40"
+                    >
+                        <Mic className="size-8" strokeWidth={2.25} aria-hidden />
+                    </button>
+                )}
+            </div>
+        </BottomSheet>
     );
 
     return { canRecord, open, sheet };

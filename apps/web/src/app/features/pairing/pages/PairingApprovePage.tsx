@@ -1,5 +1,5 @@
 import { Camera, Check, Loader2, Monitor, Smartphone } from 'lucide-react';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
@@ -27,7 +27,7 @@ import { RELAY_CLOUD_ID, runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button, Checkbox, CloudAvatar, TextLink } from '@chatic/design-system-components-mobile';
-import { AlertDialog, BottomSheet, ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
+import { BottomSheet, ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
 
 import { canGoBackInApp } from '../../../navigation';
 
@@ -43,6 +43,7 @@ import { ROUTES } from '../../../routes/paths';
 import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { PairingInfoTip } from '../components/PairingInfoTip';
+import { PermissionNotice, usePermissionGate } from '../../permissions';
 import { QrScannerSheet } from '../components/QrScannerSheet';
 import { useNow, usePairingApproval } from '../hooks';
 import { canScanLive, type LiveQrOpenFailure } from '../lib/liveQrScanner';
@@ -104,12 +105,19 @@ const PairingApproveScreen = () => {
     const [scanNote, setScanNote] = useState<string | null>(null);
     const [scanning, setScanning] = useState(false);
     const [liveScan, setLiveScan] = useState(false);
-    const [cameraRefused, setCameraRefused] = useState(false);
+    const camera = usePermissionGate('CAMERA');
+    const inputRef = useRef<HTMLInputElement>(null);
+    const cameraAlternative = { label: t('permissions.alternatives.enterCode'), run: () => inputRef.current?.focus() };
+
+    const openScanner = () => {
+        if (!inputRef.current) return;
+        if (canScanLive()) setLiveScan(true);
+        else void scanPhoto();
+    };
 
     const scan = () => {
         setScanNote(null);
-        if (canScanLive()) setLiveScan(true);
-        else void scanPhoto();
+        void camera.start({ onReady: openScanner, alternative: cameraAlternative });
     };
 
     const onLiveCode = (scanned: string) => {
@@ -119,10 +127,13 @@ const PairingApproveScreen = () => {
 
     const onLiveUnavailable = (reason: LiveQrOpenFailure) => {
         setLiveScan(false);
-        if (reason === 'denied') {
-            setScanNote(t('pairing.approve.scanDenied'));
-            setCameraRefused(true);
-        } else void scanPhoto();
+        if (reason !== 'denied') {
+            void scanPhoto();
+            return;
+        }
+        void camera.refused({ onReady: openScanner, alternative: cameraAlternative }).then(isExplained => {
+            if (!isExplained) setScanNote(t('pairing.approve.scanBlocked'));
+        });
     };
 
     const scanPhoto = async () => {
@@ -169,6 +180,7 @@ const PairingApproveScreen = () => {
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pt-6 pb-10">
                 <p className="text-[15px] leading-[1.5] text-foreground">{t('pairing.approve.instruction')}</p>
                 <input
+                    ref={inputRef}
                     value={formatPairingCode(code, '-')}
                     onChange={event => setCode(event.target.value)}
                     inputMode="numeric"
@@ -179,6 +191,7 @@ const PairingApproveScreen = () => {
                     disabled={state.step === 'checking'}
                     className="w-full rounded-2xl border border-input-border bg-transparent px-4 py-4 text-center font-mono text-[28px] tracking-[0.12em] text-foreground"
                 />
+                {camera.isOff && <PermissionNotice kind="CAMERA" />}
                 <Button
                     variant="outline"
                     fullWidth
@@ -211,18 +224,6 @@ const PairingApproveScreen = () => {
                         onUnavailable={onLiveUnavailable}
                     />
                 )}
-                <AlertDialog
-                    open={cameraRefused}
-                    onOpenChange={setCameraRefused}
-                    title={t('pairing.approve.cameraRefused.title')}
-                    description={t('pairing.approve.cameraRefused.description')}
-                    cancelLabel={t('common.cancel')}
-                    confirmLabel={t('pairing.approve.cameraRefused.settings')}
-                    onConfirm={() => {
-                        setCameraRefused(false);
-                        runtime.appShell.systemSettings?.open();
-                    }}
-                />
                 <SafeAreaBottomSpacer />
             </div>
         </div>

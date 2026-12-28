@@ -49,6 +49,8 @@ export const createMockSocketGateways = (): MockSocketGatewayBundle => ({
         listPlaceUser: jest.fn(),
         update: jest.fn(),
         profile: jest.fn(),
+        updateProfile: jest.fn(),
+        getProfile: jest.fn(),
         invite: jest.fn(),
         inviteBatch: jest.fn(),
         listDevice: jest.fn(),
@@ -88,6 +90,7 @@ export const createMockSocketGateways = (): MockSocketGatewayBundle => ({
     upload: {
         start: jest.fn(),
         complete: jest.fn(),
+        read: jest.fn(),
     },
     webhook: {
         get: jest.fn(),

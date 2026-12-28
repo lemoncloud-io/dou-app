@@ -109,17 +109,18 @@ export const useImageExports = ({ cid, chatId }: { cid: string; chatId?: string 
     );
 
     const show = useCallback(
-        (shown: MediaExportToast | null) => {
+        (shown: MediaExportToast | null, retry: () => void) => {
             if (!shown) return;
-            const settings = t('chat.attach.export.settings');
+            const label = t(shown.canAskAgain ? 'permissions.actions.allow' : 'chat.attach.export.settings');
+            const act = shown.canAskAgain ? retry : () => runtime.appShell.systemSettings?.open();
             toast({
                 title: t(shown.titleKey, shown.values),
                 ...(shown.variant === 'destructive' ? { variant: 'destructive' as const } : {}),
                 ...(shown.settings
                     ? {
                           action: (
-                              <ToastAction altText={settings} onClick={() => runtime.appShell.systemSettings?.open()}>
-                                  {settings}
+                              <ToastAction altText={label} onClick={act}>
+                                  {label}
                               </ToastAction>
                           ),
                       }
@@ -165,6 +166,9 @@ export const useImageExports = ({ cid, chatId }: { cid: string; chatId?: string 
         [browserDepsFor, mark]
     );
 
+    const runRef = useRef<((action: MediaExportAction, item: ExportableMedia) => Promise<void>) | null>(null);
+    const runAllRef = useRef<((items: readonly ExportableMedia[]) => Promise<void>) | null>(null);
+
     const run = useCallback(
         async (action: MediaExportAction, item: ExportableMedia) => {
             if (!isReady(item) || running.current.has(item.uploadId)) return;
@@ -201,7 +205,7 @@ export const useImageExports = ({ cid, chatId }: { cid: string; chatId?: string 
             shares.current.delete(controller);
             running.current.delete(item.uploadId);
             mark([item.uploadId], null);
-            show(toastFor(outcome, item.kind));
+            show(toastFor(outcome, item.kind), () => void runRef.current?.(action, item));
         },
         [canShare, depsFor, inBrowser, mark, runInBrowser, show, showBrowser]
     );
@@ -250,10 +254,13 @@ export const useImageExports = ({ cid, chatId }: { cid: string; chatId?: string 
             runs.current.delete(controller);
             for (const id of ids) running.current.delete(id);
             mark(ids, null);
-            show(toastForSaveAll(results));
+            show(toastForSaveAll(results), () => void runAllRef.current?.(items));
         },
         [depsFor, inBrowser, mark, runInBrowser, show, showBrowser]
     );
+
+    runRef.current = run;
+    runAllRef.current = runAll;
 
     const stopOnClose = useCallback(() => {
         for (const controller of shares.current) controller.abort();

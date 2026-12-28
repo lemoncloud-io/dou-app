@@ -39,8 +39,12 @@ takes none, and React Native rejects a call with the wrong count.
 
 ## Rules
 
-- **Permission is asked once, by the first list.** The web lists the newest photos when the attach
-  menu opens, so that is where the system prompt appears. After that the shell reports what the user
+- **Permission is asked once, by the first list.** An older web lists the newest photos when
+  the attach menu opens, so that is where the system prompt appears. A web that reads permissions
+  (`GetPermissionStatus`) lists nothing until photos are on, and asks with `RequestPermission` when the
+  person taps an entry that needs them. On Android that request goes through `requestAccess()`, which
+  asks with the lists' own permission set and records the answer the same way, so a list after "select
+  photos" does not ask a second time. With access already there it asks nothing. After that the shell reports what the user
   chose and does not ask again; denied (and iOS's restricted) reach the web as `denied`, with no
   albums or photos, and the web offers the settings instead. iOS keeps that state itself; Android
   records in its preferences that the user answered, since asking again would show the same dialog

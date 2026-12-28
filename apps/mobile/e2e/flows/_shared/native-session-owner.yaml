@@ -24,9 +24,21 @@ appId: ${APP_ID}
 - extendedWaitUntil:
       notVisible: 'From the next start'
       timeout: 90000
+# The app's update alert comes back with every start, so the restart can bring it up again.
+- repeat:
+      while:
+          notVisible: 'Chats.*'
+      times: 9
+      commands:
+          - runFlow: dismiss-update-prompt.yaml
+          - extendedWaitUntil:
+                visible: 'Chats.*'
+                timeout: 10000
+                optional: true
+- runFlow: dismiss-update-prompts.yaml
 - extendedWaitUntil:
       visible: 'Chats.*'
-      timeout: 90000
+      timeout: 10000
 # "This page" is what the page settled at boot. "This run" reads App (native) even when the app's
 # runtime failed to start — a build missing the runtime's services — and the page then holds its own
 # session; only this row tells the two apart.

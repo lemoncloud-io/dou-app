@@ -88,13 +88,12 @@ Files whose contents the name does not give away:
   the domain models, so feature code imports its types from one place. There is no `types/` file per
   model to open.
 - `lib/` holds two kinds of module. Through its barrel, the answers other features are allowed to
-  borrow: `resolveChannelTitle`, `resolveChannelAvatar` and `channelStereoPolicy`. Outside it, the image
-  cache (`imageCache.ts`) and its IndexedDB store (`imageCacheStore.ts`) — stateful, and reached only
-  through `hooks/useCachedImages` — the frame maker for videos sent without a poster (`videoFrames.ts`),
+  borrow: `resolveChannelTitle`, `resolveChannelAvatar` and `channelStereoPolicy`. Outside it, the frame maker for videos sent without a poster (`videoFrames.ts`),
   reached only through `hooks/useVideoFrames`, and the browser's own fetch, save and share of a sent file
   (`fileDownload.ts`, `browserShare.ts`, `browserMediaExport.ts`), reached through `hooks/useFileDownloads`,
   `hooks/useImageExports` and `components/DocumentPreview` ([image-send.md](./image-send.md),
-  [image-export.md](./image-export.md)). The pdf.js loader (`pdf.ts`) is reached only through
+  [image-export.md](./image-export.md)). The image cache itself is `@chatic/host-web-browser`'s, shared with
+  the avatars and with the desktop app; `hooks/useCachedImages` reaches it for the feed. The pdf.js loader (`pdf.ts`) is reached only through
   `components/DocumentPreview`. Two more for audio: the
   waveform computation (`audioWaveform.ts`, reached through `hooks/useAudioWaveform`) and what this device
   remembers about a room's files — hidden items and computed waveforms (`localMediaPrefs.ts`, stateful: it
@@ -108,16 +107,15 @@ Every native call goes through the host's ports ([host-ports.md](../../bridge/ho
 viewer's and the file card's save to the photo library and file share sheet through `runtime.files.transfers`; contacts, the share sheet, external links, the clipboard
 and link previews through `runtime.links`; a document's open and save and a received video's first
 frame (`hooks/useFileDownloads`, `hooks/useVideoFrames`) through the app's transfer module,
-`runtime.files.transfers`; the OS settings page, from the contact invite's permission banner, the
-attach panel's and the voice recorder's permission prompts and a refused save or download, through
-`runtime.appShell.systemSettings`. Attachments reach the shell through the page's `bridge/` modules,
+`runtime.files.transfers`; the OS settings page, from a refused save or download, through
+`runtime.appShell.systemSettings`; the camera's, album's, microphone's and contacts' permissions through
+the [permissions feature](../permissions/README.md). Attachments reach the shell through the page's `bridge/` modules,
 which call the `media` and `files` ports, rather than from the feature itself
 ([image-send.md](./image-send.md)): the photo grid through `bridge/photoLibrary.ts`
 (`media.photoLibrary`: the albums, a page of photos, a photo's bytes, and keeping a picked video), the
 app's own picker through `bridge/attachmentPicker.ts` (`media.picker` and `media.videoConverter`; where
 they are `null` the page opens its own file input instead), the uploads through `bridge/shellUpload.ts`
-(`files.put` and the transfer module), the camera entry's permission check through
-`bridge/cameraAccess.ts` (`media.cameraPermission`), and a voice message through
+(`files.put` and the transfer module), and a voice message through
 `bridge/audioRecorder.ts` (`StartAudioRecording`, `StopAudioRecording`; the attach panel's voice entry
 is drawn only where the handshake lists them).
 The viewer's save and share download through `bridge/shellDownload.ts`, and show only when the app's

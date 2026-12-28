@@ -421,6 +421,15 @@ stranger's read cursor.
 `globalCacheSearch.contract.test.ts` runs one fixture set and one expectation table against both
 implementations. A semantic change made to one and not the other fails there.
 
+## Contract suite
+
+The `db` port is `DbPort` in [`@chatic/ports`](../contracts/ports/README.md) (`libs/contracts/ports/src/db/`). The
+family has two suites. `runChatMediaContractCase` in `@chatic/bridge-messages/testing` holds the chat-media index
+cases, run by `indexeddb/src/chatMediaIndex.contract.test.ts` and `sqlite/src/dataSources/chatMediaIndex.contract.test.ts`.
+`indexeddb/src/globalCacheSearch.contract.test.ts` (above) runs one global-search expectation table against IndexedDB
+and `bridge/`'s `NativeGlobalSearchSource`. `memory/` runs neither: it has no chat-media index and no global search.
+`sqlite-op/` and `sqlite-node/` are drivers `sqlite/` runs over.
+
 ## Usage
 
 **Do not import this lib.** The entry point is a `CacheStorage` handed to you by `@chatic/runtime`;

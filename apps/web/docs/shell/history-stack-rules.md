@@ -68,6 +68,12 @@ exists so that "no policy applies" has a name. The first matching rule wins.
   the router has finished with the pop first.
 - `popstate` never fires when there was nothing to rewind, so a 300 ms ceiling pushes anyway.
   Otherwise the tap would silently do nothing. A same-document pop lands in a frame or two.
+- A rewind the app issues is announced with `noteAppRewindStarted(steps)`, which records the history index it
+  will land on. A pop landing on that index is the app's (`isAppRewindLanding`), and a screen that asks
+  before the reader leaves lets it through. The mark is matched by index, so a reader's back that lands
+  elsewhere in the meantime still asks; it is dropped when the rewind lands, or after 1 second when it
+  never does. `isRewindInFlight` cannot answer this: the back arrow, the device back and the edge swipe
+  set it too.
 - The location is read from `window.location`, not `useLocation`: callers arrive after awaiting cloud
   and site switches, by which time a captured location can be several screens stale, and the policy's
   first rule compares against exactly this value.

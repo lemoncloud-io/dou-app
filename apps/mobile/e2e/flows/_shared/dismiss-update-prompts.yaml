@@ -1,0 +1,14 @@
+# Taps "Later" on the update prompts, which cover home when the store has a newer version than this
+# checkout: the app's own alert ("Update Available") and then the web's dialog ("A new update is
+# available"). Either can be missing or late, so each round waits briefly and moves on; a wait that
+# finds nothing is marked WARNED in the report, which is normal.
+appId: ${APP_ID}
+---
+- repeat:
+      times: 2
+      commands:
+          - extendedWaitUntil:
+                visible: 'Update Available|A new update is available'
+                timeout: 5000
+                optional: true
+          - runFlow: dismiss-update-prompt.yaml

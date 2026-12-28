@@ -140,6 +140,15 @@ describe('domain mappers (API View → Domain)', () => {
             expect(toDomainPlaceMember({ id: 'u-2', leaveStatus: 'leaved' }, context).leaveStatus).toBe('leaved');
         });
 
+        it('carries the upload id of the member’s photo, an emptied one included', () => {
+            expect(toDomainPlaceMember({ id: 'u-1', photo: 'p', uploadId: '9' }, context)).toMatchObject({
+                thumbnail: 'p',
+                uploadId: '9',
+            });
+            expect(toDomainPlaceMember({ id: 'u-1', uploadId: '' }, context)).toHaveProperty('uploadId', '');
+            expect(toDomainPlaceMember({ id: 'u-1' }, context)).not.toHaveProperty('uploadId');
+        });
+
         it('leaves the status off a current member and off a value it does not know', () => {
             expect(toDomainPlaceMember({ id: 'u-1' }, context)).not.toHaveProperty('leaveStatus');
             expect(toDomainPlaceMember({ id: 'u-1', leaveStatus: 'gone' as never }, context)).not.toHaveProperty(

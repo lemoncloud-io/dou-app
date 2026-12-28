@@ -25,16 +25,17 @@ import { DeleteFileConfirm } from './DeleteFileConfirm';
 import { FileActions } from './FileActions';
 import { FileViewer } from './FileViewer';
 import { useForwardFileStore } from './ForwardFileDialog';
-import { ImageSpinner } from './ImageSpinner';
 import type { ImageAuthor } from './ImageViewer';
 import { useCopyMessageLink } from './useCopyMessageLink';
+import { UploadRing } from './UploadRing';
 import { VoiceCard } from './VoiceCard';
 import { useVoiceDetailStore } from './VoiceDetailHost';
 import { useFreshAddress, useImageAddressRefresh, useRunWithFreshAddress } from '../../hooks';
+import { useSendingSlots } from '../../hooks/useSendingSlots';
 import { toastFailure } from '../../../../shared';
 
 interface MessageFilesProps {
-    message: Pick<DomainChat, 'id' | 'upload$$' | 'chatNo' | 'channelId' | 'parentId'>;
+    message: Pick<DomainChat, 'id' | 'tempId' | 'upload$$' | 'chatNo' | 'channelId' | 'parentId'>;
     author: ImageAuthor;
     canDelete?: boolean;
     onDeleteMessage?: () => void;
@@ -55,6 +56,7 @@ export const MessageFiles = ({
     const { t } = useTranslation();
     const { id, upload$$ } = message;
     const files = useMemo(() => (id && upload$$?.length ? toChatFiles(id, upload$$) : []), [id, upload$$]);
+    const { ratioOf } = useSendingSlots(message);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [isFolded, setFolded] = useState(false);
     const [isZipping, setZipping] = useState(false);
@@ -122,9 +124,10 @@ export const MessageFiles = ({
             )}
             <ul id={listId} hidden={isFolded} className={cn('mt-2 max-w-[368px] flex-col gap-2', !isFolded && 'flex')}>
                 {files.map(file => (
-                    <li key={file.id}>
+                    <li key={file.slot === undefined ? file.id : `slot-${file.slot}`}>
                         <FileItem
                             file={file}
+                            progress={file.isUploading ? ratioOf(file.slot) : undefined}
                             author={author}
                             messageId={id}
                             onReply={onReply}
@@ -152,6 +155,7 @@ export const MessageFiles = ({
 
 const FileItem = ({
     file,
+    progress,
     author,
     messageId,
     onReply,
@@ -162,6 +166,7 @@ const FileItem = ({
     onCopyLink,
 }: {
     file: ChatFile;
+    progress?: number;
     author: ImageAuthor;
     messageId: string | undefined;
     onReply?: () => void;
@@ -204,7 +209,7 @@ const FileItem = ({
             <VoiceCard
                 file={file}
                 name={name}
-                messageId={messageId}
+                progress={progress}
                 onSave={save}
                 onReply={onReply}
                 onDelete={onDelete}
@@ -265,13 +270,14 @@ const FileItem = ({
                         file.size !== undefined && (
                             <p className="text-caption tabular-nums text-muted-foreground">
                                 {formatFileSize(file.size)}
+                                {file.isUploading && progress !== undefined && ` · ${Math.round(progress * 100)}%`}
                             </p>
                         )
                     )}
                 </div>
                 {file.isUploading && (
                     <span role="status" aria-label={t('chat.file.uploading', { name })} className="shrink-0">
-                        <ImageSpinner className="h-5 w-5 border-2" />
+                        <UploadRing ratio={progress} className="h-5 w-5" />
                     </span>
                 )}
                 {file.isUploading && onCancelUpload && <CancelUploadButton name={name} onCancel={onCancelUpload} />}

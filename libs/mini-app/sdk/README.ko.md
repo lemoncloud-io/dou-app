@@ -263,6 +263,10 @@ if (apps.supports('data') && placeId) {
 
 `CloudList<Row>`는 `{ list, meta: { total, limit?, page?, cursorNo?, readNo?, source? } }`이다.
 
+채팅방, 플레이스, 플레이스 프로필, 플레이스 멤버에는 `uploadId`도 있다. 값이 있으면 업로드로 바꾼 사진이고
+`thumbnail`은 비어 있거나 예전 사진일 수 있다. 페이지는 아직 업로드 id로 사진을 열 수 없으므로, `thumbnail`에 값이 있으면 그것을
+그리고 없으면 이름의 첫 글자를 그린다.
+
 ### 각 권한이 넘겨주는 것
 
 앱은 페이지를 위해 행을 걸러 내지 않는다: DoU의 화면이 읽는 것을 페이지도 읽는다. 여기에는 연락처와 계정 정보가
@@ -276,7 +280,7 @@ if (apps.supports('data') && placeId) {
 | `place`     | 클라우드의 플레이스들과 그 서버 엔드포인트(`$envs`). 플레이스의 `owner$`는 계정 서버가 보는 그 소유자이며, 그 타입에는 **전화번호, 이메일, 주소, 생년월일**, 로그인 정보, 비밀 이름이 붙은 필드(`loginPw`, `$account.otp$`, `$account.key$`)가 있다 — 서버가 정하는 대로 채워진다. 비밀 이름이 붙은 필드는 절대 읽거나 보관하거나 보내지 않는다                                                                                                                  |
 | `channel`   | 플레이스의 채팅방, 그 멤버 id, 각 멤버의 join(역할, 닉네임, 읽은 위치), 그리고 포함된 소유자(`owner$`, **로그인 id** 포함)                                                                                                                                                                                                                                                                                                                                       |
 | `chat`      | 플레이스의 채팅방에 있는 메시지, 그 파일 주소, 웹훅 카드, 그리고 포함된 보낸 사람(`owner$`, **로그인 id** 포함)                                                                                                                                                                                                                                                                                                                                                  |
-| `user`      | 플레이스의 채팅방에 있는 사용자(이름, 닉네임, 사진, **로그인 id**), 플레이스의 프로필, 그리고 그 멤버 목록                                                                                                                                                                                                                                                                                                                                                       |
+| `user`      | 플레이스의 채팅방에 있는 사용자(이름, 닉네임, 사진, **로그인 id**, 등록한 **업무용 이메일**), 플레이스의 프로필, 그리고 그 멤버 목록                                                                                                                                                                                                                                                                                                                             |
 | `chatSend`  | 없음: 페이지가 보낼 수 있게 할 뿐이다                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `chatReact` | 없음: 페이지가 사용자의 반응을 달고 뗄 수 있게 할 뿐이다. 응답은 메시지의 행이고, 그것은 `chat`이 어차피 읽는다                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -544,7 +548,7 @@ mock은 앱처럼 응답하고 — 기본 호출과 넘겨준 `permissions`에 �
 | 0.2.0             | 2.20.0                                  | —                                  | 카메라와 마이크 권한, 패키지의 `GUIDE.md`와 `AGENTS.md`                                                                                                                                                                                                                                                                                             |
 | 0.3.0             | 2.33.0                                  | `[1]`                              | 타입이 붙은 메서드, 행, 세션을 갖춘 `apps.data`; `sendMessage`; 플레이스 프로필(`placeProfile`, `placeProfiles`, `myProfile`과 그 `observe…`); 타입이 붙은 mock; `platform: 'desktop'`; `MiniAppLaunchParams` 타입; 스킬(`skill/SKILL.md`); `react`(`chatReact`); `context.display`와 `context.safeArea`; mock의 `display`, `rotate()`, `reactions` |
 | 0.3.1             | 2.35.0                                  | `[1]`                              | 페이지에 새로 생긴 것은 없다. bridge는 DoU 자체 웹만 쓰는 `includesHistory`와 메인 웹의 `held` 제안 때문에 올라갔다. `GUIDE.md` · `AGENTS.md` · 스킬: 시작하기 전에 준비할 것, 페이지에 서버가 필요한지 판단하기, 프로젝트를 시작하는 `@lemoncloud/chatic-apps-devtools`의 `init`                                                                   |
-| next (unreleased) | 2.36.0                                  | `[1]`                              | `user.listPlaceMembers`의 `CloudPlaceMember`에 `leaveStatus`(`leaved`, `banned`)가 붙을 수 있다: 클라우드 참여가 끝난 사람도 목록에 남는다. `CloudInfo.stereo`에 `#leaves`가 더해졌다. bridge는 DoU 자체 웹만 보내는 `AckAppEvent` 때문에 올라갔다.                                                                                                 |
+| next (unreleased) | 2.38.0                                  | `[1]`                              | `user.listPlaceMembers`의 `CloudPlaceMember`에 `leaveStatus`(`leaved`, `banned`)가 붙을 수 있다: 클라우드 참여가 끝난 사람도 목록에 남는다. `CloudInfo.stereo`에 `#leaves`가 더해졌다. bridge는 DoU 자체 웹만 보내는 `AckAppEvent`, `GetPermissionStatus`, `ClearRoomNotifications` 때문에 올라갔다.                                                |
 
 0.3.0이 앱에 요구하는 것이다. 버그 리포트를 읽을 때 쓴다(브리지 버전이며, 페이지는 여전히
 `apps.supports(...)`로 판단하고, 오래된 앱은 페이지를 깨뜨리는 대신 `false`나 `NOT_SUPPORTED`로 답한다):

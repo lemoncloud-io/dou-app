@@ -53,7 +53,7 @@ port interfaces, the shared Vite env adapter, and the two React hooks.
 
 **Out** — every adapter implementation (each app's declaration under `src/config/`: `apps/web`'s
 `configPorts.ts`, `apps/desktop-web`'s `adapters/configPorts.ts`), the shell's side of
-the KV bridge (`apps/mobile`'s `ConfigKvService` and `useConfigKvHandler`), the remote fetcher (does
+the KV bridge (`@chatic/host-mobile`'s `ConfigKvService` and `apps/mobile`'s `useConfigKvHandler`), the remote fetcher (does
 not exist), the screens that draw controls (`apps/web`), the device state log
 (`libs/runtime/core`'s `attachConfigStateLog`), and product entitlements such as place and channel
 counts, which the server's product catalogue owns.

@@ -215,7 +215,9 @@ describe('toastFor', () => {
             titleKey: 'chat.attach.export.permission',
             variant: 'destructive',
             settings: true,
+            canAskAgain: false,
         });
+        expect(toastFor({ kind: 'permission', canAskAgain: true })?.canAskAgain).toBe(true);
         expect(toastFor({ kind: 'saved' })).toEqual({ titleKey: 'chat.attach.export.saved', variant: 'default' });
         expect(toastFor({ kind: 'network' })?.settings).toBeUndefined();
     });

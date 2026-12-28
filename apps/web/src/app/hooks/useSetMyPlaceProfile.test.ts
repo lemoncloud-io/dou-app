@@ -16,6 +16,7 @@ jest.mock('@chatic/runtime-react', () =>
             useSessionSelection: jest.fn(),
             SWITCH_SITE_MUTATION_KEY: ['session', 'switch-site'],
         },
+        avatar: { selectedCloudAvatar: async (change?: unknown) => (change ? { uploadId: '7' } : undefined) },
     })
 );
 
@@ -34,12 +35,9 @@ describe('useSetMyPlaceProfile', () => {
     it('sid 없이 부르면 선택된 플레이스를 실어 저장한다', async () => {
         const { result } = renderHook(() => useSetMyPlaceProfile());
 
-        await result.current({ nick: '레인', thumbnail: 'data:image/png;base64,x' });
+        await result.current({ nick: '레인', avatar: { file: new File(['x'], 'a.jpg'), dataUrl: 'data:x' } });
 
-        expect(setMyProfileMock).toHaveBeenCalledWith(
-            { nick: '레인', thumbnail: 'data:image/png;base64,x' },
-            'active-site'
-        );
+        expect(setMyProfileMock).toHaveBeenCalledWith({ nick: '레인', uploadId: '7' }, 'active-site');
     });
 
     it('ignores a site id passed by a caller and still writes to the active place', async () => {
@@ -50,7 +48,7 @@ describe('useSetMyPlaceProfile', () => {
             'other-site'
         );
 
-        expect(setMyProfileMock).toHaveBeenCalledWith({ nick: 'Raine', thumbnail: undefined }, 'active-site');
+        expect(setMyProfileMock).toHaveBeenCalledWith({ nick: 'Raine' }, 'active-site');
     });
 
     it('refuses to write while a place switch is in flight', async () => {

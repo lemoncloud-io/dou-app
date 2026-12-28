@@ -82,17 +82,17 @@ as well as images — and differ only in how their toasts are worded:
 An `INVALID` from the save or share means the shell refused a file it handed out itself. That is a
 bug on one side or the other, so it is logged as well as reported as a failure.
 
-| Outcome                                    | What the user sees                                   |
-| ------------------------------------------ | ---------------------------------------------------- |
-| saved                                      | "Saved to Photos" / "Video saved" toast              |
-| shared, or the sheet closed with no target | nothing — the sheet was the feedback                 |
-| permission refused                         | toast with a **Settings** button                     |
-| not an image the library takes             | "can't be saved" toast                               |
-| network failure, or the download stalled   | "check your connection" toast                        |
-| any other failure                          | "couldn't save or share" toast                       |
-| save all: every item saved                 | "Saved N photos", or "Saved N" with a video in it    |
-| save all: some saved, some failed          | "M photos saved · K failed", or "M saved · K failed" |
-| no answer within ten minutes, or cancelled | nothing — the button just comes back                 |
+| Outcome                                    | What the user sees                                                         |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| saved                                      | "Saved to Photos" / "Video saved" toast                                    |
+| shared, or the sheet closed with no target | nothing — the sheet was the feedback                                       |
+| permission refused                         | toast with an **Allow** button while the OS can still ask, or **Settings** |
+| not an image the library takes             | "can't be saved" toast                                                     |
+| network failure, or the download stalled   | "check your connection" toast                                              |
+| any other failure                          | "couldn't save or share" toast                                             |
+| save all: every item saved                 | "Saved N photos", or "Saved N" with a video in it                          |
+| save all: some saved, some failed          | "M photos saved · K failed", or "M saved · K failed"                       |
+| no answer within ten minutes, or cancelled | nothing — the button just comes back                                       |
 
 Android cannot say whether a share reached a target: it answers as soon as the chooser is up, with
 `completed: null`, which is read the same as a dismissed sheet. Neither is a failure, and on Android

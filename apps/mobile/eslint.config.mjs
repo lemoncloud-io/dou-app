@@ -11,7 +11,7 @@ export default [
         rules: {},
     },
     {
-        files: ['src/app/subWebView/**', 'src/app/features/subWebView/**', 'src/app/services/subWebView/**'],
+        files: ['src/app/subWebView/**', 'src/app/features/subWebView/**'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -34,13 +34,9 @@ export default [
                 {
                     patterns: [
                         {
-                            group: [
-                                '**/subWebView',
-                                '**/subWebView/**',
-                                '!**/services/subWebView',
-                                '!**/services/subWebView/**',
-                            ],
-                            message: 'The main WebView reaches the sub WebView only through services/subWebView.',
+                            group: ['**/subWebView', '**/subWebView/**'],
+                            message:
+                                'The main WebView reaches the sub WebView only through @chatic/mini-app-host/mobile.',
                         },
                     ],
                 },

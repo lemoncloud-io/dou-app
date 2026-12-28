@@ -1,4 +1,5 @@
 module.exports = {
+    watchman: false,
     testEnvironment: '<rootDir>/../../../tools/jest/jsdom-environment.js',
     moduleNameMapper: {
         '^@chatic/(.*)$': [

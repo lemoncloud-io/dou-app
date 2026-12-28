@@ -54,6 +54,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleFetchBadgeCount,
         handleFetchBadgeBase,
         handleSetBadgeCount,
+        handleClearRoomNotifications,
         handleFetchPushMarks,
     } = useFcmHandler(bridge);
     const {
@@ -145,7 +146,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleKeepLibraryVideo,
     } = usePhotoLibraryHandler();
 
-    const { handleRequestPermission } = usePermissionHandler();
+    const { handleGetPermissionStatus, handleRequestPermission } = usePermissionHandler();
     const { handleOAuthLogin, handleOAuthLogout } = useOAuthHandler();
     const { handleCheckAppUpdate, handleOpenStore } = useAppUpdateHandler();
     const { handleFetchAppIcon, handleFetchAppIconList, handleChangeAppIcon } = useAppIconHandler();
@@ -182,6 +183,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleFetchBadgeCount,
         handleFetchBadgeBase,
         handleSetBadgeCount,
+        handleClearRoomNotifications,
         handleFetchPushMarks,
         handleDismissResumeOverlay,
         handleFirstScreenReady,
@@ -221,6 +223,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleGetContacts,
         handleOpenCamera,
         handleOpenPhotoLibrary,
+        handleGetPermissionStatus,
         handleRequestPermission,
         handleOAuthLogin,
         handleOAuthLogout,
@@ -288,6 +291,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             handleFetchBadgeCount,
             handleFetchBadgeBase,
             handleSetBadgeCount,
+            handleClearRoomNotifications,
             handleFetchPushMarks,
             handleDismissResumeOverlay,
             handleFirstScreenReady,
@@ -327,6 +331,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             handleGetContacts,
             handleOpenCamera,
             handleOpenPhotoLibrary,
+            handleGetPermissionStatus,
             handleRequestPermission,
             handleOAuthLogin,
             handleOAuthLogout,
@@ -397,6 +402,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             FetchBadgeCount: message => handlersRef.current.handleFetchBadgeCount(message),
             FetchBadgeBase: message => handlersRef.current.handleFetchBadgeBase(message),
             SetBadgeCount: message => handlersRef.current.handleSetBadgeCount(message),
+            ClearRoomNotifications: message => handlersRef.current.handleClearRoomNotifications(message),
             FetchPushMarks: message => handlersRef.current.handleFetchPushMarks(message),
             FetchProducts: message => handlersRef.current.fetchProducts(message),
             FetchCurrentPurchases: message => handlersRef.current.fetchCurrentPurchases(message),
@@ -439,6 +445,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             GetContacts: message => handlersRef.current.handleGetContacts(message),
             OpenCamera: message => handlersRef.current.handleOpenCamera(message),
             OpenPhotoLibrary: message => handlersRef.current.handleOpenPhotoLibrary(message),
+            GetPermissionStatus: message => handlersRef.current.handleGetPermissionStatus(message),
             RequestPermission: message => handlersRef.current.handleRequestPermission(message),
             OAuthLogin: message => handlersRef.current.handleOAuthLogin(message),
             OAuthLogout: message => handlersRef.current.handleOAuthLogout(message),

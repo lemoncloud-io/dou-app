@@ -5,6 +5,8 @@ import type { ShellBridge } from './bridge';
 
 export const PICK_TIMEOUT_MS = 30 * 60_000;
 
+export const CAPTURE_TIMEOUT_MS = 30 * 60_000;
+
 export const READ_ATTACHMENT_TIMEOUT_MS = 2 * 60_000;
 
 export const PREPARE_VIDEO_TIMEOUT_MS = 10 * 60_000;
@@ -16,8 +18,6 @@ export const PHOTO_READ_TIMEOUT_MS = 120_000;
 export const KEEP_LIBRARY_VIDEO_TIMEOUT_MS = 10 * 60_000;
 
 export const MANAGE_PHOTO_SELECTION_TIMEOUT_MS = 300_000;
-
-export const PERMISSION_REQUEST_TIMEOUT_MS = 60_000;
 
 export const mobileShellMedia =
     (bridge: ShellBridge) =>
@@ -71,17 +71,9 @@ export const mobileShellMedia =
                 return data;
             },
         },
-        cameraPermission: {
-            request: async () =>
-                (
-                    await bridge.request(
-                        { type: 'RequestPermission', data: { permission: 'CAMERA' } },
-                        { timeoutMs: PERMISSION_REQUEST_TIMEOUT_MS }
-                    )
-                ).data?.status ?? null,
-        },
         camera: {
-            capture: async request => (await bridge.request({ type: 'OpenCamera', data: request }))?.data,
+            capture: async request =>
+                (await bridge.request({ type: 'OpenCamera', data: request }, { timeoutMs: CAPTURE_TIMEOUT_MS }))?.data,
         },
         images: browserImages,
     });

@@ -12,9 +12,9 @@ underneath — trust tiers, data limits, display names — are
 Tags: `layer:core-lib` · `platform:any` · `formfactor:any`. A core lib, not foundation: these are
 the shell's own decisions built on the protocol, not wire vocabulary, and nothing below the apps
 needs them. It touches no platform: the manifest fetch takes `fetch` and a logger as arguments, so
-React Native, Electron's main process and Node can each pass their own. The React Native wiring —
-the `SubWebViewService` that holds the open view, the page's MMKV storage, the screens — stays in
-`apps/mobile`, which re-exports this package from `services/subWebView`. The Electron wiring — the
+React Native, Electron's main process and Node can each pass their own. The phone's open view and a page's storage rules are in the `@chatic/mini-app-host/mobile` subpath
+([below](#the-phone-subpath)); the React Native wiring — the MMKV file each origin's storage writes to, the
+screens — stays in `apps/mobile`, which re-exports both entry points from `services`. The Electron wiring — the
 window, its chrome, the IPC and the page's own bridge host — stays in `apps/desktop`
 (`src/main/subWebView/`), whose main bundle aliases this package and the protocol by path. The web's mini
 app tab passes the browser's `fetch` for the cards (`apps/web/src/app/features/miniapps/utils/miniAppMeta.ts`).
@@ -51,6 +51,20 @@ also hands `http`, `mailto`, `tel`, `sms` and store links to the OS, and it read
 (permissions, runtime permissions, orientation) through `parseSubWebViewManifest`, while the desktop
 window hands only other https and http origins to the browser and reads only the name and the display,
 granting no permissions.
+
+## The phone subpath
+
+`@chatic/mini-app-host/mobile` holds what the phone app decides about the one view it shows and the
+page's storage, with nothing of React Native in it: the app hands in a logger and each origin's file.
+
+| Export                                   | Does                                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SubWebViewService(logger, nextViewId?)` | validates an open request, records the one view showing, reports `opened` and `closed` to its listeners |
+| `SubWebViewStorage(file)`                | a page's JSON values in one file: 1 MB, 200-character keys, all-or-none writes, the usage count         |
+| `subWebViewStorageId(origin)`            | the file id of an origin's storage, a hash of the origin                                                |
+| `memoryStorageFile()`                    | a file in memory with the same shape, for tests                                                         |
+
+How the phone uses them: [`apps/mobile/docs/webview/sub-webview.md`](../../../apps/mobile/docs/webview/sub-webview.md).
 
 A manifest that cannot be read, or a fetch that is redirected off the page's origin, falls back to the
 default and is logged with `warn`. A timeout or a network failure is transient: the store keeps the
