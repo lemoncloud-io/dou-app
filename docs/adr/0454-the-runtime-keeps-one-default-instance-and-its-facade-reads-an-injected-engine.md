@@ -1,7 +1,8 @@
 # ADR-0454: The runtime keeps one default instance, and its facade reads an injected engine
 
 > Status: Accepted · Decided: 2026-12-23 (option A, with the double-export cleanup) · Implemented: option A complete, except the host
-> ports' 13 slots, which stay by owner decision (see Consequences)
+> ports' 13 slots, which stay by owner decision (see Consequences) · Amended: 2026-12-28 (the slots are temporary;
+> no new module state in runtime core)
 > · Scope: `@chatic/runtime` (`libs/runtime/core`), `@chatic/runtime-react` (`libs/runtime/react`), the runtime
 > adapters, and the core packages the engine configures (`@chatic/session`, `@chatic/auth`,
 > `@chatic/transport`, `@chatic/sync`, `@chatic/data-repositories`)
@@ -248,3 +249,18 @@ accounts or profiles.
   instance object this decision creates and moves into the core packages one package at a time, each its own
   decision.
 - Option B is not rejected for good; it is not worth its risk without a need.
+
+## Amendment (2026-12-28): the host-port slots are temporary, and runtime core takes no new module state
+
+- The 13 host-port slots in `api/host/hostPorts.ts` are a deliberate, temporary trade-off, not the end state.
+  They stay for the reasons in decision 1 while one window runs one account and one process runs the runtime
+  once.
+- Moving them into a runtime instance (`createRuntime()` returns an instance that holds the ports, and it is
+  passed to the code that reads them) becomes the plan when any of these happens:
+    - one window must hold two accounts or two clouds at once;
+    - one process must run the runtime more than once;
+    - parallel tests keep leaking slot state from one test into another.
+- Until then, new code adds no module-level state to `libs/runtime/core/src`: state goes into the default
+  `RuntimeInstance`, or into an object the caller creates and holds. A ratchet on A9 enforces this. The avatar
+  host, its image loader and the upload memo, which a later feature had added as three module `let` bindings
+  (A9 16), moved into the default instance under this rule, and A9 is back at 13.

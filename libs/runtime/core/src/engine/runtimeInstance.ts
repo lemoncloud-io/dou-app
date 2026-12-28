@@ -2,6 +2,7 @@ import type { DbPort } from '@chatic/data-local';
 import type { DataRepositoriesOptions } from '@chatic/data-repositories';
 import type { ForegroundSignal } from '@chatic/ports';
 
+import type { AvatarRuntime } from './avatar/avatarRuntime';
 import type { DataRuntime } from './data/runtime';
 import type { CacheAssemblyOptions } from './data/types';
 import type { StateOutboxSample } from './data/factories/outboxFactory';
@@ -23,6 +24,7 @@ export interface RuntimeInstance {
     stopStateObserver: (() => void) | undefined;
     stopConfigStateLog: (() => void) | undefined;
     stopLogoutCallbacks: (() => void) | undefined;
+    avatars: AvatarRuntime | null;
 }
 
 export const createRuntimeInstance = (): RuntimeInstance => ({
@@ -39,6 +41,7 @@ export const createRuntimeInstance = (): RuntimeInstance => ({
     stopStateObserver: undefined,
     stopConfigStateLog: undefined,
     stopLogoutCallbacks: undefined,
+    avatars: null,
 });
 
 const defaultInstance: RuntimeInstance = createRuntimeInstance();
