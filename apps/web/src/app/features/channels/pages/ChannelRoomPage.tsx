@@ -1682,6 +1682,7 @@ export const ChannelRoomPage = () => {
             />
             <EmojiPickerSheet
                 open={emojiPickerOpen}
+                tallies={actionMessage?.id ? reactions.get(actionMessage.id) : undefined}
                 onOpenChange={rowActions.emojiPickerOpenChange}
                 onPick={rowActions.pickEmoji}
             />

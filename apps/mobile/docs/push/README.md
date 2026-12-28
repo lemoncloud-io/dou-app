@@ -32,7 +32,7 @@ suspended then), and the web re-aggregates the true count on the next foreground
 | `src/app/bridge/SharedLanguageBridge.ts`                              | copies the web's language choice to where the two push services read it — see [../system/language.md](../system/language.md)                                                                                                      |
 | `android/.../push/ChaticFirebaseMessagingService.kt`                  | Android FCM receiver: localizes copy in the pinned language else the device's, emits the foreground event, writes the badge/push-mark, merges `cid`/`sid`/`chatId` into the tap link, sets the sender's image                     |
 | `android/.../push/DeviceSenderAvatar.kt`                              | reads the sender's place-profile photo: the received upload, else the app's SQLite file, read-only — see [Sender profile image](#sender-profile-image)                                                                            |
-| `src/app/services/pushAvatar/`                                        | keeps the photo of each cached place profile as a file for the push, receiving uploads while the app is in front — see [Sender profile image](#sender-profile-image)                                                              |
+| `libs/push/mobile/src/pushAvatars.ts`, `src/config/pushAvatars.ts`    | keeps the photo of each cached place profile as a file for the push, receiving uploads while the app is in front; the app hands in the file system and its runtime — see [Sender profile image](#sender-profile-image)            |
 | `android/.../push/BadgeStore.kt`, `PushMarkStore.kt`                  | the shared-preferences badge counter and the push-mark ring buffer (cap 100), same file                                                                                                                                           |
 | `android/.../push/ActiveAppIcon.kt`                                   | the accent of the launcher icon the user has active, for the banner's small icon                                                                                                                                                  |
 | `android/.../push/LanguagePreferenceStore.kt`                         | the language choice the messaging service reads (its own `chatic_language` file)                                                                                                                                                  |
@@ -387,7 +387,7 @@ Nothing is downloaded when a push arrives, so the app keeps the uploaded photos 
 | `uploadId`, its file not received yet        | the older `thumbnail`, or no device photo if none |
 | `uploadId` empty (`''`, `null`) or not there | the older `thumbnail`, or no device photo if none |
 
-`services/pushAvatar` wraps the app's profile cache, so whichever side writes a profile, the page over
+`@chatic/push-mobile`'s push avatars wrap the app's profile cache, so whichever side writes a profile, the page over
 the bridge or the app's own runtime, its file follows. A file sits at
 `push-avatars/<sha256(uid)>/<sha256(cid)>/<sha256(sid + "\n" + userId)>`, and hashes keep identifiers
 out of file names. A file that came from an upload has a second one beside it, `<file>.upload`, holding

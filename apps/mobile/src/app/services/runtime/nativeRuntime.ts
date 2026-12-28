@@ -17,7 +17,7 @@ import { launchSessionOwner, launchSessionOwnerChoice } from './launchSessionOwn
 import { restartOnSessionEnd } from './restartOnSessionEnd';
 import { runtimeHold } from './runtimeHold';
 import { openRuntimeStorageFiles } from './runtimeStorageFiles';
-import { clearPushAvatars } from '../pushAvatar';
+import { clearPushAvatars } from '../../../config/pushAvatars';
 
 const PUSH_RECORD_KEY = 'pushRegistration' as const;
 

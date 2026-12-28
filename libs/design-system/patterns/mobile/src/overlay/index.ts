@@ -1,5 +1,6 @@
 export * from './AlertDialog';
 export * from './BottomSheet';
+export * from './RisingSheet';
 export * from './SheetAction';
 export * from './SheetOption';
 export * from './MediaViewer';

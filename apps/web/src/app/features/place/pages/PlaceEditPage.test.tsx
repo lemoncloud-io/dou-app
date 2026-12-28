@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import type { MySiteView } from '@lemoncloud/chatic-backend-api';
 
@@ -33,7 +33,10 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('react-router-dom', () => ({ useParams: () => ({ placeId: 'p1' }) }));
+jest.mock('react-router-dom', () => ({
+    useParams: () => ({ placeId: 'p1' }),
+    unstable_useBlocker: () => ({ state: 'unblocked' }),
+}));
 jest.mock('../../../ui', () => ({ PageHeader: ({ title }: { title: string }) => <div>header:{title}</div> }));
 jest.mock('../../../ui/layouts', () => ({
     fixedViewportScreen: '',
@@ -46,6 +49,8 @@ jest.mock('../../../ui/layouts', () => ({
 }));
 let mockKeyboardOpen = false;
 jest.mock('../../../ui/hooks', () => ({ useKeyboardOpen: () => mockKeyboardOpen }));
+
+import { prepareImage } from '@chatic/host-web-browser';
 
 import { PlaceEditPage } from './PlaceEditPage';
 
@@ -160,6 +165,27 @@ describe('PlaceEditPage — 저장 실패 기록 (ADR-0099)', () => {
             descChanged: false,
             imageChanged: false,
         });
+    });
+
+    it('stays with the picked photo and the typed name when the photo cannot be uploaded', async () => {
+        const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
+        (prepareImage as jest.Mock).mockResolvedValue({ avatar: 'data:new', file: { file, width: 150, height: 150 } });
+        updatePlace.mockRejectedValue(new Error('not uploaded'));
+        render(<PlaceEditPage />);
+
+        await act(async () => {
+            fireEvent.change(screen.getByTestId('photo-album-input'), {
+                target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+            });
+        });
+        fireEvent.change(screen.getByLabelText(/placeEdit\.nameLabel/), { target: { value: '새 이름' } });
+        fireEvent.click(submit());
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' })));
+        expect(updatePlace).toHaveBeenCalledWith(expect.objectContaining({ avatar: { file, dataUrl: 'data:new' } }));
+        expect(navigate).not.toHaveBeenCalled();
+        expect(screen.getByLabelText(/placeEdit\.nameLabel/)).toHaveValue('새 이름');
+        expect(document.querySelector('img')).toHaveAttribute('src', 'data:new');
     });
 
     it('저장이 성공하면 아무것도 남기지 않는다', async () => {

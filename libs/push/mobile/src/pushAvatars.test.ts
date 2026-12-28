@@ -1,11 +1,9 @@
-import type { PushAvatarStore } from './PushAvatarStore';
-import type * as PushAvatarModule from './index';
+import { Platform } from 'react-native';
 
-const mockRn = {
-    AppState: { currentState: 'active', addEventListener: jest.fn() },
-    NativeModules: {},
-    Platform: { OS: 'ios' },
-};
+import type { PushAvatarFs, PushAvatarStore } from './PushAvatarStore';
+import type { PushAvatars, PushAvatarsOptions } from './pushAvatars';
+import { createPushAvatars, PUSH_AVATAR_RECEIVE_DELAY_MS, PUSH_AVATAR_SYNC_START_DELAY_MS } from './pushAvatars';
+
 const mockFiles = new Map<string, string>();
 const mockEngine = {
     session: { snapshot: () => ({ uidByCloud: { c1: 'me' } as Record<string, string> }) },
@@ -28,45 +26,47 @@ const mockRead = jest.fn(async (cid: string, id: string) => ({ url: `signed:${ci
 const mockOwner = jest.fn(() => 'native');
 const mockWarn = jest.fn();
 
-jest.mock('react-native', () => mockRn);
-jest.mock('@chatic/logger', () => ({ logger: { warn: mockWarn } }));
-jest.mock('../runtime/launchSessionOwner', () => ({ launchSessionOwner: () => mockOwner() }));
-jest.mock('../runtime/nativeRuntime', () => ({ nativeRuntimeHost: { engine: () => mockEngine } }));
+jest.mock('react-native', () => ({
+    AppState: { currentState: 'active', addEventListener: jest.fn() },
+    Platform: { OS: 'ios' },
+}));
 jest.mock('./downloadPushAvatar', () => ({
     downloadPushAvatar: async (address: string) => ({ status: 200, base64: Buffer.from(address).toString('base64') }),
 }));
-jest.mock('@dr.pogodin/react-native-fs', () => ({
-    DocumentDirectoryPath: '/data/user/0/app/files',
-    pathForGroup: async () => '/group',
-    exists: async (path: string) => mockFiles.has(path),
+
+const platformIs = (os: string) => void ((Platform as { OS: string }).OS = os);
+
+const deviceFs = (): PushAvatarFs => ({
+    root: async () => (Platform.OS === 'ios' ? '/group' : '/data/user/0/app/no_backup'),
+    exists: async path => mockFiles.has(path),
     mkdir: async () => undefined,
-    readFile: async (path: string, encoding: 'base64' | 'utf8') =>
-        Buffer.from(mockFiles.get(path) ?? '').toString(encoding),
-    writeFile: async (path: string, body: string, encoding: 'base64' | 'utf8') => {
-        mockFiles.set(path, Buffer.from(body, encoding).toString());
-    },
-    moveFile: async (from: string, to: string) => {
+    readBase64: async path => Buffer.from(mockFiles.get(path) ?? '').toString('base64'),
+    writeBase64: async (path, base64) => void mockFiles.set(path, Buffer.from(base64, 'base64').toString()),
+    readText: async path => mockFiles.get(path) ?? '',
+    writeText: async (path, text) => void mockFiles.set(path, text),
+    move: async (from, to) => {
         mockFiles.set(to, mockFiles.get(from) ?? '');
         mockFiles.delete(from);
     },
-    unlink: async (path: string) => void mockFiles.delete(path),
-}));
+    unlink: async path => void mockFiles.delete(path),
+    readDir: async () => [],
+    size: async path => mockFiles.get(path)?.length ?? null,
+});
 
 const settle = () => jest.advanceTimersByTimeAsync(PUSH_AVATAR_RECEIVE_DELAY_MS);
-const PUSH_AVATAR_RECEIVE_DELAY_MS = 3_000;
 const face = { sid: 's1', userId: 'u2', uploadId: '7' };
 
-const openModule = () => {
-    let opened: typeof PushAvatarModule | null = null;
-    jest.isolateModules(() => {
-        opened = require('./index') as typeof PushAvatarModule;
+const openAvatars = (): PushAvatars =>
+    createPushAvatars({
+        logger: { warn: mockWarn } as unknown as PushAvatarsOptions['logger'],
+        deviceFs,
+        ownsSession: () => mockOwner() === 'native',
+        uploadEngine: () => mockEngine,
+        clearConversations: () => undefined,
     });
-    if (!opened) throw new Error('not loaded');
-    return opened as typeof PushAvatarModule;
-};
 
 const openStore = (): PushAvatarStore => {
-    const store = openModule().pushAvatarStore();
+    const store = openAvatars().store();
     if (!store) throw new Error('no store on this platform');
     return store;
 };
@@ -76,7 +76,7 @@ describe('pushAvatarStore on the device', () => {
         jest.useFakeTimers();
         jest.clearAllMocks();
         mockFiles.clear();
-        mockRn.Platform.OS = 'ios';
+        platformIs('ios');
         mockEngine.connection.slots = ['c1'];
         mockOwner.mockReturnValue('native');
     });
@@ -98,13 +98,13 @@ describe('pushAvatarStore on the device', () => {
             const execute = jest.fn(async (_sql: string, _params: unknown[]) => ({
                 rows: [{ cid: 'c1', uid: 'me', data: JSON.stringify(face) }],
             }));
-            const pushAvatar = openModule();
-            pushAvatar.startPushAvatarSync({
+            const pushAvatar = openAvatars();
+            pushAvatar.startSync({
                 vaultValues: async () => ({ 'chatic-relay-token': JSON.stringify({ uid: 'me' }) }),
                 engineUids: () => [],
                 database: () => ({ execute }) as never,
             });
-            await jest.advanceTimersByTimeAsync(pushAvatar.PUSH_AVATAR_SYNC_START_DELAY_MS);
+            await jest.advanceTimersByTimeAsync(PUSH_AVATAR_SYNC_START_DELAY_MS);
             return execute;
         };
 
@@ -114,7 +114,7 @@ describe('pushAvatarStore on the device', () => {
         });
 
         it('leaves the photos of the rows in the database on Android', async () => {
-            mockRn.Platform.OS = 'android';
+            platformIs('android');
             const execute = await launch();
             expect(execute.mock.calls[0][0]).toContain(`json_extract(data, '$.uploadId')`);
             expect(execute.mock.calls[0][0]).not.toContain('uid, data FROM');
@@ -122,7 +122,7 @@ describe('pushAvatarStore on the device', () => {
         });
 
         it('reads no rows on Android while the page owns the session', async () => {
-            mockRn.Platform.OS = 'android';
+            platformIs('android');
             mockOwner.mockReturnValue('web');
             expect(await launch()).not.toHaveBeenCalled();
         });
@@ -132,7 +132,7 @@ describe('pushAvatarStore on the device', () => {
         ['ios', /^\/group\/push-avatars\//],
         ['android', /^\/data\/user\/0\/app\/no_backup\/push-avatars\//],
     ])('receives a changed photo through the engine on %s', async (platform, folder) => {
-        mockRn.Platform.OS = platform;
+        platformIs(platform);
         await openStore().put('c1', 'me', [face]);
         await settle();
         const [file, mark] = [...mockFiles.keys()].sort();

@@ -44,8 +44,20 @@ const projectManifests = repo => {
     return [...projects.values()];
 };
 
+const toolPackageNames = repo =>
+    repo.files
+        .filter(file => under(file, 'tools/') && !file.includes('node_modules/') && /\/package\.json$/.test(file))
+        .map(file => {
+            try {
+                return JSON.parse(repo.read(file)).name;
+            } catch {
+                return undefined;
+            }
+        })
+        .filter(Boolean);
+
 const knownPackageNames = repo => {
-    const names = new Set();
+    const names = new Set(toolPackageNames(repo));
     for (const project of projectManifests(repo)) for (const name of project.names) names.add(name);
     if (repo.files.includes('tsconfig.base.json')) {
         try {

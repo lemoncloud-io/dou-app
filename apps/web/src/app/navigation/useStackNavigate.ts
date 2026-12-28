@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
 
-import { readHistoryIndex } from './stackDepth';
+import { noteAppRewindStarted, readHistoryIndex } from './stackDepth';
 import { resolveEntryAction, type EntryKind } from './stackPolicy';
 import { routeStackTracker } from './stackTracker';
 
@@ -29,6 +29,7 @@ export const useStackNavigate = (): ((entry: EntryKind, to: string) => void) => 
                     logger.info('ROUTER', `[useStackNavigate] already at ${entry} target, skipping`, { to });
                     return;
                 case 'back':
+                    noteAppRewindStarted(1);
                     navigate(-1);
                     return;
                 case 'replace':
@@ -56,6 +57,7 @@ export const useStackNavigate = (): ((entry: EntryKind, to: string) => void) => 
                     window.addEventListener('popstate', onPop);
                     const timer = window.setTimeout(push, REWIND_TIMEOUT_MS);
 
+                    noteAppRewindStarted(action.steps);
                     navigate(-action.steps);
                     return;
                 }

@@ -14,6 +14,7 @@ jest.mock('react-i18next', () => ({
         t: (key: string, opts?: Record<string, unknown>) => (opts?.max ? `${key}:${opts.max}` : key),
     }),
 }));
+jest.mock('react-router-dom', () => ({ unstable_useBlocker: () => ({ state: 'unblocked' }) }));
 jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn(), warn: jest.fn() },
 }));
@@ -21,7 +22,8 @@ jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTrans
 jest.mock('@chatic/host-web-browser', () => ({ AVATAR_IMAGE: {}, prepareImage: jest.fn() }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('../hooks', () => ({ useUpdateProfile: () => ({ mutateAsync: updateProfile, isPending: false }) }));
-jest.mock('../../../hooks', () => ({ useMyUser: () => ({ name: 'Raine', photo: '' }) }));
+const mockUser = { name: 'Raine', photo: '' };
+jest.mock('../../../hooks', () => ({ useMyUser: () => mockUser }));
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
 jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 jest.mock('../../../ui/layouts', () => ({
@@ -35,7 +37,10 @@ jest.mock('../../../ui/layouts', () => ({
     ),
 }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+    jest.clearAllMocks();
+    mockUser.photo = '';
+});
 
 describe('ProfileEditPage', () => {
     it('states the real name limit, 30 characters', () => {
@@ -57,6 +62,29 @@ describe('ProfileEditPage', () => {
         expect(mockHaptic).toHaveBeenCalledWith('success');
     });
 
+    it('asks for the photo to be cleared when it is removed', async () => {
+        mockUser.photo = 'https://img/me.png';
+        updateProfile.mockResolvedValue({});
+        render(<ProfileEditPage />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'profileEdit.photoLabel' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'photoSheet.remove' }));
+        fireEvent.click(screen.getByText('profileEdit.save'));
+
+        await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine', avatar: null }));
+    });
+
+    it('leaves the photo out of the request when only the name changed', async () => {
+        mockUser.photo = 'https://img/me.png';
+        updateProfile.mockResolvedValue({});
+        render(<ProfileEditPage />);
+
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Raine Lee' } });
+        fireEvent.click(screen.getByText('profileEdit.save'));
+
+        await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine Lee', avatar: undefined }));
+    });
+
     it('stays put and says so when the save fails', async () => {
         updateProfile.mockRejectedValue(new Error('boom'));
         render(<ProfileEditPage />);
@@ -65,9 +93,11 @@ describe('ProfileEditPage', () => {
         fireEvent.click(screen.getByText('profileEdit.save'));
 
         await waitFor(() =>
-            expect(toast).toHaveBeenCalledWith({ title: 'placeProfileEdit.saveError', variant: 'destructive' })
+            expect(toast).toHaveBeenCalledWith({ title: 'profileEdit.saveFailed', variant: 'destructive' })
         );
         expect(navigate).not.toHaveBeenCalled();
-        expect(mockHaptic).not.toHaveBeenCalled();
+        expect(screen.getByRole('textbox')).toHaveValue('Raine Lee');
+        expect(mockHaptic).toHaveBeenCalledTimes(1);
+        expect(mockHaptic).toHaveBeenCalledWith('error');
     });
 });

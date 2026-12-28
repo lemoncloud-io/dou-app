@@ -79,13 +79,13 @@ export const MiniAppGridPage = () => {
 
     const press = (app: DomainMiniApp, { name, icon }: MiniAppShownCard) => {
         const shownIcon = icon && icon.startsWith('https://') && icon.length <= ICON_URL_MAX ? icon : undefined;
-        if (app.status === 'active')
-            {opener.open(app, {
+        if (app.status === 'active') {
+            opener.open(app, {
                 name,
                 ...(shownIcon ? { icon: shownIcon } : {}),
                 ...(isMine(app) ? { mine: true } : {}),
-            });}
-        else if (isMine(app)) navigate(ROUTES.miniApps.manage);
+            });
+        } else if (isMine(app)) navigate(ROUTES.miniApps.manage);
     };
 
     return (

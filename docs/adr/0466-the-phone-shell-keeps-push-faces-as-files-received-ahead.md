@@ -1,7 +1,7 @@
 # ADR-0466: The phone shell keeps push faces as files received ahead
 
 > Status: Accepted · Decided: 2026-12-28
-> · Scope: `apps/mobile/src/app/services/pushAvatar`, the Android messaging service's `DeviceSenderAvatar.kt`
+> · Scope: `libs/push/mobile`, `apps/mobile/src/config/pushAvatars.ts`, the Android messaging service's `DeviceSenderAvatar.kt`
 > · Extends [ADR-0461](./0461-avatars-are-uploads-drawn-by-id.md): its "only visible images are read" gains one exception
 > · The module doc is [push § Device photo](../../apps/mobile/docs/push/README.md#device-photo)
 

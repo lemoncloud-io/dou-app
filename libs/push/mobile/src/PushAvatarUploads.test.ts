@@ -10,7 +10,10 @@ const wantedOf = (uploadId: string, cid = 'c1'): PushAvatarWanted => ({
     evicts: true,
 });
 
-const setup = (wanted: PushAvatarWanted[], overrides: Partial<PushAvatarUploadsDeps> = {}) => {
+const setup = (
+    wanted: PushAvatarWanted[],
+    overrides: Partial<Pick<PushAvatarUploadsDeps, 'download' | 'read'>> = {}
+) => {
     let left = wanted;
     let clock = 0;
     const kept: string[] = [];
@@ -26,12 +29,14 @@ const setup = (wanted: PushAvatarWanted[], overrides: Partial<PushAvatarUploadsD
         store,
         canRead: jest.fn((_cid: string, _uid: string) => true),
         read: jest.fn(
-            async (cid: string, uploadId: string): Promise<string | undefined> => `signed:${cid}/${uploadId}`
+            overrides.read ??
+                (async (cid: string, uploadId: string): Promise<string | undefined> => `signed:${cid}/${uploadId}`)
         ),
-        download: jest.fn(async (_url: string) => ({ status: 200, base64: 'AAAA' as string | null })),
+        download: jest.fn(
+            overrides.download ?? (async (_url: string) => ({ status: 200, base64: 'AAAA' as string | null }))
+        ),
         isForeground: jest.fn(() => true),
         now: () => clock,
-        ...overrides,
     };
     const uploads = new PushAvatarUploads(deps);
     const run = async () => {
