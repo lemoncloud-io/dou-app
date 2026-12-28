@@ -1,0 +1,14 @@
+# Taps "Later" on an update prompt that is on screen, and does nothing when there is none (Maestro looks for
+# up to 7 s). For a loop that waits for home: a prompt hides home from the selectors, so the loop has to
+# clear it itself.
+appId: ${APP_ID}
+---
+- runFlow:
+      when:
+          visible: 'Update Available|A new update is available'
+      commands:
+          - tapOn:
+                text: 'Later'
+                optional: true
+          - waitForAnimationToEnd:
+                timeout: 3000

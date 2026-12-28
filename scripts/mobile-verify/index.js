@@ -19,9 +19,9 @@ const { loadAdapter } = require('./adapters');
 const { listScenarios, selectScenarios, findUnknownFeatures } = require('./scenarios');
 const { ROOT, findMainCheckout, missingLocalFiles, stateDirFor } = require('./checkout');
 const { buildChildEnv, checkIosToolchain, checkAndroidToolchain } = require('./toolchain');
-const { tryAcquireLock, releaseLock, scanHeavyWork, busyFixes } = require('./machine');
+const { HARNESS_HOME, tryAcquireLock, releaseLock, scanHeavyWork, busyFixes } = require('./machine');
 const { RANGES, pickPort, seedFrom } = require('./ports');
-const { deriveEnv, withNativeRuntimeEnv, writeEnvFile } = require('./envfile');
+const { deriveEnv, webServeEnv, withNativeRuntimeEnv, writeEnvFile } = require('./envfile');
 const { nativeSourceState, buildFingerprint } = require('./fingerprint');
 const { startBackground, stopLiveChildren, httpGet, waitFor, sleep } = require('./proc');
 const treeGuard = require('./treeGuard');
@@ -71,7 +71,7 @@ function preflight({ options, adapter, env }) {
         problems.push({ message: 'The harness runs on macOS only (the iOS half needs Xcode).', fix: [] });
         return problems;
     }
-    for (const bin of ['vite', 'react-native']) {
+    for (const bin of ['nx', 'react-native']) {
         if (!fs.existsSync(path.join(ROOT, 'node_modules', '.bin', bin))) {
             problems.push({
                 message: `node_modules has no ${bin}; dependencies are not installed in this checkout.`,
@@ -150,27 +150,33 @@ async function acquireMachine({ options, env }) {
     }
 }
 
-async function startServers({ options, env, ports, outDir }) {
+function webServerCommand({ port, env, stateDir, root = ROOT }) {
+    return {
+        command: path.join(root, 'node_modules', '.bin', 'nx'),
+        args: ['serve', 'web', '--port', String(port), '--strictPort', '--host', 'localhost', '--skip-sync'],
+        cwd: root,
+        env: {
+            ...env,
+            NX_WORKSPACE_DATA_DIRECTORY: path.join(stateDir, 'nx'),
+            NX_SOCKET_DIR: path.join(HARNESS_HOME, 'nx'),
+        },
+    };
+}
+
+async function startServers({ options, env, stateDir, ports, outDir }) {
     const servers = [];
+    let web = null;
     if (options.web === 'local') {
         log(`Starting this checkout's web on http://localhost:${ports.web}`);
-        servers.push(
-            startBackground(
-                path.join(ROOT, 'node_modules', '.bin', 'vite'),
-                ['--port', String(ports.web), '--strictPort', '--host', 'localhost'],
-                {
-                    cwd: path.join(ROOT, 'apps', 'web'),
-                    env,
-                    logFile: path.join(outDir, 'web.log'),
-                }
-            )
-        );
+        const { command, args, ...settings } = webServerCommand({ port: ports.web, env, stateDir });
+        web = startBackground(command, args, { ...settings, logFile: path.join(outDir, 'web.log') });
+        servers.push(web);
     }
     log(`Starting Metro on port ${ports.metro}`);
     servers.push(
         startBackground(
             path.join(ROOT, 'node_modules', '.bin', 'react-native'),
-            ['start', '--port', String(ports.metro)],
+            ['start', '--port', String(ports.metro), '--config', path.join(__dirname, 'metro.config.js')],
             {
                 cwd: path.join(ROOT, 'apps', 'mobile'),
                 env,
@@ -182,6 +188,7 @@ async function startServers({ options, env, ports, outDir }) {
         options.web !== 'local' ||
         (await waitFor(async () => (await httpGet(`http://localhost:${ports.web}/`))?.status === 200, {
             timeoutMs: 120_000,
+            abort: () => web.exited(),
         }));
     const metroReady = await waitFor(
         async () => (await httpGet(`http://localhost:${ports.metro}/status`))?.body.includes('packager-status:running'),
@@ -392,11 +399,14 @@ async function main(argv) {
             // The app's runtime services ride in every local build, so switching the owner needs no rebuild.
             const runtimeEnv = withNativeRuntimeEnv(
                 buildEnv,
-                fs.readFileSync(path.join(ROOT, 'apps/web/.env'), 'utf8')
+                webServeEnv({
+                    appText: fs.readFileSync(path.join(ROOT, 'apps/web/.env'), 'utf8'),
+                    sharedText: fs.readFileSync(path.join(ROOT, '.env.serve'), 'utf8'),
+                })
             );
             if (options.sessionOwner === 'native' && runtimeEnv.stageMismatch) {
                 throw new EnvironmentError(
-                    "apps/mobile/.env and apps/web/.env name different stages (VITE_ENV), so the app's runtime would sign in against other services than the page loads.",
+                    "apps/mobile/.env and the web's env (apps/web/.env, else .env.serve) name different stages (VITE_ENV), so the app's runtime would sign in against other services than the page loads.",
                     ['Make the two VITE_ENV values the same stage, or run with --session-owner web.']
                 );
             }
@@ -404,7 +414,7 @@ async function main(argv) {
                 throw new EnvironmentError(
                     `The app's runtime needs ${runtimeEnv.missing.join(', ')}, and the build has no value for it.`,
                     [
-                        'VITE_ENV comes from the mobile env (apps/mobile/.env or .env.dev); the services are taken from apps/web/.env of the same stage.',
+                        'VITE_ENV comes from the mobile env (apps/mobile/.env or .env.dev); the services are taken from apps/web/.env, then .env.serve, of the same stage.',
                         "Copy the missing lines from the main checkout's env files.",
                     ]
                 );
@@ -413,7 +423,7 @@ async function main(argv) {
         }
         writeEnvFile(envFile, buildEnv);
 
-        const servers = await startServers({ options, env, ports, outDir });
+        const servers = await startServers({ options, env, stateDir, ports, outDir });
         cleanups.push(() => servers.forEach(server => server.stop()));
 
         const device = { id: null };
@@ -533,4 +543,4 @@ if (require.main === module) {
     main(process.argv.slice(2)).then(code => process.exit(code));
 }
 
-module.exports = { main, nodeVersionWarning, isEnUs };
+module.exports = { main, nodeVersionWarning, isEnUs, webServerCommand };
