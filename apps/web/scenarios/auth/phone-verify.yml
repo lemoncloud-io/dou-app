@@ -324,15 +324,18 @@ scenarios:
       title: A number whose last four digits differ from the invite is refused in the field before anything is sent
       type: error
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'A cloud invite asks for the phone number only with that flag on and when it carries a phone tail, which the seeded room invite is not known to do. A relay 1:1 invite shows the same check but needs a verified phone to make.'
       actors: [guest]
-      seed: invite-waiting
+      seed: base
       given:
-          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - feature.auth.inviteAcceptPhoneVerify is on
+          - 'an unused cloud invite that carries the last four digits of a phone number is addressed to guest'
           - guest is a device guest, not signed in to an account
       steps:
           - actor: guest
-            do: open the link of the seeded invite and accept it up to the phone check
+            do: open the link of the invite and accept it up to the phone check
           - actor: guest
             do: type a valid mobile number whose last four digits are not the invited ones
             target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
@@ -440,15 +443,17 @@ scenarios:
       title: Someone with no social account linked sees the account-split warning on the full-screen check
       type: permission
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'The account-split banner is drawn only on the full-screen check of a relay invite (RelayInviteAccept.tsx). Making a relay invite needs a verified phone number, and the local backend does not deliver verification codes.'
       actors: [guest]
-      seed: invite-waiting
+      seed: base
       given:
-          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - 'an unused 1:1 phone invite, made on the relay, is addressed to guest'
           - guest is a device guest, not signed in to an account
       steps:
           - actor: guest
-            do: open the link of the seeded invite and accept it up to the phone check
+            do: open the link of the invite and accept it up to the phone check
       expect:
           - actor: guest
             target: { role: dialog, name: 't:phoneVerify.title' }
@@ -718,13 +723,13 @@ scenarios:
       blocked_by: env
       note: It also needs the server to answer the send with a refusal. The local backend does not deliver verification codes, so no code arrives to type.
       actors: [guest]
-      seed: invite-waiting
+      seed: base
       given:
-          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - 'an unused 1:1 phone invite, made on the relay, is addressed to guest'
           - guest is a device guest, not signed in to an account
       steps:
           - actor: guest
-            do: open the link of the seeded invite and accept it up to the phone check
+            do: open the link of the invite and accept it up to the phone check
           - actor: guest
             do: type a valid mobile number that ends with the invited four digits but is not the invited number
             target: { role: textbox, name: 't:phoneVerify.phoneLabel' }
@@ -942,15 +947,15 @@ scenarios:
       blocked_by: tool
       note: page_expect has no assertion for horizontal overflow, and the name of a 320 px wide Studio device was not confirmed; the body checks that the edge controls stay visible.
       actors: [guest]
-      seed: invite-waiting
+      seed: base
       studio: { device: 'iPhone SE (1st generation)' }
       given:
-          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - 'an unused 1:1 phone invite, made on the relay, is addressed to guest'
           - guest is a device guest, not signed in to an account
           - the viewport is 320 px wide
       steps:
           - actor: guest
-            do: open the link of the seeded invite and accept it up to the phone check
+            do: open the link of the invite and accept it up to the phone check
       expect:
           - actor: guest
             target: { role: button, name: 't:common.close' }
@@ -1094,16 +1099,18 @@ scenarios:
       title: The warning banner closes the check and opens the login screen
       type: navigation
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'The account-split banner is drawn only on the full-screen check of a relay invite (RelayInviteAccept.tsx). Making a relay invite needs a verified phone number, and the local backend does not deliver verification codes.'
       actors: [guest]
-      seed: invite-waiting
+      seed: base
       given:
-          - 'the seeded invite is an unused 1:1 phone invite and guest is the invited person'
+          - 'an unused 1:1 phone invite, made on the relay, is addressed to guest'
           - guest is a device guest, not signed in to an account
           - feature.auth.oneScreenLogin is on
       steps:
           - actor: guest
-            do: open the link of the seeded invite and accept it up to the phone check
+            do: open the link of the invite and accept it up to the phone check
           - actor: guest
             do: press the account-split warning banner
             target: { text: 't:phoneVerify.socialFirstTitle' }

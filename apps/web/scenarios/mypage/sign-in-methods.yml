@@ -303,7 +303,9 @@ scenarios:
       title: An attached method still shows as attached after a reload
       type: restore
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'It needs an owner account with a verified phone number. The seeded owner has none, and attaching one takes a verification code that the local backend does not deliver.'
       actors: [owner]
       seed: base
       given:
@@ -332,8 +334,9 @@ scenarios:
       title: An attached phone row shows the last digits of the number
       type: happy
       priority: P2
-      status: ready
-      note: 'The hint (mypage.accountScreens.signIns.phoneHint) is nothing but the last four digits, so an unknown value would match any text; the runner reads the digits from the phone row.'
+      status: blocked
+      blocked_by: env
+      note: 'It needs an owner account with a verified phone number. The seeded owner has none, and attaching one takes a verification code that the local backend does not deliver. The hint is nothing but the last four digits, so the runner reads them from the phone row.'
       actors: [owner]
       seed: base
       given:

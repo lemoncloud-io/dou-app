@@ -540,7 +540,9 @@ scenarios:
       title: The profile row names the method this sign-in used
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'It needs a sign-in made with a phone number, which takes a verification code that the local backend does not deliver.'
       actors: [owner]
       seed: base
       given:

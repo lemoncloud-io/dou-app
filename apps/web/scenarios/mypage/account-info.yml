@@ -284,7 +284,9 @@ scenarios:
       title: An attached phone row shows the number masked down to its last digits
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'It needs an owner account with a verified phone number. The seeded owner has none, and attaching one takes a verification code that the local backend does not deliver.'
       actors: [owner]
       seed: base
       given:
@@ -400,7 +402,9 @@ scenarios:
       title: In a browser pressing a social link shows the app-only toast
       type: permission
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'It needs an owner account with a verified phone number. The seeded owner has none, and attaching one takes a verification code that the local backend does not deliver. Without it several link buttons share one name, so the Google one cannot be picked.'
       actors: [owner]
       seed: base
       given:
