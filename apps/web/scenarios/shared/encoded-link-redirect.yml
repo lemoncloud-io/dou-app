@@ -22,8 +22,9 @@ scenarios:
       title: A token that carries server coordinates turns into an invite entry with the server address spelled out
       type: happy
       priority: P0
-      status: ready
-      note: The assembled address cannot be read with the page tools and is pinned by the route's unit test. The token is made up, so the invite read fails and the screen ends in a failure dialog.
+      status: blocked
+      blocked_by: env
+      note: The token carries server coordinates, so the web assembles a real cloud server address and the invite read can leave the local backend. The assembled address cannot be read with the page tools and is pinned by the route's unit test.
       actors: [owner]
       seed: base
       given:

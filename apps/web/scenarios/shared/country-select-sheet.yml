@@ -41,7 +41,7 @@ scenarios:
             input: '+81'
           - actor: owner
             do: pick the row that shows the dial code
-            target: { text: '+81' }
+            target: { role: button, name: '+81' }
       expect:
           - actor: owner
             target: { label: 't:phoneInput.countrySearchPlaceholder' }
@@ -81,7 +81,7 @@ scenarios:
             input: 'jp'
       expect:
           - actor: owner
-            target: { text: '+81' }
+            target: { role: button, name: '+81' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
@@ -201,7 +201,7 @@ scenarios:
             input: '+81'
           - actor: owner
             do: pick that row so the current country is known
-            target: { text: '+81' }
+            target: { role: button, name: '+81' }
           - actor: owner
             do: open the sheet again
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }

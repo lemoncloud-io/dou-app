@@ -89,6 +89,7 @@ scenarios:
       type: happy
       priority: P2
       status: ready
+      note: The screen only rewrites the text. Do not press its redirect button, which would open the converted address and its real server coordinates.
       actors:
           - owner
       seed: base
