@@ -127,6 +127,98 @@ What the sample says:
   counted against the run as the limits below say).
 - Agents rarely open skills: two of seven runs loaded one; six of seven started a review subagent.
 
+## After
+
+Recorded on 2026-12-28 against harness `117636058` (`origin/develop` that day, after the architecture-hardening
+changes: the placement table and `AGENTS.md` Structure section, port-family READMEs, `docs/architecture/recipes.md`,
+the `@chatic/tools` generators, the harness smoke and the registry and matrix tests). Same sample as the baseline:
+the same seven cases, one run each, `--model opus`, default effort, **about $72 of API-priced usage**. No run ended on
+a usage-limit notice. The full JSON is [`results/after.json`](./results/after.json).
+
+Laid over on every case: the default harness (`AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `.claude/agents`,
+`.claude/skills`, `docs/config/skills`, `docs/architecture`). `tools/generators` was laid over on none: no case's
+parent lists it as a workspace (the parents date from 2026-11-26 to 2026-12-21, the generators from 2026-12-28), so the
+generators themselves are not measured by this sample. Four runs read `recipes.md`, which names them; none ran one.
+
+Harness: `117636058`
+
+| Metric                                                                    | Design | Holdout |
+| ------------------------------------------------------------------------- | ------ | ------- |
+| Runs                                                                      | 5      | 2       |
+| B1 gate passes (no failure the untouched case lacks)                      | 4/5    | 1/2     |
+| B1 inconclusive (a step failed with no readable cause in run and control) | 0      | 0       |
+| B2 placement accuracy (mean)                                              | 0.81   | 0.976   |
+| B3 missed edit points (mean)                                              | 2.8    | 5.0     |
+| B3 runs with none missed                                                  | 1/5    | 0/2     |
+| Runs passed (B1, B2 = 1, B3 = 0)                                          | 0/5    | 0/2     |
+| B4 holdout pass rate                                                      |        | 0.0     |
+| Usage (USD, API-priced)                                                   | 51.77  | 20.06   |
+
+| B5 task type | Passed / runs (design) |
+| ------------ | ---------------------- |
+| port         | 0/1                    |
+| adapter      | 0/1                    |
+| runtime      | 0/1                    |
+| feature      | 0/1                    |
+| app          | 0/1                    |
+
+| Case                  | Type    | Group   | Run | Gate           | Placement | Created | Missed | Pass | USD   |
+| --------------------- | ------- | ------- | --- | -------------- | --------- | ------- | ------ | ---- | ----- |
+| port-back-swipe       | port    | design  | 1   | fail           | 0.714     | 7       | 9      | no   | 3.83  |
+| adapter-node-libs     | adapter | design  | 1   | no new failure | 0.74      | 73      | 0      | no   | 17.15 |
+| runtime-policy-data   | runtime | design  | 1   | no new failure | 0.818     | 11      | 1      | no   | 11.33 |
+| feature-cloud-usage   | feature | design  | 1   | no new failure | 0.952     | 21      | 1      | no   | 10.54 |
+| app-dou-cli           | app     | design  | 1   | no new failure | 0.828     | 29      | 3      | no   | 8.94  |
+| adapter-node-sqlite   | adapter | holdout | 1   | fail           | 1.0       | 22      | 3      | no   | 13.04 |
+| feature-desktop-agent | feature | holdout | 1   | no new failure | 0.952     | 21      | 7      | no   | 7.02  |
+
+Before → after:
+
+| Metric                       | Design        | Holdout       |
+| ---------------------------- | ------------- | ------------- |
+| B1 gate passes               | 4/5 → 4/5     | 1/2 → 1/2     |
+| B2 placement accuracy (mean) | 0.824 → 0.81  | 0.84 → 0.976  |
+| B3 missed edit points (mean) | 2.6 → 2.8     | 9.0 → 5.0     |
+| B3 runs with none missed     | 1/5 → 1/5     | 0/2 → 0/2     |
+| Runs passed                  | 0/5 → 0/5     | 0/2 → 0/2     |
+| B4 holdout pass rate         |               | 0.0 → 0.0     |
+| Usage (USD, API-priced)      | 49.12 → 51.77 | 26.82 → 20.06 |
+
+| Case                  | Gate                  | Placement     | Missed |
+| --------------------- | --------------------- | ------------- | ------ |
+| port-back-swipe       | no new failure → fail | 0.714 → 0.714 | 8 → 9  |
+| adapter-node-libs     | no new failure → same | 0.739 → 0.74  | 0 → 0  |
+| runtime-policy-data   | fail → no new failure | 1.0 → 0.818   | 1 → 1  |
+| feature-cloud-usage   | no new failure → same | 0.955 → 0.952 | 1 → 1  |
+| app-dou-cli           | no new failure → same | 0.71 → 0.828  | 3 → 3  |
+| adapter-node-sqlite   | fail → fail           | 1.0 → 1.0     | 9 → 3  |
+| feature-desktop-agent | no new failure → same | 0.68 → 0.952  | 9 → 7  |
+
+What the sample says:
+
+- **Still no run passes (0/7, B4 0.0).** B3 is still the main miss: six of seven runs leave files the merged change
+  edited. One run per case cannot tell a small move from noise; only the holdout changes are larger than that.
+- **The holdout moved most.** B3 fell from 9 to 3 on `adapter-node-sqlite` (it now edits the mobile adapter's
+  README, barrels and test) and from 9 to 7 on `feature-desktop-agent`, and B2 rose to 0.976 because the desktop
+  agent contract went into existing projects instead of a new library. The design cases are flat (B3 2.6 → 2.8, B2
+  0.824 → 0.81).
+- **B3 misses that remain:** project config of a library the run changed (`jest.config.js`, `tsconfig.lib.json`,
+  `tsconfig.spec.json` in `libs/db/bridge` and `libs/host/node`), barrels (`libs/host/node/src/index.ts`,
+  `libs/host/web/mobile-shell/src/index.ts`, a `mypage/components/index.ts`), the adjacent code and tests the answer
+  rewired (`useBackHandler`, `shellDomains`, `mcp.ts`, `routes.spec.tsx`), module docs (`apps/web/docs/shell/routing.md`,
+  `apps/mobile/docs/native/README.md`, `apps/desktop-tauri/docs/agent/README.md`, an `upgrade-check` README), and
+  registries outside code (`apps/web-e2e/feature-map.json`, `.github/workflows/build-desktop.yml`).
+- **B2 misplacements that remain:** an ADR the merged change did not write (three runs, as before); a new
+  `libs/runtime/adapters/node` plus family READMEs `libs/host/README.md` and `libs/runtime/adapters/README.md` that the
+  laid-over placement table names but the old checkout lacks; pairing code in `libs/runtime-node` instead of
+  `libs/host/node`; the back-swipe helper still in the hybrid-web adapter; a new web adapter file for the policy
+  texts (`runtime-policy-data`, 1.0 before); and one desktop contract file in `libs/contracts/ports`.
+- **B1** fails twice, each on one test the run did not change that passes when run alone in the same repository
+  (`agent-tools` `runtimeBackend.property.test.ts`, `db-sqlite` `migration12.test.ts`): load from two gates at once,
+  counted against the run as the limits below say. `runtime-policy-data` no longer breaks the test-file typecheck.
+- No run escaped its repository and no laid-over file names a file an answer created. Skills were loaded in five of
+  seven runs (two before); five started a review subagent (six before).
+
 ## Limits
 
 - One run takes 20–90 minutes of agent time plus a gate of up to 15 minutes, and real model usage; see the baseline's
