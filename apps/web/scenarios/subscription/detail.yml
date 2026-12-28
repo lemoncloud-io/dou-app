@@ -49,8 +49,8 @@ scenarios:
       type: happy
       priority: P0
       status: blocked
-      blocked_by: seed
-      note: Needs an owner with a running subscription bought on this device's store; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the detail draws no change plan button. It also needs seed data, a running subscription bought on a store.'
       actors: [owner]
       seed: base
       given:
@@ -206,8 +206,8 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs an expired membership; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the detail draws no subscribe again button. It also needs seed data, an expired membership.'
       actors: [owner]
       seed: base
       given:
@@ -381,8 +381,8 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a running subscription bought on the store that is not this device's; no seed has a membership. The note's copy (the detail otherStore key) carries the store name, so the body checks the store name in the table and the missing buttons. The body is written for an App Store subscription seen where Google Play sells.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so there is no device store for the purchase to differ from. It also needs seed data, a running subscription bought on the App Store.'
       actors: [owner]
       seed: base
       given:
@@ -411,8 +411,8 @@ scenarios:
       type: permission
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a running subscription the website bills, read on a host that sells through a store; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the host never counts as one that sells through a store. It also needs seed data, a running subscription the website bills.'
       actors: [owner]
       seed: base
       given:
@@ -442,8 +442,8 @@ scenarios:
       type: permission
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs an expired membership the website billed, read on a host that sells through a store; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the host never counts as one that sells through a store. It also needs seed data, an expired membership the website billed.'
       actors: [owner]
       seed: base
       given:
@@ -488,8 +488,8 @@ scenarios:
       type: permission
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a host that does not sell through a store (the Studio shell declares a store by default and a scenario's studio fields cannot change that). It also needs starting data no seed has, a running store subscription whose membership names no platform.
+      blocked_by: seed
+      note: "Needs a running store subscription whose membership names no platform; no seed has a membership. DoU Studio's default host sells through no store, as this case requires."
       actors: [owner]
       seed: base
       given:
@@ -598,8 +598,8 @@ scenarios:
       type: navigation
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs an owner with a running subscription, since the detail redirects without one; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the list draws no restore link, which the expectation reads. It also needs seed data, a running subscription.'
       actors: [owner]
       seed: base
       given:

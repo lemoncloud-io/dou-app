@@ -458,7 +458,9 @@ scenarios:
       title: A share the app no longer holds goes home with a notice
       type: empty
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: The app shell has to answer the share request as gone; DoU Studio registers no share handler, so the sheet would show its load failure with a retry instead.
       actors: [owner]
       seed: base
       given:

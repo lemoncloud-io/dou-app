@@ -414,8 +414,8 @@ scenarios:
       title: "On the Default Cloud the member's empty state shows and no list is asked for"
       type: empty
       priority: P1
-      status: draft
-      note: The step that makes the Default Cloud the open cloud is in the home cloud sheet, whose targets were not confirmed here. That no list request is sent cannot be seen from the page; the hub row is absent there, which stands in for it.
+      status: ready
+      note: 'That no list request is sent cannot be seen from the page; the hub row being absent stands in for it, since the default cloud draws the empty state in place of the whole list.'
       actors: [owner]
       seed: base
       given:
@@ -425,7 +425,11 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: switch to the Default Cloud from the cloud sheet
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: switch to DoU Home, the default cloud, unless it is already the open one
+            target: { text: 't:cloudSessionSheet.douHome' }
           - actor: owner
             do: open the mini app tab
             path: /miniapps
@@ -694,8 +698,8 @@ scenarios:
       type: multi
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a second cloud the same account can switch to. The consent question is modal, so the switch under it also has to come from outside the page, which the Studio tools cannot do.
+      blocked_by: tool
+      note: 'A second cloud the same account can switch to is needed (seed), and the consent question is modal, so the switch under it has to come from outside the page, which the Studio tools cannot do.'
       actors: [owner]
       seed: base
       given:
@@ -820,8 +824,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the add sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.tab.no-uid-fails-open
       title: Opening ends in a failure toast when the session has no user id for this cloud
@@ -920,8 +923,7 @@ scenarios:
             assert: { count: 0 }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
           - actor: owner
             do: open the management screen
             path: /miniapps/manage
@@ -1097,15 +1099,21 @@ scenarios:
       title: With the feature toggle off this address goes home
       type: navigation
       priority: P2
-      status: draft
-      note: "The toggle is turned off in the debug panel's config screen; how the panel is opened and the control's target were not confirmed here, so the first step has no target."
+      status: ready
+      note: 'The debug panel keeps its own strings, so only the panel launcher and close button have targets. The toggle is stored for the session only.'
       actors: [owner]
       seed: base
       given:
           - owner is signed in
       steps:
           - actor: owner
-            do: turn the mini app tab toggle off in the debug panel
+            do: press the floating debug button
+            target: { role: button, name: Open debug panel }
+          - actor: owner
+            do: open the config screen from the panel's home menu, search for feature.miniApp.tab, open its row and press the button that turns it off
+          - actor: owner
+            do: close the panel
+            target: { role: button, name: close }
           - actor: owner
             do: open the mini app tab
             path: /miniapps
@@ -1119,7 +1127,7 @@ scenarios:
             assert: { count: 0 }
       cleanup:
           - actor: owner
-            do: turn the mini app tab toggle back on in the debug panel
+            do: in the debug panel's config screen, turn feature.miniApp.tab back on, then close the panel
 
     - id: web.miniapps.tab.opened-outside-toast
       title: An older app opens the page in the outside browser and says so
@@ -1260,8 +1268,9 @@ scenarios:
       title: A toggle turned off in the debug panel is back on in the next session
       type: restore
       priority: P2
-      status: draft
-      note: "The toggle is turned off in the debug panel's config screen; how the panel is opened, the control's target and how a run starts a new session were not confirmed here, so those steps have no target."
+      status: blocked
+      blocked_by: tool
+      note: 'The toggle is kept in session storage, so it comes back only after the app is closed and started again, which the page tools cannot do; moving by address or reloading keeps the session.'
       actors: [owner]
       seed: base
       given:

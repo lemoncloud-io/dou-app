@@ -17,8 +17,9 @@ scenarios:
       title: The user picks a room and the note and the original text are sent in turn
       type: happy
       priority: P0
-      status: ready
-      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. That the note comes before the original is read by the agent from the feed; page_expect cannot assert order.'
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. That the note comes before the original is read by the agent from the feed; page_expect cannot assert order.'
       actors: [owner]
       seed: chatting
       given:
@@ -113,8 +114,9 @@ scenarios:
       title: The author, room, time, text and attachment preview show under the current cloud name
       type: happy
       priority: P1
-      status: ready
-      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. Only the text of the preview is asserted by target: the cloud name, author and time are data, and the thumbnails and attachment count (share.message.attachments is interpolated) need a seeded message with attachments, which no seed has.'
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. Only the text of the preview is asserted by target: the cloud name, author and time are data, and the thumbnails and attachment count (share.message.attachments is interpolated) need a seeded message with attachments, which no seed has.'
       actors: [owner]
       seed: chatting
       given:
@@ -158,8 +160,9 @@ scenarios:
       title: The room the message came from is offered as a place to send to
       type: happy
       priority: P2
-      status: ready
-      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead.'
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead.'
       actors: [owner]
       seed: chatting
       given:
@@ -200,8 +203,9 @@ scenarios:
       title: Once the sends start the sheet closes and a notice with the count and a View action shows
       type: happy
       priority: P1
-      status: ready
-      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. The notice title carries the count (share.message.sent is interpolated), so only its View action is asserted.'
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target. The self chat is taken to read as the self chat label in the list; an owner with a profile nick sees the nick there instead. The notice title carries the count (share.message.sent is interpolated), so only its View action is asserted.'
       actors: [owner]
       seed: chatting
       given:
@@ -285,8 +289,8 @@ scenarios:
       type: empty
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: It needs a session whose destination list is empty while a message can still be opened. The room a message sits in is itself listed, so no seed and no clicking reaches this state.
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. It also needs a session whose destination list is empty while a message can still be opened; the room a message sits in is itself listed, so no seed and no clicking reaches this state.'
       actors: [owner]
       seed: chatting
       given:
@@ -401,8 +405,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: "It needs a sent message with a ready attachment that fails the room's attachment rules (over its kind's size limit or an unsupported format), which none of the seeds has; uploading one does not work locally either (env). The line carries the number (share.message.leftOut is interpolated), so the agent reads it above the note field."
+      blocked_by: env
+      note: 'Uploading files does not work locally, so no message with an attachment that fails the room rules (over its size limit or an unsupported format) can exist, and no seed has one (seed). The sheet also opens only through a long press (tool). The line carries the number (share.message.leftOut is interpolated), so the agent reads it above the note field.'
       actors: [owner]
       seed: chatting
       given:
@@ -432,8 +436,9 @@ scenarios:
       title: The Share item shows only for a sent message that has text or a ready attachment
       type: permission
       priority: P1
-      status: ready
-      note: 'The message menu opens on a long press, or on the context-menu event of a desktop pointer. Only the positive side is asserted: a message with neither text nor a ready attachment, or one not yet sent, cannot be made from the seeds.'
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. Only the positive side is asserted: a message with neither text nor a ready attachment, or one not yet sent, cannot be made from the seeds.'
       actors: [owner]
       seed: chatting
       given:
@@ -469,8 +474,8 @@ scenarios:
       type: permission
       priority: P0
       status: blocked
-      blocked_by: seed
-      note: Showing what is left out needs a second cloud the owner has joined, holding a room named other-cloud-room, which none of the seeds has. The message menu opens on a long press, or on the context-menu event of a desktop pointer.
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. Showing what is left out also needs seed data, a second cloud the owner has joined, holding a room named other-cloud-room.'
       actors: [owner]
       seed: chatting
       given:
@@ -512,8 +517,9 @@ scenarios:
       title: An at-name in the original goes as plain letters and pings nobody
       type: permission
       priority: P1
-      status: draft
-      note: The module doc says the text is sent without its mention field. What the destination room and the mentioned member then show differently from a real mention (chip, notification) could not be pinned to a target from the share sources.
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The module doc says the text is sent without its mention field; what the destination room and the mentioned member then show differently from a real mention could not be pinned to a target, so no steps are written.'
       actors: [owner, member]
       seed: chatting
       given:
@@ -524,8 +530,9 @@ scenarios:
       title: Up to five rooms can be picked
       type: boundary
       priority: P1
-      status: ready
-      note: 'The seed lists two rooms, so the scenario first creates rooms until six are listed; a seed with six rooms would make it cheaper. The limit notice carries the number (share.limit is interpolated), so the count is what is asserted. The message menu opens on a long press, or on the context-menu event of a desktop pointer.'
+      status: blocked
+      blocked_by: tool
+      note: 'The sheet opens only from the message menu, which needs a long press or a context-menu event, and page_click sends neither. The seed lists two rooms, so the scenario first creates rooms until six are listed; a seed with six rooms would make it cheaper. The limit notice carries the number (share.limit is interpolated), so the count is what is asserted.'
       actors: [owner]
       seed: chatting
       given:
@@ -573,8 +580,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: 'It needs a sent message with more than four image attachments and more than four lines of text, which none of the seeds has; uploading does not work locally either (env). The four-line cut is a visual clamp that page_expect cannot assert, and the thumbnails have no accessible name, so the agent counts them on a screenshot.'
+      blocked_by: env
+      note: 'Uploading files does not work locally, so no message with more than four image attachments can exist, and no seed has one (seed). The sheet also opens only through a long press (tool). The four-line cut is a visual clamp that page_expect cannot assert, and the thumbnails have no accessible name, so the agent counts them on a screenshot.'
       actors: [owner]
       seed: chatting
       given:
@@ -646,8 +653,8 @@ scenarios:
       type: navigation
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: 'A fetch runs only for a message with a ready attachment, which none of the seeds has; uploading one does not work locally either (env). The cancelled download itself is seen only in the network log. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.'
+      blocked_by: env
+      note: 'A fetch runs only for a message with a ready attachment; uploading does not work locally and no seed has one (seed). The sheet also opens only through a long press (tool). The cancelled download is seen only in the network log. The share button reads as a count once a room is picked (share.message.shareTo is interpolated), so that step has no target.'
       actors: [owner]
       seed: chatting
       given:

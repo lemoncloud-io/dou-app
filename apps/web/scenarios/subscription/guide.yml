@@ -27,7 +27,6 @@ scenarios:
       seed: base
       given:
           - owner is signed in and has no subscription
-          - the host sells through a store
       steps:
           - actor: owner
             do: open the guide
@@ -53,8 +52,8 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a plan catalog whose entry tier has trial days and an account that has not used its trial; the seeds state neither. The label (the cloudGuide ctaWithTrial key) carries the number of days, so it cannot be written as a key; the body checks that the plain label is absent and the agent reads the days on the button.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so no tier is sellable and the button keeps its plain label. It also needs seed data, an entry tier with trial days and an unused trial. The trial label carries the number of days, so the agent reads it on the button.'
       actors: [owner]
       seed: base
       given:
@@ -77,14 +76,13 @@ scenarios:
       title: With an empty catalog the plain start button shows
       type: empty
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: Needs a backend whose plan catalog lists no tier for this store; the seeds do not state the catalog.
+      status: ready
+      note: "DoU Studio's default checkout mode is none, so no tier is sellable on this host, which is the empty catalog this case needs."
       actors: [owner]
       seed: base
       given:
           - owner is signed in and has no subscription
-          - the plan catalog lists no tier this host can sell
+          - the plan catalog lists no tier this host can sell, as with a host that sells through no store
       steps:
           - actor: owner
             do: open the guide
@@ -100,8 +98,8 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs an account whose trial is spent and a plan catalog whose entry tier has trial days; the seeds state neither.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the plain label shows whatever the trial state is. It also needs seed data, a spent trial and an entry tier with trial days.'
       actors: [owner]
       seed: base
       given:
@@ -121,26 +119,33 @@ scenarios:
       title: The promo banner on home opens the guide
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: The promo banner shows only on the default cloud to a session that owns no cloud and has not dismissed it; the seeded owner owns a cloud. It needs an account, or a guest session, with no cloud of its own.
-      actors: [guest]
-      seed: base
+      status: ready
+      note: 'A profile setup banner, when it shows, hides the promo banner until it is dismissed.'
+      actors: [member]
+      seed: chatting
       given:
-          - guest is on the default cloud, owns no cloud and has not dismissed the promo banner
+          - member is signed in, owns no cloud and has not dismissed the promo banner
       steps:
-          - actor: guest
+          - actor: member
             do: go to the home screen
             path: /
-          - actor: guest
+          - actor: member
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: switch to DoU Home, the default cloud, unless it is already the open one
+            target: { text: 't:cloudSessionSheet.douHome' }
+          - actor: member
+            do: close the switcher if it stayed open, and dismiss the profile setup banner if one shows
+          - actor: member
             do: press the action of the promo banner
             target: { role: button, name: 't:cloudPromo.action' }
       expect:
-          - actor: guest
+          - actor: member
             target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
             assert: { visible: true }
             within_ms: 5000
-          - actor: guest
+          - actor: member
             target: { text: 't:mypage.subscription.cloudGuide.pro.headline' }
             assert: { visible: true }
 
@@ -177,8 +182,8 @@ scenarios:
       type: navigation
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs a host that declares the website as its checkout, where the picker address is replaced by the in-app checkout; the Studio shell declares a store by default and a scenario's studio fields cannot change that.
+      blocked_by: tool
+      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, the picker is not replaced by the in-app checkout."
       actors: [owner]
       seed: base
       given:
@@ -238,7 +243,9 @@ scenarios:
       title: The subscribe button of cloud management opens the guide
       type: navigation
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so cloud management draws no subscribe button.'
       actors: [owner]
       seed: base
       given:

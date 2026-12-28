@@ -20,8 +20,8 @@ scenarios:
       type: happy
       priority: P0
       status: blocked
-      blocked_by: seed
-      note: Needs an owner with a running subscription; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the detail draws no change plan button. It also needs seed data, a running subscription.'
       actors: [owner]
       seed: base
       given:
@@ -127,7 +127,6 @@ scenarios:
       seed: base
       given:
           - owner is signed in and has no subscription
-          - the host sells through a store
       steps:
           - actor: owner
             do: open the subscription list
@@ -257,7 +256,9 @@ scenarios:
       title: A guest in a store app sees the sign-in notice and a sign-in button
       type: permission
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so a guest gets the ordinary subscribe button instead of the sign-in notice.'
       actors: [guest]
       seed: base
       given:
@@ -284,8 +285,8 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: env
-      note: Needs a host that declares the website as its checkout (a browser tab, or a shell set to sell on the web); the Studio shell declares a store by default and a scenario's studio fields cannot change that.
+      blocked_by: tool
+      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, the host does not count as one that sells on the web."
       actors: [guest]
       seed: base
       given:
@@ -311,8 +312,9 @@ scenarios:
       title: Restore is not offered to a guest or where the web sells
       type: permission
       priority: P2
-      status: ready
-      note: The body checks the guest half on a store host. The web half needs a host that declares the website as its checkout, which a scenario's studio fields cannot select.
+      status: blocked
+      blocked_by: env
+      note: "DoU Studio declares no store checkout (its checkout mode is none or web), so the store-host sign-in button never shows and restore is hidden from everyone, which proves nothing about a guest. The web half needs web checkout mode, which a scenario's studio fields cannot set."
       actors: [guest]
       seed: base
       given:
@@ -369,8 +371,8 @@ scenarios:
       type: multi
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a running subscription bought on the store that is not this device's; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so there is no device store for the purchase to differ from and no price shows for anyone. It also needs seed data, a running subscription.'
       actors: [owner]
       seed: base
       given:

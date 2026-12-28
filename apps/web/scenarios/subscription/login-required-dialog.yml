@@ -23,8 +23,9 @@ scenarios:
       title: A guest goes from the dialog's sign-in button to the login screen
       type: happy
       priority: P0
-      status: ready
-      note: A plan card's name is made of the plan name from the server, a price and a cloud count, so the pick step has no target; the agent picks the entry tier, the card with no refusal line. The run needs the plan catalog to list this store's entry tier.
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan and the continue button never turns on.'
       actors: [guest]
       seed: base
       given:
@@ -58,8 +59,9 @@ scenarios:
       title: A signed-in user goes on to the confirm screen with no dialog
       type: permission
       priority: P1
-      status: ready
-      note: The pick step has no target for the same reason as in the guest case; the run needs the plan catalog to list this store's entry tier with a store price.
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan and the continue button never turns on.'
       actors: [owner]
       seed: base
       given:
@@ -87,8 +89,9 @@ scenarios:
       title: A guest who cancels stays on the plan picker
       type: navigation
       priority: P2
-      status: ready
-      note: The pick step has no target for the same reason as in the confirm case; the run needs the plan catalog to list this store's entry tier.
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan and the continue button never turns on.'
       actors: [guest]
       seed: base
       given:

@@ -237,8 +237,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.invalid-url
       title: An address that is not https, or has a port or sign-in details, is refused
@@ -278,8 +277,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.not-allowed
       title: A mini app someone else added shows a notice that it cannot be changed
@@ -317,8 +315,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.save-failed-general
       title: Any other failure shows a general notice under the address field
@@ -360,8 +357,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.remove-failed
       title: A failed delete shows a failure toast and the sheet stays
@@ -409,8 +405,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
           - actor: owner
             do: open the management screen
             path: /miniapps/manage
@@ -456,11 +451,10 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.close
-      title: The owner closes the sheet with the close button
+      title: The owner closes the sheet without saving
       type: navigation
       priority: P1
       status: ready
@@ -480,8 +474,7 @@ scenarios:
             target: { label: 't:miniApps.sheet.nameLabel' }
             input: 'Scenario app ${run}'
           - actor: owner
-            do: press close
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
       expect:
           - actor: owner
             target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
@@ -529,14 +522,12 @@ scenarios:
             target: { label: 't:miniApps.sheet.nameLabel' }
             input: 'Unsaved ${run}'
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
           - actor: owner
             do: open the row again and read the name
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
           - actor: owner
             do: press the add row
             target: { text: 't:miniApps.add' }
@@ -553,8 +544,7 @@ scenarios:
             assert: { value: '' }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
           - actor: owner
             do: open the management screen
             path: /miniapps/manage
@@ -602,8 +592,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.name-too-long
       title: A name over 30 characters shows a notice
@@ -646,8 +635,7 @@ scenarios:
             assert: { count: 0 }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.too-many
       title: "More than ten in the cloud shows the server's refusal notice"
@@ -689,8 +677,7 @@ scenarios:
             assert: { count: 0 }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.trims-input
       title: Spaces around the name and the address are cut before sending
@@ -736,8 +723,7 @@ scenarios:
             assert: { value: 'https://scenario-book.example/' }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
           - actor: owner
             do: open the management screen
             path: /miniapps/manage
@@ -753,8 +739,8 @@ scenarios:
       type: multi
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a second cloud the same account can switch to. The sheet is modal, so the switch under it also has to come from outside the page, which the Studio tools cannot do.
+      blocked_by: tool
+      note: 'A second cloud the same account can switch to is needed (seed), and the sheet is modal, so the switch under it has to come from outside the page, which the Studio tools cannot do.'
       actors: [owner]
       seed: base
       given:

@@ -260,8 +260,8 @@ scenarios:
       type: multi
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a second cloud the same account can switch to. The dialog is modal, so the switch under it also has to come from outside the page, which the Studio tools cannot do.
+      blocked_by: tool
+      note: 'A second cloud the same account can switch to is needed (seed), and the dialog is modal, so the switch under it has to come from outside the page, which the Studio tools cannot do.'
       actors: [owner]
       seed: base
       given:

@@ -61,7 +61,7 @@ scenarios:
       type: navigation
       priority: P1
       status: ready
-      note: 'The address and the history depth are read by the agent from the page; page_expect has no assertion for them. The id is one the app does not hold, so the sheet leaves at once with its notice.'
+      note: 'The address and the history depth are read by the agent from the page; page_expect has no assertion for them. The address carries no id, so the sheet leaves at once without asking the shell, which DoU Studio could not answer.'
       actors: [owner]
       seed: base
       given:
@@ -71,8 +71,8 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open a share address with an id the app does not hold
-            path: /share?id=gone-${run}
+            do: open the share address with no id
+            path: /share
       expect:
           - actor: owner
             target: { testid: bottom-tab-chat }

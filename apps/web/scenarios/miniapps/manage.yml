@@ -130,8 +130,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
           - actor: owner
             do: open the management screen
             path: /miniapps/manage
@@ -171,8 +170,7 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: close the sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.manage.empty-list-add-row
       title: With no mini apps only 0 / 10 and the add row show
@@ -587,8 +585,7 @@ scenarios:
             assert: { value: '' }
       cleanup:
           - actor: owner
-            do: close the add sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
 
     - id: web.miniapps.manage.add-state-consumed
       title: Coming back to the screen does not open the add sheet again
@@ -604,8 +601,7 @@ scenarios:
           - "owner arrived from the hub's add request and the add sheet is open"
       steps:
           - actor: owner
-            do: close the add sheet
-            target: { role: button, name: 't:common.close' }
+            do: press the Escape key to close the sheet
           - actor: owner
             do: go to the home screen
             path: /

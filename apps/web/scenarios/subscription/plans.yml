@@ -22,8 +22,9 @@ scenarios:
       title: Picking a tier and continuing opens the confirm screen
       type: happy
       priority: P0
-      status: ready
-      note: A plan card's name is made of the plan name from the server, a price and a cloud count, so the pick step has no target; the agent picks the entry tier, the card with no refusal line. The run needs the plan catalog to list this store's entry tier with a store price.
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to pick.'
       actors: [owner]
       seed: base
       given:
@@ -53,8 +54,9 @@ scenarios:
       title: A guest who continues gets the sign-in dialog
       type: permission
       priority: P0
-      status: ready
-      note: The pick step has no target because a plan card's name carries server data; the run needs the plan catalog to list this store's entry tier.
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to pick and the continue button never turns on.'
       actors: [guest]
       seed: base
       given:
@@ -86,8 +88,8 @@ scenarios:
       type: permission
       priority: P0
       status: blocked
-      blocked_by: seed
-      note: Needs a running subscription the website bills, read on a host that sells through a store; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to tap. It also needs seed data, a running subscription the website bills.'
       actors: [owner]
       seed: base
       given:
@@ -114,8 +116,8 @@ scenarios:
       type: navigation
       priority: P0
       status: blocked
-      blocked_by: env
-      note: Needs a host that declares the website as its checkout (a browser tab, or a shell set to sell on the web); the Studio shell declares a store by default and a scenario's studio fields cannot change that.
+      blocked_by: tool
+      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, the picker stays and no handoff happens."
       actors: [owner]
       seed: base
       given:
@@ -164,8 +166,8 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs an expired membership whose tier this store sells; no seed has a membership. A picked card differs only by its border and ring, with no state a tool can read, so the body checks the consequence, a continue button that is on before any tap.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to preselect. It also needs seed data, an expired membership. A picked card exposes no state, so the body checks a continue button that is on before any tap.'
       actors: [owner]
       seed: base
       given:
@@ -217,8 +219,8 @@ scenarios:
       type: empty
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a backend whose plan catalog lists no tier for this store; the seeds do not state the catalog.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker shows the app-only line rather than the load failure. It also needs seed data, a catalog with no tier for that store.'
       actors: [owner]
       seed: base
       given:
@@ -241,9 +243,8 @@ scenarios:
       title: Where no store sells the picker says subscriptions are app-only
       type: empty
       priority: P1
-      status: blocked
-      blocked_by: env
-      note: Needs a host that declares no checkout at all (a host that sells on the web leaves this address for the in-app checkout); the Studio shell declares a store by default and a scenario's studio fields cannot change that.
+      status: ready
+      note: "DoU Studio's default checkout mode is none, so the host sells nothing. Run it with that default."
       actors: [owner]
       seed: base
       given:
@@ -265,8 +266,9 @@ scenarios:
       title: Tapping a tier that cannot be picked opens the refusal dialog
       type: error
       priority: P1
-      status: ready
-      note: The run needs the plan catalog to list more than one tier for this store.
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to tap.'
       actors: [owner]
       seed: base
       given:
@@ -292,7 +294,9 @@ scenarios:
       title: The continue button is off until a tier is picked
       type: error
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan, and the button staying off would say nothing about picking one.'
       actors: [owner]
       seed: base
       given:
@@ -316,8 +320,8 @@ scenarios:
       type: boundary
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a running subscription on a middle tier of a catalog with at least four tiers, bought on this device's store; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to tap. It also needs seed data, a running store subscription on a middle tier of a catalog with at least four tiers.'
       actors: [owner]
       seed: base
       given:
@@ -342,8 +346,9 @@ scenarios:
       title: With no subscription only the entry tier can be picked
       type: boundary
       priority: P1
-      status: ready
-      note: The pick step has no target because a plan card's name carries server data. The run needs the plan catalog to list more than one tier for this store.
+      status: blocked
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan.'
       actors: [owner]
       seed: base
       given:
@@ -406,7 +411,6 @@ scenarios:
       seed: base
       given:
           - owner is signed in and has no subscription
-          - the host sells through a store
       steps:
           - actor: owner
             do: open the guide
@@ -432,7 +436,6 @@ scenarios:
       seed: base
       given:
           - owner is signed in and has no subscription
-          - the host sells through a store
       steps:
           - actor: owner
             do: open the guide
@@ -456,8 +459,8 @@ scenarios:
       type: happy
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a plan catalog whose entry tier has trial days and an account that has not used its trial; the seeds state neither. The badge's copy (the trialBadge key) carries the number of days, so it cannot be written as a key; the agent reads the badge on the entry tier and its absence on the others.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to carry a badge. It also needs seed data, an entry tier with trial days and an unused trial. The badge text carries the number of days, so the agent reads it.'
       actors: [owner]
       seed: base
       given:
@@ -503,8 +506,8 @@ scenarios:
       type: permission
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a running subscription bought on the store that is not this device's; no seed has a membership.
+      blocked_by: env
+      note: 'DoU Studio declares no store checkout (its checkout mode is none or web), so the picker lists no plan to tap. It also needs seed data, a running subscription bought on the other store.'
       actors: [owner]
       seed: base
       given:
@@ -531,8 +534,8 @@ scenarios:
       type: offline
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a host that declares the website as its checkout, which the Studio shell does not by default. It also needs a slow or cut membership read; Studio's net.offline only cuts the page's own requests, not the engine connection.
+      blocked_by: tool
+      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, no handoff happens. It also needs a slow or cut membership read; net.offline only cuts the page's own requests, not the engine connection."
       actors: [owner]
       seed: base
       given:
@@ -562,8 +565,8 @@ scenarios:
       type: offline
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a host that declares the website as its checkout, which the Studio shell does not by default. It also needs the membership read to fail, and the Studio tools cannot inject a server failure.
+      blocked_by: tool
+      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, no handoff is waited for. It also needs the membership read to fail, and the Studio tools cannot inject a server failure."
       actors: [owner]
       seed: base
       given:
@@ -587,8 +590,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: env
-      note: Needs a host that declares the website as its checkout, which the Studio shell does not by default. It also needs starting data no seed has, a running App Store or Google Play subscription.
+      blocked_by: tool
+      note: "Needs the host to declare web checkout (Studio checkout mode web), which the scenario studio field cannot set; with Studio's default, none, the picker stays for everyone. It also needs seed data, a running App Store or Google Play subscription."
       actors: [owner]
       seed: base
       given:
