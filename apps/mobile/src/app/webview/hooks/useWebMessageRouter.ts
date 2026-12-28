@@ -54,6 +54,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleFetchBadgeCount,
         handleFetchBadgeBase,
         handleSetBadgeCount,
+        handleClearRoomNotifications,
         handleFetchPushMarks,
     } = useFcmHandler(bridge);
     const {
@@ -182,6 +183,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
         handleFetchBadgeCount,
         handleFetchBadgeBase,
         handleSetBadgeCount,
+        handleClearRoomNotifications,
         handleFetchPushMarks,
         handleDismissResumeOverlay,
         handleFirstScreenReady,
@@ -289,6 +291,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             handleFetchBadgeCount,
             handleFetchBadgeBase,
             handleSetBadgeCount,
+            handleClearRoomNotifications,
             handleFetchPushMarks,
             handleDismissResumeOverlay,
             handleFirstScreenReady,
@@ -399,6 +402,7 @@ export const useWebMessageRouter = ({ bridge }: UseWebMessageRouterProps) => {
             FetchBadgeCount: message => handlersRef.current.handleFetchBadgeCount(message),
             FetchBadgeBase: message => handlersRef.current.handleFetchBadgeBase(message),
             SetBadgeCount: message => handlersRef.current.handleSetBadgeCount(message),
+            ClearRoomNotifications: message => handlersRef.current.handleClearRoomNotifications(message),
             FetchPushMarks: message => handlersRef.current.handleFetchPushMarks(message),
             FetchProducts: message => handlersRef.current.fetchProducts(message),
             FetchCurrentPurchases: message => handlersRef.current.fetchCurrentPurchases(message),

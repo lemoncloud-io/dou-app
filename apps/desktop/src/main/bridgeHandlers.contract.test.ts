@@ -91,6 +91,7 @@ const DESKTOP_UNSUPPORTED = {
     FetchBadgeCount: PHONE_PUSH,
     FetchBadgeBase: PHONE_PUSH,
     FetchPushMarks: PHONE_PUSH,
+    ClearRoomNotifications: PHONE_PUSH,
     FetchProducts: STORE_IAP,
     FetchCurrentPurchases: STORE_IAP,
     Purchase: STORE_IAP,

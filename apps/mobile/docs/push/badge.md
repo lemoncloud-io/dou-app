@@ -25,20 +25,14 @@ Both writers converge on a counter kept in native shared storage.
 
 | Writer                   | When        | Effect                                                                                                    |
 | ------------------------ | ----------- | --------------------------------------------------------------------------------------------------------- |
-| Web re-aggregation       | Foreground  | Writes the absolute total `T` into the counter. **Only iOS's OS badge reflects it directly** (see below). |
-| Native push handler      | Background  | `+1` per chat push, written straight to the OS badge.                                                     |
+| Web re-aggregation       | Foreground  | Writes the absolute total `T` into the counter. iOS paints it; Android spreads it over the notifications. |
+| Native push handler      | Background  | `+1` per chat push. iOS sets the badge; Android gives the new notification its share.                     |
 | Web foreground reconcile | App resumes | Re-writes the true total `T'`, correcting background drift.                                               |
 
-**Android's absolute write never reaches the launcher icon.** `NotificationService.setBadgeCount`
-calls notifee's badge API, and `@notifee/react-native`'s `NotifeeApiModule.ts` guards both
-`setBadgeCount` and `getBadgeCount` behind `if (!isIOS)` — off iOS they resolve immediately as a
-no-op. The only thing that moves an Android launcher number is `ChaticFirebaseMessagingService.kt`
-calling `NotificationCompat.Builder.setNumber(badgeCount)` on each notification it posts, so the
-badge is tied to a still-showing notification. Nothing in this repo cancels a notification when
-its channel is read, so reading a room can leave the badge showing a stale count as long as the
-tray notification stays up — a separate, unfixed track.
-
-The table above is exactly true only on iOS until that gap closes.
+**Android has no icon badge to write.** notifee's `setBadgeCount` and `getBadgeCount` are no-ops off iOS.
+A launcher derives the number from the notifications on show, each carrying its own `number`, so on Android the
+counter is only the total and the shade is where it becomes visible. See
+[Android: the notifications add up to the total](#android-the-notifications-add-up-to-the-total).
 
 Neither background handler can read "what the badge currently shows" — iOS's NSE has no access to
 `applicationIconBadgeNumber`, and Android exposes no API to read the launcher badge back. Both
@@ -58,6 +52,9 @@ flowchart TD
     subgraph FG["Foreground (socket live)"]
         Web["UnreadBadgeRunner: aggregate unread T"] -->|"setBadgeCount(T)"| Notifee["notifee badge = T"]
         Web -->|"BadgeSync.setBase(T) — Android only"| StoreA["Android SharedPreferences badge_count = T"]
+        StoreA --> Spread["notifications on show re-numbered to add up to T"]
+        Read["room read"] -->|"ClearRoomNotifications — Android only"| Cancel["that room's notifications cancelled"]
+        Cancel --> Spread
     end
 
     subgraph BG["Background (app suspended, socket dead)"]
@@ -65,7 +62,7 @@ flowchart TD
         NSE --> BadgeI["banner.badge = T+1"]
         PushA["Android chat push"] --> FCM["FirebaseMessagingService background branch"]
         FCM --> Inc["BadgeStore.increment()"]
-        Inc --> BadgeA["notification.setNumber(T+1)"]
+        Inc --> BadgeA["new notification number = T+1 - sum of the others"]
     end
 
     subgraph RESUME["Foreground return"]
@@ -112,24 +109,65 @@ service (`isChatChannel` plus its background branch):
 ### Android — SharedPreferences shared counter
 
 - `BadgeStore` (`chatic_badge` prefs, key `badge_count`) exposes get/set/increment.
-- `ChaticFirebaseMessagingService`'s background branch (chat, non-silent) calls
-  `BadgeStore.increment()` and reflects the result with `NotificationCompat.Builder.setNumber()`.
+- `ChaticFirebaseMessagingService`'s background branch (chat, non-silent) counts the
+  message (`ChatNotifications.countNew()`) before it loads the sender's image, so a total the web syncs meanwhile
+  replaces it, then posts through `postNew()`, which reads the total and numbers the notification in one lock.
 - **Launcher-dependent**: whether the number renders at all depends on the launcher, the same
   limitation notifee has upstream. Launchers without number support show only a dot.
 
+## Android: the notifications add up to the total
+
+`ChatNotifications` owns the chat notifications on show: channel `dou_chat` or `dou_chat_muted`, and not a group
+summary. A launcher that adds the numbers up then shows `T`. Each notification used to carry the running count, so
+twenty of them added up to 210. One that only counts notifications ignores the numbers and is helped by the
+clearing below alone. That Samsung's launcher adds them up is an assumption, not yet measured on a device.
+
+- **A new push** raises `T` by one and gets `max(1, T - sum of the others)`. A notification with no number counts as 1.
+- **A total from the web** gives the newest notification `max(1, T - (n - 1))` and every other 1. Only those whose
+  number changes are posted again, under the same tag and id, with `setOnlyAlertOnce(true)` so nothing sounds, and
+  only if still on show at that moment, so a dismissed one does not come back.
+- **`n` notifications add up to at least `n`.** When `T < n` the difference stays until the rooms are cleared.
+- **Reposts go out one every 300 ms.** The system drops an app's updates past about five a second, and a shade full
+  of old running counts needs one update per notification. Each step takes the lock and works the numbers out afresh,
+  so a push or a newer total in between is taken into account.
+- **What was just posted or cancelled is remembered for a second**, because `activeNotifications` can lag behind it.
+- **"Newest" is the notification's own time**, not its post time, which a repost moves.
+
+### Clearing a read room
+
+The web sends `ClearRoomNotifications` (`iconBadge.clearRoom`) on two occasions: a read in the open room succeeded
+(`useReadMarker`), or a room of the active cloud went from unread to zero, as when it was read on another device
+(`UnreadBadgeRunner`). The first waits for the read to be delivered and for the room to be still open and visible,
+since a read delivered late would take a newer message's notification with it. The second follows the web's own
+count, which a read lowers at once, before the server has it. A total of 0 never clears the shade: right after the app comes forward the total is not yet
+synced, and `clearBadge()` stores 0 at launch without anything having been read.
+
+The notification carries its cloud and room in its extras. One posted by an older build has none and is found by its
+conversation shortcut (Android 11 and later). Both the cloud and the room must match, since room ids repeat across
+clouds; `default`, `#` and an empty cloud id all mean the relay cloud here. A push from a cloud that leaves `cid`
+empty is therefore not cleared when its room is read.
+
+### Reading the logs
+
+Every push, and every redistribution with a notification on show, logs `total`, `shown` and `sum` at `info`, with no
+room id. A large `total` means the stored count is large; a `sum` well above `total` means the notifications are.
+
 ## Key files
 
-| File                                                                                     | Role                                                                            |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `apps/web/src/app/features/home/UnreadBadgeRunner.tsx`                                   | Aggregates unread → `setBadgeCount`, re-pushes on foreground return             |
-| `src/app/bridge/BadgeSyncBridge.ts`                                                      | `setBase(n)` TS wrapper — calls native only on Android, no-op on iOS            |
-| `libs/push/mobile/src/NotificationService.ts`                                            | `setBadgeCount`/`clearBadge` keep notifee and `BadgeSyncBridge.setBase` in sync |
-| `android/.../module/BadgeSyncModule.kt`                                                  | `BadgeSync.setBase` / `getBase` native module                                   |
-| `android/.../push/BadgeStore.kt`                                                         | Android shared counter (SharedPreferences)                                      |
-| `android/.../push/ChaticFirebaseMessagingService.kt`                                     | Bumps the counter on a background chat push                                     |
-| `ios/Chatic/AppDelegate.swift`                                                           | Toggles `app_active`, captures the base on `resignActive`                       |
-| `ios/ChaticNotificationServiceExtension/NotificationService.swift`                       | Bumps the App Group counter on a background chat push                           |
-| `ios/ChaticNotificationServiceExtension/ChaticNotificationServiceExtension.entitlements` | NSE App Group entitlement                                                       |
+| File                                                                                     | Role                                                                             |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `apps/web/src/app/features/home/UnreadBadgeRunner.tsx`                                   | Aggregates unread → `setBadgeCount`, re-pushes on foreground return              |
+| `src/app/bridge/BadgeSyncBridge.ts`                                                      | `setBase(n)` TS wrapper — and `clearRoom` — native only on Android, no-op on iOS |
+| `libs/push/mobile/src/NotificationService.ts`                                            | `setBadgeCount`/`clearBadge` keep notifee and `BadgeSyncBridge.setBase` in sync  |
+| `android/.../module/BadgeSyncModule.kt`                                                  | `BadgeSync.setBase` / `getBase` native module                                    |
+| `android/.../push/BadgeStore.kt`                                                         | Android shared counter (SharedPreferences)                                       |
+| `android/.../push/ChatNotifications.kt`                                                  | Numbers, re-numbers and clears the chat notifications on show                    |
+| `android/.../push/BadgeAllocation.kt`                                                    | The arithmetic and the room match, free of Android classes                       |
+| `apps/web/src/app/features/channels/hooks/useReadMarker.ts`                              | Clears the open room's notifications after a successful read                     |
+| `android/.../push/ChaticFirebaseMessagingService.kt`                                     | Bumps the counter on a background chat push                                      |
+| `ios/Chatic/AppDelegate.swift`                                                           | Toggles `app_active`, captures the base on `resignActive`                        |
+| `ios/ChaticNotificationServiceExtension/NotificationService.swift`                       | Bumps the App Group counter on a background chat push                            |
+| `ios/ChaticNotificationServiceExtension/ChaticNotificationServiceExtension.entitlements` | NSE App Group entitlement                                                        |
 
 ## Reconciliation timeline (example)
 
@@ -143,6 +181,9 @@ service (`isChatChannel` plus its background branch):
 ## Known limits
 
 - **Android is launcher-dependent** — see above; some launchers show only a dot, never a number.
+- **A room read elsewhere is cleared only if the web saw it unread.** When the push and the read both happened while
+  the app was suspended, the web goes from 0 to 0 and the notification stays until it is tapped, dismissed or the
+  room is opened. Rooms of a cloud that is not the active one are not watched either.
 - **`FetchBadgeCount` is only true on iOS**: iOS's notifee `getBadgeCount()` reads the real
   `applicationIconBadgeNumber`; on Android it is a no-op and always answers 0. Reading Android's
   real value goes through the separate `FetchBadgeBase` message (`BadgeSync.getBase`) instead —
@@ -160,9 +201,9 @@ service (`isChatChannel` plus its background branch):
 
 ## Verification
 
-- **Unit**: `BadgeSyncBridge.test.ts`, `NotificationService.test.ts` (`@chatic/push-mobile`),
+- **Unit**: `BadgeAllocationTest.kt`, `BadgeSyncBridge.test.ts`, `NotificationService.test.ts` (`@chatic/push-mobile`),
   `UnreadBadgeRunner.test.tsx` (web).
 - **Device (manual)**: send a background chat push, confirm the badge increments; open the app,
   confirm it reconciles; confirm muted channels count and notice/marketing don't; confirm no
-  double-count in the foreground. Kotlin and Swift have no unit test harness in this repo, so
-  device verification is the only check for the native halves.
+  double-count in the foreground. On Android read `adb shell dumpsys notification --noredact` for the numbers.
+  Swift has no unit test harness in this repo, so a device is the only check for the iOS half.

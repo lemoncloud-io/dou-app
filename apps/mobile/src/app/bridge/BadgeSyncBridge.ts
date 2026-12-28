@@ -5,6 +5,7 @@ const { BadgeSync } = NativeModules;
 export interface IBadgeSyncBridge {
     setBase(count: number): Promise<void>;
     getBase(): Promise<number | null>;
+    clearRoom(cid: string, channelId: string): Promise<void>;
 }
 
 export const BadgeSyncBridge: IBadgeSyncBridge = {
@@ -28,5 +29,11 @@ export const BadgeSyncBridge: IBadgeSyncBridge = {
         } catch {
             return null;
         }
+    },
+
+    clearRoom: async (cid: string, channelId: string): Promise<void> => {
+        if (Platform.OS !== 'android' || !BadgeSync?.clearRoom) return;
+
+        await BadgeSync.clearRoom(cid, channelId);
     },
 };

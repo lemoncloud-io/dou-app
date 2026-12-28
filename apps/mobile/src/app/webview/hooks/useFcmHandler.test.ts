@@ -1,3 +1,5 @@
+import type { IAppBridgeHost } from '@chatic/bridge-host';
+import type { WebMessageData } from '@chatic/bridge-messages';
 import { renderHook, act } from '@testing-library/react';
 
 import { pushedEventErrors, pushedEvents } from './appEventContract';
@@ -43,7 +45,11 @@ jest.mock('../../services', () => ({
 jest.mock('@chatic/push-mobile', () => ({ acquirePushToken: jest.fn() }));
 
 const mockDrain = jest.fn();
-jest.mock('../../bridge', () => ({ PushMarksBridge: { drain: () => mockDrain() } }));
+const mockClearRoom = jest.fn();
+jest.mock('../../bridge', () => ({
+    PushMarksBridge: { drain: () => mockDrain() },
+    BadgeSyncBridge: { clearRoom: (cid: string, channelId: string) => mockClearRoom(cid, channelId) },
+}));
 
 describe('useFcmHandler - 포그라운드 푸시 → OnReceiveNotification', () => {
     let bridge: { pushEvent: jest.Mock };
@@ -54,6 +60,34 @@ describe('useFcmHandler - 포그라운드 푸시 → OnReceiveNotification', () 
         mockOnReceiveCb = undefined;
         mockForegroundPushCb = undefined;
         bridge = { pushEvent: jest.fn() };
+    });
+
+    describe('handleClearRoomNotifications', () => {
+        const message: WebMessageData<'ClearRoomNotifications'> = {
+            type: 'ClearRoomNotifications',
+            data: { cid: 'cloud-a', channelId: 'room-1' },
+        };
+
+        it('clears the named room and answers success', async () => {
+            mockClearRoom.mockResolvedValue(undefined);
+            const { result } = renderHook(() => useFcmHandler(bridge as unknown as IAppBridgeHost));
+
+            const response = await result.current.handleClearRoomNotifications(message);
+
+            expect(mockClearRoom).toHaveBeenCalledWith('cloud-a', 'room-1');
+            expect(response).toEqual({ type: 'OnClearRoomNotifications', success: true, data: { success: true } });
+        });
+
+        it('answers a failure when the native side refuses', async () => {
+            mockClearRoom.mockRejectedValue(new Error('no module'));
+            const { result } = renderHook(() => useFcmHandler(bridge as unknown as IAppBridgeHost));
+
+            await expect(result.current.handleClearRoomNotifications(message)).resolves.toMatchObject({
+                type: 'OnClearRoomNotifications',
+                success: false,
+                error: { code: 'BADGE_ERROR' },
+            });
+        });
     });
 
     describe('handleFetchPushMarks', () => {

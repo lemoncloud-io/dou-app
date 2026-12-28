@@ -11,6 +11,7 @@ export const bootHandlers = (platform: ShellPlatform): ShellHandlerTable => ({
     SendLog: () => undefined,
     SetDebugMode: () => undefined,
     SetBadgeCount: () => undefined,
+    ClearRoomNotifications: () => ({ success: true }),
     SetCanGoBack: () => ({}),
     DismissResumeOverlay: () => ({}),
     FirstScreenReady: () => undefined,

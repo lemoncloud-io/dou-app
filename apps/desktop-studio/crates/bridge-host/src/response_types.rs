@@ -50,6 +50,7 @@ pub const RESPONSE_TYPES: &[(&str, &str)] = &[
     ("FetchBadgeBase", "OnFetchBadgeBase"),
     ("FetchPushMarks", "OnFetchPushMarks"),
     ("SetBadgeCount", "OnSetBadgeCount"),
+    ("ClearRoomNotifications", "OnClearRoomNotifications"),
     ("ShowNotification", "OnShowNotification"),
     ("FetchUrlMetadata", "OnFetchUrlMetadata"),
     ("FetchProducts", "OnFetchProducts"),

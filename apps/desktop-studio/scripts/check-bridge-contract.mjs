@@ -94,6 +94,7 @@ export const NOT_ANSWERED = {
     ShareFile: LATER,
     OAuthLogout: LATER,
     CreateDummyFile: PHONE_ONLY,
+    ClearRoomNotifications: PHONE_ONLY,
     DismissResumeOverlay: PHONE_ONLY,
     OpenStore: PHONE_ONLY,
     FetchShareIntake: PHONE_ONLY,

@@ -65,7 +65,7 @@ that moves one port to the page, or a host that does the work a third way, chang
 - **appShell** — `ownsWindow` and `reportsKeyboardHeight` (the keyboard in the attach panel), and the
   phone app's `haptics`, `preferences` (its own store: the theme and language sync, the preference
   loader), `backGesture` (whether back is the page's to spend, and `edgeSwipe`: who draws iOS's edge
-  swipe, [page-transitions](../shell/page-transitions.md#the-edge-swipe-on-ios)), `iconBadge` (the badge `UnreadBadgeRunner` writes, and reads back for logs; the iOS/Android
+  swipe, [page-transitions](../shell/page-transitions.md#the-edge-swipe-on-ios)), `iconBadge` (the badge `UnreadBadgeRunner` writes, and reads back for logs, and `clearRoom` for the notifications of a read room; the iOS/Android
   split lives in the implementation), `appIcon`, `storeUpdate` (the update check, the update prompt,
   the required-update screen and the settings page's store link), `permissions` (`status` reads one of
   the five device permissions without a prompt and answers `null` when the app cannot say, which is
