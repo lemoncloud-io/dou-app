@@ -69,8 +69,9 @@ scenarios:
       title: Switching the tab shows the people of the other emoji
       type: happy
       priority: P1
-      status: ready
-      note: The sheet opens by a long press or a secondary click on a chip, and the reactions are added from the message menu, which opens the same way. The tabs are named by the emoji's name from another language file and its count and the people by profile names, so the other tab has no target and the page facts are the two tabs and the name line; whose name is listed under which tab is read by the agent.
+      status: blocked
+      blocked_by: tool
+      note: The sheet opens by a long press or a secondary click on a chip, and the reactions are added from the message menu, which opens the same way. The tabs are named by the emoji's name from another language file and its count and the people by profile names, so the other tab has no target and the page facts are the two tabs and the name line; whose name is listed under which tab is read by the agent. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -132,8 +133,9 @@ scenarios:
       title: The name of the open tab's emoji shows under the tab row
       type: happy
       priority: P2
-      status: ready
-      note: The sheet opens by a long press or a secondary click on a chip, and the reaction is added from the message menu, which opens the same way. The name comes from the emoji name file, not the main language file, so the line is found by its test id and its wording is read by the agent.
+      status: blocked
+      blocked_by: tool
+      note: The sheet opens by a long press or a secondary click on a chip, and the reaction is added from the message menu, which opens the same way. The name comes from the emoji name file, not the main language file, so the line is found by its test id and its wording is read by the agent. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -214,8 +216,9 @@ scenarios:
       title: The sheet moves to the first remaining tab when the reaction being viewed is taken back
       type: multi
       priority: P2
-      status: ready
-      note: The sheet opens by a long press or a secondary click on a chip, and the reactions are added from the message menu, which opens the same way.
+      status: blocked
+      blocked_by: tool
+      note: The sheet opens by a long press or a secondary click on a chip, and the reactions are added from the message menu, which opens the same way. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -282,8 +285,9 @@ scenarios:
       title: A reaction added while the sheet is open appears in its list
       type: multi
       priority: P1
-      status: ready
-      note: The sheet opens by a long press or a secondary click on a chip, and the first reaction is added from the message menu, which opens the same way. The people in the list are named by profile names the seed does not fix, so the new row is judged by the number of rows in the list.
+      status: blocked
+      blocked_by: tool
+      note: The sheet opens by a long press or a secondary click on a chip, and the first reaction is added from the message menu, which opens the same way. The people in the list are named by profile names the seed does not fix, so the new row is judged by the number of rows in the list. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:

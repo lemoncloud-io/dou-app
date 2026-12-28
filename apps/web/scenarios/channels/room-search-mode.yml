@@ -167,8 +167,9 @@ scenarios:
       title: A reply result lands on its root message and marks the thread summary
       type: happy
       priority: P1
-      status: ready
-      note: The message menu needs a long press or a secondary click. The outline around the summary cannot be judged, only its badge.
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The outline around the summary cannot be judged, only its badge. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -231,8 +232,9 @@ scenarios:
       title: Open in thread shows the matching reply
       type: happy
       priority: P1
-      status: ready
-      note: The message menu needs a long press or a secondary click. The keyword mark and highlight cannot be judged.
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The keyword mark and highlight cannot be judged. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -519,8 +521,9 @@ scenarios:
       title: Deleted messages and reactions are not results
       type: permission
       priority: P0
-      status: ready
-      note: The message menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -841,8 +844,9 @@ scenarios:
       title: Choosing edit from the menu closes search mode first
       type: navigation
       priority: P2
-      status: ready
-      note: The message menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:

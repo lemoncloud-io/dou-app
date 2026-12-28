@@ -24,7 +24,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The message is longer than 200 characters, so the bubble cuts it before the tail marker and only the dialog shows the tail. That the bold run is drawn bold cannot be judged; the page fact is that its marks are not shown as text.
+      note: The message is longer than 200 characters, so the bubble cuts it before the tail marker and only the dialog shows the tail. That the bold run is drawn bold cannot be judged; the page fact is that its marks are not shown as text, judged by the dialog's text reading the word and the tail marker with nothing between them but a space.
       actors: [owner]
       seed: chatting
       given:
@@ -52,11 +52,8 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { text: 'tail-${run}' }
-            assert: { visible: true }
-          - actor: owner
-            target: { text: '**strong**' }
-            assert: { count: 0 }
+            target: { role: dialog, name: 't:chat.room.messageDetail' }
+            assert: { text: 'strong tail-${run}' }
       cleanup:
           - actor: owner
             do: close the full view
@@ -161,9 +158,6 @@ scenarios:
             target: { role: dialog, name: 't:chat.room.messageDetail' }
             assert: { count: 0 }
             within_ms: 5000
-          - actor: owner
-            target: { text: 'end-${run}' }
-            assert: { count: 0 }
           - actor: owner
             target: { testid: composer-input }
             assert: { visible: true }

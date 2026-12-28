@@ -18,8 +18,9 @@ scenarios:
       title: Picking an emoji adds that reaction and closes the sheet
       type: happy
       priority: P0
-      status: ready
-      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph; the chip row is recognised by its add button, which shows only beside a chip.
+      status: blocked
+      blocked_by: tool
+      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph; the chip row is recognised by its add button, which shows only beside a chip. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -64,8 +65,9 @@ scenarios:
       title: Switching the category tab shows that category's emoji
       type: happy
       priority: P1
-      status: ready
-      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. A category tab's accessible name is its icon glyph, so the tab is written as that glyph.
+      status: blocked
+      blocked_by: tool
+      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. A category tab's accessible name is its icon glyph, so the tab is written as that glyph. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -165,8 +167,9 @@ scenarios:
       title: The recents tab shows the emoji I just used
       type: happy
       priority: P1
-      status: ready
-      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph, and the recents tab's accessible name is its clock glyph. The reaction is taken back before the sheet is reopened so that the glyph on screen can only be the recents grid's.
+      status: blocked
+      blocked_by: tool
+      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph, and the recents tab's accessible name is its clock glyph. The reaction is taken back before the sheet is reopened so that the glyph on screen can only be the recents grid's. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -253,8 +256,9 @@ scenarios:
       title: The recents keep the last sixteen emoji and drop the oldest
       type: boundary
       priority: P2
-      status: ready
-      note: The first pick goes through the message menu, which opens by a long press or a secondary click on the bubble; the later ones use the add button of the chip row. The emoji buttons are named by emoji names from another language file, so emoji are matched by their glyphs. The grid's buttons cannot be counted by one target, so the limit is judged by the first of seventeen picks being gone from the recents; its reaction is taken back first so that the glyph is on no chip. The first pick is the second emoji of the category because the first one is also a tab icon.
+      status: blocked
+      blocked_by: tool
+      note: The first pick goes through the message menu, which opens by a long press or a secondary click on the bubble; the later ones use the add button of the chip row. The emoji buttons are named by emoji names from another language file, so emoji are matched by their glyphs. The grid's buttons cannot be counted by one target, so the limit is judged by the first of seventeen picks being gone from the recents; its reaction is taken back first so that the glyph is on no chip. The first pick is the second emoji of the category because the first one is also a tab icon. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -363,8 +367,9 @@ scenarios:
       title: A name bubble does not come back when the sheet is closed and opened again
       type: navigation
       priority: P2
-      status: ready
-      note: The name bubble shows on a long press or a secondary click on an emoji, and the sheet is reached through the message menu, which opens the same way; a plain click picks instead. The run is meaningful only with those gestures.
+      status: blocked
+      blocked_by: tool
+      note: The name bubble shows on a long press or a secondary click on an emoji, and the sheet is reached through the message menu, which opens the same way; a plain click picks instead. The run is meaningful only with those gestures. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -412,8 +417,9 @@ scenarios:
       title: The recently used emoji are still there after a reload
       type: restore
       priority: P1
-      status: ready
-      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph. The reaction is taken back before the reload so that the glyph on screen afterwards can only be the recents grid's. A restart of the app keeps the recents the same way as a reload.
+      status: blocked
+      blocked_by: tool
+      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph. The reaction is taken back before the reload so that the glyph on screen afterwards can only be the recents grid's. A restart of the app keeps the recents the same way as a reload. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:

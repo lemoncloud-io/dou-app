@@ -105,8 +105,9 @@ scenarios:
       title: Pressing an emoji in the quick row adds that reaction to the message
       type: happy
       priority: P0
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -149,8 +150,9 @@ scenarios:
       title: Pressing an emoji I already reacted with takes the reaction back
       type: happy
       priority: P1
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. The chip row is recognised by its add button, which is gone once the last chip is.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The chip row is recognised by its add button, which is gone once the last chip is. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -198,8 +200,9 @@ scenarios:
       title: The more button of the quick row opens the full emoji sheet
       type: happy
       priority: P1
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -245,8 +248,9 @@ scenarios:
       title: The thread row opens the thread of that message
       type: happy
       priority: P0
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -329,8 +333,9 @@ scenarios:
       title: The share row opens the message share sheet
       type: happy
       priority: P1
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -373,8 +378,9 @@ scenarios:
       title: The edit row starts editing my message in the composer
       type: happy
       priority: P0
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -419,8 +425,9 @@ scenarios:
       title: The delete row opens a confirmation that quotes the message
       type: happy
       priority: P0
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. The quote repeats the message text, which is also in the feed behind the dialog, so the dialog is recognised by its title and its confirm button.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The quote repeats the message text, which is also in the feed behind the dialog, so the dialog is recognised by its title and its confirm button. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -529,8 +536,9 @@ scenarios:
       title: Another person's message has no edit row and no delete row
       type: permission
       priority: P0
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -635,8 +643,9 @@ scenarios:
       title: Holding a deleted message opens no menu
       type: permission
       priority: P0
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble; the last step makes the same gesture on the deleted row and nothing must open.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble; the last step makes the same gesture on the deleted row and nothing must open. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -682,8 +691,9 @@ scenarios:
       title: The message being edited opens no menu
       type: permission
       priority: P2
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. While the edit is open the same text is also in the edit bar and in the composer, so the second hold is aimed at the bubble in the feed.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. While the edit is open the same text is also in the edit bar and in the composer, so the second hold is aimed at the bubble in the feed. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -838,8 +848,9 @@ scenarios:
       title: A message near the bottom is raised so the whole menu fits under it
       type: boundary
       priority: P2
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. That the message itself moved up cannot be judged; the page fact is that the last row of the menu is shown for the newest message, which sits right above the composer.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. That the message itself moved up cannot be judged; the page fact is that the last row of the menu is shown for the newest message, which sits right above the composer. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -880,8 +891,9 @@ scenarios:
       title: The quick reaction row holds six emoji
       type: boundary
       priority: P2
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. With no recent emoji the row is the two fixed emoji and four fallback ones, and the first, second and sixth are checked. A seventh would be the next recent emoji, which a device without recents does not have.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. With no recent emoji the row is the two fixed emoji and four fallback ones, and the first, second and sixth are checked. A seventh would be the next recent emoji, which a device without recents does not have. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -1028,8 +1040,9 @@ scenarios:
       title: An emoji I used comes first in the quick row after a reload
       type: restore
       priority: P2
-      status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. The emoji buttons of the picker are named by emoji names from another language file, so the pick is matched by the glyph. The reaction is taken back before the reload so that the button on screen afterwards can only be the quick row's. That it stands first in the row is an order, which the page cannot judge; a restart of the app keeps it the same way as a reload.
+      status: blocked
+      blocked_by: tool
+      note: The menu opens by a long press or a secondary click on the bubble. The emoji buttons of the picker are named by emoji names from another language file, so the pick is matched by the glyph. The reaction is taken back before the reload so that the button on screen afterwards can only be the quick row's. That it stands first in the row is an order, which the page cannot judge; a restart of the app keeps it the same way as a reload. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:

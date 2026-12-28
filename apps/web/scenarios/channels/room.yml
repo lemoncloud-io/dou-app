@@ -455,8 +455,9 @@ scenarios:
       title: My own message is edited in the composer and saved
       type: happy
       priority: P0
-      status: ready
-      note: The edit row lives in the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The edit row lives in the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -507,8 +508,9 @@ scenarios:
       title: The text I was writing is back in the composer when an edit closes
       type: happy
       priority: P2
-      status: ready
-      note: The edit row lives in the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The edit row lives in the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -557,8 +559,9 @@ scenarios:
       title: Pressing a reaction chip turns my reaction on and off
       type: happy
       priority: P0
-      status: ready
-      note: No message has a reaction at the start, so the first one is added from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: No message has a reaction at the start, so the first one is added from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -599,8 +602,9 @@ scenarios:
       title: The plus button of the chip row adds one more reaction
       type: happy
       priority: P1
-      status: ready
-      note: The plus button shows only beside an existing chip, so the first reaction is added from the message menu, which opens by a long press or a secondary click on the message. The emoji buttons of the picker are named by emoji names from another language file, so the pick has no fixed target.
+      status: blocked
+      blocked_by: tool
+      note: The plus button shows only beside an existing chip, so the first reaction is added from the message menu, which opens by a long press or a secondary click on the message. The emoji buttons of the picker are named by emoji names from another language file, so the pick has no fixed target. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -646,8 +650,9 @@ scenarios:
       title: Pressing the reply summary under a message opens its thread
       type: happy
       priority: P0
-      status: ready
-      note: No message has a reply at the start, so the first reply is started from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: No message has a reply at the start, so the first reply is started from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -2275,8 +2280,9 @@ scenarios:
       title: A deleted message keeps its row and shows only the deleted line
       type: error
       priority: P1
-      status: ready
-      note: Opening the message actions takes a long press or a secondary click on the bubble.
+      status: blocked
+      blocked_by: tool
+      note: Opening the message actions takes a long press or a secondary click on the bubble. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -2848,8 +2854,9 @@ scenarios:
       title: A locked room still lets me edit my own message
       type: permission
       priority: P2
-      status: ready
-      note: Opening the message actions takes a long press or a secondary click on the bubble. Only editing is walked; reacting, deleting and retrying a failed send stay allowed by the same rule but are not judged here, and the lock itself is set up as in the input lock scenario.
+      status: blocked
+      blocked_by: tool
+      note: Opening the message actions takes a long press or a secondary click on the bubble. Only editing is walked; reacting, deleting and retrying a failed send stay allowed by the same rule but are not judged here, and the lock itself is set up as in the input lock scenario. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -3035,8 +3042,9 @@ scenarios:
       title: Text longer than 5000 characters is cut at 5000 when sent
       type: boundary
       priority: P1
-      status: ready
-      note: The text is built by the runner and not written here as a literal. The count of 5000 itself is not judged; what is judged is that the head marker went out and the marker placed after character 5000 did not, in the feed and in the full-message view.
+      status: blocked
+      blocked_by: tool
+      note: The tools read only the start of a long text, so whether the marker placed after character 5000 went out cannot be judged; asking for none of it passes either way. The text is built by the runner and not written here as a literal.
       actors: [owner]
       seed: chatting
       given:
@@ -3067,8 +3075,8 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { text: 'tail-${run}' }
-            assert: { count: 0 }
+            target: { role: dialog, name: 't:chat.room.messageDetail' }
+            assert: { text: 'head-${run}' }
       cleanup:
           - actor: owner
             do: close the full-message view
@@ -3079,7 +3087,7 @@ scenarios:
       type: boundary
       priority: P1
       status: ready
-      note: The input is a head marker, 200 filler letters and a tail marker, so the tail lies past the cut.
+      note: The input is a head marker, 200 filler letters and a tail marker, so the tail lies past the cut. That the tail is missing from the bubble cannot be judged, because the tools read only the start of a long text; the view-all button, which only a cut message has, is the fact judged.
       actors: [owner]
       seed: chatting
       given:
@@ -3107,9 +3115,6 @@ scenarios:
             target: { role: button, name: 't:chat.room.viewAll' }
             assert: { visible: true }
             within_ms: 5000
-          - actor: owner
-            target: { text: 'tail-${run}' }
-            assert: { count: 0 }
 
     - id: web.channels.room.group-same-minute
       title: Messages by one sender in the same minute with the same read count form one group
@@ -4207,8 +4212,9 @@ scenarios:
       title: A message another member edits shows its new text
       type: multi
       priority: P1
-      status: ready
-      note: The edit row lives in the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The edit row lives in the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -4257,8 +4263,9 @@ scenarios:
       title: A message deleted on another device turns into the deleted line
       type: multi
       priority: P0
-      status: ready
-      note: The delete row lives in the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The delete row lives in the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -4294,8 +4301,9 @@ scenarios:
       title: Another member's reaction appears as a chip under the message
       type: multi
       priority: P1
-      status: ready
-      note: The first reaction is added from the message menu, which opens by a long press or a secondary click on the message. The pop motion of the chip cannot be judged.
+      status: blocked
+      blocked_by: tool
+      note: The first reaction is added from the message menu, which opens by a long press or a secondary click on the message. The pop motion of the chip cannot be judged. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -4362,8 +4370,9 @@ scenarios:
       title: New replies show in the reply summary as a highlighted box with their count
       type: multi
       priority: P1
-      status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The blue box is a colour; the summary quotes the newest reply's text only while replies are unseen and the feed never draws it.
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The blue box is a colour; the summary quotes the newest reply's text only while replies are unseen and the feed never draws it. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -5109,8 +5118,9 @@ scenarios:
       title: A row picked from the notification list opens its room at that message
       type: navigation
       priority: P1
-      status: ready
-      note: The list is worked out on the device from cached rows, so member's reaction to owner's message makes a row without a push. The menu needs a long press or a secondary click. The steps add a message and a reaction to the seeded room. The highlight on the row cannot be judged.
+      status: blocked
+      blocked_by: tool
+      note: The list is worked out on the device from cached rows, so member's reaction to owner's message makes a row without a push. The menu needs a long press or a secondary click. The steps add a message and a reaction to the seeded room. The highlight on the row cannot be judged. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -5163,8 +5173,9 @@ scenarios:
       title: A home row whose latest line is a thread reply still opens the room
       type: navigation
       priority: P2
-      status: ready
-      note: The reply that leads the home row is started from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The reply that leads the home row is started from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -5210,8 +5221,9 @@ scenarios:
       title: Coming back from a thread returns the reader to the row they were on
       type: navigation
       priority: P1
-      status: ready
-      note: The steps add a thread and long messages to the seeded group room, so the seed data changes. The menu needs a long press or a secondary click. Where the list rests is a scroll position, so the closest check is that the message the thread hangs on is on screen again.
+      status: blocked
+      blocked_by: tool
+      note: The steps add a thread and long messages to the seeded group room, so the seed data changes. The menu needs a long press or a secondary click. Where the list rests is a scroll position, so the closest check is that the message the thread hangs on is on screen again. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:

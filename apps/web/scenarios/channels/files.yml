@@ -623,8 +623,9 @@ scenarios:
       title: The row of an item removed from its message leaves the list
       type: error
       priority: P2
-      status: ready
-      note: Uses a link entry removed by editing the message, since no attachment can be uploaded locally. The message menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: Uses a link entry removed by editing the message, since no attachment can be uploaded locally. The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -1254,8 +1255,9 @@ scenarios:
       title: View in chat on an item from a reply opens its thread
       type: navigation
       priority: P2
-      status: ready
-      note: The message menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:

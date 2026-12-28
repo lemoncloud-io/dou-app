@@ -22,8 +22,9 @@ scenarios:
       title: A sent reply is added at the end of the thread
       type: happy
       priority: P0
-      status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -68,8 +69,9 @@ scenarios:
       title: The message the thread hangs on shows at the top as the subject, without a bubble
       type: happy
       priority: P0
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. That the subject has no bubble and no side is a look that cannot be judged; the subject block holding the message text under the thread title is the closest check.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. That the subject has no bubble and no side is a look that cannot be judged; the subject block holding the message text under the thread title is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -125,8 +127,9 @@ scenarios:
       title: The number of replies shows under the band that closes the subject
       type: happy
       priority: P1
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -173,8 +176,9 @@ scenarios:
       title: A reaction can be put on a reply and on the subject
       type: happy
       priority: P1
-      status: ready
-      note: The message menu opens by a long press or a secondary click on the message. The subject has no menu inside the thread, so it is reacted to in the room first and its chip is read in the thread. The subject and the reply carry chips of the same name, so no chip is targeted and the two are judged by their add buttons.
+      status: blocked
+      blocked_by: tool
+      note: The message menu opens by a long press or a secondary click on the message. The subject has no menu inside the thread, so it is reacted to in the room first and its chip is read in the thread. The subject and the reply carry chips of the same name, so no chip is targeted and the two are judged by their add buttons. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -216,8 +220,9 @@ scenarios:
       title: My own reply is edited in the composer and saved
       type: happy
       priority: P1
-      status: ready
-      note: The thread row and the edit row live in the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The thread row and the edit row live in the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -266,8 +271,9 @@ scenarios:
       title: Pressing the subject's author or a reply's avatar opens that person's profile
       type: happy
       priority: P2
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -296,8 +302,9 @@ scenarios:
       title: A member picked from the @ list in a group room's thread is sent as a mention
       type: happy
       priority: P1
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The picked row is named by the member's own name, so the step has no fixed target. That the reply calls the member is not visible on the sender's page, and whether it reaches the member as a mention is not part of this check.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The picked row is named by the member's own name, so the step has no fixed target. That the reply calls the member is not visible on the sender's page, and whether it reaches the member as a mention is not part of this check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -376,8 +383,9 @@ scenarios:
       title: View in chat on the source line goes to the subject's message in the room
       type: happy
       priority: P1
-      status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The highlight on the subject's row and the scroll position cannot be judged; the room being open with the subject on screen and no source line is the closest check.
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The highlight on the subject's row and the scroll position cannot be judged; the room being open with the subject on screen and no source line is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -461,8 +469,9 @@ scenarios:
       title: A thread with no replies shows only the subject and the band
       type: empty
       priority: P1
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The band is decoration and is not judged.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The band is decoration and is not judged. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -537,8 +546,9 @@ scenarios:
       title: A deleted subject shows only the deleted phrase and its replies stay
       type: error
       priority: P1
-      status: ready
-      note: The thread row and the delete row live in the message menu, which opens by a long press or a secondary click on the message. The subject has no menu inside the thread, so it is deleted in the room and the thread is opened again by address.
+      status: blocked
+      blocked_by: tool
+      note: The thread row and the delete row live in the message menu, which opens by a long press or a secondary click on the message. The subject has no menu inside the thread, so it is deleted in the room and the thread is opened again by address. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -624,8 +634,9 @@ scenarios:
       title: A thread asked to open on a reply that cannot be found opens at its newest reply
       type: error
       priority: P2
-      status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. Where the list rests is a scroll position that cannot be judged; the thread being open with its newest reply on screen is the closest check, and the notice the failed jump may raise is not asserted.
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. Where the list rests is a scroll position that cannot be judged; the thread being open with its newest reply on screen is the closest check, and the notice the failed jump may raise is not asserted. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -694,8 +705,9 @@ scenarios:
       title: A subject from before my rejoin is replaced by the reason, and the composer is closed
       type: permission
       priority: P0
-      status: ready
-      note: The steps remove member from the seeded room and add them back, so the seed has to be loaded again afterwards. The invite is sent from a second owner device that has not opened the room before, because from reading the code, the device that removed them still holds them in its cached roster and would not offer them (not confirmed by running). The menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: The steps remove member from the seeded room and add them back, so the seed has to be loaded again afterwards. The invite is sent from a second owner device that has not opened the room before, because from reading the code, the device that removed them still holds them in its cached roster and would not offer them (not confirmed by running). The menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, owner-device-2, member]
       seed: chatting
       given:
@@ -782,8 +794,9 @@ scenarios:
       title: The message menu inside a thread offers no thread row
       type: permission
       priority: P2
-      status: ready
-      note: The message menu opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The message menu opens by a long press or a secondary click on the message. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -825,8 +838,9 @@ scenarios:
       title: Locking a room's input also locks the composer of its threads
       type: permission
       priority: P2
-      status: ready
-      note: The lock is a Lab experiment that is off by default, and a self chat offers no lock, so the scenario switches the experiment on and uses the group room. The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The lock is a Lab experiment that is off by default, and a self chat offers no lock, so the scenario switches the experiment on and uses the group room. The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -939,8 +953,9 @@ scenarios:
       title: My own subject and my own replies do not open a profile
       type: permission
       priority: P2
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. My own author line is plain text with no button and my own reply draws no avatar.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. My own author line is plain text with no button and my own reply draws no avatar. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -984,8 +999,9 @@ scenarios:
       title: The source line of a subject from before my rejoin has no view in chat button
       type: permission
       priority: P2
-      status: ready
-      note: The steps remove member from the seeded room and add them back, so the seed has to be loaded again afterwards. The invite is sent from a second owner device that has not opened the room before, because from reading the code, the device that removed them still holds them in its cached roster and would not offer them (not confirmed by running). The menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: The steps remove member from the seeded room and add them back, so the seed has to be loaded again afterwards. The invite is sent from a second owner device that has not opened the room before, because from reading the code, the device that removed them still holds them in its cached roster and would not offer them (not confirmed by running). The menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, owner-device-2, member]
       seed: chatting
       given:
@@ -1288,8 +1304,9 @@ scenarios:
       title: A reader at the bottom of a thread is carried down to a reply that arrives
       type: multi
       priority: P0
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The scroll that follows the reply cannot be judged; the reply appearing on the reader's open thread is the closest check.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The scroll that follows the reply cannot be judged; the reply appearing on the reader's open thread is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1328,8 +1345,9 @@ scenarios:
       title: A reply that arrives while I read further up does not move the list
       type: multi
       priority: P1
-      status: ready
-      note: The steps add a thread with long replies to the seeded group room, so the seed data changes. The menu needs a long press or a secondary click. Where the list rests is a scroll position that cannot be judged; the first reply still being on screen after the new one arrived is the closest check.
+      status: blocked
+      blocked_by: tool
+      note: The steps add a thread with long replies to the seeded group room, so the seed data changes. The menu needs a long press or a secondary click. Where the list rests is a scroll position that cannot be judged; the first reply still being on screen after the new one arrived is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1391,8 +1409,9 @@ scenarios:
       title: Another person's reaction on a reply appears as a chip
       type: multi
       priority: P1
-      status: ready
-      note: The thread and the reaction are reached from the message menu, which opens by a long press or a secondary click on the message. The pop motion of the chip cannot be judged.
+      status: blocked
+      blocked_by: tool
+      note: The thread and the reaction are reached from the message menu, which opens by a long press or a secondary click on the message. The pop motion of the chip cannot be judged. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1434,8 +1453,9 @@ scenarios:
       title: A subject deleted while its thread is open turns into the deleted phrase
       type: multi
       priority: P1
-      status: ready
-      note: The thread row and the delete row live in the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The thread row and the delete row live in the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1473,8 +1493,9 @@ scenarios:
       title: A thread opened from the reply summary in its room shows no source line
       type: navigation
       priority: P0
-      status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -1521,8 +1542,9 @@ scenarios:
       title: A thread opened from a reply found in the home search names its room and the subject's day
       type: navigation
       priority: P1
-      status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -1576,8 +1598,9 @@ scenarios:
       title: A thread opened with a reply number and a keyword in its address goes to that reply and drops them from the address
       type: navigation
       priority: P1
-      status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The reply's number is not known ahead, so the address is produced by pressing the reply in the home search. The cleaned address, the highlight on the reply and the scroll position cannot be judged; the reply on screen with no not-found notice is the closest check.
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The reply's number is not known ahead, so the address is produced by pressing the reply in the home search. The cleaned address, the highlight on the reply and the scroll position cannot be judged; the reply on screen with no not-found notice is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -1628,8 +1651,9 @@ scenarios:
       title: The header's back button returns to the room at the place I was reading
       type: navigation
       priority: P1
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The back button of the header is named by the untranslated word Back. Where the room's list rests is a scroll position that cannot be judged; the room being back with the message on screen is the closest check.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The back button of the header is named by the untranslated word Back. Where the room's list rests is a scroll position that cannot be judged; the room being back with the message on screen is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -1670,8 +1694,9 @@ scenarios:
       title: Going back after view in chat returns to the search, not to the thread
       type: navigation
       priority: P2
-      status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The step back is taken with the room header's back button, which is named by the untranslated word Back.
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The step back is taken with the room header's back button, which is named by the untranslated word Back. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -1754,8 +1779,9 @@ scenarios:
       title: A thread opened straight by its address shows the subject after loading
       type: navigation
       priority: P1
-      status: ready
-      note: The thread is first opened from the message menu, which opens by a long press or a secondary click on the message, so that its address is known. The loading mark is brief and is only checked to be gone.
+      status: blocked
+      blocked_by: tool
+      note: The thread is first opened from the message menu, which opens by a long press or a secondary click on the message, so that its address is known. The loading mark is brief and is only checked to be gone. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -1822,8 +1848,9 @@ scenarios:
       title: A draft typed in a thread is kept apart from the room's draft
       type: restore
       priority: P1
-      status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
       actors: [owner]
       seed: chatting
       given:

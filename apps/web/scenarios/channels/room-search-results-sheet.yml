@@ -71,8 +71,9 @@ scenarios:
       title: Choosing a reply opens the thread of that reply
       type: happy
       priority: P1
-      status: ready
-      note: The message menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -135,8 +136,9 @@ scenarios:
       title: A reply result carries a thread badge
       type: happy
       priority: P2
-      status: ready
-      note: The message menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:

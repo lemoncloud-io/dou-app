@@ -19,8 +19,9 @@ scenarios:
       title: Confirming the dialog that quotes my message deletes it for everyone
       type: happy
       priority: P0
-      status: ready
-      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. That the message is gone for the other side too is not visible in a self chat; the page fact is the deleted-message line in its place.
+      status: blocked
+      blocked_by: tool
+      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. That the message is gone for the other side too is not visible in a self chat; the page fact is the deleted-message line in its place. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -65,8 +66,9 @@ scenarios:
       title: Cancelling a changed edit asks first and discards the change on confirm
       type: happy
       priority: P1
-      status: ready
-      note: The edit row is in the message menu, which opens by a long press or a secondary click on the bubble.
+      status: blocked
+      blocked_by: tool
+      note: The edit row is in the message menu, which opens by a long press or a secondary click on the bubble. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -358,8 +360,9 @@ scenarios:
       title: Cancelling the dialog changes nothing
       type: happy
       priority: P0
-      status: ready
-      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. Every caller shares the same cancel button; the message delete stands for all of them.
+      status: blocked
+      blocked_by: tool
+      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. Every caller shares the same cancel button; the message delete stands for all of them. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
@@ -483,8 +486,9 @@ scenarios:
       title: The quote in the delete dialog is one line cut at 60 characters
       type: boundary
       priority: P2
-      status: ready
-      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. The message starts with exactly 60 letters, so the quote is those letters followed by an ellipsis; that nothing after them is quoted is judged by reading the dialog's text.
+      status: blocked
+      blocked_by: tool
+      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. The message starts with exactly 60 letters, so the quote is those letters followed by an ellipsis; that nothing after them is quoted is judged by reading the dialog's text. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:

@@ -332,8 +332,9 @@ scenarios:
       title: The panel goes down when the composer becomes locked
       type: permission
       priority: P1
-      status: ready
-      note: Editing a message is what locks the attach control here. The message menu needs a long press or a secondary click.
+      status: blocked
+      blocked_by: tool
+      note: Editing a message is what locks the attach control here. The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
       actors: [owner]
       seed: chatting
       given:
