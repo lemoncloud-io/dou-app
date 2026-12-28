@@ -4,14 +4,36 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { PullToRefresh } from '../layout/PullToRefresh';
 import * as reducedMotion from '../motion/prefersReducedMotion';
 import { SwipeActionRow, type SwipeAction } from './SwipeActionRow';
-import { SWIPE_ACTION_WIDTH, type SwipeSide } from './swipePhysics';
+import { SWIPE_ACTION_WIDTH, SWIPE_FLICK_VELOCITY, type SwipeSide } from './swipePhysics';
 
 const touch = (clientX: number, clientY = 0, identifier = 1) => ({ touches: [{ identifier, clientX, clientY }] });
 
-const drag = (node: HTMLElement, toX: number) => {
+const FRAME_MS = 16;
+const SLOW_DRAG_PX_PER_MS = 0.1;
+
+let clock = 0;
+
+beforeEach(() => {
+    clock = 1000;
+    jest.spyOn(performance, 'now').mockImplementation(() => clock);
+});
+
+afterEach(() => {
+    jest.restoreAllMocks();
+});
+
+const drag = (node: HTMLElement, toX: number, pxPerMs = SLOW_DRAG_PX_PER_MS) => {
+    const direction = Math.sign(toX);
+    const distance = Math.abs(toX);
+    let travelled = 10;
     fireEvent.touchStart(node, touch(0));
-    fireEvent.touchMove(node, touch(Math.sign(toX) * 10));
-    fireEvent.touchMove(node, touch(toX));
+    fireEvent.touchMove(node, touch(direction * travelled));
+    while (travelled < distance) {
+        const step = Math.min(pxPerMs * FRAME_MS, distance - travelled);
+        travelled += step;
+        clock += step / pxPerMs;
+        fireEvent.touchMove(node, touch(direction * travelled));
+    }
     fireEvent.touchEnd(node, { touches: [] });
 };
 
@@ -90,6 +112,15 @@ describe('SwipeActionRow', () => {
         act(() => drag(content(), 20));
 
         expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('opens on a flick over the same distance', () => {
+        const onOpenChange = jest.fn();
+        render(<Harness leading={[action('pin')]} onOpenChange={onOpenChange} />);
+
+        act(() => drag(content(), 20, SWIPE_FLICK_VELOCITY * 1.2));
+
+        expect(onOpenChange).toHaveBeenLastCalledWith('leading');
     });
 
     it('leaves a mostly vertical touch to the scroll', () => {
@@ -276,7 +307,6 @@ describe('SwipeActionRow', () => {
 });
 
 describe('SwipeActionRow motion', () => {
-    let clock = 0;
     let animate: jest.Mock;
 
     const fakeAnimation = () => {
@@ -290,14 +320,11 @@ describe('SwipeActionRow motion', () => {
     };
 
     beforeEach(() => {
-        clock = 1000;
-        jest.spyOn(performance, 'now').mockImplementation(() => clock);
         animate = jest.fn(() => fakeAnimation());
         (HTMLElement.prototype as unknown as { animate: jest.Mock }).animate = animate;
     });
 
     afterEach(() => {
-        jest.restoreAllMocks();
         delete (HTMLElement.prototype as unknown as { animate?: jest.Mock }).animate;
     });
 
