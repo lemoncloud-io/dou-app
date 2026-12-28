@@ -20,7 +20,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The device number uses interpolated copy (pairing.devices.deviceNumber) and the row test ids carry the device id, so the runner reads the rows inside pairing-devices. Kind and name follow the host the owner runs in.
+      note: Several rows can show a device number (pairing.devices.deviceNumber), so a '*' value would not name one, and the row test ids carry the device id; the runner reads the rows inside pairing-devices. Kind and name follow the host the owner runs in.
       actors: [owner]
       seed: base
       given:
@@ -239,7 +239,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: A row joins its status, scope and time into one line, so each text target matches a part of that line. This run gives the all-clouds scope; a one-cloud scope uses interpolated copy (pairing.scope.cloudOnly) and the account-only scope comes from older approvals. The time is written by Intl.RelativeTimeFormat, not by the catalogs.
+      note: A row joins its status, scope and time into one line, so each text target matches a part of that line. This run gives the all-clouds scope; a one-cloud scope reads pairing.scope.cloudOnly and the account-only scope comes from older approvals. The time is written by Intl.RelativeTimeFormat, not by the catalogs.
       actors: [owner, second-device]
       seed: base
       given:
@@ -634,7 +634,7 @@ scenarios:
       type: boundary
       priority: P2
       status: ready
-      note: The number uses interpolated copy (pairing.devices.deviceNumber), so the runner reads the row inside pairing-devices and counts the characters after the label.
+      note: Several rows can show a device number (pairing.devices.deviceNumber), so a '*' value would not name one, and the row test ids carry the device id; the runner reads the rows inside pairing-devices and counts the characters after the label.
       actors: [owner]
       seed: base
       given:

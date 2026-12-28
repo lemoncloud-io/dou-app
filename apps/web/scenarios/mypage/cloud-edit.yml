@@ -1,0 +1,384 @@
+screen:
+    id: web.mypage.cloud-edit
+    kind: route
+    route: /mypage/cloud-manage/:cloudId/edit
+    sources:
+        - apps/web/src/app/features/mypage/pages/CloudEditPage.tsx
+        - apps/web/src/app/features/mypage/hooks/useOwnedCloud.ts
+        - libs/design-system/components/mobile/src/input/TextField.tsx
+        - libs/design-system/components/mobile/src/button/FloatingButton.tsx
+        - libs/design-system/components/mobile/src/avatar/CloudAvatar.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: offline
+          reason: No code or document handles a dropped network on this screen separately.
+scenarios:
+    - id: web.mypage.cloud-edit.save-name
+      title: The owner saves a new cloud name, sees the success toast and is taken back
+      type: happy
+      priority: P0
+      status: ready
+      note: The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud profile from the hub
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+          - actor: owner
+            do: replace the name with a new one
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'C-${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:profileEdit.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:profileEdit.cloudSaveSuccess' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: rename the cloud back to the name it had before the scenario, from its profile screen
+
+    - id: web.mypage.cloud-edit.unknown-cloud-leaves
+      title: An id that is not one of the owner's clouds is replaced by the cloud list
+      type: error
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the name editor of a cloud id that does not exist
+            path: /mypage/cloud-manage/no-such-cloud/edit
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-edit.empty-name-disables-save
+      title: Clearing the name turns the save button off
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the name editor by its address
+            path: /mypage/cloud-manage/:cloudId/edit
+          - actor: owner
+            do: clear the name field
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: ''
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            assert: { value: '' }
+          - actor: owner
+            target: { role: button, name: 't:profileEdit.save' }
+            assert: { enabled: false }
+
+    - id: web.mypage.cloud-edit.save-failed-toast
+      title: A failed save shows an error toast and stays on the editor
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the rename request to fail on the server, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+          - the rename request fails with a server error
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud profile from the hub
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+          - actor: owner
+            do: replace the name with a new one
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'C-${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:profileEdit.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:profileEdit.cloudSaveError' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            assert: { visible: true, value: 'C-${run}' }
+          - actor: owner
+            target: { role: button, name: 't:profileEdit.save' }
+            assert: { enabled: true }
+
+    - id: web.mypage.cloud-edit.not-enterable-to-hub
+      title: The editor address of a cloud that cannot be entered is replaced by its hub
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud that is provisioning, failed or held by the relay; the seeded cloud is ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud that cannot be entered
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of that cloud
+          - actor: owner
+            do: open its name editor by address
+            path: /mypage/cloud-manage/:cloudId/edit
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-edit.back-discards
+      title: Leaving with back and no save throws the typed name away
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud profile from the hub
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+          - actor: owner
+            do: replace the name with a new one and do not save
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'C-${run}'
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'C-${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:profileEdit.cloudSaveSuccess' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-edit.list-shows-new-name
+      title: Right after a save the hub and the cloud list show the new name
+      type: restore
+      priority: P1
+      status: ready
+      note: The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud profile from the hub
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+          - actor: owner
+            do: replace the name with a new one
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'C-${run}'
+          - actor: owner
+            do: save, wait for the hub to come back and check that it shows the new name under the avatar
+            target: { role: button, name: 't:profileEdit.save' }
+          - actor: owner
+            do: press back to return to the cloud list
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'C-${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: rename the cloud back to the name it had before the scenario, from its profile screen
+
+    - id: web.mypage.cloud-edit.avatar-follows-name
+      title: The cloud avatar changes with the name being typed
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The avatar (CloudAvatar in libs/design-system/components/mobile/src/avatar/CloudAvatar.tsx, drawn by CloudEditPage.tsx) has no role, name or test id; its only content is the first letter of the name, and its colour cannot be asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the name editor by its address
+            path: /mypage/cloud-manage/:cloudId/edit
+          - actor: owner
+            do: replace the name with one that starts with another letter
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'Zed'
+          - actor: owner
+            do: look at the round avatar above the field and check that its letter is now Z
+
+    - id: web.mypage.cloud-edit.name-max-20
+      title: The name is cut at 20 characters and the counter reads 20
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the name editor by its address
+            path: /mypage/cloud-manage/:cloudId/edit
+          - actor: owner
+            do: replace the name with 26 characters
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'abcdefghijklmnopqrstuvwxyz'
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            assert: { value: 'abcdefghijklmnopqrst' }
+          - actor: owner
+            target: { text: '20/20' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.cloudManage.edit.nameHelper, vars: { max: 20 } } }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-edit.no-change-disables-save
+      title: With nothing changed the save button is off
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the name editor by its address and leave the name as it is
+            path: /mypage/cloud-manage/:cloudId/edit
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:profileEdit.save' }
+            assert: { enabled: false }
+
+    - id: web.mypage.cloud-edit.rename-from-other-cloud
+      title: The name is saved even while the owner's session is inside another cloud
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: The session must be outside the cloud being renamed; the seeds do not say which cloud the owner's session starts in, and hold no second cloud to sit in.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+          - owner's live session is inside a different cloud than the one being renamed
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the cloud the session is not inside
+          - actor: owner
+            do: open the cloud profile from the hub
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+          - actor: owner
+            do: replace the name with a new one
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'C-${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:profileEdit.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:profileEdit.cloudSaveSuccess' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'C-${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: rename the cloud back to the name it had before the scenario, from its profile screen

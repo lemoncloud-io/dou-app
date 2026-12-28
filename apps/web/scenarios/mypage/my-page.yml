@@ -1,0 +1,844 @@
+screen:
+    id: web.mypage.my-page
+    kind: route
+    route: /mypage
+    sources:
+        - apps/web/src/app/features/mypage/pages/MyPage.tsx
+        - apps/web/src/app/features/mypage/components/MyPageAccountSections.tsx
+        - apps/web/src/app/features/invite/components/GuestCloudSaveRow.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - { type: boundary, reason: The screen has no length or count limit. }
+        - { type: offline, reason: No code or doc handles a dropped connection on this screen. }
+scenarios:
+    - id: web.mypage.my-page.signed-in-groups
+      title: 'A signed-in user sees the account, clouds and other devices groups'
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - feature.auth.devicePairing is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.section.account' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.section.clouds' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.section.devices' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/account-screens.spec.ts
+
+    - id: web.mypage.my-page.guest-sign-in-card
+      title: A user with no account sees the link card and a sign in button
+      type: permission
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.accountScreens.profile.signedOut' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.mypage.my-page.guest-no-cloud-manage
+      title: A user with no account has no cloud management or my keys row
+      type: permission
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.accountScreens.row.clouds' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:mypage.myKeys.entry' }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.paired-no-approve-entry
+      title: A device opened by QR has no approval entry and no sign-in methods row
+      type: permission
+      priority: P0
+      status: ready
+      actors: [paired-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - feature.auth.devicePairing is on
+          - paired-device was signed in by an approval from another device (a QR or code pairing)
+      steps:
+          - actor: paired-device
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: paired-device
+            target: { testid: mypage-paired }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: paired-device
+            target: { text: 't:mypage.accountScreens.row.qrSignIn' }
+            assert: { count: 0 }
+          - actor: paired-device
+            target: { text: 't:mypage.accountScreens.row.signIns' }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.guest-card-to-login
+      title: The sign in button takes a guest to the login screen
+      type: navigation
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: guest
+            do: press the sign in button on the link card
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
+      expect:
+          - actor: guest
+            target: { testid: login-phone }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.open-account-info
+      title: Pressing the profile card opens account info
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the profile card
+            target: { testid: mypage-signed-in }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.accountInfo.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.open-sign-ins
+      title: Pressing the sign-in methods row opens the sign-in methods screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the sign-in methods row
+            target: { text: 't:mypage.accountScreens.row.signIns' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.accountScreens.signIns.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.open-subscription
+      title: Pressing the subscription row opens the subscription list
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the subscription row
+            target: { role: button, name: 't:mypage.subscription.hubEntry' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.open-cloud-manage
+      title: Pressing the clouds row opens cloud management
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the clouds row
+            target: { text: 't:mypage.accountScreens.row.clouds' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.open-my-keys
+      title: Pressing the my keys row opens the my keys screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the my keys row
+            target: { role: button, name: 't:mypage.myKeys.entry' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.myKeys.entry' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.open-pairing-approve
+      title: Pressing the sign in on another device row opens the approval screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+          - feature.auth.devicePairing is on
+          - 'the host can approve a pairing (the app shell, not a browser tab)'
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the row that signs in another device
+            target: { text: 't:mypage.accountScreens.row.qrSignIn' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:pairing.approve.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.open-devices
+      title: Pressing the devices row opens the signed-in devices screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+          - feature.auth.devicePairing is on
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the devices row
+            target: { role: button, name: 't:mypage.accountScreens.row.devices' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:pairing.devices.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.open-settings
+      title: Pressing the gear button opens settings
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the gear button in the header
+            target: { role: button, name: 't:mypage.settings.openLabel' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.guest-device-only-clouds
+      title: 'A user with no account sees the clouds joined without signing in, each with a link button'
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a device guest that already joined a cloud without signing in.'
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - feature.auth.guestCloudSave is on
+          - guest joined a cloud through an invite without signing in
+      steps:
+          - actor: guest
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: guest
+            target: { testid: device-only-clouds }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:mypage.accountScreens.deviceOnly.move' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: 't:mypage.accountScreens.deviceOnly.leaveHint' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: { t: mypage.accountScreens.deviceOnly.title, vars: { count: 1 } } }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/cloud-access.spec.ts
+
+    - id: web.mypage.my-page.paired-view
+      title: 'A device opened by QR shows that it was signed in from another device, with a one-line notice'
+      type: permission
+      priority: P1
+      status: ready
+      actors: [paired-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - paired-device was signed in by an approval from another device (a QR or code pairing)
+      steps:
+          - actor: paired-device
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: paired-device
+            target: { testid: mypage-paired }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: paired-device
+            target: { text: 't:mypage.accountScreens.profile.paired' }
+            assert: { visible: true }
+          - actor: paired-device
+            target: { text: 't:mypage.accountScreens.profile.pairedNotice' }
+            assert: { visible: true }
+
+    - id: web.mypage.my-page.signed-in-move-row
+      title: A signed-in user sees the row that links clouds joined without signing in
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud joined on this device before signing in.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - feature.auth.guestCloudSave is on
+          - owner is signed in to an account
+          - the device still holds a cloud that was joined without signing in
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { testid: device-only-move-row }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.row.moveToAccount' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.deviceOnly.title, vars: { count: 1 } } }
+            assert: { visible: true }
+
+    - id: web.mypage.my-page.tab-entry-with-nav
+      title: The MY tab opens this screen and the bottom tabs stay on it
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: '/'
+          - actor: owner
+            do: press the MY tab in the bottom tabs
+            target: { testid: bottom-tab-my }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: bottom-tab-my }
+            assert: { visible: true }
+
+    - id: web.mypage.my-page.after-sign-in-shows-profile
+      title: After signing in and coming back the profile replaces the sign in card
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs a sign-in that completes: a Google sign-in or a delivered phone code, neither of which works on the local backend.'
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: guest
+            do: press the sign in button on the link card
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
+          - actor: guest
+            do: finish a sign-in on the login screen
+      expect:
+          - actor: guest
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/oauth-login.spec.ts
+
+    - id: web.mypage.my-page.guest-boot-stays-guest
+      title: Starting again as a guest shows the no-account group again
+      type: restore
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: guest
+            do: reload the app and open the MY tab again
+            path: '/mypage'
+      expect:
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.signed-in-with-label
+      title: The profile row names the method this sign-in used
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner signed in with a phone number
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.method.phone' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.profile.signedInWith, vars: { method: '*' } } }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/account-sign-in-method.spec.ts
+
+    - id: web.mypage.my-page.cloud-counts
+      title: The clouds row shows how many clouds the user made and how many they joined
+      type: happy
+      priority: P2
+      status: ready
+      note: 'The runner compares the two numbers in the row with the seed.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+          - the joined cloud list has been read
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.row.clouds' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.row.cloudCounts, vars: { owned: '*', joined: '*' } } }
+            assert: { visible: true }
+
+    - id: web.mypage.my-page.header-compacts-on-scroll
+      title: Scrolling shrinks the title and draws the header divider
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'The change is a font size, a border colour and the data-compact attribute of the heading; page_expect has no key for any of them.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+          - the cards are taller than the viewport
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: scroll the page down until the cards move under the header
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+
+    - id: web.mypage.my-page.no-photo-avatar
+      title: An account without a photo shows the default avatar
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: 'In MyPageAccountSections.tsx the fallback icon inside ProfileAvatar has no role or name, and the photo it replaces is an img with an empty alt, so neither state can be found.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account that has no photo
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: img }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.no-method-shows-email
+      title: With no sign-in method on record the profile row shows the email
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs an account with an email, no recorded sign-in method and nothing attached; the email to look for comes from that account.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account whose session recorded no sign-in method and that has no method attached
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.method.phone' }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.no-attached-methods-subtitle
+      title: With nothing attached the sign-in methods row has no subtitle
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs an account with no attached sign-in method; the seeded owner has one.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - 'owner is signed in by email to an account with no Google, Apple or phone number attached'
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.row.signIns' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.method.phone' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.method.google' }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.joined-list-unread
+      title: When the joined list cannot be read only the made cloud count shows
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'The Studio tools cannot make the joined cloud list fail.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+          - the read of the joined cloud list fails
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.row.clouds' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.row.cloudOwnedCount, vars: { owned: '*' } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.row.cloudCounts, vars: { owned: '*', joined: '*' } } }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.guest-subscription-by-checkout
+      title: A guest sees the subscription row only where the host hands checkout to the website
+      type: permission
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - guest uses the app on a device with no account
+          - 'the host hands the buyer to the website for checkout (a browser tab, not an app store host)'
+      steps:
+          - actor: guest
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:mypage.subscription.hubEntry' }
+            assert: { visible: true }
+
+    - id: web.mypage.my-page.guest-devices-in-app-only
+      title: 'A guest sees the devices row only in the app, where the session belongs to the device'
+      type: permission
+      priority: P2
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - feature.auth.devicePairing is on
+          - guest uses the app on a device with no account
+          - 'the host is the app shell, whose session scope is the device'
+      steps:
+          - actor: guest
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:mypage.accountScreens.row.devices' }
+            assert: { visible: true }
+          - actor: guest
+            target: { text: 't:mypage.accountScreens.row.qrSignIn' }
+            assert: { count: 0 }
+
+    - id: web.mypage.my-page.browser-no-approve-entry
+      title: A host that cannot approve a pairing shows no approval entry
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - feature.auth.devicePairing is on
+          - owner is signed in to an account
+          - 'the host is a browser tab, which cannot approve a pairing'
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.row.qrSignIn' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountScreens.row.devices' }
+            assert: { visible: true }
+
+    - id: web.mypage.my-page.cloud-session-keeps-account
+      title: The account profile stays the same while another cloud is entered
+      type: multi
+      priority: P2
+      status: undefined
+      note: 'The module doc says the card always shows the relay account, but also that the behaviour while a cloud is connected cannot be exercised without a real account; what the rows show for the cloud session is not decided.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+          - owner has entered a cloud other than the default one
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+
+    - id: web.mypage.my-page.legacy-list-when-flag-off
+      title: With the account screens off the old single list shows
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hubEntry' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.section.account' }
+            assert: { count: 0 }

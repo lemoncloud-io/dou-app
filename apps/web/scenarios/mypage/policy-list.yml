@@ -1,0 +1,126 @@
+screen:
+    id: web.mypage.policy-list
+    kind: route
+    route: /mypage/policy
+    sources:
+        - apps/web/src/app/features/mypage/pages/PolicyListPage.tsx
+        - apps/web/src/app/ui/components/PageHeader.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: empty
+          reason: The three rows are fixed and there is no list data that could be empty.
+        - type: error
+          reason: The screen calls no server and takes no input.
+        - type: permission
+          reason: The screen is the same for every role.
+        - type: boundary
+          reason: The screen has no input and no growing list.
+        - type: offline
+          reason: The screen calls no server.
+        - type: multi
+          reason: Nothing on the screen reacts to another user or device.
+        - type: restore
+          reason: The screen keeps no state of its own.
+scenarios:
+    - id: web.mypage.policy-list.open-terms
+      title: Pressing the terms of service row opens the terms
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the policy list
+            path: /mypage/policy
+          - actor: owner
+            do: press the terms of service row
+            target: { role: button, name: 't:mypage.policy.terms' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.terms' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.title' }
+            assert: { count: 0 }
+
+    - id: web.mypage.policy-list.open-privacy
+      title: Pressing the privacy policy row opens the privacy policy
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the policy list
+            path: /mypage/policy
+          - actor: owner
+            do: press the privacy policy row
+            target: { role: button, name: 't:mypage.policy.privacy' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.privacy' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.title' }
+            assert: { count: 0 }
+
+    - id: web.mypage.policy-list.open-licenses
+      title: Pressing the open source licenses row opens the licenses
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the policy list
+            path: /mypage/policy
+          - actor: owner
+            do: press the open source licenses row
+            target: { role: button, name: 't:mypage.policy.licenses' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.licenses' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.policy.viewOnGithub' }
+            assert: { visible: true }
+
+    - id: web.mypage.policy-list.back-to-settings
+      title: Back returns from the policy list to the settings screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the terms and policies row
+            target: { role: button, name: 't:mypage.policy.title' }
+          - actor: owner
+            do: press back in the policy list's header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.title' }
+            assert: { count: 0 }

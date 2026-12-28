@@ -1,0 +1,699 @@
+screen:
+    id: web.feedback.form
+    kind: route
+    route: /mypage/feedback
+    sources:
+        - apps/web/src/app/features/feedback/pages/FeedbackPage.tsx
+        - apps/web/src/app/features/feedback/lib/buildReportContext.ts
+        - apps/web/src/app/utils/routeTrail.ts
+        - libs/design-system/components/mobile/src/input/PhotoAttachField.tsx
+        - libs/design-system/components/mobile/src/input/TextField.tsx
+        - libs/design-system/components/mobile/src/input/Textarea.tsx
+    docs: apps/web/docs/feature/feedback/README.md
+    not_applicable:
+        - type: offline
+          reason: The screen has no offline handling of its own; a dropped network is the same as a failed send.
+        - type: multi
+          reason: Another user's action does not reach this screen.
+scenarios:
+    - id: web.feedback.form.submit
+      title: A title and a body are sent and the user returns to the previous screen
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: owner
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.success' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:feedback.submit' }
+            assert: { count: 0 }
+
+    - id: web.feedback.form.submit-failed-keeps-input
+      title: A failed send keeps the input and stays on the screen
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs the report call to fail on the server, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the report call fails
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: owner
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.failed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            assert: { value: 'title ${run}' }
+          - actor: owner
+            target: { role: button, name: 't:feedback.submit' }
+            assert: { enabled: true }
+            within_ms: 5000
+
+    - id: web.feedback.form.submit-with-photos
+      title: Attached photos are sent together with the text
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The photo is chosen in the operating system's file picker, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: owner
+            do: press the attach area and pick one photo from the file picker
+            target: { role: button, name: 't:feedback.photoHint' }
+          - actor: owner
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.success' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.feedback.form.attach-photo
+      title: A picked photo shows as a thumbnail
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The photo is chosen in the operating system's file picker, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the feedback screen
+            path: /mypage/feedback
+          - actor: owner
+            do: press the attach area and pick one photo from the file picker
+            target: { role: button, name: 't:feedback.photoHint' }
+      expect:
+          - actor: owner
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 1 } } }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 2 } } }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:feedback.photoHint' }
+            assert: { visible: true }
+
+    - id: web.feedback.form.remove-photo
+      title: One attached photo is removed
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The photo is chosen in the operating system's file picker, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the feedback screen
+            path: /mypage/feedback
+          - actor: owner
+            do: press the attach area and pick two photos from the file picker
+            target: { role: button, name: 't:feedback.photoHint' }
+          - actor: owner
+            do: press the remove button on the first thumbnail
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 1 } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 1 } } }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 2 } } }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.feedback.form.disabled-until-both
+      title: The submit button turns on only when both the title and the body are filled
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the form is empty and the submit button is off
+      steps:
+          - actor: owner
+            do: open the feedback screen
+            path: /mypage/feedback
+          - actor: owner
+            do: type a title only
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: check that the submit button is still off
+            target: { role: button, name: 't:feedback.submit' }
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:feedback.submit' }
+            assert: { enabled: true }
+
+    - id: web.feedback.form.guest-can-submit
+      title: A guest can send feedback too
+      type: permission
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - guest uses the app without signing in to an account
+      steps:
+          - actor: guest
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: guest
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: guest
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: guest
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: guest
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+      expect:
+          - actor: guest
+            target: { text: 't:feedback.success' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.feedback.form.five-photos-trim
+      title: Picking more than five photos drops the extra ones and shows a notice
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The photo is chosen in the operating system's file picker, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the feedback screen
+            path: /mypage/feedback
+          - actor: owner
+            do: press the attach area and pick six photos at once from the file picker
+            target: { role: button, name: 't:feedback.photoHint' }
+      expect:
+          - actor: owner
+            target: { text: { t: feedback.photoLimit, vars: { max: 5 } } }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 5 } } }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 6 } } }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:feedback.photoHint' }
+            assert: { count: 0 }
+
+    - id: web.feedback.form.from-settings
+      title: The feedback row in settings opens the form
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:feedback.submit' }
+            assert: { enabled: false }
+
+    - id: web.feedback.form.back
+      title: Back returns from the form to settings
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:feedback.submit' }
+            assert: { count: 0 }
+
+    - id: web.feedback.form.back-discards
+      title: Leaving with back throws away what was typed
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: open the feedback row again
+            target: { role: button, name: 't:mypage.feedback' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            assert: { value: '' }
+          - actor: owner
+            target: { role: button, name: 't:feedback.submit' }
+            assert: { enabled: false }
+
+    - id: web.feedback.form.submitting-locks-form
+      title: The fields and the button are locked while the feedback is being sent
+      type: restore
+      priority: P1
+      status: ready
+      note: The lock lasts only while the send is in flight, so the scenario slows the network; if the delay does not reach the report call the lock cannot be observed.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: owner
+            do: slow the network down
+            studio: { latency_ms: 3000 }
+          - actor: owner
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            assert: { enabled: false }
+            within_ms: 2000
+          - actor: owner
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            assert: { enabled: false }
+            within_ms: 2000
+      cleanup:
+          - actor: owner
+            do: put the network speed back
+            studio: { latency_ms: 0 }
+
+    - id: web.feedback.form.context-attached
+      title: Device, version, viewport size and the route trail are sent with the feedback
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The attached context is only in the sent report; the Studio page tools cannot read a request body.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: owner
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.success' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.feedback.form.whitespace-not-counted
+      title: A field holding only spaces does not count as filled
+      type: empty
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the feedback screen
+            path: /mypage/feedback
+          - actor: owner
+            do: type only spaces into the title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: '   '
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:feedback.submit' }
+            assert: { enabled: false }
+
+    - id: web.feedback.form.photo-encode-failed
+      title: An unreadable photo only raises a failure notice and photos already attached stay
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is chosen in the operating system's file picker, which the Studio tools cannot drive. It also needs an image file the browser cannot decode.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the feedback screen
+            path: /mypage/feedback
+          - actor: owner
+            do: press the attach area and pick one readable photo from the file picker
+            target: { role: button, name: 't:feedback.photoHint' }
+          - actor: owner
+            do: press the attach area and pick one file the browser cannot decode from the file picker
+            target: { role: button, name: 't:feedback.photoHint' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.photoFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 1 } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: { t: feedback.photoRemove, vars: { index: 2 } } }
+            assert: { count: 0 }
+
+    - id: web.feedback.form.clamp-5000
+      title: The title and the body are cut at 5000 characters and no counter is shown
+      type: boundary
+      priority: P2
+      status: ready
+      note: Only the missing counter is asserted; the format cannot assert the length of a field value, so the runner compares the title length with 5000 by reading the field.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the feedback screen
+            path: /mypage/feedback
+          - actor: owner
+            do: type 5001 characters into the title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+          - actor: owner
+            do: type 5001 characters into the body
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+      expect:
+          - actor: owner
+            target: { text: 5000/5000 }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:feedback.submit' }
+            assert: { enabled: true }
+
+    - id: web.feedback.form.dropzone-hidden-at-five
+      title: The attach area disappears once five photos are attached
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is chosen in the operating system's file picker, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the feedback screen
+            path: /mypage/feedback
+          - actor: owner
+            do: press the attach area and pick five photos from the file picker
+            target: { role: button, name: 't:feedback.photoHint' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:feedback.photoHint' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:feedback.photoLabel' }
+            assert: { visible: true }
+
+    - id: web.feedback.form.photo-resized
+      title: A photo is sent as a JPEG shrunk to 1024px on its longest edge
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is chosen in the operating system's file picker, which the Studio tools cannot drive. The encoded size is only in the sent report, which the page tools cannot read either.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: owner
+            do: press the attach area and pick one photo larger than 1024px from the file picker
+            target: { role: button, name: 't:feedback.photoHint' }
+          - actor: owner
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+
+    - id: web.feedback.form.trims-whitespace
+      title: Leading and trailing spaces of the title and the body are removed before sending
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The trimmed values are only in the sent report; the Studio page tools cannot read a request body.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: '  title ${run}  '
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: '  body ${run}  '
+          - actor: owner
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.success' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.feedback.form.trail-names-previous-screen
+      title: The second to last entry of the sent route trail is the screen the user was on before
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The route trail is only in the sent report; the Studio page tools cannot read a request body.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the feedback row in the support section
+            target: { role: button, name: 't:mypage.feedback' }
+          - actor: owner
+            do: type a title
+            target: { role: textbox, name: 't:feedback.titleLabel' }
+            input: 'title ${run}'
+          - actor: owner
+            do: type the feedback text
+            target: { role: textbox, name: 't:feedback.bodyLabel' }
+            input: 'body ${run}'
+          - actor: owner
+            do: press the submit button
+            target: { role: button, name: 't:feedback.submit' }
+      expect:
+          - actor: owner
+            target: { text: 't:feedback.success' }
+            assert: { visible: true }
+            within_ms: 5000

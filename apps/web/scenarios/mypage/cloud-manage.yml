@@ -1,0 +1,485 @@
+screen:
+    id: web.mypage.cloud-manage
+    kind: route
+    route: /mypage/cloud-manage
+    sources:
+        - apps/web/src/app/features/mypage/pages/CloudManagePage.tsx
+        - apps/web/src/app/features/mypage/components/CloudManageRow.tsx
+        - apps/web/src/app/features/mypage/components/SectionLabel.tsx
+        - apps/web/src/app/features/subscription/components/CloudManageBanner.tsx
+        - apps/web/src/app/features/subscription/components/CurrentPlanCard.tsx
+        - apps/web/src/app/features/subscription/components/AddCloudFlowHost.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: offline
+          reason: No code or document handles a dropped network on this screen separately.
+scenarios:
+    - id: web.mypage.cloud-manage.list-owned-clouds
+      title: The clouds the owner made are listed under the "my clouds" label
+      type: happy
+      priority: P0
+      status: ready
+      note: The header and the add button also carry a "used / limit" figure; its numbers depend on the seeded plan, so the figure is not asserted here.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.sectionMine' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.emptyTitle' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-manage.open-hub
+      title: Pressing a cloud row opens that cloud's hub
+      type: happy
+      priority: P0
+      status: ready
+      note: The row's name is the cloud's own name, which is seed data, so the step has no target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud in the list under the "my clouds" label
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-manage.add-cloud
+      title: Pressing "add a cloud" starts creating a cloud
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: What the press does depends on the plan's cloud allowance, which the seeds do not state - under it a cloud is created, at it a limit dialog opens. It needs a seed whose plan has a free cloud slot.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription allows one more cloud than the owner has
+          - no subscription banner is shown
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the add button below the list
+            target: { text: 't:mypage.cloudManage.addCloud' }
+      expect:
+          - actor: owner
+            target: { text: 't:addAccount.success' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: release the cloud this scenario created from its information screen, if one appeared in the list
+
+    - id: web.mypage.cloud-manage.invited-not-listed
+      title: A cloud the owner was invited to is not in the list
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a cloud that someone else owns and the owner has joined, with a known name to assert as absent.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+          - owner has also joined a cloud that another account owns
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: read every row under the "my clouds" label and check that the joined cloud is not one of them
+
+    - id: web.mypage.cloud-manage.no-subscription-card
+      title: Without a subscription the screen shows an empty card and a subscribe button
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The subscribe button is drawn only where the host sells through its app store (the phone shell), and the case needs an account without a subscription.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells subscriptions through its app store
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.emptyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.emptyDescription' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-manage.subscribed-no-cloud
+      title: A subscriber with no cloud yet sees a banner inviting them to make one
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an account that has a subscription and owns no cloud; every seed gives the owner a cloud. The banner copy holds a line break.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns no cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.emptyTip' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.addCloud' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-manage.banner-blocks-add
+      title: While a blocked, expired or queued-downgrade banner is up the add button is gone
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Needs a subscription that is blocked, lapsed or has a downgrade queued, which takes the payment environment. The body checks the blocked banner; the other two banners hide the button the same way.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription is blocked
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.banner.blocked.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.addCloud' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-manage.row-needs-attention
+      title: A cloud with a problem shows a "check the information" subtitle and a status badge
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud whose setup failed (or one ending or restricted); the seeded cloud is ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns a cloud whose setup failed
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.checkInfo' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.status.setupFailed' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-manage.provisioning-row
+      title: A cloud still being set up shows a spinner and a "creating" badge on its row
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud that is still provisioning. The spinner in CloudManageRow.tsx has no accessible name, so only the badge is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns a cloud that is still being set up
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.status.provisioning' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.checkInfo' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-manage.to-subscription-guide
+      title: Pressing subscribe on the empty card opens the subscription guide
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The subscribe button is drawn only where the host sells through its app store (the phone shell), and the case needs an account without a subscription.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host sells subscriptions through its app store
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press subscribe under the empty card
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.cloudGuide.ctaCaption' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.emptyTitle' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-manage.back-to-my-page
+      title: Back returns from cloud management to the MY tab
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in with an account
+          - feature.auth.accountScreens is on, so the MY tab draws the account sections
+      steps:
+          - actor: owner
+            do: open the MY tab
+            path: /mypage
+          - actor: owner
+            do: press the clouds row
+            target: { role: button, name: 't:mypage.accountScreens.row.clouds' }
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.title' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-manage.renamed-cloud-shows-cached
+      title: After a rename the list shows the new name as soon as the owner comes back
+      type: restore
+      priority: P1
+      status: ready
+      note: The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the cloud profile
+            target: { role: button, name: 't:mypage.cloudManage.hub.profile' }
+          - actor: owner
+            do: replace the name with a new one
+            target: { role: textbox, name: 't:mypage.cloudManage.edit.nameLabel' }
+            input: 'C-${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:profileEdit.save' }
+          - actor: owner
+            do: once the hub is back, press back to return to the list
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'C-${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: rename the cloud back to the name it had before the scenario, from its profile screen
+
+    - id: web.mypage.cloud-manage.released-cloud-gone
+      title: A released cloud is no longer in the list
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Releasing cannot be undone, so it needs a second owned cloud that the run may release; the seeds hold one cloud.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns a second cloud named for this run
+          - owner's live session is not inside that cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the disposable cloud
+          - actor: owner
+            do: open the cloud information
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+          - actor: owner
+            do: press the release row at the foot of the facts
+            target: { role: button, name: 't:mypage.cloudManage.delete' }
+          - actor: owner
+            do: confirm inside the dialog
+            target: { role: alertdialog, name: 't:mypage.cloudManage.deleteConfirmTitle' }
+          - actor: owner
+            do: reload cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.sectionMine' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'disposable ${run}' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-manage.current-plan-card
+      title: The current plan card sits below the list
+      type: happy
+      priority: P2
+      status: ready
+      note: The card's own name is the plan's name, which is seed data; the section label above it is what is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.cloud-manage.no-subscription-web-host
+      title: Where the host does not sell through an app store the empty card only says to subscribe in the app
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a signed-in account without a subscription; the seeded owner has one.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has no subscription
+          - the host does not sell subscriptions through an app store
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.mobileOnly' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.subscription.subscribe' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-manage.guest-direct-url
+      title: What a guest sees when opening cloud management by its address
+      type: permission
+      priority: P2
+      status: undefined
+      note: The MY tab hides the row from a guest, but neither code nor docs decide what the screen does for a guest who opens the address directly.
+      actors: [guest]
+      seed: base
+      given:
+          - guest is not signed in to an account
+      steps:
+          - actor: guest
+            do: open cloud management by its address
+            path: /mypage/cloud-manage
+
+    - id: web.mypage.cloud-manage.quota-figure
+      title: The section header and the add button both show the "used / limit" figure
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: The figure is the owned cloud count over the plan's allowance; the seeds do not state the plan's allowance, so the literal to assert cannot be written yet.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the subscription's cloud allowance is known
+          - no subscription banner is shown
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: read the figure at the right of the "my clouds" label and the one inside the add button, and check they are the same "used / limit" pair
+
+    - id: web.mypage.cloud-manage.over-quota-after-downgrade
+      title: An account over its allowance sees restricted rows and a banner
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a subscription downgraded below the number of owned clouds, which takes the payment environment.
+      actors: [owner]
+      seed: base
+      given:
+          - owner owns more clouds than the downgraded subscription allows, and the relay holds the extra ones
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.status.restricted' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.checkInfo' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.addCloud' }
+            assert: { count: 0 }

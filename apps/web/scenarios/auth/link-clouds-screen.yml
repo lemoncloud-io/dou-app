@@ -16,7 +16,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them. The link button is named by an interpolated key (linkClouds.move with a count) and has no testid, so its step has no target.
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them.
       actors: [owner]
       seed: base
       given:
@@ -31,6 +31,7 @@ scenarios:
             target: { testid: device-only-move-row }
           - actor: owner
             do: press the main button that links the checked clouds
+            target: { role: button, name: { t: linkClouds.move, vars: { count: 2 } } }
       expect:
           - actor: owner
             target: { testid: link-clouds-screen }
@@ -101,7 +102,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them. The count is part of an interpolated button name (linkClouds.move) and each checkbox is named by linkClouds.rowLabel with the cloud name, so only the checkbox state is asserted.
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them. Each checkbox is named by linkClouds.rowLabel with the cloud name, which is not fixed, and a '*' there would match both rows, so the checkbox has no name.
       actors: [owner]
       seed: base
       given:
@@ -124,6 +125,9 @@ scenarios:
           - actor: owner
             target: { testid: link-clouds-list }
             assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: { t: linkClouds.move, vars: { count: 1 } } }
+            assert: { enabled: true }
 
     - id: web.auth.link-clouds-screen.later
       title: Closing with Later leaves the row on the MY tab that opens the screen again
@@ -186,7 +190,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them. The link button is named by an interpolated key (linkClouds.move with a count) and has no testid, so its step has no target. The disabled button cannot be targeted for the same reason, so the body asserts the screen stays open.
+      note: It needs a signed-in account that still holds clouds joined on this device without signing in; no seed has them.
       actors: [owner]
       seed: base
       given:
@@ -204,10 +208,14 @@ scenarios:
             target: { role: checkbox }
           - actor: owner
             do: press the main button that links the checked clouds
+            target: { role: button, name: { t: linkClouds.move, vars: { count: 0 } } }
       expect:
           - actor: owner
             target: { testid: link-clouds-screen }
             assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: { t: linkClouds.move, vars: { count: 0 } } }
+            assert: { enabled: false }
           - actor: owner
             target: { role: button, name: 't:linkClouds.later' }
             assert: { enabled: true }
@@ -233,6 +241,7 @@ scenarios:
             target: { testid: device-only-move-row }
           - actor: owner
             do: press the main button that links the checked clouds
+            target: { role: button, name: { t: linkClouds.move, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:linkClouds.blockedReason' }
@@ -251,7 +260,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: It needs two device-only clouds of which the account already belongs to one; no seed has them. The title comes from an interpolated key (linkClouds.partial), so the row states are asserted.
+      note: It needs two device-only clouds of which the account already belongs to one; no seed has them.
       actors: [owner]
       seed: base
       given:
@@ -266,7 +275,12 @@ scenarios:
             target: { testid: device-only-move-row }
           - actor: owner
             do: press the main button that links the checked clouds
+            target: { role: button, name: { t: linkClouds.move, vars: { count: '*' } } }
       expect:
+          - actor: owner
+            target: { role: heading, name: { t: linkClouds.partial, vars: { total: 2, done: 1 } } }
+            assert: { visible: true }
+            within_ms: 5000
           - actor: owner
             target: { text: 't:linkClouds.row.moved' }
             assert: { visible: true }
@@ -285,7 +299,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: "Studio's net.offline does not cut the connection the link call uses, so no row ends as dropped; it also needs device-only clouds no seed has. The retry button is named by an interpolated key (linkClouds.retry)."
+      note: Studio's net.offline does not cut the connection the link call uses, so no row ends as dropped; it also needs device-only clouds no seed has.
       actors: [owner]
       seed: base
       given:
@@ -303,11 +317,13 @@ scenarios:
             studio: { net: offline }
           - actor: owner
             do: press the main button that links the checked clouds
+            target: { role: button, name: { t: linkClouds.move, vars: { count: 2 } } }
           - actor: owner
             do: bring the network back
             studio: { net: online }
           - actor: owner
             do: press the button that retries the dropped clouds
+            target: { role: button, name: { t: linkClouds.retry, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:linkClouds.row.retry' }
@@ -379,6 +395,7 @@ scenarios:
             target: { testid: device-only-move-row }
           - actor: owner
             do: press the main button that links the checked clouds
+            target: { role: button, name: { t: linkClouds.move, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { role: listitem }
@@ -409,6 +426,7 @@ scenarios:
             target: { testid: device-only-move-row }
           - actor: owner
             do: press the main button that links the checked clouds
+            target: { role: button, name: { t: linkClouds.move, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:linkClouds.row.moved' }

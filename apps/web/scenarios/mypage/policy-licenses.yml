@@ -1,0 +1,210 @@
+screen:
+    id: web.mypage.policy-licenses
+    kind: route
+    route: /mypage/policy/licenses
+    sources:
+        - apps/web/src/app/features/mypage/pages/LicensesPage.tsx
+        - apps/web/src/app/ui/components/PageHeader.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: permission
+          reason: The screen is the same for every role.
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network on this screen.
+        - type: multi
+          reason: Nothing on the screen reacts to another user or device.
+        - type: restore
+          reason: Which rows are expanded is not kept.
+scenarios:
+    - id: web.mypage.policy-licenses.list-licenses
+      title: The list shows each package's name with its license identifier
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The list comes from licenses.json, which only the production build writes; the local dev server has none. Package names are data, so a row is named by a package known to be in the bundle.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the bundle serves licenses.json and it lists the react package under the MIT license
+      steps:
+          - actor: owner
+            do: open the licenses
+            path: /mypage/policy/licenses
+      expect:
+          - actor: owner
+            target: { text: 'react' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'MIT' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.policy.licensesEmpty' }
+            assert: { count: 0 }
+
+    - id: web.mypage.policy-licenses.expand-license
+      title: Pressing a row unfolds the license text and pressing it again folds it
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The rows come from licenses.json, which only the production build writes; the local dev server has none. The row button exposes no expanded state, so the unfolded text itself is asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the bundle serves licenses.json and it lists the react package with its MIT license text
+      steps:
+          - actor: owner
+            do: open the licenses
+            path: /mypage/policy/licenses
+          - actor: owner
+            do: press the react row to unfold it
+            target: { text: 'react' }
+      expect:
+          - actor: owner
+            target: { text: 'Permission is hereby granted' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: press the react row again to fold it
+            target: { text: 'react' }
+
+    - id: web.mypage.policy-licenses.open-github
+      title: Pressing view on GitHub opens the repository outside the app
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell opening an outside address.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell
+      steps:
+          - actor: owner
+            do: open the licenses
+            path: /mypage/policy/licenses
+          - actor: owner
+            do: press view on GitHub
+            target: { role: button, name: 't:mypage.policy.viewOnGithub' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.licenses' }
+            assert: { visible: true }
+
+    - id: web.mypage.policy-licenses.no-licenses-file
+      title: Without licenses.json (a development build) the empty line shows
+      type: empty
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the app is served by the dev server, which has no licenses.json
+      steps:
+          - actor: owner
+            do: open the licenses
+            path: /mypage/policy/licenses
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.policy.licensesEmpty' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.policy.openSourceHero' }
+            assert: { visible: true }
+
+    - id: web.mypage.policy-licenses.fetch-failed-shows-empty
+      title: A list read that fails shows the empty line instead of an error
+      type: error
+      priority: P2
+      status: ready
+      note: The list is the page's own request for a static file, so cutting the page's network is enough to fail it.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the policy list
+            path: /mypage/policy
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: press the open source licenses row
+            target: { role: button, name: 't:mypage.policy.licenses' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.policy.licensesEmpty' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alert }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.mypage.policy-licenses.long-text-scrolls
+      title: A long license text scrolls inside its own row
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The rows come from licenses.json, which only the production build writes. Scrolling inside the text box also has no page_expect key, so only the unfolded text can be asserted.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - the bundle serves licenses.json and it lists the react package with its MIT license text
+      steps:
+          - actor: owner
+            do: open the licenses
+            path: /mypage/policy/licenses
+          - actor: owner
+            do: press the react row to unfold it
+            target: { text: 'react' }
+          - actor: owner
+            do: scroll inside the unfolded license text to its end
+            target: { text: 'Permission is hereby granted' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.licenses' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.policy.viewOnGithub' }
+            assert: { visible: true }
+
+    - id: web.mypage.policy-licenses.back-to-policy-list
+      title: Back returns from the licenses to the policy list
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the policy list
+            path: /mypage/policy
+          - actor: owner
+            do: press the open source licenses row
+            target: { role: button, name: 't:mypage.policy.licenses' }
+          - actor: owner
+            do: press back in the licenses' header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.policy.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.policy.openSourceHero' }
+            assert: { count: 0 }

@@ -1,0 +1,410 @@
+screen:
+    id: web.mypage.cloud-places
+    kind: route
+    route: /mypage/cloud-manage/:cloudId/places
+    sources:
+        - apps/web/src/app/features/mypage/pages/CloudPlacesPage.tsx
+        - apps/web/src/app/features/mypage/components/CloudSessionGate.tsx
+        - apps/web/src/app/features/mypage/components/CloudIdentity.tsx
+        - apps/web/src/app/features/mypage/components/SectionLabel.tsx
+        - apps/web/src/app/features/mypage/hooks/useEnsureCloudSession.ts
+        - apps/web/src/app/hooks/useActiveCloudPlaces.ts
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: offline
+          reason: There is no handling for a dropped network of its own; a failed entry is covered by the retry cases.
+scenarios:
+    - id: web.mypage.cloud-places.list-places
+      title: After entering the cloud the place list and its "count / 5" figure are shown
+      type: happy
+      priority: P0
+      status: ready
+      note: A place row's name is the place's own name, which is seed data; the section label and the figure for the one seeded place are asserted. The figure is not translated copy.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready and holds one place
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen by its address
+            path: /mypage/cloud-manage/:cloudId/places
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.places.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.section' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: '1 / 5' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.empty' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-places.unknown-cloud-leaves
+      title: An id that is not one of the owner's clouds is replaced by the cloud list
+      type: error
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has a subscription and owns the seeded cloud
+      steps:
+          - actor: owner
+            do: open the places screen of a cloud id that does not exist
+            path: /mypage/cloud-manage/no-such-cloud/places
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.subscription.currentPlan' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.places.title' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-places.not-enterable-to-hub
+      title: The places address of a cloud that cannot be entered is replaced by its hub
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs an owned cloud that is provisioning, failed or held by the relay; the seeded cloud is ready.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns a cloud that cannot be entered
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of that cloud
+          - actor: owner
+            do: open its places screen by address
+            path: /mypage/cloud-manage/:cloudId/places
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.detail' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.places.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.entering' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-places.open-place-settings
+      title: Pressing a place row opens that place's settings
+      type: happy
+      priority: P1
+      status: ready
+      note: The row's name is the place's own name, which is seed data, so the step has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready and holds one place
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen by its address
+            path: /mypage/cloud-manage/:cloudId/places
+          - actor: owner
+            do: once the place section shows, press the row of the seeded place
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeSettings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.cloudManage.places.title' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-places.no-places
+      title: A cloud without a place shows the empty line
+      type: empty
+      priority: P1
+      status: ready
+      note: The empty line waits out a short cold-list window before it is drawn, hence the longer wait.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready and holds no place
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen by its address
+            path: /mypage/cloud-manage/:cloudId/places
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.empty' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { text: '0 / 5' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-places.enter-failed-retry
+      title: When the cloud cannot be entered the screen says so and offers a retry
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the switch into the cloud to fail on the server, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, owns the seeded cloud and the live session is not inside it
+          - the switch into the cloud fails
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen by its address
+            path: /mypage/cloud-manage/:cloudId/places
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.enterFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.retry' }
+            assert: { visible: true, enabled: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.section' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-places.retry-enters
+      title: Pressing retry after a failed entry enters the cloud and shows the list
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the first switch into the cloud to fail on the server and the next one to succeed, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, owns the seeded cloud and the live session is not inside it
+          - the first switch into the cloud failed and the failure line is on screen
+          - the server answers again
+      steps:
+          - actor: owner
+            do: press retry under the failure line
+            target: { role: button, name: 't:mypage.cloudManage.retry' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.section' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.enterFailed' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-places.switches-whole-app
+      title: Opening the places screen switches the whole app into that cloud, and it stays so after leaving
+      type: multi
+      priority: P1
+      status: ready
+      note: The extra warning line of the release confirm is drawn only for the cloud the session is inside, so it is the evidence here. It proves nothing if the session already started inside the seeded cloud.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+          - owner's live session is not inside the seeded cloud
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen by its address and wait for the place section to show
+            path: /mypage/cloud-manage/:cloudId/places
+          - actor: owner
+            do: leave for the cloud information by its address
+            path: /mypage/cloud-manage/:cloudId/detail
+          - actor: owner
+            do: press the release row at the foot of the facts
+            target: { role: button, name: 't:mypage.cloudManage.delete' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.deleteSelectedCloudWarning' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: cancel the dialog so nothing is released
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.cloud-places.back-to-hub
+      title: Back returns from the places screen to the hub
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen from the hub
+            target: { role: button, name: 't:mypage.cloudManage.hub.places' }
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hub.usage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.section' }
+            assert: { count: 0 }
+
+    - id: web.mypage.cloud-places.entering-notice
+      title: While the app is entering the cloud a spinner and a "connecting" line are shown
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: The line shows only while a switch is under way, so the session must start outside the cloud; the seeds do not say which cloud the owner's session starts in. The spinner in CloudSessionGate.tsx has no accessible name.
+      actors: [owner]
+      seed: chatting
+      studio: { latency_ms: 3000 }
+      given:
+          - owner is signed in, owns the seeded cloud and the live session is not inside it
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen by its address
+            path: /mypage/cloud-manage/:cloudId/places
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.entering' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.section' }
+            assert: { visible: true }
+            within_ms: 20000
+      cleanup:
+          - actor: owner
+            do: remove the added latency
+            studio: { latency_ms: 0 }
+
+    - id: web.mypage.cloud-places.max-places-figure
+      title: The section header shows the place count over the limit of five
+      type: boundary
+      priority: P2
+      status: ready
+      note: The figure is not translated copy; it is written literally for the one seeded place.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready and holds one place
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen by its address
+            path: /mypage/cloud-manage/:cloudId/places
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.section' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: '1 / 5' }
+            assert: { visible: true }
+
+    - id: web.mypage.cloud-places.no-thumbnail-avatar
+      title: A place without a thumbnail shows an avatar made from its name
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The avatar (PlaceAvatar in libs/design-system/components/mobile/src/avatar/PlaceAvatar.tsx, drawn by CloudPlacesPage.tsx) has no role, name or test id; its only content is the first letter of the place name.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud, whose one place has no thumbnail
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen by its address
+            path: /mypage/cloud-manage/:cloudId/places
+          - actor: owner
+            do: look at the leading avatar of the place row and check it is a circle with the first letter of the place name, not an image
+
+    - id: web.mypage.cloud-places.already-in-cloud-no-switch
+      title: When the session is already inside the cloud the list shows without another switch
+      type: restore
+      priority: P2
+      status: ready
+      note: That no second switch ran is seen only through the list coming back without the failure line; the "connecting" line being skipped is too brief to assert.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and owns the seeded cloud, which is ready and holds one place
+      steps:
+          - actor: owner
+            do: open cloud management
+            path: /mypage/cloud-manage
+          - actor: owner
+            do: press the row of the seeded cloud
+          - actor: owner
+            do: open the places screen from the hub and wait for the place section, so the session is inside the cloud
+            target: { role: button, name: 't:mypage.cloudManage.hub.places' }
+          - actor: owner
+            do: go back to the hub
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: open the places screen again
+            target: { role: button, name: 't:mypage.cloudManage.hub.places' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.section' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '1 / 5' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.enterFailed' }
+            assert: { count: 0 }

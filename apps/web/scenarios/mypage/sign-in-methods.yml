@@ -1,0 +1,433 @@
+screen:
+    id: web.mypage.sign-in-methods
+    kind: route
+    route: /mypage/account/sign-ins
+    sources:
+        - apps/web/src/app/features/mypage/pages/SignInMethodsPage.tsx
+        - apps/web/src/app/features/mypage/components/SignInMethodsSection.tsx
+        - apps/web/src/app/features/mypage/lib/signInMethods.ts
+    overlays:
+        - sign-in-attach-sheet
+        - phone-verify-sheet
+        - account-logout-dialog
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - { type: offline, reason: No code or doc handles a dropped connection on this screen. }
+        - { type: multi, reason: Nothing on this screen reacts to what another device does. }
+scenarios:
+    - id: web.mypage.sign-in-methods.list-methods
+      title: 'The Google, Apple and phone rows show, each saying whether it is attached'
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+          - 'the host offers Apple sign-in, or is a browser tab'
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { testid: sign-in-row-google }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-row-apple }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: sign-in-row-phone }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.intro' }
+            assert: { visible: true }
+
+    - id: web.mypage.sign-in-methods.attach-opens-sheet
+      title: Pressing link opens the confirmation sheet before anything is attached
+      type: happy
+      priority: P0
+      status: ready
+      note: 'Uses the phone row because a browser tab offers no link button on the Google and Apple rows; if the seeded owner already has a phone number attached, run it on the Google row in the app shell.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no phone number attached
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the phone row
+            target: { testid: sign-in-attach-phone }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.accountScreens.attach.beforeTitle.phone' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-before }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.attached' }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.guest-redirected
+      title: A user with no account is sent back to the MY tab
+      type: permission
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: sign-in-row-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.paired-redirected
+      title: A device opened by QR is sent back to the MY tab
+      type: permission
+      priority: P0
+      status: ready
+      actors: [paired-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - paired-device was signed in by an approval from another device (a QR or code pairing)
+      steps:
+          - actor: paired-device
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: paired-device
+            target: { testid: mypage-paired }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: paired-device
+            target: { testid: sign-in-row-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.nothing-attached
+      title: An account with nothing attached shows every row as not linked
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs an account with no attached sign-in method; the seeded owner has one.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - 'owner is signed in by email to an account with no Google, Apple or phone number attached'
+          - 'the host is the app shell, which can sign in with Google and Apple'
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { testid: sign-in-row-phone }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.notAttached' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.attached' }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.attach-failed-toast
+      title: A failed social attach closes the sheet and shows a failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell and on a failing attach request.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - the host is the app shell
+          - the attach request fails
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { testid: sign-in-attach-google }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with Google'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: Google } } }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.failed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-before }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.browser-social-mobile-only
+      title: In a browser the social rows say the phone app adds them and have no button
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - 'the host is a browser tab, which cannot sign in with Google or Apple'
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.mobileOnly' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-google }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: sign-in-attach-apple }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.one-social-only
+      title: With Google attached the Apple row shows the reason and no button
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Needs an account with Google attached, which takes a completed Google sign-in.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with Google attached
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { testid: sign-in-row-apple }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-apple }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.attached' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.signIns.otherSocial, vars: { provider: Google } } }
+            assert: { visible: true }
+
+    - id: web.mypage.sign-in-methods.direct-url-guarded
+      title: A direct address that does not meet the conditions is replaced by the MY tab
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: '/'
+          - actor: guest
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: guest
+            target: { testid: mypage-signed-out }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { testid: bottom-tab-my }
+            assert: { visible: true }
+          - actor: guest
+            target: { testid: sign-in-row-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.back-to-my-page
+      title: Back returns to the MY tab
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the sign-in methods row
+            target: { text: 't:mypage.accountScreens.row.signIns' }
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-row-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.attached-after-reload
+      title: An attached method still shows as attached after a reload
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with a phone number attached
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: reload the app on the same address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { testid: sign-in-row-phone }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.attached' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: sign-in-attach-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.attached-phone-hint
+      title: An attached phone row shows the last digits of the number
+      type: happy
+      priority: P2
+      status: ready
+      note: 'The hint (mypage.accountScreens.signIns.phoneHint) is nothing but the last four digits, so an unknown value would match any text; the runner reads the digits from the phone row.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with a phone number attached
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { testid: sign-in-row-phone }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.attached' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: sign-in-attach-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.link-unknown-renders-nothing
+      title: When the link state is unknown the list does not show
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs an account whose profile comes back without the link state; the seeds always return it.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in and the account profile carries no link state
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.accountScreens.signIns.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-row-google }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: sign-in-row-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.flag-off-redirected
+      title: With the account screens off the screen sends the user back to the MY tab
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is off
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.cloudManage.hubEntry' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-row-phone }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-methods.apple-row-when-attached
+      title: The Apple row shows when Apple is attached even on a host that does not offer Apple
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Needs an account with Apple attached, which takes a completed Apple sign-in, and a host that offers Google only.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with Apple attached
+          - the host can sign in with a provider but does not offer Apple
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+      expect:
+          - actor: owner
+            target: { testid: sign-in-row-apple }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-apple }
+            assert: { count: 0 }

@@ -1,0 +1,378 @@
+screen:
+    id: web.mypage.sign-in-attach-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/mypage/components/SignInAttachSheet.tsx
+        - apps/web/src/app/features/mypage/components/SignInMethodsSection.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - { type: empty, reason: The sheet shows no list data. }
+        - {
+              type: permission,
+              reason: 'The sheet opens only for a signed-in account; its opener sends everyone else away.',
+          }
+        - { type: offline, reason: No code or doc handles a dropped connection in this sheet. }
+        - { type: multi, reason: Nothing in this sheet reacts to what another device does. }
+        - { type: restore, reason: Closing the sheet keeps no step. }
+scenarios:
+    - id: web.mypage.sign-in-attach-sheet.attach-social-done
+      title: Continuing attaches the social method and shows the done step
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - 'the host is the app shell, which can sign in with Google'
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { testid: sign-in-attach-google }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with Google'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: Google } } }
+          - actor: owner
+            do: finish the Google sign-in with an account no DoU account uses
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-done }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-before }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:common.confirm' }
+            assert: { visible: true }
+
+    - id: web.mypage.sign-in-attach-sheet.attach-phone-via-code-sheet
+      title: 'For the phone, continuing moves to the number check sheet and the number gets attached'
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Leans on SMS code delivery, which fails on the local backend.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no phone number attached
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the phone row
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with the phone number'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: '*' } } }
+          - actor: owner
+            do: type a mobile number no account uses
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: type the code that was delivered
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: press the complete button
+            target: { role: button, name: 't:phoneVerify.complete' }
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-done }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-attach-sheet.cancel-before
+      title: Cancel closes the sheet without attaching anything
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no phone number attached
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the phone row
+            target: { testid: sign-in-attach-phone }
+          - actor: owner
+            do: press cancel in the sheet
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-before }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-phone }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.notAttached' }
+            assert: { visible: true }
+
+    - id: web.mypage.sign-in-attach-sheet.blocked-elsewhere
+      title: A social account that belongs to another DoU account shows the blocked step
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell and on a second account that already holds that Google account.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - 'the host is the app shell, which can sign in with Google'
+          - the Google account that will be chosen already belongs to another DoU account
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { testid: sign-in-attach-google }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with Google'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: Google } } }
+          - actor: owner
+            do: finish the Google sign-in with that account
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-blocked }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.accountScreens.attach.blockedTitle.google' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.attach.blockedNote' }
+            assert: { visible: true }
+
+    - id: web.mypage.sign-in-attach-sheet.done-lists-methods
+      title: The done step lists the methods that now sign in
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - 'the host is the app shell, which can sign in with Google'
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { testid: sign-in-attach-google }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with Google'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: Google } } }
+          - actor: owner
+            do: finish the Google sign-in with an account no DoU account uses
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-done }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.method.google' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: dialog, name: { t: mypage.accountScreens.attach.doneTitle, vars: { method: Google } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.attach.doneNote, vars: { methods: '*' } } }
+            assert: { visible: true }
+
+    - id: web.mypage.sign-in-attach-sheet.cannot-remove-note
+      title: The before step warns that an attached method cannot be removed
+      type: boundary
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no phone number attached
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the phone row
+            target: { testid: sign-in-attach-phone }
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-before }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.attach.beforeNote' }
+            assert: { visible: true }
+
+    - id: web.mypage.sign-in-attach-sheet.blocked-keep
+      title: Leave it closes the blocked sheet
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell and on a second account that already holds that Google account.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - 'the host is the app shell, which can sign in with Google'
+          - the Google account that will be chosen already belongs to another DoU account
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { testid: sign-in-attach-google }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with Google'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: Google } } }
+          - actor: owner
+            do: finish the Google sign-in with that account
+          - actor: owner
+            do: press the leave it button
+            target: { role: button, name: 't:mypage.accountScreens.attach.keep' }
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-blocked }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-google }
+            assert: { visible: true }
+
+    - id: web.mypage.sign-in-attach-sheet.blocked-switch-to-logout
+      title: Switching accounts from the blocked step opens the logout confirmation
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell and on a second account that already holds that Google account.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - 'the host is the app shell, which can sign in with Google'
+          - the Google account that will be chosen already belongs to another DoU account
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { testid: sign-in-attach-google }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with Google'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: Google } } }
+          - actor: owner
+            do: finish the Google sign-in with that account
+          - actor: owner
+            do: 'press the secondary button of the sheet, the one that signs in with the Google account instead'
+            target: { role: button, name: { t: mypage.accountScreens.attach.switch, vars: { method: Google } } }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: sign-in-attach-blocked }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-attach-sheet.provider-cancelled-stays
+      title: Cancelling the provider window leaves the sheet on the before step
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the Google sign-in window of the app shell.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - 'the host is the app shell, which can sign in with Google'
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { testid: sign-in-attach-google }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with Google'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: Google } } }
+          - actor: owner
+            do: cancel the Google sign-in window
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-before }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.failed' }
+            assert: { count: 0 }
+
+    - id: web.mypage.sign-in-attach-sheet.busy-blocks-close
+      title: The sheet does not close while the attach is running
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on a Google sign-in that stays pending in the app shell.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account with no social method attached
+          - 'the host is the app shell, which can sign in with Google'
+      steps:
+          - actor: owner
+            do: open the sign-in methods screen by address
+            path: '/mypage/account/sign-ins'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { testid: sign-in-attach-google }
+          - actor: owner
+            do: 'press the primary button of the sheet, the one that continues with Google'
+            target: { role: button, name: { t: mypage.accountScreens.attach.continue, vars: { method: Google } } }
+          - actor: owner
+            do: 'while the Google sign-in is still open, try to dismiss the sheet by pressing outside it'
+      expect:
+          - actor: owner
+            target: { testid: sign-in-attach-before }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:common.close' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { enabled: false }

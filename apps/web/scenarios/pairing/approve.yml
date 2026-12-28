@@ -465,7 +465,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The cloud line uses interpolated copy (pairing.approve.clouds with cloudsOwned and cloudsJoined), so the runner reads it inside pairing-approve-scope; with the base seed it counts one cloud, created.
+      note: With the base seed the line counts one cloud, created.
       actors: [owner, second-device]
       seed: base
       given:
@@ -488,6 +488,12 @@ scenarios:
             within_ms: 5000
           - actor: owner
             target: { text: 't:pairing.approve.home' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: pairing.approve.clouds, vars: { count: 1, parts: '*' } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: pairing.approve.cloudsOwned, vars: { count: 1 } } }
             assert: { visible: true }
           - actor: owner
             target: { testid: pairing-approve-clouds-loading }
@@ -923,7 +929,7 @@ scenarios:
       type: empty
       priority: P2
       status: ready
-      note: The cloud line uses interpolated copy (pairing.approve.clouds with cloudsOwned and cloudsJoined), so the runner reads it inside pairing-approve-scope and checks that it names the created count alone, with no invited part and no separator.
+      note: The runner also reads the cloud line and checks that it has no separator.
       actors: [owner, second-device]
       seed: base
       given:
@@ -949,6 +955,15 @@ scenarios:
             target: { testid: pairing-approve-clouds-loading }
             assert: { count: 0 }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: pairing.approve.clouds, vars: { count: 1, parts: '*' } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: pairing.approve.cloudsOwned, vars: { count: 1 } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: pairing.approve.cloudsJoined, vars: { count: '*' } } }
+            assert: { count: 0 }
       cleanup:
           - actor: owner
             do: close the confirm step without deciding
@@ -1225,7 +1240,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an owner in more than nineteen clouds. The left-out line uses interpolated copy (pairing.approve.cloudsLeft), so it is found by its test id.
+      note: Needs an owner in more than nineteen clouds.
       actors: [owner, second-device]
       seed: base
       given:
@@ -1245,8 +1260,11 @@ scenarios:
       expect:
           - actor: owner
             target: { testid: pairing-approve-clouds-left }
-            assert: { visible: true }
+            assert: { visible: true, text: { t: pairing.approve.cloudsLeft, vars: { count: '*' } } }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: pairing.approve.clouds, vars: { count: 19, parts: '*' } } }
+            assert: { visible: true }
       cleanup:
           - actor: owner
             do: close the confirm step without deciding

@@ -1,0 +1,510 @@
+screen:
+    id: web.mypage.account-logout-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/mypage/components/LogoutDialog.tsx
+        - apps/web/src/app/features/mypage/pages/SettingsPage.tsx
+        - libs/design-system/patterns/mobile/src/overlay/AlertDialog.tsx
+        - apps/web/src/app/features/auth/pages/LogoutPage.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network in this dialog.
+        - type: restore
+          reason: The state after logging out belongs to the auth screens' scenarios.
+scenarios:
+    - id: web.mypage.account-logout-dialog.confirm-logs-out
+      title: Confirming shows what stays and then logs the user out
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in and has approved no other device
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: read the summary, wait until the dialog's confirm button shows its logout label, then press it
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.done' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.accountScreens.logout.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+      e2e:
+          - apps/web-e2e/src/specs/account-screens.spec.ts
+
+    - id: web.mypage.account-logout-dialog.cancel
+      title: Cancelling closes the dialog and the user stays signed in
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.accountScreens.logout.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.logout' }
+            assert: { visible: true }
+
+    - id: web.mypage.account-logout-dialog.paired-only-this-device
+      title: A device opened by QR sees a single line saying only this device logs out
+      type: permission
+      priority: P0
+      status: ready
+      actors: [second-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - second-device was signed in by the owner's approval (a paired session)
+      steps:
+          - actor: second-device
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: second-device
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+      expect:
+          - actor: second-device
+            target: { text: 't:mypage.accountScreens.logout.onlyThisDevice' }
+            assert: { visible: true }
+          - actor: second-device
+            target: { text: 't:mypage.accountScreens.logout.keepsAccount' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: second-device
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.account-logout-dialog.revokes-shown-approvals
+      title: Confirming revokes exactly the approvals the dialog showed, so those devices log out too
+      type: multi
+      priority: P0
+      status: ready
+      actors: [owner, second-device]
+      seed: base
+      given:
+          - feature.auth.accountScreens and feature.auth.devicePairing are on
+          - owner is signed in on a host that can approve devices; second-device is not signed in
+      steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second-device screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: wait until the dialog's confirm button shows its logout label, then press it
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+          - actor: second-device
+            do: open the settings screen again
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.done' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { role: button, name: 't:mypage.logout' }
+            assert: { count: 0 }
+            within_ms: 30000
+      cleanup:
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+
+    - id: web.mypage.account-logout-dialog.no-paired-devices
+      title: With no approved device the summary has no device line
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in, has approved no other device and has no cloud joined without signing in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: wait until the dialog's confirm button shows its logout label
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.keepsAccount' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.cloudNote' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.logout.pairedDevices, vars: { count: '*' } } }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.logout.keepsDeviceOnly, vars: { count: '*' } } }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.account-logout-dialog.list-unread-revokes-none
+      title: When the approvals cannot be read the dialog shows no devices and logs out without revoking
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the approvals read to fail on the server, which the Studio tools cannot inject; it also needs an approved device, which no seed holds.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens and feature.auth.devicePairing are on
+          - owner is signed in on a host that can approve devices and has approved one
+          - the read of the approvals fails
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: once the confirm button shows its logout label, press it
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.cloudNote' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.done' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+
+    - id: web.mypage.account-logout-dialog.revoke-failed-still-logs-out
+      title: A revoke that fails does not stop the logout
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a revoke to fail on the server, which the Studio tools cannot inject; it also needs an approved device, which no seed holds.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens and feature.auth.devicePairing are on
+          - owner is signed in on a host that can approve devices and has approved one
+          - revoking that approval fails
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: once the confirm button shows its logout label, press it
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.done' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.accountScreens.logout.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+
+    - id: web.mypage.account-logout-dialog.no-cancel-while-revoking
+      title: While the approvals are being revoked the dialog has no cancel button and stays open
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs an approved device so that a revoke is in flight; with nothing to revoke the state passes in one frame. No seed holds an approved pairing.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens and feature.auth.devicePairing are on
+          - owner is signed in on a host that can approve devices and has approved one
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: slow the network so the revoke stays in flight
+            studio: { latency_ms: 3000 }
+          - actor: owner
+            do: press the dialog's confirm button
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.accountScreens.logout.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:common.loading' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: remove the added latency
+            studio: { latency_ms: 0 }
+          - actor: owner
+            do: sign the owner back in so the next scenario starts signed in
+
+    - id: web.mypage.account-logout-dialog.keeps-account-line
+      title: The summary says chats and clouds are still there after signing back in
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in from this device, not by another device's approval
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.accountScreens.logout.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.keepsAccount' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.account-logout-dialog.browser-no-device-list
+      title: On a host that cannot approve devices the summary has no device line
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Only means something when the account has an approved device, which no seed holds.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in on a host that cannot approve devices (a plain browser)
+          - the same account has approved a device for a cloud from its phone
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.keepsAccount' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.cloudNote' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.logout.pairedDevices, vars: { count: '*' } } }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.account-logout-dialog.device-count-by-name
+      title: The number of devices that log out too is counted by device name
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs two approvals that carry the same device name plus one with another name; no seed holds approved pairings.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens and feature.auth.devicePairing are on
+          - owner has three approvals, two of them for a device with the same name
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: wait until the confirm button shows its logout label and read the device line, which must say two devices
+            target: { text: { t: mypage.accountScreens.logout.pairedDevices, vars: { count: 2 } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.logout.pairedDevices, vars: { count: 2 } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.account-logout-dialog.device-only-cloud-count
+      title: The clouds joined without signing in are listed as staying, with their count
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud this device joined without signing in and then an account sign-in; no seed holds one.'
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in and this device holds one cloud joined without signing in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: read the second line of the summary, which must say one cloud stays usable
+            target: { text: { t: mypage.accountScreens.logout.keepsDeviceOnly, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.keepsAccount' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.accountScreens.logout.keepsDeviceOnly, vars: { count: 1 } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.account-logout-dialog.cloud-approval-caveat
+      title: When one of the approvals is for a cloud the summary adds the open-screen caveat
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a device approved for a cloud; no seed holds an approved pairing.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens and feature.auth.devicePairing are on
+          - owner is signed in on a host that can approve devices and has approved a device for one cloud
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.logout.cloudNote' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.mypage.account-logout-dialog.confirm-waits-for-list
+      title: Pressing confirm while the approvals are still being read leaves the dialog open
+      type: navigation
+      priority: P2
+      status: ready
+      note: Leans on the added latency holding the approvals read open, on a host that can approve devices; elsewhere there is no read and the loading label never shows.
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens and feature.auth.devicePairing are on
+          - owner is signed in on a host that can approve devices
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: slow the network so the approvals read takes a few seconds
+            studio: { latency_ms: 5000 }
+          - actor: owner
+            do: press the logout row at the bottom of the screen
+            target: { role: button, name: 't:mypage.logout' }
+          - actor: owner
+            do: press the dialog's confirm button while it still shows the loading label
+            target: { role: button, name: 't:common.loading' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:mypage.accountScreens.logout.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: remove the added latency
+            studio: { latency_ms: 0 }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }

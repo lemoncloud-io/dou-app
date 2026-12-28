@@ -1,0 +1,489 @@
+screen:
+    id: web.mypage.account-info
+    kind: route
+    route: /mypage/account
+    sources:
+        - apps/web/src/app/features/mypage/pages/AccountInfoPage.tsx
+        - apps/web/src/app/features/mypage/components/AccountLinkSection.tsx
+        - apps/web/src/app/features/mypage/hooks/useSocialLinks.ts
+    overlays:
+        - phone-verify-sheet
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - { type: boundary, reason: The screen takes no input. }
+        - { type: offline, reason: No code or doc handles a dropped connection on this screen. }
+        - { type: multi, reason: Nothing on this screen reacts to what another device does. }
+scenarios:
+    - id: web.mypage.account-info.open-profile-edit
+      title: Pressing the edit profile row opens the profile editor
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: press the edit profile row
+            target: { role: button, name: 't:mypage.accountInfo.profileEdit' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:profileEdit.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:profileEdit.nameLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:mypage.accountInfo.title' }
+            assert: { count: 0 }
+
+    - id: web.mypage.account-info.guest-no-link-card
+      title: A guest session shows no link card
+      type: permission
+      priority: P0
+      status: ready
+      actors: [guest]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open account info by address
+            path: '/mypage/account'
+      expect:
+          - actor: guest
+            target: { role: button, name: 't:mypage.accountInfo.profileEdit' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:mypage.accountInfo.social.phone' }
+            assert: { count: 0 }
+          - actor: guest
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+            assert: { count: 0 }
+
+    - id: web.mypage.account-info.link-phone
+      title: Pressing link on the phone row attaches a number through the number check sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on SMS code delivery, which fails on the local backend. The link buttons share one name and their rows have no role or test id, so the phone one is found by its position.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with no phone number attached
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: 'press the link button on the phone row, the first of the link buttons'
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+          - actor: owner
+            do: type a mobile number no account uses
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: ask for the code
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: type the code that was delivered
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: press the complete button
+            target: { role: button, name: 't:phoneVerify.complete' }
+      expect:
+          - actor: owner
+            target: { text: 't:phoneVerify.verified' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:phoneVerify.sheetTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.account-info.link-google
+      title: Pressing link on the Google row attaches the account and shows a success toast
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell. The three link buttons share one name and their rows have no role or test id, so the Google one is found by its position.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with a phone number attached and no social method
+          - 'the host is the app shell, which can sign in with Google'
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+          - actor: owner
+            do: finish the Google sign-in with an account no DoU account uses
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.linkSuccess' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.account-info.no-credential-banner
+      title: With neither a phone number nor a social account the link notice shows
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs an account with nothing attached; the seeded owner has a sign-in method.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in by email to an account with no phone number and no social method attached
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.bannerTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.phone' }
+            assert: { visible: true }
+
+    - id: web.mypage.account-info.social-occupied
+      title: A social account attached to another account shows the already-elsewhere toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell and on a second account that holds that Google account. The three link buttons share one name and their rows have no role or test id, so the Google one is found by its position.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with a phone number attached and no social method
+          - 'the host is the app shell, which can sign in with Google'
+          - the Google account that will be chosen already belongs to another DoU account
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+          - actor: owner
+            do: finish the Google sign-in with that account
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.alreadyLinkedElsewhere' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.account-info.social-failed
+      title: A failed social link shows the failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell and on a failing link request. The three link buttons share one name and their rows have no role or test id, so the Google one is found by its position.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with a phone number attached and no social method
+          - 'the host is the app shell, which can sign in with Google'
+          - the link request fails
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+          - actor: owner
+            do: finish the Google sign-in
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.linkFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.account-info.back-to-my-page
+      title: Back returns to the MY tab
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open the MY tab by address
+            path: '/mypage'
+          - actor: owner
+            do: press the profile card
+            target: { testid: mypage-signed-in }
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { testid: mypage-signed-in }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountInfo.profileEdit' }
+            assert: { count: 0 }
+
+    - id: web.mypage.account-info.linked-row-after-link
+      title: After a link the row turns to linked once the profile is read again
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell. The three link buttons share one name and their rows have no role or test id, so the Google one is found by its position.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with a phone number attached and no social method
+          - 'the host is the app shell, which can sign in with Google'
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+          - actor: owner
+            do: finish the Google sign-in with an account no DoU account uses
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.linked' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.linkSuccess' }
+            assert: { visible: true }
+
+    - id: web.mypage.account-info.linked-phone-masked
+      title: An attached phone row shows the number masked down to its last digits
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with a phone number attached
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.phone' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountInfo.profileEdit' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: mypage.accountInfo.social.phoneMasked, vars: { last4: '*' } } }
+            assert: { visible: true }
+
+    - id: web.mypage.account-info.link-unknown-hidden
+      title: When the link state is unknown the whole link card is hidden
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: 'Needs an account whose profile comes back without the link state; the seeds always return it.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in and the account profile carries no link state
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountInfo.profileEdit' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.phone' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+            assert: { count: 0 }
+
+    - id: web.mypage.account-info.social-type-linked
+      title: With one social account already attached a second one shows the already-linked toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on Google sign-in in the app shell and on the server refusing a second social method. The three link buttons share one name and their rows have no role or test id, so the Google one is found by its position.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with a phone number attached and no social method
+          - 'the host is the app shell, which can sign in with Google'
+          - the server already holds a social method for this account
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+          - actor: owner
+            do: finish the Google sign-in
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.typeAlreadyLinked' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.account-info.social-cancelled-quiet
+      title: Cancelling the social window shows no toast and changes nothing
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the Google sign-in window of the app shell. The three link buttons share one name and their rows have no role or test id, so the Google one is found by its position.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with a phone number attached and no social method
+          - 'the host is the app shell, which can sign in with Google'
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: press the link button on the Google row
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+          - actor: owner
+            do: cancel the Google sign-in window
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.linkFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.linkSuccess' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+            assert: { visible: true }
+
+    - id: web.mypage.account-info.browser-social-mobile-only
+      title: In a browser pressing a social link shows the app-only toast
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account with a phone number attached and no social method
+          - 'the host is a browser tab, which cannot sign in with Google or Apple'
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+          - actor: owner
+            do: 'press the link button on the Google row, the only link button left'
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.mobileOnly' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+            assert: { visible: true }
+
+    - id: web.mypage.account-info.apple-row-by-provider
+      title: The Apple row shows only where the host offers Apple
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - 'feature.auth.accountScreens is off, so the link card is drawn on this screen'
+          - owner is signed in to an account
+          - 'the host does not offer Apple sign-in (a browser tab, or a shell that offers Google only)'
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+      expect:
+          - actor: owner
+            target: { text: Google }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: Apple }
+            assert: { count: 0 }
+
+    - id: web.mypage.account-info.guest-direct-url
+      title: A guest who opens the address directly is not stopped
+      type: permission
+      priority: P2
+      status: undefined
+      note: 'The page has no guard, so a guest reaches the edit profile row; whether a guest should be let in or sent back to the MY tab is not decided.'
+      actors: [guest]
+      seed: base
+      given:
+          - guest uses the app on a device with no account
+      steps:
+          - actor: guest
+            do: open account info by address
+            path: '/mypage/account'
+
+    - id: web.mypage.account-info.flag-on-hides-link-card
+      title: 'With the account screens on the link card is gone, moved to the sign-in methods screen'
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - feature.auth.accountScreens is on
+          - owner is signed in to an account
+      steps:
+          - actor: owner
+            do: open account info by address
+            path: '/mypage/account'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountInfo.profileEdit' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.accountInfo.social.phone' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:mypage.accountInfo.social.link' }
+            assert: { count: 0 }

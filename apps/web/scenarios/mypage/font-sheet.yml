@@ -1,0 +1,168 @@
+screen:
+    id: web.mypage.font-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/mypage/components/FontSelectSheet.tsx
+        - apps/web/src/app/features/mypage/components/ChoiceSheet.tsx
+        - apps/web/src/app/features/mypage/hooks/useFontChoice.ts
+        - apps/web/src/app/features/mypage/pages/SettingsPage.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: empty
+          reason: The two choices are fixed, so the sheet is never empty.
+        - type: error
+          reason: Picking a font makes no server call that could fail.
+        - type: permission
+          reason: The sheet is the same for every role, signed in or not.
+        - type: boundary
+          reason: There are only two choices and no input with a limit.
+        - type: offline
+          reason: Picking a font makes no server call, so a dropped network changes nothing.
+        - type: multi
+          reason: The choice is kept on this device only and reaches no other user or device.
+scenarios:
+    - id: web.mypage.font-sheet.pick-device-font
+      title: Picking the device font changes the screen's font at once
+      type: happy
+      priority: P1
+      status: ready
+      note: The drawn font itself cannot be read with the page tools; the scenario checks that the sheet closes and the row shows the pick.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the font choice is the DoU default
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the font row
+            target: { role: button, name: 't:mypage.fontSettings' }
+          - actor: owner
+            do: pick the device font in the sheet
+            target: { role: button, name: 't:mypage.font.system' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.font.select' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.font.system' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.font.dou' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: press the font row
+            target: { role: button, name: 't:mypage.fontSettings' }
+          - actor: owner
+            do: pick the DoU default again
+            target: { role: button, name: 't:mypage.font.dou' }
+      e2e:
+          - apps/web-e2e/src/specs/font-setting.spec.ts
+
+    - id: web.mypage.font-sheet.pick-dou-font
+      title: Picking the DoU default brings the DoU font back
+      type: happy
+      priority: P1
+      status: ready
+      note: The drawn font itself cannot be read with the page tools; the scenario checks that the sheet closes and the row shows the pick.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the font row
+            target: { role: button, name: 't:mypage.fontSettings' }
+          - actor: owner
+            do: pick the device font in the sheet, so the choice is not the default
+            target: { role: button, name: 't:mypage.font.system' }
+          - actor: owner
+            do: press the font row again
+            target: { role: button, name: 't:mypage.fontSettings' }
+          - actor: owner
+            do: pick the DoU default in the sheet
+            target: { role: button, name: 't:mypage.font.dou' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.font.select' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.font.dou' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.font.system' }
+            assert: { count: 0 }
+
+    - id: web.mypage.font-sheet.close-without-pick
+      title: Close shuts the sheet and changes nothing
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the font choice is the DoU default
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the font row
+            target: { role: button, name: 't:mypage.fontSettings' }
+          - actor: owner
+            do: press close in the sheet's header
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.font.select' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.font.dou' }
+            assert: { visible: true }
+
+    - id: web.mypage.font-sheet.choice-after-reload
+      title: The picked font is still in use after a reload
+      type: restore
+      priority: P1
+      status: ready
+      note: The drawn font itself cannot be read with the page tools; the scenario checks the row's label after the reload.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the font choice is the DoU default
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the font row
+            target: { role: button, name: 't:mypage.fontSettings' }
+          - actor: owner
+            do: pick the device font in the sheet
+            target: { role: button, name: 't:mypage.font.system' }
+          - actor: owner
+            do: reload the page at the same address
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.font.system' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.font.dou' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: press the font row
+            target: { role: button, name: 't:mypage.fontSettings' }
+          - actor: owner
+            do: pick the DoU default again
+            target: { role: button, name: 't:mypage.font.dou' }
+      e2e:
+          - apps/web-e2e/src/specs/font-setting.spec.ts

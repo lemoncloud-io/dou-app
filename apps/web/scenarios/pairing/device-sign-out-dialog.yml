@@ -317,16 +317,27 @@ scenarios:
       title: Inside a cloud the device warning adds that its QR sign-in has to be signed out too
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: Needs another device in the device list of the active cloud; the seed has the owner alone there. The two sentences are joined into one description, so the text target matches a part of it.
-      actors: [owner]
+      status: ready
+      note: The two sentences are joined into one description, so the text target matches a part of it.
+      actors: [owner, second-device]
       seed: base
       given:
           - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
           - the seeded cloud is the active cloud of the owner
-          - another device is in the device list of that cloud
+          - second-device is not signed in
       steps:
+          - actor: second-device
+            do: open the code screen and wait for the QR and the eight digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: open the approval screen
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the eight digits shown on the second-device screen
+            target: { role: textbox, name: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: approve the account and every cloud
+            target: { role: button, name: 't:pairing.approve.signIn' }
           - actor: owner
             do: open the signed-in devices list
             path: /mypage/devices
@@ -345,6 +356,12 @@ scenarios:
           - actor: owner
             do: cancel
             target: { role: button, name: 't:common.cancel' }
+          - actor: owner
+            do: press sign out on the row of the approved device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:pairing.devices.signOut' }
 
     - id: web.pairing.device-sign-out-dialog.open-cloud-screen-may-stay
       title: A cloud screen already open on the revoked device may stay until it is opened anew

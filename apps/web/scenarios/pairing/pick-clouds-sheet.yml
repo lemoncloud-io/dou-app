@@ -15,7 +15,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The button label uses interpolated copy (pairing.approve.pickSubmitOne with the cloud name), so it is found by its test id. With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id.
+      note: The button reads pairing.approve.pickSubmitOne with the cloud name, which is not fixed; a '*' there also matches the pick-clouds link behind the sheet, so it is found by its test id. With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id.
       actors: [owner, second-device]
       seed: base
       given:
@@ -71,7 +71,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: Needs an owner in at least two clouds. The button label uses interpolated copy (pairing.approve.pickSubmitMany), so it is found by its test id.
+      note: Needs an owner in at least two clouds.
       actors: [owner, second-device]
       seed: base
       given:
@@ -96,7 +96,7 @@ scenarios:
             target: { role: button, name: 't:pairing.approve.pickSelectAll' }
           - actor: owner
             do: press the link button of the sheet
-            target: { testid: pairing-approve-pick-submit }
+            target: { role: button, name: { t: pairing.approve.pickSubmitMany, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:pairing.approve.approved' }
@@ -564,7 +564,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an owner in more than twenty clouds. The count line uses interpolated copy (pairing.approve.pickCount), so it is found by its test id.
+      note: Needs an owner in more than twenty clouds.
       actors: [owner, second-device]
       seed: base
       given:
@@ -590,7 +590,7 @@ scenarios:
       expect:
           - actor: owner
             target: { testid: pairing-approve-pick-count }
-            assert: { visible: true }
+            assert: { visible: true, text: { t: pairing.approve.pickCount, vars: { count: 20, max: 20 } } }
           - actor: owner
             target: { testid: pairing-approve-pick-submit }
             assert: { enabled: true }
@@ -653,7 +653,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an owner in at least two clouds with one of them active. The line naming the first cloud uses interpolated copy (pairing.done.cloudsBody), so the runner reads the done screen.
+      note: Needs an owner in at least two clouds with one of them active. The runner checks that the cloud the done screen names is the active one.
       actors: [owner, second-device]
       seed: base
       given:
@@ -678,7 +678,7 @@ scenarios:
             target: { role: button, name: 't:pairing.approve.pickSelectAll' }
           - actor: owner
             do: press the link button of the sheet
-            target: { testid: pairing-approve-pick-submit }
+            target: { role: button, name: { t: pairing.approve.pickSubmitMany, vars: { count: '*' } } }
       expect:
           - actor: second-device
             target: { testid: pairing-done }
@@ -686,6 +686,9 @@ scenarios:
             within_ms: 5000
           - actor: second-device
             target: { testid: pairing-done-title }
+            assert: { visible: true }
+          - actor: second-device
+            target: { text: { t: pairing.done.cloudsBody, vars: { cloud: '*' } } }
             assert: { visible: true }
       cleanup:
           - actor: owner

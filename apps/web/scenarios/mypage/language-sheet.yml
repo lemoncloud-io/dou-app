@@ -1,0 +1,269 @@
+screen:
+    id: web.mypage.language-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/mypage/components/LanguageSelectSheet.tsx
+        - apps/web/src/app/features/mypage/components/ChoiceSheet.tsx
+        - apps/web/src/app/features/mypage/hooks/useLanguagePreference.ts
+        - apps/web/src/app/features/mypage/pages/SettingsPage.tsx
+    docs: apps/web/docs/feature/mypage/README.md
+    not_applicable:
+        - type: empty
+          reason: The three choices are fixed, so the sheet is never empty.
+        - type: error
+          reason: Picking a language makes no server call that could fail.
+        - type: permission
+          reason: The sheet is the same for every role, signed in or not.
+        - type: offline
+          reason: Picking a language makes no server call, so a dropped network changes nothing.
+        - type: multi
+          reason: The choice is kept on this device only and reaches no other user or device.
+scenarios:
+    - id: web.mypage.language-sheet.pick-english
+      title: Picking English turns the screen to English at once
+      type: happy
+      priority: P1
+      status: ready
+      note: After the pick the screen is in English, so the names used from then on are the English copy written literally; a key would resolve to the run language.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the screen is in Korean
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: pick English in the sheet
+            target: { role: button, name: 't:mypage.language.en' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.language.select' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 'Settings' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 'Language' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: press the language row, which now reads in English
+            target: { role: button, name: 'Language' }
+          - actor: owner
+            do: pick Korean so later runs read in the run language
+            target: { role: button, name: 't:mypage.language.ko' }
+
+    - id: web.mypage.language-sheet.pick-korean
+      title: Picking Korean turns the screen to Korean at once
+      type: happy
+      priority: P1
+      status: ready
+      note: The scenario first switches to English, so the language row is then found by its English copy written literally.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: pick English in the sheet, so the screen starts in English
+            target: { role: button, name: 't:mypage.language.en' }
+          - actor: owner
+            do: press the language row, which now reads in English
+            target: { role: button, name: 'Language' }
+          - actor: owner
+            do: pick Korean in the sheet
+            target: { role: button, name: 't:mypage.language.ko' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:mypage.languageSettings' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 'Settings' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: if the screen is still in English, open the language sheet and pick Korean
+            target: { role: button, name: 't:mypage.language.ko' }
+
+    - id: web.mypage.language-sheet.close-without-pick
+      title: Close shuts the sheet and changes nothing
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the screen is in Korean
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: press close in the sheet's header
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.language.select' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+
+    - id: web.mypage.language-sheet.choice-after-reload
+      title: The picked language is still in use after a reload
+      type: restore
+      priority: P1
+      status: ready
+      note: After the pick the screen is in English, so the names used from then on are the English copy written literally; a key would resolve to the run language.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the screen is in Korean
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: pick English in the sheet
+            target: { role: button, name: 't:mypage.language.en' }
+          - actor: owner
+            do: reload the page at the same address
+            path: /mypage/settings
+      expect:
+          - actor: owner
+            target: { role: heading, name: 'Settings' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: press the language row, which now reads in English
+            target: { role: button, name: 'Language' }
+          - actor: owner
+            do: pick Korean so later runs read in the run language
+            target: { role: button, name: 't:mypage.language.ko' }
+
+    - id: web.mypage.language-sheet.pick-system
+      title: Picking the device language makes the screen follow the device
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the device language is Korean
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: pick Korean in the sheet, so the stored choice is not the device language
+            target: { role: button, name: 't:mypage.language.ko' }
+          - actor: owner
+            do: press the language row again
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: pick the device language in the sheet
+            target: { role: button, name: 't:mypage.language.system' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.language.select' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:mypage.language.system' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: if the screen is not in Korean, open the language sheet and pick Korean
+            target: { role: button, name: 't:mypage.language.ko' }
+
+    - id: web.mypage.language-sheet.tick-on-stored-choice
+      title: The tick sits on the stored choice, not on the language being shown
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The tick is a bare check icon in apps/web/src/app/features/mypage/components/ChoiceSheet.tsx; the picked option carries no name, pressed or selected state that says which one is ticked.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, the device language is Korean and the stored choice is the device language
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: check that the tick is on the device language option and not on the Korean option, although the screen reads in Korean
+            target: { role: button, name: 't:mypage.language.system' }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.mypage.language-sheet.same-choice-no-haptic
+      title: Picking the language already in use changes nothing
+      type: boundary
+      priority: P2
+      status: ready
+      note: The missing haptic cannot be observed from the page; the scenario checks that the sheet closes and the screen and the row label stay as they were.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and the screen is in Korean
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the language row
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: pick Korean in the sheet, so it is the stored choice
+            target: { role: button, name: 't:mypage.language.ko' }
+          - actor: owner
+            do: press the language row again
+            target: { role: button, name: 't:mypage.languageSettings' }
+          - actor: owner
+            do: pick Korean once more
+            target: { role: button, name: 't:mypage.language.ko' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:mypage.language.select' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.language.ko' }
+            assert: { visible: true }

@@ -1,0 +1,290 @@
+screen:
+    id: web.mypage.notification-settings
+    kind: route
+    route: /mypage/settings/notifications
+    sources:
+        - apps/web/src/app/features/mypage/pages/NotificationSettingsPage.tsx
+        - apps/web/src/app/features/mypage/hooks/useDevicePushMute.ts
+        - apps/web/src/app/hooks/useBlurLastMessage.ts
+        - apps/web/src/app/features/home/components/ChannelList.tsx
+        - libs/design-system/components/mobile/src/switch/Switch.tsx
+    docs: apps/web/docs/feature/mypage/login-and-settings-notes.md
+    not_applicable:
+        - type: empty
+          reason: The screen is two fixed rows and has no list data that could be empty.
+        - type: boundary
+          reason: The screen has two switches and no input with a limit.
+        - type: offline
+          reason: Neither the code nor the module doc handles a dropped network on this screen.
+scenarios:
+    - id: web.mypage.notification-settings.toggle-push
+      title: The push notification switch turns off and back on
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell with a push device token; elsewhere the switch is disabled. Both switches on the screen also share the hard-coded name "toggle" (Switch.tsx default label), so the push one is taken as the first of the two.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that holds a push device token
+          - push notifications are on
+      steps:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: turn off the switch in the push notifications row, the first switch
+            target: { role: switch, name: 'toggle' }
+          - actor: owner
+            do: read the first switch, which must now be off, then turn it on again
+            target: { role: switch, name: 'toggle' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.push.updateFailed' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.push.appOnly' }
+            assert: { count: 0 }
+
+    - id: web.mypage.notification-settings.toggle-preview
+      title: The message preview switch turns off and back on
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: unnamed
+      note: Both switches in apps/web/src/app/features/mypage/pages/NotificationSettingsPage.tsx get the hard-coded default name "toggle" from Switch.tsx, so no target singles out the preview switch or reads its state.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and message preview is on
+      steps:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: turn off the switch in the message preview row, the second switch
+            target: { role: switch, name: 'toggle' }
+          - actor: owner
+            do: read the second switch, which must now be off, then turn it on again
+            target: { role: switch, name: 'toggle' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.messagePreview' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: switch, name: 'toggle' }
+            assert: { count: 2 }
+
+    - id: web.mypage.notification-settings.push-update-failed-rollback
+      title: A push change that fails puts the switch back and shows an error toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell with a push device token, and on the server refusing the change, which the Studio tools cannot inject either. The switch's own state cannot be read because both switches share the name "toggle".
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that holds a push device token
+          - push notifications are on and the server refuses the next change
+      steps:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: turn off the switch in the push notifications row, the first switch
+            target: { role: switch, name: 'toggle' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.push.updateFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.mypage.notification-settings.push-disabled-outside-app
+      title: Where there is no push device the push switch is disabled and a note says it is app-only
+      type: permission
+      priority: P1
+      status: ready
+      note: Only the note is asserted. The disabled state belongs to the first of two switches that share the hard-coded name "toggle", so it cannot be targeted; the runner reads it from the page.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a host with no push device token (a browser or Studio)
+      steps:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: read the push notifications row, whose switch must be disabled
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.pushNotifications' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.push.appOnly' }
+            assert: { visible: true }
+
+    - id: web.mypage.notification-settings.preview-blurs-list
+      title: Turning message preview off hides the last message in the room list
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The last message is hidden by a blur style only and its text stays in the page, which the page tools cannot tell apart. The preview switch also shares the hard-coded name "toggle" with the push switch.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in, message preview is on and the seeded room shows its last message in the room list
+      steps:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: turn off the switch in the message preview row, the second switch
+            target: { role: switch, name: 'toggle' }
+          - actor: owner
+            do: go to the home screen and look at the seeded room's last message line, which must be blurred
+            path: /
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:channelList.selfChannel' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: turn the message preview switch, the second switch, back on
+            target: { role: switch, name: 'toggle' }
+
+    - id: web.mypage.notification-settings.back-to-settings
+      title: Back returns from notification settings to settings
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the notification settings row
+            target: { role: button, name: 't:mypage.notificationSettings' }
+          - actor: owner
+            do: press back in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.pushNotifications' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.mypage.notification-settings.preview-after-reload
+      title: The message preview value is kept after a reload
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: unnamed
+      note: Both switches in apps/web/src/app/features/mypage/pages/NotificationSettingsPage.tsx get the hard-coded default name "toggle" from Switch.tsx, so the preview switch's state cannot be read by a target.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and message preview is on
+      steps:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: turn off the switch in the message preview row, the second switch
+            target: { role: switch, name: 'toggle' }
+          - actor: owner
+            do: reload the page at the same address and read the second switch, which must still be off
+            path: /mypage/settings/notifications
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.messagePreview' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: turn the message preview switch, the second switch, back on
+            target: { role: switch, name: 'toggle' }
+
+    - id: web.mypage.notification-settings.push-server-echo
+      title: The push switch settles on the value the server sends back
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an app shell with a push device token. The switch's own state cannot be read because both switches share the name "toggle"; the runner reads the first one from the page.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that holds a push device token
+          - push notifications are on
+      steps:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: turn off the switch in the push notifications row, the first switch
+            target: { role: switch, name: 'toggle' }
+          - actor: owner
+            do: after the server has answered, read the first switch, which must be off as the server confirmed
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.push.updateFailed' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: turn the push notifications switch, the first switch, back on
+            target: { role: switch, name: 'toggle' }
+
+    - id: web.mypage.notification-settings.push-state-from-device
+      title: Reopening the screen shows the push value kept on this device
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: The value can only be changed inside an app shell with a push device token; elsewhere the switch is disabled. Both switches also share the hard-coded name "toggle", so the push one is taken as the first of the two.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in inside an app shell that holds a push device token
+          - push notifications are on
+      steps:
+          - actor: owner
+            do: open the notification settings screen
+            path: /mypage/settings/notifications
+          - actor: owner
+            do: turn off the switch in the push notifications row, the first switch
+            target: { role: switch, name: 'toggle' }
+          - actor: owner
+            do: leave to the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: open the notification settings screen again and read the first switch, which must still be off
+            path: /mypage/settings/notifications
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.pushNotifications' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.push.updateFailed' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: turn the push notifications switch, the first switch, back on
+            target: { role: switch, name: 'toggle' }
