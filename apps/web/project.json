@@ -31,6 +31,13 @@
                     ]
                 }
             }
+        },
+        "scenario-check": {
+            "executor": "nx:run-commands",
+            "options": {
+                "cwd": "apps/web",
+                "command": "node scenarios/check.js"
+            }
         }
     }
 }
