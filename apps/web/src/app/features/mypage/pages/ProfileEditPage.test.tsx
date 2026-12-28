@@ -57,12 +57,12 @@ describe('ProfileEditPage', () => {
         fireEvent.click(screen.getByText('profileEdit.save'));
 
         await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'profileEdit.saveSuccess' }));
-        expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine Lee', photo: undefined });
+        expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine Lee', avatar: undefined });
         expect(navigate).toHaveBeenCalledWith(-1);
         expect(mockHaptic).toHaveBeenCalledWith('success');
     });
 
-    it('clears the photo with an empty string', async () => {
+    it('asks for the photo to be cleared when it is removed', async () => {
         mockUser.photo = 'https://img/me.png';
         updateProfile.mockResolvedValue({});
         render(<ProfileEditPage />);
@@ -71,7 +71,7 @@ describe('ProfileEditPage', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'photoSheet.remove' }));
         fireEvent.click(screen.getByText('profileEdit.save'));
 
-        await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine', photo: '' }));
+        await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine', avatar: null }));
     });
 
     it('leaves the photo out of the request when only the name changed', async () => {
@@ -82,7 +82,7 @@ describe('ProfileEditPage', () => {
         fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Raine Lee' } });
         fireEvent.click(screen.getByText('profileEdit.save'));
 
-        await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine Lee', photo: undefined }));
+        await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Raine Lee', avatar: undefined }));
     });
 
     it('stays put and says so when the save fails', async () => {

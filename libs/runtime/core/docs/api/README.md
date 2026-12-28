@@ -35,6 +35,8 @@ libs/runtime/core/src/api/
 │                          device's pairing name (pageDevice.ts); the `session` group
 ├── sync/                  the sync engine as the app drives it; primeChatRoom, syncTargetKey; the `sync` group
 ├── push/                  the `push` group
+├── avatar/                profile, account, place and room images: the save fields after an upload, the
+│                          loader over the page's image cache; the `avatar` group
 ├── report/                reportIssue over the handed-in origin, and the `report` group
 ├── diagnostics/           the user's issue report (submitIssueReport) and the log-batch upload
 └── utils/                 1 file — isNativeApp
@@ -43,7 +45,7 @@ libs/runtime/core/src/api/
 A group barrel (`<group>/index.ts`, `settings/index.ts`, `facade.ts`, `domain.ts`, `boot.ts`) holds
 `export … from` statements and nothing else — [`facade.test.ts`](../../src/api/facade.test.ts) reads the
 source to keep it so — and `@chatic/runtime-react` re-exports each through the subpath of its folder
-(`@chatic/runtime/api/session`, `/api/boot`, `/api/connection`, `/api/data`, `/api/sync`, `/api/push`,
+(`@chatic/runtime/api/session`, `/api/boot`, `/api/connection`, `/api/domain`, `/api/data`, `/api/sync`, `/api/push`,
 `/api/settings`, `/api/facade`) and adds its hooks beside them.
 
 What only a page can answer — its host profile, its address, its user agent, the shell's injected

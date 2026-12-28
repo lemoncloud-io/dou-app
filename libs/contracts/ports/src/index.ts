@@ -159,6 +159,8 @@ export type {
     SmsComposer,
     SmsResult,
     SubWebViewClosed,
+    SubWebViewMenuAction,
+    SubWebViewMiniApp,
     SubWebViewCloseReason,
     SubWebViewOpener,
     SubWebViewOpenScope,

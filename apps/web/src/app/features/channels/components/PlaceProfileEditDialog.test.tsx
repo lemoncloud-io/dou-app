@@ -45,7 +45,7 @@ describe('PlaceProfileEditDialog', () => {
         expect(done()).toBeDisabled();
     });
 
-    it('saves the new name with the existing thumbnail, toasts and closes right away', async () => {
+    it('saves the new name with no image field, toasts and closes right away', async () => {
         setMyProfileMock.mockResolvedValue({});
         const onClose = jest.fn();
         render(<PlaceProfileEditDialog open placeName="북클럽" onClose={onClose} />);
@@ -55,7 +55,7 @@ describe('PlaceProfileEditDialog', () => {
             fireEvent.click(done());
         });
 
-        expect(setMyProfileMock).toHaveBeenCalledWith({ nick: 'new-nick', thumbnail: 'data:img' });
+        expect(setMyProfileMock.mock.calls[0][0]).toStrictEqual({ nick: 'new-nick' });
         expect(mockToast).toHaveBeenCalledWith({ title: 'placeProfileEdit.successToast' });
         expect(onClose).toHaveBeenCalledTimes(1);
     });

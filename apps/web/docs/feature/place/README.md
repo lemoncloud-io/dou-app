@@ -217,10 +217,12 @@ save toasts and goes back.
 
 - Name is 1–20 characters (not blank) and gates the save button; introduction is clamped to 100 characters in
   `onChange` (`Textarea` deliberately has no counter and no hard cap of its own); an image is
-  ≤ 10 MB of jpeg, png or webp and is resized to 150 px square base64 before it goes out.
-- `desc` and `thumbnail` ride the payload **only when dirty**, so a partial update never erases the
+  ≤ 10 MB of jpeg, png or webp and is resized to a 150 px square JPEG,
+  uploaded when the form is saved ([avatars](../../../../../libs/core/data/docs/uploads/avatars.md)).
+- `desc` and the image ride the payload **only when dirty**, so a partial update never erases the
   other field. Clearing the introduction is therefore an explicit `desc: ''`, which the server
-  treats as a clear. A removed photo goes out the same way, as `thumbnail: ''`.
+  treats as a clear. A removed photo goes out the same way, as `avatar: null`, which empties
+  both the upload id and the inline image.
 - Seeding happens inside the same guarded block that latches the place id. Outside it, a background
   re-emit of the place row would overwrite what the user is typing.
 - `id` is required on `place.update` and equals `sid` for a place. The repository normalizes a
@@ -301,8 +303,7 @@ id. The per-place profile has two front doors and one implementation: this group
 settings renders the same form as a dialog. State and validation live in the form and both callers
 save through `useSetMyPlaceProfile`, so only the chrome differs. The form is edit-only and sits on
 `EditScreen` with `PhotoField`: a save toasts and closes, a failure toasts and stays, and removing a
-photo the profile had is sent as `thumbnail: ''` (an untouched photo is sent as it was, none as
-nothing). Creating a first profile is a different component, the step flow
+photo the profile had is sent as `avatar: null` (an untouched photo is not sent). Creating a first profile is a different component, the step flow
 `PlaceProfileCreateDialog` ([home/place-profile](../home/place-profile.md)).
 
 ### Adding a field to the place record

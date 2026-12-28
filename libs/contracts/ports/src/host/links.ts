@@ -115,10 +115,19 @@ export type SubWebViewParams = { [key: string]: unknown };
 
 export type SubWebViewCloseReason = 'user' | 'host' | 'system' | 'page';
 
+export type SubWebViewMiniApp = {
+    name: string;
+    icon?: string;
+    mine?: boolean;
+};
+
+export type SubWebViewMenuAction = 'edit' | 'delete';
+
 export type SubWebViewClosed = {
     viewId: string;
     reason: SubWebViewCloseReason;
     result?: unknown;
+    action?: SubWebViewMenuAction;
 };
 
 export type ClipboardImage = {
@@ -167,6 +176,9 @@ export interface LinkPreviewReader {
 
 export interface SubWebViewOpener {
     openScope(): Promise<SubWebViewOpenScope | null>;
-    open(url: string, options?: { title?: string; params?: SubWebViewParams; appId?: string }): Promise<string>;
+    open(
+        url: string,
+        options?: { title?: string; params?: SubWebViewParams; appId?: string; miniApp?: SubWebViewMiniApp }
+    ): Promise<string>;
     onClosed(listener: (closed: SubWebViewClosed) => void): () => void;
 }

@@ -155,7 +155,8 @@ Nothing is sent until the invite step's primary button. It calls `createChannel`
 `stereo: 'private'`, the name and the picked friends as `userIds`; the button reads
 `Create group room` or `Create group room with N`. The create request stores the name, the kind and
 the members only, so a photo or description is saved with a second request, `updateChannel` on the
-room just made. If that second request fails the room still exists: the overlay closes, the app
+room just made. A picked photo is uploaded before the create: when the upload fails no room is made,
+and the step stays with the error, the input and the photo. The second request reuses that upload. If that second request fails the room still exists: the overlay closes, the app
 enters the room and a toast says the photo and description were not saved. The friends list is
 `useNewRoomFriends`: the people the invite screen would offer for the active place, read through the
 same invite-candidates hook before any room exists. Up to 99 can be picked, and a tap past that shows the invite limit toast; an empty place shows the

@@ -70,7 +70,7 @@ monitor, and the trace does not replace it.
 
 `boot` ends at WebAppReady, which is the web saying it has started, not that anything is painted.
 What a person waits for is the launch splash lifting onto a real screen (the reveal, see
-`services/bootSplash`). `BootMetricsService.recordReveal` records that moment as a `first_screen`
+`@chatic/host-mobile`'s `BootSplashService`). `BootMetricsService.recordReveal` records that moment as a `first_screen`
 sample: `value_ms` from the same baseline as `boot`, and `web_app_ready` beside it when the session
 reached it, so the stretch between the two — the web rendering its first route — is one subtraction.
 

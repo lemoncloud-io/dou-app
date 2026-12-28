@@ -1,5 +1,7 @@
 import '@testing-library/jest-dom';
 
+import type { ReactNode } from 'react';
+
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { prepareImage } from '@chatic/host-web-browser';
@@ -13,7 +15,17 @@ jest.mock('@chatic/host-web-browser', () => ({ AVATAR_IMAGE: {}, prepareImage: j
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('@chatic/runtime-react', () => ({
+    ...jest.requireActual('@chatic/runtime'),
     runtime: {
+        avatar: {
+            AvatarSource: ({
+                avatar,
+                children,
+            }: {
+                avatar?: { kind: string; src?: string };
+                children: (src?: string) => ReactNode;
+            }) => children(avatar?.src),
+        },
         media: {
             get cameraPermission() {
                 return mockCameraPermission;
@@ -26,7 +38,7 @@ const prepare = prepareImage as jest.Mock;
 
 const renderField = (over: Partial<PhotoFieldProps> = {}) => {
     const props: PhotoFieldProps = {
-        value: '',
+        change: undefined,
         onChange: jest.fn(),
         onError: jest.fn(),
         selectLabel: 'photo',
@@ -56,13 +68,32 @@ describe('PhotoField', () => {
         expect(screen.queryByRole('button', { name: 'photoSheet.remove' })).not.toBeInTheDocument();
     });
 
-    it('offers remove once there is a photo, and clears it with an empty string', async () => {
-        const { onChange } = renderField({ value: 'data:img' });
+    it('offers remove for the saved photo, and asks for it to be cleared', async () => {
+        const { onChange } = renderField({ current: { kind: 'inline', src: 'data:img' } });
 
         openSheet();
         fireEvent.click(await screen.findByRole('button', { name: 'photoSheet.remove' }));
 
-        expect(onChange).toHaveBeenCalledWith('');
+        expect(onChange).toHaveBeenCalledWith(null);
+    });
+
+    it('drops a photo that was only picked, leaving nothing to save', async () => {
+        const { onChange } = renderField({ change: { file: new File(['x'], 'a.jpg'), dataUrl: 'data:new' } });
+
+        openSheet();
+        fireEvent.click(await screen.findByRole('button', { name: 'photoSheet.remove' }));
+
+        expect(onChange).toHaveBeenCalledWith(undefined);
+    });
+
+    it('offers no remove once the saved photo is marked for clearing', async () => {
+        renderField({ change: null, current: { kind: 'inline', src: 'data:img' } });
+
+        openSheet();
+
+        expect(await screen.findByRole('button', { name: 'photoSheet.album' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'photoSheet.remove' })).not.toBeInTheDocument();
+        expect(document.querySelector('img')).toBeNull();
     });
 
     it('opens the album input from the album row and the capturing input from the camera row', async () => {
@@ -95,13 +126,14 @@ describe('PhotoField', () => {
     });
 
     it('hands over the resized picture, and reports a picture over 10 MB without resizing it', async () => {
-        prepare.mockResolvedValue({ avatar: 'data:small' });
+        const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
+        prepare.mockResolvedValue({ avatar: 'data:small', file: { file, width: 150, height: 150 } });
         const { onChange, onError } = renderField();
 
         await act(async () => {
             fireEvent.change(albumInput(), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } });
         });
-        expect(onChange).toHaveBeenCalledWith('data:small');
+        expect(onChange).toHaveBeenCalledWith({ file, dataUrl: 'data:small' });
 
         const big = new File(['x'], 'big.png', { type: 'image/png' });
         Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });

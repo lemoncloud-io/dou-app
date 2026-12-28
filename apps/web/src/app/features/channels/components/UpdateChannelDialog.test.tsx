@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import { prepareImage } from '@chatic/host-web-browser';
 
 import { UpdateChannelDialog } from './UpdateChannelDialog';
 
@@ -49,7 +51,37 @@ describe('UpdateChannelDialog — owner only', () => {
         fireEvent.change(nameInput(), { target: { value: '새 방 이름' } });
         fireEvent.click(doneButton() as HTMLButtonElement);
 
-        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', name: '새 방 이름' }));
+        await waitFor(() =>
+            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', name: '새 방 이름' }, undefined)
+        );
+    });
+
+    it('stays open with the picked photo and the typed name when the photo cannot be uploaded', async () => {
+        const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
+        (prepareImage as jest.Mock).mockResolvedValue({ avatar: 'data:new', file: { file, width: 150, height: 150 } });
+        updateChannel.mockRejectedValueOnce(new Error('not uploaded'));
+        const onOpenChange = jest.fn();
+        mockChannel = { name: '방', thumbnail: '', isOwner: true, $join: undefined };
+        render(<UpdateChannelDialog open onOpenChange={onOpenChange} channelId="c1" />);
+
+        await act(async () => {
+            fireEvent.change(screen.getByTestId('photo-album-input'), {
+                target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+            });
+        });
+        fireEvent.change(nameInput(), { target: { value: '새 방 이름' } });
+        fireEvent.click(doneButton() as HTMLButtonElement);
+
+        await waitFor(() =>
+            expect(updateChannel).toHaveBeenCalledWith(
+                { channelId: 'c1', name: '새 방 이름' },
+                { file, dataUrl: 'data:new' }
+            )
+        );
+        await waitFor(() => expect(doneButton()).toBeEnabled());
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(nameInput()).toHaveValue('새 방 이름');
+        expect(document.querySelector('img')).toHaveAttribute('src', 'data:new');
     });
 
     it('saves nothing for a member who reaches it anyway', () => {
@@ -106,7 +138,7 @@ describe('UpdateChannelDialog — description', () => {
         fireEvent.click(doneButton() as HTMLButtonElement);
 
         await waitFor(() =>
-            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '우리 방은\n스터디 방' })
+            expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '우리 방은\n스터디 방' }, undefined)
         );
     });
 
@@ -117,7 +149,7 @@ describe('UpdateChannelDialog — description', () => {
         fireEvent.change(descInput(), { target: { value: '' } });
         fireEvent.click(doneButton() as HTMLButtonElement);
 
-        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '' }));
+        await waitFor(() => expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '' }, undefined));
     });
 });
 

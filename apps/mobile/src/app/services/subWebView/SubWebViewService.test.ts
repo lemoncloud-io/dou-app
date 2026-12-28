@@ -44,6 +44,30 @@ describe('SubWebViewService', () => {
             expect(service.current()).toBeNull();
         });
 
+        it('keeps the mini app the web named', () => {
+            const service = createService();
+            const miniApp = { name: 'Lunch', icon: 'https://lunch.example/i.png', mine: true };
+
+            const result = service.open({ url: 'https://lunch.example/', miniApp });
+
+            expect(result).toEqual({ ok: true, view: expect.objectContaining({ miniApp }) });
+        });
+
+        it.each([
+            ['no name', {}],
+            ['a blank name', { name: ' ' }],
+            ['a name over 100 characters', { name: 'a'.repeat(101) }],
+            ['an icon that is not https', { name: 'Lunch', icon: 'data:image/png;base64,AA' }],
+            ['an icon address over 2048 characters', { name: 'Lunch', icon: `https://a.example/${'a'.repeat(2048)}` }],
+            ['a mine flag that is not a boolean', { name: 'Lunch', mine: 'yes' }],
+            ['a list', []],
+            ['null', null],
+        ])('answers INVALID for a mini app with %s', (_label, miniApp) => {
+            const service = createService();
+
+            expect(service.open({ url: 'https://lunch.example/', miniApp })).toEqual({ ok: false, code: 'INVALID' });
+        });
+
         it('answers NOT_ALLOWED for a url a sub WebView does not open, and logs it', () => {
             const logger = createLogger();
             const service = createService(logger);
@@ -200,5 +224,17 @@ describe('SubWebViewService', () => {
         service.open({ url: 'https://foo.apps.chatic.io/a' });
 
         expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('reports the menu choice a view closed with', () => {
+        const service = createService();
+        service.open({ url: 'https://lunch.example/' });
+        const events = record(service);
+
+        service.close('view-1', 'user', undefined, 'edit');
+
+        expect(events).toEqual([
+            { type: 'closed', viewId: 'view-1', reason: 'user', notifyHost: true, action: 'edit' },
+        ]);
     });
 });

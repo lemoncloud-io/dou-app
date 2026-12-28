@@ -70,7 +70,7 @@ describe('PlaceProfileCreateDialog', () => {
         fireEvent.change(screen.getByRole('textbox'), { target: { value: '  sunny  ' } });
         press(save());
 
-        await waitFor(() => expect(onSubmitMock).toHaveBeenCalledWith({ nick: 'sunny', thumbnail: undefined }));
+        await waitFor(() => expect(onSubmitMock).toHaveBeenCalledWith({ nick: 'sunny', avatar: undefined }));
     });
 
     it('제목에 전달받은 플레이스 이름을 끼운다 (호출자가 해석한 값)', () => {

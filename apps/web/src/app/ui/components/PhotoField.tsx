@@ -5,13 +5,17 @@ import { cn } from '@chatic/design-system-primitives';
 import { IconCameraSolid, IconImage, IconTrash } from '@chatic/design-system-assets/icons';
 import { ProfileAvatar, type ProfileAvatarProps } from '@chatic/design-system-components-mobile';
 import { BottomSheet, SheetAction } from '@chatic/design-system-patterns-mobile';
+import { draftAvatar, hasAvatar, runtime, type AvatarRef } from '@chatic/runtime-react';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { type CameraBlockReason, usePickImage } from '../../hooks/usePickImage';
 
+import type { AvatarChange } from '../../utils/prepareAvatar';
+
 export interface PhotoFieldProps {
-    value: string;
-    onChange: (next: string) => void;
+    change: AvatarChange;
+    current?: AvatarRef;
+    onChange: (next: AvatarChange) => void;
     onError: () => void;
     selectLabel: string;
     glyph?: ProfileAvatarProps['glyph'];
@@ -21,7 +25,8 @@ export interface PhotoFieldProps {
 }
 
 export const PhotoField = ({
-    value,
+    change,
+    current,
     onChange,
     onError,
     selectLabel,
@@ -41,6 +46,9 @@ export const PhotoField = ({
         });
     const photo = usePickImage({ onPicked: onChange, onError, onCameraBlocked });
 
+    const shown = draftAvatar(change, current);
+    const removal = hasAvatar(current) ? null : undefined;
+
     const choose = (action: () => void) => () => {
         action();
         setSheetOpen(false);
@@ -48,12 +56,16 @@ export const PhotoField = ({
 
     return (
         <div className={cn('flex flex-col items-center', className)}>
-            <ProfileAvatar
-                src={value || undefined}
-                glyph={glyph}
-                onSelect={readOnly ? undefined : () => setSheetOpen(true)}
-                selectLabel={selectLabel}
-            />
+            <runtime.avatar.AvatarSource avatar={shown}>
+                {src => (
+                    <ProfileAvatar
+                        src={src}
+                        glyph={glyph}
+                        onSelect={readOnly ? undefined : () => setSheetOpen(true)}
+                        selectLabel={selectLabel}
+                    />
+                )}
+            </runtime.avatar.AvatarSource>
             {children}
             {!readOnly && (
                 <>
@@ -79,12 +91,12 @@ export const PhotoField = ({
                                 label={t('photoSheet.camera')}
                                 onClick={choose(photo.openCamera)}
                             />
-                            {value && (
+                            {hasAvatar(shown) && (
                                 <SheetAction
                                     icon={<IconTrash size={22} aria-hidden="true" className="text-alert-red" />}
                                     label={t('photoSheet.remove')}
                                     className="[&>span:last-child]:text-alert-red"
-                                    onClick={choose(() => onChange(''))}
+                                    onClick={choose(() => onChange(removal))}
                                 />
                             )}
                         </div>

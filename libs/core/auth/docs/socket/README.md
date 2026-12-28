@@ -305,7 +305,10 @@ the socket actually ran and lost keeps its full 3 seconds.
 A logout drops the memoized answer and the shared attempt (`relaySession.clearAndRedirect()` calls
 `resetRelayRefreshCoalescing()`). `Coalescer.reset()` starts a new generation: an attempt still running,
 such as one waiting for a handshake, answers its own callers when it settles but leaves the next
-session's memo and in-flight attempt alone. A sign-in that does not go through a logout resets nothing;
+session's memo and in-flight attempt alone. The "still handshaking" mark behind the early drop follows
+the same rule: an attempt that started before the reset does not write it, so it can neither drop the
+next session's memo early nor keep a "still handshaking" answer in place past that session's verify.
+A sign-in that does not go through a logout resets nothing;
 it still cannot replay a request into the new session, because the HTTP client compares the session key
 before it replays.
 

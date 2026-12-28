@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Loader2, X } from 'lucide-react';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { runtime, isRelayCloud } from '@chatic/runtime-react';
+import { runtime, isRelayCloud, recordAvatar } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { useJoinedCloudIds } from '../../../hooks/useJoinedCloudIds';
@@ -200,13 +200,13 @@ export const HomePage = () => {
         ]);
 
     const { profile: myProfile } = useMyProfile();
+    const myAvatar = recordAvatar(myProfile);
     const headerProfile = resolveHeaderProfile({
         siteName: myProfile?.nick,
-        siteImageUrl: myProfile?.thumbnail,
+        siteAvatar: myAvatar,
     });
 
     const displayName = headerProfile.kind === 'setup' ? t('homePage.setupProfile') : headerProfile.name || '-';
-    const displayImageUrl = myProfile?.thumbnail ?? undefined;
 
     const profileNudge = usePlaceProfileNudge({ nick: myProfile?.nick });
     const { cloud: cloudToMove, ready: isCloudMoveReady } = useHomeCloudMoveCard();
@@ -291,12 +291,16 @@ export const HomePage = () => {
                     aria-label={t('homePage.profile')}
                     className="flex size-9 items-center justify-center"
                 >
-                    <ProfileAvatar src={displayImageUrl} size={36} />
+                    <runtime.avatar.AvatarSource avatar={myAvatar}>
+                        {src => <ProfileAvatar src={src} size={36} />}
+                    </runtime.avatar.AvatarSource>
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-full max-w-[281px] rounded-2xl p-0 pb-2.5 pt-2">
                 <div className="flex items-center gap-3 px-4 py-2">
-                    <ProfileAvatar src={displayImageUrl} size={42} />
+                    <runtime.avatar.AvatarSource avatar={myAvatar}>
+                        {src => <ProfileAvatar src={src} size={42} />}
+                    </runtime.avatar.AvatarSource>
                     <span className="min-w-0 flex-1 truncate font-semibold text-foreground">{displayName}</span>
                     <button
                         type="button"

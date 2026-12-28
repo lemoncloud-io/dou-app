@@ -1,10 +1,10 @@
 import { useCallback, useRef } from 'react';
 
-import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { cameraAccess } from '../bridge/cameraAccess';
+import { prepareAvatar, type PickedAvatar } from '../utils/prepareAvatar';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const CAMERA_TAP_WINDOW_MS = 800;
@@ -12,7 +12,7 @@ const CAMERA_TAP_WINDOW_MS = 800;
 export type CameraBlockReason = 'refused' | 'late';
 
 export interface PickImageOptions {
-    onPicked: (base64: string) => void;
+    onPicked: (avatar: PickedAvatar) => void;
     onError: () => void;
     onCameraBlocked?: (reason: CameraBlockReason) => void;
 }
@@ -46,9 +46,7 @@ export const usePickImage = ({ onPicked, onError, onCameraBlocked }: PickImageOp
                 return;
             }
             try {
-                const { avatar } = await prepareImage(file, AVATAR_IMAGE);
-                if (!avatar) throw new Error('Failed to prepare avatar image');
-                onPicked(avatar);
+                onPicked(await prepareAvatar(file));
             } catch (error) {
                 logger.warn('PROFILE', 'image encoding failed', {
                     error,

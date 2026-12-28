@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { logger } from '@chatic/logger';
 import { Text, TextField } from '@chatic/design-system-components-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { NO_AVATAR, type AvatarRef } from '@chatic/runtime-react';
 
 import { EditScreen } from './EditScreen';
 import { PhotoField } from './PhotoField';
+
+import type { AvatarChange } from '../../utils/prepareAvatar';
 
 const NAME_MAX = 20;
 
@@ -28,7 +31,7 @@ export interface PlaceProfileFormProps {
     title: string;
     header?: string;
     initialNick?: string;
-    initialThumbnail?: string;
+    initialAvatar?: AvatarRef;
     submitLabel: string;
     successToast: string;
     saveError: string;
@@ -39,7 +42,7 @@ export interface PlaceProfileFormProps {
     photoLabel: string;
     photoOptional: string;
     exit?: PlaceProfileExitCopy;
-    onSubmit: (value: { nick: string; thumbnail?: string }) => Promise<void>;
+    onSubmit: (value: { nick: string; avatar?: AvatarChange }) => Promise<void>;
     onDone: () => void;
     onExit: () => void;
 }
@@ -50,7 +53,7 @@ export const PlaceProfileForm = ({
     title,
     header,
     initialNick = '',
-    initialThumbnail = '',
+    initialAvatar = NO_AVATAR,
     submitLabel,
     successToast,
     saveError,
@@ -69,32 +72,31 @@ export const PlaceProfileForm = ({
     const seededRef = useRef(false);
 
     const [name, setName] = useState(initialNick);
-    const [thumbnail, setThumbnail] = useState(initialThumbnail);
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
         if (open && !seededRef.current) {
             seededRef.current = true;
             setName(initialNick);
-            setThumbnail(initialThumbnail);
+            setAvatar(undefined);
             setSubmitting(false);
         } else if (!open) {
             seededRef.current = false;
         }
-    }, [open, initialNick, initialThumbnail]);
+    }, [open, initialNick]);
 
     const trimmed = name.trim();
     const isOverLimit = name.length > NAME_MAX;
     const isValidName = trimmed.length >= 1 && !isOverLimit;
-    const isDirty = name !== initialNick || thumbnail !== initialThumbnail;
+    const isDirty = name !== initialNick || avatar !== undefined;
     const canSubmit = isValidName && isDirty && !submitting;
 
     const handleSubmit = async () => {
         if (!canSubmit) return false;
         setSubmitting(true);
         try {
-            const removed = thumbnail === '' && initialThumbnail !== '';
-            await onSubmit({ nick: trimmed, thumbnail: removed ? '' : thumbnail || undefined });
+            await onSubmit({ nick: trimmed, ...(avatar !== undefined && { avatar }) });
             toast({ title: successToast });
             return true;
         } catch (error) {
@@ -132,8 +134,9 @@ export const PlaceProfileForm = ({
                     </Text>
                 )}
                 <PhotoField
-                    value={thumbnail}
-                    onChange={setThumbnail}
+                    change={avatar}
+                    current={initialAvatar}
+                    onChange={setAvatar}
                     onError={() => toast({ title: imageSizeError, variant: 'destructive' })}
                     selectLabel={photoLabel}
                     className="gap-4 px-[18px]"

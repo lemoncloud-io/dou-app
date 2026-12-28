@@ -88,13 +88,12 @@ Files whose contents the name does not give away:
   the domain models, so feature code imports its types from one place. There is no `types/` file per
   model to open.
 - `lib/` holds two kinds of module. Through its barrel, the answers other features are allowed to
-  borrow: `resolveChannelTitle`, `resolveChannelAvatar` and `channelStereoPolicy`. Outside it, the image
-  cache (`imageCache.ts`) and its IndexedDB store (`imageCacheStore.ts`) — stateful, and reached only
-  through `hooks/useCachedImages` — the frame maker for videos sent without a poster (`videoFrames.ts`),
+  borrow: `resolveChannelTitle`, `resolveChannelAvatar` and `channelStereoPolicy`. Outside it, the frame maker for videos sent without a poster (`videoFrames.ts`),
   reached only through `hooks/useVideoFrames`, and the browser's own fetch, save and share of a sent file
   (`fileDownload.ts`, `browserShare.ts`, `browserMediaExport.ts`), reached through `hooks/useFileDownloads`,
   `hooks/useImageExports` and `components/DocumentPreview` ([image-send.md](./image-send.md),
-  [image-export.md](./image-export.md)). The pdf.js loader (`pdf.ts`) is reached only through
+  [image-export.md](./image-export.md)). The image cache itself is `@chatic/host-web-browser`'s, shared with
+  the avatars and with the desktop app; `hooks/useCachedImages` reaches it for the feed. The pdf.js loader (`pdf.ts`) is reached only through
   `components/DocumentPreview`. Two more for audio: the
   waveform computation (`audioWaveform.ts`, reached through `hooks/useAudioWaveform`) and what this device
   remembers about a room's files — hidden items and computed waveforms (`localMediaPrefs.ts`, stateful: it

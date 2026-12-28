@@ -14,9 +14,10 @@ import { useKeyboardOpen } from '../../../ui/hooks';
 import { KeyboardAwareLayout, fixedViewportScreen } from '../../../ui/layouts';
 import { EditScreen } from '../../../ui/components/EditScreen';
 import { PhotoField } from '../../../ui/components/PhotoField';
+import type { AvatarChange } from '../../../utils/prepareAvatar';
 
 import type { MySiteView } from '@lemoncloud/chatic-backend-api';
-import { runtime } from '@chatic/runtime-react';
+import { recordAvatar, runtime } from '@chatic/runtime-react';
 
 const MAX_NAME_LENGTH = 20;
 const MAX_DESC_LENGTH = 100;
@@ -37,12 +38,11 @@ export const PlaceEditPage = () => {
     const [place, setPlace] = useState<MySiteView | null>(null);
     const [name, setName] = useState('');
     const [desc, setDesc] = useState('');
-    const [imageUrl, setImageUrl] = useState('');
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [imageSizeError, setImageSizeError] = useState(false);
 
     const initialName = place?.name ?? '';
     const initialDesc = place?.desc ?? '';
-    const initialThumbnail = place?.thumbnail ?? '';
 
     useEffect(() => {
         if (!placeId) {
@@ -64,13 +64,13 @@ export const PlaceEditPage = () => {
             seededPlaceIdRef.current = placeId ?? null;
             setName(place.name ?? '');
             setDesc(place.desc ?? '');
-            setImageUrl(place.thumbnail ?? '');
+            setAvatar(undefined);
         }
     }, [place, placeId]);
 
     const isNameDirty = name !== initialName;
     const isDescDirty = desc !== initialDesc;
-    const isImageDirty = imageUrl !== initialThumbnail;
+    const isImageDirty = avatar !== undefined;
     const isDirty = isNameDirty || isDescDirty || isImageDirty;
     const isNameValid = name.trim().length > 0 && name.length <= MAX_NAME_LENGTH;
     const canSubmit = isDirty && isNameValid && !isPending;
@@ -82,7 +82,7 @@ export const PlaceEditPage = () => {
                 id: placeId,
                 name,
                 ...(isDescDirty && { desc }),
-                ...(isImageDirty && { thumbnail: imageUrl }),
+                ...(isImageDirty && { avatar }),
             });
             toast({ title: t('placeEdit.saved') });
             return true;
@@ -137,9 +137,10 @@ export const PlaceEditPage = () => {
                 )}
             >
                 <PhotoField
-                    value={imageUrl}
+                    change={avatar}
+                    current={recordAvatar(place)}
                     onChange={next => {
-                        setImageUrl(next);
+                        setAvatar(next);
                         setImageSizeError(false);
                     }}
                     onError={() => setImageSizeError(true)}

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 import { MOTION_DURATION_MS, MOTION_EASING, prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
 
+import { heightGivenUpBy } from './useNewestRowHeight';
 import { isPageVisible } from './useRoomMotion';
 
 const CLIP_BELOW = 'inset(-100vh -100vw 0)';
@@ -27,7 +28,11 @@ export const useStackIn = (
         content.style.clipPath = CLIP_BELOW;
         const animation = row.animate(
             [
-                { gridTemplateRows: '0fr', marginTop: `${-gap}px`, opacity: 0 },
+                {
+                    gridTemplateRows: '0fr',
+                    marginTop: `${heightGivenUpBy(row.nextElementSibling) - gap}px`,
+                    opacity: 0,
+                },
                 { gridTemplateRows: '1fr', marginTop: '0px', opacity: 1 },
             ],
             { duration: MOTION_DURATION_MS.base, easing: MOTION_EASING.emphasized }

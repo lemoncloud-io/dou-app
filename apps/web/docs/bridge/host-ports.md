@@ -135,12 +135,12 @@ which `diagnostics.debugMode.enabled()` reads, because the same member writes it
 
 ## checkout
 
-| What the host sells through | Implementation                          | What it does                                                                                                |
-| --------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `apple`, `google`           | `adapters/checkout/storeCheckout.ts`    | `mobileShellStoreCheckout(webClient)`: the store's catalog, purchase, finish, held purchases and management |
-| `web`                       | `adapters/checkout/webCheckout.ts`      | Leaves for a page of the website (`leaveForWeb`); the purchase completes there                              |
-| `web`, in the virtual shell | `adapters/checkout/shellWebCheckout.ts` | As `web`, carrying the shell's sandbox, and sending it to a local website when one answered                 |
-| nothing                     | `{ kind: 'none' }` from `checkout.host` | Nothing to sell                                                                                             |
+| What the host sells through | Implementation                             | What it does                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apple`, `google`           | `adapters/checkout/storeCheckout.ts`       | `mobileShellStoreCheckout(webClient)`: the store's catalog, purchase, finish, held purchases and management                                                                   |
+| `web`                       | `@chatic/host-web-browser`'s `webCheckout` | Leaves for a page of the website (`leaveForWeb`); the purchase completes there                                                                                                |
+| `web`, in the virtual shell | `adapters/checkout/hybridWebCheckout.ts`   | `@chatic/runtime-hybrid-web`'s `hybridWebCheckout`, handed `isProductionBuild()`: as `web`, carrying the shell's sandbox, and sending it to a local website when one answered |
+| nothing                     | `{ kind: 'none' }` from `checkout.host`    | Nothing to sell                                                                                                                                                               |
 
 The phone app declares its store and the desktop app declares that it sells nothing, from the first
 builds made after they began to declare; the e2e fake shell declares as the phone does. A shell that

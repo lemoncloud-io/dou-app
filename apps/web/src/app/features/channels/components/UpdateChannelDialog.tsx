@@ -5,10 +5,12 @@ import { logger } from '@chatic/logger';
 import { cn } from '@chatic/design-system-primitives';
 import { Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { recordAvatar } from '@chatic/runtime-react';
 
 import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { EditScreen } from '../../../ui/components/EditScreen';
 import { PhotoField } from '../../../ui/components/PhotoField';
+import type { AvatarChange } from '../../../utils/prepareAvatar';
 import { useChannel, useChannelMutations } from '../hooks';
 
 interface UpdateChannelDialogProps {
@@ -33,11 +35,10 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const isOwner = !!channel?.isOwner;
     const roomName = channel?.name ?? '';
     const roomDesc = (channel?.desc ?? '').trim();
-    const roomThumbnail = channel?.thumbnail ?? '';
 
     const [name, setName] = useState('');
     const [desc, setDesc] = useState('');
-    const [thumbnail, setThumbnail] = useState('');
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [imageSizeError, setImageSizeError] = useState(false);
     const seededRef = useRef(false);
 
@@ -46,7 +47,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
             seededRef.current = true;
             setName(channel.name ?? '');
             setDesc((channel.desc ?? '').trim());
-            setThumbnail(channel.thumbnail ?? '');
+            setAvatar(undefined);
             setImageSizeError(false);
         } else if (!open) {
             seededRef.current = false;
@@ -57,7 +58,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const trimmedDesc = desc.trim();
     const isNameDirty = trimmedName.length > 0 && trimmedName !== roomName;
     const isDescDirty = trimmedDesc !== roomDesc;
-    const isImageDirty = thumbnail !== roomThumbnail;
+    const isImageDirty = avatar !== undefined;
     const isDirty = isNameDirty || isDescDirty || isImageDirty;
     const pending = isPending.update;
     const canSubmit =
@@ -71,12 +72,14 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const handleSubmit = async () => {
         if (!channelId || !canSubmit) return false;
         try {
-            await updateChannel({
-                channelId,
-                ...(isNameDirty && { name: trimmedName }),
-                ...(isDescDirty && { desc: trimmedDesc }),
-                ...(isImageDirty && { thumbnail }),
-            });
+            await updateChannel(
+                {
+                    channelId,
+                    ...(isNameDirty && { name: trimmedName }),
+                    ...(isDescDirty && { desc: trimmedDesc }),
+                },
+                avatar
+            );
             toast({ title: t('updateChannel.success') });
             return true;
         } catch (error) {
@@ -113,9 +116,10 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                 )}
             >
                 <PhotoField
-                    value={thumbnail}
+                    change={avatar}
+                    current={recordAvatar(channel)}
                     onChange={next => {
-                        setThumbnail(next);
+                        setAvatar(next);
                         setImageSizeError(false);
                     }}
                     onError={() => setImageSizeError(true)}

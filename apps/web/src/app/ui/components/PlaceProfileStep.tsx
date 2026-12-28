@@ -6,6 +6,7 @@ import { Text, TextField } from '@chatic/design-system-components-mobile';
 
 import { PhotoField } from './PhotoField';
 
+import type { AvatarChange } from '../../utils/prepareAvatar';
 import type { StepFlowNotice, StepFlowStep } from './StepFlowDialog';
 import type { ProfileSaveFailure } from './PlaceProfileForm';
 
@@ -16,7 +17,7 @@ export interface PlaceProfileStepOptions {
     placeName: string;
     order: number;
     progress?: StepFlowStep['progress'];
-    onSubmit: (value: { nick: string; thumbnail?: string }) => Promise<void>;
+    onSubmit: (value: { nick: string; avatar?: AvatarChange }) => Promise<void>;
     onSaved: () => void;
     onLater?: () => void;
 }
@@ -40,7 +41,7 @@ export const usePlaceProfileStep = ({
     const { t } = useTranslation();
     const [wasActive, setWasActive] = useState(false);
     const [name, setName] = useState('');
-    const [thumbnail, setThumbnail] = useState('');
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState<StepFlowNotice | null>(null);
 
@@ -48,7 +49,7 @@ export const usePlaceProfileStep = ({
         setWasActive(active);
         if (active) {
             setName('');
-            setThumbnail('');
+            setAvatar(undefined);
             setBusy(false);
             setNotice(null);
         }
@@ -63,7 +64,7 @@ export const usePlaceProfileStep = ({
         setBusy(true);
         setNotice(null);
         try {
-            await onSubmit({ nick: trimmed, thumbnail: thumbnail || undefined });
+            await onSubmit({ nick: trimmed, avatar });
             setBusy(false);
             onSaved();
         } catch (error) {
@@ -85,9 +86,9 @@ export const usePlaceProfileStep = ({
         body: (
             <>
                 <PhotoField
-                    value={thumbnail}
+                    change={avatar}
                     onChange={next => {
-                        setThumbnail(next);
+                        setAvatar(next);
                         setNotice(null);
                     }}
                     onError={() => setNotice({ variant: 'error', message: t('placeProfileCreate.imageSizeError') })}
@@ -118,5 +119,5 @@ export const usePlaceProfileStep = ({
         ),
     };
 
-    return { step, busy, dirty: trimmed.length > 0 || !!thumbnail, notice };
+    return { step, busy, dirty: trimmed.length > 0 || avatar !== undefined, notice };
 };

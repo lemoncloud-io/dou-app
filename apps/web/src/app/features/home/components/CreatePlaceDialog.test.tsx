@@ -2,17 +2,21 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { prepareImage } from '@chatic/host-web-browser';
+
 import { CreatePlaceDialog } from './CreatePlaceDialog';
 
 const createPlaceMock = jest.fn();
 const switchSiteMock = jest.fn();
 const setMyPlaceProfileMock = jest.fn();
+const mockSelectedCloudAvatar = jest.fn();
 const calls: string[] = [];
 
 jest.mock('../../../hooks', () => ({ useSetMyPlaceProfile: () => setMyPlaceProfileMock }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         data: { useRuntimeRepositories: () => ({ place: { createPlace: createPlaceMock } }) },
+        avatar: { selectedCloudAvatar: (change: unknown) => mockSelectedCloudAvatar(change) },
     })
 );
 jest.mock('./CreateChannelDialog', () => ({
@@ -100,6 +104,43 @@ describe('CreatePlaceDialog', () => {
         expect(createPlaceMock).not.toHaveBeenCalled();
     });
 
+    it('uploads a picked photo and creates the place with its id', async () => {
+        const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
+        (prepareImage as jest.Mock).mockResolvedValue({ avatar: 'data:new', file: { file, width: 150, height: 150 } });
+        mockSelectedCloudAvatar.mockResolvedValueOnce({ uploadId: '7' });
+        render(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
+        toDetailStep();
+        await act(async () => {
+            fireEvent.change(screen.getByTestId('photo-album-input'), {
+                target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+            });
+        });
+        press(button('createPlace.submit'));
+
+        await waitFor(() =>
+            expect(createPlaceMock).toHaveBeenCalledWith({ name: '책모임', desc: undefined, uploadId: '7' })
+        );
+        expect(mockSelectedCloudAvatar).toHaveBeenCalledWith({ file, dataUrl: 'data:new' });
+    });
+
+    it('makes no place when the photo cannot be uploaded, and keeps what was entered', async () => {
+        const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
+        (prepareImage as jest.Mock).mockResolvedValue({ avatar: 'data:new', file: { file, width: 150, height: 150 } });
+        mockSelectedCloudAvatar.mockRejectedValueOnce(new Error('not uploaded'));
+        render(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
+        toDetailStep();
+        await act(async () => {
+            fireEvent.change(screen.getByTestId('photo-album-input'), {
+                target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+            });
+        });
+        press(button('createPlace.submit'));
+
+        expect(await screen.findByText('createPlace.saveError')).toBeInTheDocument();
+        expect(createPlaceMock).not.toHaveBeenCalled();
+        expect(document.querySelector('img')).toHaveAttribute('src', 'data:new');
+    });
+
     it('creates the place with its name, photo and description in one request', async () => {
         render(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
         toDetailStep('  책모임  ');
@@ -107,9 +148,7 @@ describe('CreatePlaceDialog', () => {
 
         press(button('createPlace.submit'));
 
-        await waitFor(() =>
-            expect(createPlaceMock).toHaveBeenCalledWith({ name: '책모임', thumbnail: undefined, desc: '매주 한 권' })
-        );
+        await waitFor(() => expect(createPlaceMock).toHaveBeenCalledWith({ name: '책모임', desc: '매주 한 권' }));
         expect(createPlaceMock).toHaveBeenCalledTimes(1);
     });
 
@@ -122,7 +161,7 @@ describe('CreatePlaceDialog', () => {
         press(button('placeProfileCreate.save'));
 
         await screen.findByRole('button', { name: 'createPlace.firstRoom' });
-        expect(setMyPlaceProfileMock).toHaveBeenCalledWith({ nick: 'Raine', thumbnail: undefined });
+        expect(setMyPlaceProfileMock).toHaveBeenCalledWith({ nick: 'Raine', avatar: undefined });
         expect(calls).toEqual(['create', 'switch', 'profile']);
     });
 

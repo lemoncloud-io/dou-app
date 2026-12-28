@@ -174,7 +174,7 @@ export const startMcp = async (
             ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
             ...(net ? netMethods(net) : {}),
-            ...eventMethods(streams),
+            ...eventMethods(streams, agent),
             ...cloudGrantMethods({ keys: grantKeys, getSettings, profiles: grantProfiles }),
             ...cloudGrantStudioMethods(grantOptions),
             ...deployMethods({ history: deployHistory, agentDeploy, own: ownKeys }),

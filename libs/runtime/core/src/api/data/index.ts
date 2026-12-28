@@ -15,3 +15,4 @@ export { createChatOutbox } from '../../engine';
 export type { ChatOutbox, ChatOutboxOptions, OutboxEntry, OutboxEnqueueInput } from '../../engine';
 export { policyEditionQuery } from './policyEditions';
 export type { PolicyDocument, PolicyEdition, PolicyLanguage, PolicyTextSection } from './policyEditions';
+export { messageGroupTime } from './messageGroupTime';

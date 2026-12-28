@@ -2,12 +2,15 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { prepareImage } from '@chatic/host-web-browser';
+
 import { CreateChannelDialog } from './CreateChannelDialog';
 
 const createChannelMock = jest.fn();
 const updateChannelMock = jest.fn();
 const toastMock = jest.fn();
 const navigateMock = jest.fn();
+const mockSelectedCloudAvatar = jest.fn();
 const friendsFor = jest.fn();
 let mockFriends: { id: string; name: string }[] = [];
 
@@ -24,6 +27,7 @@ jest.mock('../../onboarding/hooks/useNewRoomFriends', () => ({
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         session: { useSessionSelection: () => ({ selectedSiteId: 'site-1' }) },
+        avatar: { selectedCloudAvatar: (change: unknown) => mockSelectedCloudAvatar(change) },
     })
 );
 jest.mock('@chatic/host-web-browser', () => ({ AVATAR_IMAGE: {}, prepareImage: jest.fn() }));
@@ -138,9 +142,55 @@ describe('CreateChannelDialog', () => {
             userIds: ['u1', 'u2'],
         });
         await waitFor(() =>
-            expect(updateChannelMock).toHaveBeenCalledWith({ channelId: 'ch-1', desc: '바다로\n갑니다' })
+            expect(updateChannelMock).toHaveBeenCalledWith({ channelId: 'ch-1', desc: '바다로\n갑니다' }, undefined)
         );
         expect(await screen.findByRole('button', { name: 'createChannel.start' })).toBeInTheDocument();
+    });
+
+    it('saves a picked photo on the new room, apart from the create', async () => {
+        const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
+        (prepareImage as jest.Mock).mockResolvedValue({ avatar: 'data:new', file: { file, width: 150, height: 150 } });
+        createChannelMock.mockResolvedValue({ id: 'ch-1' });
+        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+
+        typeName('여름 여행');
+        press(next());
+        await act(async () => {
+            fireEvent.change(screen.getByTestId('photo-album-input'), {
+                target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+            });
+        });
+        press(next());
+        press(button('createChannel.submit'));
+
+        await waitFor(() =>
+            expect(updateChannelMock).toHaveBeenCalledWith({ channelId: 'ch-1' }, { file, dataUrl: 'data:new' })
+        );
+        expect(createChannelMock).toHaveBeenCalledWith({ stereo: 'private', name: '여름 여행' });
+    });
+
+    it('makes no room when the photo cannot be uploaded, and keeps the photo for another try', async () => {
+        const file = new File(['y'], 'small.jpg', { type: 'image/jpeg' });
+        (prepareImage as jest.Mock).mockResolvedValue({ avatar: 'data:new', file: { file, width: 150, height: 150 } });
+        mockSelectedCloudAvatar.mockRejectedValueOnce(new Error('not uploaded'));
+        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+
+        typeName('여름 여행');
+        press(next());
+        await act(async () => {
+            fireEvent.change(screen.getByTestId('photo-album-input'), {
+                target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+            });
+        });
+        press(next());
+        press(button('createChannel.submit'));
+
+        expect(await screen.findByText('createChannel.saveError')).toBeInTheDocument();
+        expect(createChannelMock).not.toHaveBeenCalled();
+        expect(navigateMock).not.toHaveBeenCalled();
+
+        press(button('common.back'));
+        expect(document.querySelector('img')).toHaveAttribute('src', 'data:new');
     });
 
     it('enters the room with a failure toast when the description cannot be saved', async () => {

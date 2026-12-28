@@ -103,6 +103,7 @@ interface ChatImageAttach {
     overlays: ReactNode;
     panelOpen: boolean;
     sendReady: boolean;
+    sendBusyLabel?: string;
     sendPicked: (text: string, mention?: ChatMentionBody) => boolean;
     dropFiles: (files: readonly File[]) => void;
     closePanel: () => void;
@@ -951,6 +952,7 @@ export const useChatImageAttach = ({
         overlays,
         panelOpen,
         sendReady,
+        sendBusyLabel: busy ? t('chat.attach.preparing') : undefined,
         sendPicked,
         dropFiles,
         closePanel: slot.handOver,

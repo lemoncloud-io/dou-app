@@ -31,9 +31,12 @@ an optional secondary one, an optional `progress` and an optional `onBack` — a
 
 ## `PhotoField`
 
-`PhotoField` shows a `ProfileAvatar`; a tap opens a bottom sheet with "Choose from album",
-"Take a photo" and — when there is a photo — "Remove photo", which
-hands back `''`. `readOnly` drops the tap, the sheet and the inputs. Picking goes through
+`PhotoField` takes the saved photo (`current`, an `AvatarRef`) and the unsaved edit (`change`, an
+`AvatarChange`: a picked photo, `null` to clear, `undefined` for untouched) and shows the result. A tap
+opens a bottom sheet with "Choose from album", "Take a photo" and — when a photo shows — "Remove
+photo". Removing the saved photo hands back `null`; removing one that was only picked hands back
+`undefined`, so nothing is left to save. The field never uploads: the save does
+([avatars](../../../../libs/core/data/docs/uploads/avatars.md)). `readOnly` drops the tap, the sheet and the inputs. Picking goes through
 `usePickImage` (`app/hooks`), which owns two hidden inputs: the album one and a camera one with
 `capture="environment"`. Where the host reports a camera permission, the camera input is clicked
 only once access is granted: a WebView without the permission ignores a capture input silently. If

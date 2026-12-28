@@ -1,4 +1,4 @@
-import type { SubWebViewCloseReason } from '@chatic/bridge-messages';
+import type { SubWebViewCloseReason, SubWebViewMenuAction, SubWebViewMiniApp } from '@chatic/bridge-messages';
 
 import {
     fitsSubWebViewData,
@@ -16,6 +16,21 @@ import type {
     SubWebViewOpenResult,
 } from './types';
 
+export const SUB_WEBVIEW_MINI_APP_NAME_MAX = 100;
+export const SUB_WEBVIEW_MINI_APP_ICON_MAX = 2048;
+
+const miniAppOf = (value: unknown): SubWebViewMiniApp | null => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const { name, icon, mine } = value as { name?: unknown; icon?: unknown; mine?: unknown };
+    if (typeof name !== 'string' || !name.trim() || name.length > SUB_WEBVIEW_MINI_APP_NAME_MAX) return null;
+    if (icon !== undefined) {
+        if (typeof icon !== 'string' || icon.length > SUB_WEBVIEW_MINI_APP_ICON_MAX) return null;
+        if (!/^https:\/\//i.test(icon)) return null;
+    }
+    if (mine !== undefined && typeof mine !== 'boolean') return null;
+    return { name: name.trim(), ...(icon ? { icon } : {}), ...(mine ? { mine: true } : {}) };
+};
+
 let sequence = 0;
 const defaultViewId = () => `sub-${Date.now().toString(36)}-${++sequence}`;
 
@@ -32,8 +47,16 @@ export class SubWebViewService implements ISubWebViewService {
         return this.view;
     }
 
-    open(request: { url: unknown; title?: unknown; params?: unknown; appId?: unknown }): SubWebViewOpenResult {
+    open(request: {
+        url: unknown;
+        title?: unknown;
+        params?: unknown;
+        appId?: unknown;
+        miniApp?: unknown;
+    }): SubWebViewOpenResult {
         const { url, title, params, appId } = request;
+        const miniApp = request.miniApp === undefined ? undefined : miniAppOf(request.miniApp);
+        if (miniApp === null) return { ok: false, code: 'INVALID' };
         if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return { ok: false, code: 'INVALID' };
         if (title !== undefined && typeof title !== 'string') return { ok: false, code: 'INVALID' };
         if (params !== undefined && !isSubWebViewParams(params)) return { ok: false, code: 'INVALID' };
@@ -51,6 +74,7 @@ export class SubWebViewService implements ISubWebViewService {
             ...(title ? { title } : {}),
             params: params ?? {},
             ...(appId ? { appId } : {}),
+            ...(miniApp ? { miniApp } : {}),
             trust,
         };
         this.view = view;
@@ -58,12 +82,24 @@ export class SubWebViewService implements ISubWebViewService {
         return { ok: true, view };
     }
 
-    close(viewId: unknown, reason: SubWebViewCloseReason, result?: unknown): SubWebViewCloseResult {
+    close(
+        viewId: unknown,
+        reason: SubWebViewCloseReason,
+        result?: unknown,
+        action?: SubWebViewMenuAction
+    ): SubWebViewCloseResult {
         if (typeof viewId !== 'string' || !viewId) return { ok: false, code: 'INVALID' };
         if (!fitsSubWebViewData(result)) return { ok: false, code: 'INVALID' };
         if (this.view?.viewId !== viewId) return { ok: false, code: 'NOT_OPEN' };
         this.view = null;
-        this.emit({ type: 'closed', viewId, reason, notifyHost: true, ...(result !== undefined ? { result } : {}) });
+        this.emit({
+            type: 'closed',
+            viewId,
+            reason,
+            notifyHost: true,
+            ...(result !== undefined ? { result } : {}),
+            ...(action ? { action } : {}),
+        });
         return { ok: true };
     }
 

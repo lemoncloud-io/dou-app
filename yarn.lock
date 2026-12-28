@@ -3396,10 +3396,10 @@
   dependencies:
     lemon-model "^1.1.1"
 
-"@lemoncloud/chatic-backend-api@^5.26.1206":
-  version "5.26.1206"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-backend-api/-/chatic-backend-api-5.26.1206.tgz#9a526d1f83290f5b8ca1ecf055e33941b37f4dd4"
-  integrity sha512-Z2jJqQpQ89M73Us20/S5PNrpN23sJ/eGrIoc0K8XvTwJp0f+smJB3O6wO0Wx8Uf6xRPNC6vOOVyuMHEuo8DxFg==
+"@lemoncloud/chatic-backend-api@5.26.1207":
+  version "5.26.1207"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-backend-api/-/chatic-backend-api-5.26.1207.tgz#84a6579fc16bfb4381dc2ac3a3167e4ba2a914ae"
+  integrity sha512-TJSJlKwcPmaEmqBMsj4rdY15mY7kFF2ZGW/gKnUmBP4sTWbXbFZKkHyneRtJJVY3wYJGPFws3FsYO11VMQYnuA==
   dependencies:
     lemon-model "^5.0.4"
 
@@ -3424,24 +3424,24 @@
   dependencies:
     lemon-model "^1.1.1"
 
-"@lemoncloud/chatic-socials-api@5.26.1104":
-  version "5.26.1104"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-socials-api/-/chatic-socials-api-5.26.1104.tgz#e9097666ea9bc8b76f882d8ab840503961d93564"
-  integrity sha512-cjYanriiPv4Qnk3QET07ObM/uxXzSxdfqlQLvvTGXsm5oiALWv1oOtcSCjVZGGAUGaStKdN7CFqv2RCKY5mjLA==
+"@lemoncloud/chatic-socials-api@5.26.1113":
+  version "5.26.1113"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-socials-api/-/chatic-socials-api-5.26.1113.tgz#65bb5a837f19c1f30a0dfd1f5b9dbb7064a0fc7a"
+  integrity sha512-T4Mrc4WnSwlo5BRzuzDPO02+1szdEgXPFhe/t4K7C0TbHVtu6WfNqZAYZWnkMg6W5KkP2gz49nAxyJsC1VenIQ==
   dependencies:
     lemon-model "^5.0.4"
 
-"@lemoncloud/chatic-sockets-api@5.26.1216":
-  version "5.26.1216"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-api/-/chatic-sockets-api-5.26.1216.tgz#5b0da10727503e6f8c02c1e82e78a199f52b0a47"
-  integrity sha512-uIgFnRvotEts2nzAPdFi728qeHVxWYi5KcEPq3vksKeppHrl5k6ConvxKGF5NEcVBlOjWR+JEKI2ZrtUalQWLg==
+"@lemoncloud/chatic-sockets-api@5.26.1219":
+  version "5.26.1219"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-api/-/chatic-sockets-api-5.26.1219.tgz#0c92d835b3ef60918d0cce3df2ffe9ccde24012c"
+  integrity sha512-QsYYUEljU6PEdnVrlUFg5UNkJMFd/z+KO4bbXHr5qfqZZui46O8qqwQYwQg4JzLZp0CXnyTUeX96gundogusjA==
   dependencies:
     lemon-model "^5.0.4"
 
-"@lemoncloud/chatic-sockets-lib@0.13.0":
-  version "0.13.0"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-lib/-/chatic-sockets-lib-0.13.0.tgz#d57e6f86f15b6549aaacf47360d44cfc90381d56"
-  integrity sha512-le8W3GkUhG6dRu95sVVMlZpsrKhPjCBJIFPF33PzKG50B04PFZS9Jc1p8osztkJcvemywMSUMG4HycZy3kux7w==
+"@lemoncloud/chatic-sockets-lib@0.14.0":
+  version "0.14.0"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-lib/-/chatic-sockets-lib-0.14.0.tgz#e5d202a9f3dbc351ca56e62aad1b8e626c34cf52"
+  integrity sha512-btP4/GyiDfpA3m0BgpY4XhUboPbzLk8nNjjr+kHS0lNRpsGGDO+iLIKmbzOVGw1m9wnX3UJL8IIktOGguowXPA==
 
 "@lemoncloud/hybrid-shell@^0.11.0":
   version "0.11.0"

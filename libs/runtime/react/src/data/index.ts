@@ -18,6 +18,7 @@ export { useSendImages } from './hooks/useSendImages';
 export { useSwitchGuard } from './hooks/useSwitchGuard';
 export type { LiveSelection, SwitchGuard } from './hooks/useSwitchGuard';
 export { useImageSendProgress } from './hooks/imageSendProgress';
+export { useSentImagePreviews } from './hooks/sentImagePreviews';
 export type {
     PreparedShellVideo,
     PrepareVideoPort,

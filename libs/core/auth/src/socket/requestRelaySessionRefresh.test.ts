@@ -348,6 +348,59 @@ describe('requestRelaySessionRefresh — 중복 억제', () => {
         expect(manager.getClient).toHaveBeenCalledTimes(readsAfterFirstAttempt);
     });
 
+    it('keeps absorbing an "expired" memo when a refresh started before a reset ends still handshaking', async () => {
+        const { manager: previous, finishHandshake } = handshakingManager(makeAuth());
+        const beforeReset = requestRelaySessionRefresh({ manager: previous });
+        await flush();
+
+        resetRelayRefreshCoalescing();
+
+        const auth = makeAuth({ state: 'expired' });
+        const client = { auth, state: 'connected' };
+        const manager = {
+            getClient: jest.fn(() => client),
+            isSlotVerified: jest.fn(() => true),
+        } as unknown as ISocketManager;
+        await expect(requestRelaySessionRefresh({ manager })).resolves.toBe(false);
+        const readsAfterFirstAttempt = (manager.getClient as jest.Mock).mock.calls.length;
+
+        finishHandshake(false);
+        await expect(beforeReset).resolves.toBe(false);
+
+        await expect(requestRelaySessionRefresh({ manager })).resolves.toBe(false);
+        expect(manager.getClient).toHaveBeenCalledTimes(readsAfterFirstAttempt);
+    });
+
+    it('still drops a "still handshaking" memo when a refresh started before a reset ends verified', async () => {
+        const previousAuth = makeAuth();
+        const { manager: previous, finishHandshake } = handshakingManager(previousAuth);
+        void requestRelaySessionRefresh({ manager: previous });
+        await flush();
+
+        resetRelayRefreshCoalescing();
+
+        const auth = makeAuth();
+        const client = { auth, state: 'connected' };
+        let verified = false;
+        const manager = {
+            getClient: jest.fn(() => client),
+            isSlotVerified: jest.fn(() => verified),
+            waitUntilSlotVerified: jest.fn(async () => false),
+        } as unknown as ISocketManager;
+        await expect(requestRelaySessionRefresh({ manager })).resolves.toBe(false);
+
+        finishHandshake(true);
+        await flush();
+        expect(previousAuth.refresh).toHaveBeenCalledTimes(1);
+
+        verified = true;
+        const pending = requestRelaySessionRefresh({ manager });
+        expect(auth.refresh).toHaveBeenCalledTimes(1);
+
+        auth.finishRefresh();
+        await expect(pending).resolves.toBe(true);
+    });
+
     it('메모 창이 지나면 다시 시도한다 — 캐시가 아니라 버스트 흡수기다', async () => {
         jest.useFakeTimers();
         try {

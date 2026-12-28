@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { recordAvatar } from '@chatic/runtime-react';
+
 import { Check, Search } from 'lucide-react';
 
 import {
     cn,
-    Avatar,
-    AvatarFallback,
-    AvatarImage,
     Button,
     Dialog,
     DialogContent,
@@ -19,13 +18,13 @@ import {
 
 import {
     MobileAppPointer,
-    avatarStyle,
     displayName,
     focusComposerIfDropped,
     resolveDisplay,
     useDisplayProfile,
     useSiteProfileMap,
     toastFailure,
+    RecordAvatar,
 } from '../../../shared';
 import { useAddMembers, useInviteCandidates, type InviteCandidate } from '../hooks';
 import { channelActionErrorKey } from '../utils';
@@ -52,7 +51,7 @@ export const AddMembersDialog = ({ open, onOpenChange, channelId }: AddMembersDi
         if (!q) return candidates;
         return candidates.filter(
             c =>
-                resolveDisplay(placeProfiles[c.id ?? ''], displayName(c), c.thumbnail)
+                resolveDisplay(placeProfiles[c.id ?? ''], displayName(c), undefined)
                     .name.toLowerCase()
                     .includes(q) ||
                 displayName(c).toLowerCase().includes(q) ||
@@ -197,7 +196,7 @@ interface CandidateRowProps {
 }
 
 const CandidateRow = ({ candidate, isSelected, onToggle, disabled }: CandidateRowProps) => {
-    const { name, thumbnail } = useDisplayProfile(candidate.id ?? '', displayName(candidate), candidate.thumbnail);
+    const { name, avatar } = useDisplayProfile(candidate.id ?? '', displayName(candidate), recordAvatar(candidate));
     const initial = name.charAt(0).toUpperCase() || '?';
 
     return (
@@ -212,12 +211,15 @@ const CandidateRow = ({ candidate, isSelected, onToggle, disabled }: CandidateRo
                 isSelected && 'bg-accent'
             )}
         >
-            <Avatar className="size-8 shrink-0">
-                {thumbnail && <AvatarImage src={thumbnail} alt={name} />}
-                <AvatarFallback className="text-micro font-semibold" style={avatarStyle(candidate.id || name)}>
-                    {initial}
-                </AvatarFallback>
-            </Avatar>
+            <RecordAvatar
+                avatar={avatar}
+                alt={name}
+                className="size-8 shrink-0"
+                fallbackClassName="text-micro font-semibold"
+                colorSeed={candidate.id || name}
+            >
+                {initial}
+            </RecordAvatar>
             <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-callout text-foreground">{name}</span>
                 <span className="truncate text-caption text-muted-foreground">{candidate.viaChannels.join(', ')}</span>

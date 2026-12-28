@@ -107,7 +107,7 @@ test('the account photo is removed, and a failed save stays on the screen and sa
     refuse = false;
     await done.click();
     await expect.poll(() => currentPath(page)).toBe('/mypage');
-    expect(backend.sent('user.update').at(-1)?.data).toMatchObject({ photo: '' });
+    expect(backend.sent('user.update').at(-1)?.data).toMatchObject({ uploadId: '', photo: '' });
     await expect(photo).toHaveCount(0);
     await evidence.shot('My page is back on the default icon');
 });

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { logger } from '@chatic/logger';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { accountAvatar } from '@chatic/runtime-react';
 
 import { Text, TextField } from '@chatic/design-system-components-mobile';
 
@@ -12,6 +13,8 @@ import { useMyUser } from '../../../hooks';
 import { haptics } from '../../../bridge/haptics';
 import { EditScreen } from '../../../ui/components/EditScreen';
 import { PhotoField } from '../../../ui/components/PhotoField';
+
+import type { AvatarChange } from '../../../utils/prepareAvatar';
 
 const MAX_NAME_LENGTH = 30;
 
@@ -23,30 +26,26 @@ export const ProfileEditPage = () => {
     const { toast } = useToast();
 
     const baselineOf = (source: typeof profile) =>
-        source ? { name: (source.name || '').slice(0, MAX_NAME_LENGTH), imageUrl: source.photo || '' } : null;
+        source ? { name: (source.name || '').slice(0, MAX_NAME_LENGTH) } : null;
     const [baseline, setBaseline] = useState(() => baselineOf(profile));
     const [name, setName] = useState(baseline?.name ?? '');
-    const [imageUrl, setImageUrl] = useState(baseline?.imageUrl ?? '');
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [imageSizeError, setImageSizeError] = useState(false);
 
     if (!baseline && profile) {
         const seeded = baselineOf(profile);
         setBaseline(seeded);
         if (!name && seeded?.name) setName(seeded.name);
-        if (!imageUrl && seeded?.imageUrl) setImageUrl(seeded.imageUrl);
     }
 
-    const hasChanges = !!baseline && (name !== baseline.name || imageUrl !== baseline.imageUrl);
+    const hasChanges = !!baseline && (name !== baseline.name || avatar !== undefined);
     const isValid = name.trim().length > 0 && name.length <= MAX_NAME_LENGTH;
 
     const handleSave = async () => {
         if (!isValid || !hasChanges) return false;
 
         try {
-            await updateProfile({
-                name: name.trim(),
-                photo: imageUrl !== baseline?.imageUrl ? imageUrl : undefined,
-            });
+            await updateProfile({ name: name.trim(), avatar });
 
             haptics.play('success');
             toast({ title: t('profileEdit.saveSuccess') });
@@ -78,9 +77,10 @@ export const ProfileEditPage = () => {
         >
             <div className="flex flex-col gap-8 py-10">
                 <PhotoField
-                    value={imageUrl}
+                    change={avatar}
+                    current={accountAvatar(profile)}
                     onChange={next => {
-                        setImageUrl(next);
+                        setAvatar(next);
                         setImageSizeError(false);
                     }}
                     onError={() => setImageSizeError(true)}

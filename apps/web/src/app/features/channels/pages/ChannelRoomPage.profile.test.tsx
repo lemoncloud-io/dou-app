@@ -2,11 +2,13 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import type { AvatarRef } from '@chatic/runtime-react';
+
 import type { ClientChatView, DomainChannel } from '../types';
 
 let mockChannel: (Partial<DomainChannel> & { isSelfChat?: boolean }) | null = null;
 let mockMessages: Partial<ClientChatView>[] = [];
-let mockDmPeer: { id: string; profileNick?: string; thumbnail?: string } | null = null;
+let mockDmPeer: { id: string; profileNick?: string; avatar?: AvatarRef } | null = null;
 let mockProfileMap = new Map<string, { nick?: string; thumbnail?: string }>();
 const mockNavigate = jest.fn();
 let mockHeaderProps: Record<string, any> = {};
@@ -139,7 +141,7 @@ jest.mock('../components/ChatImageAttach', () => ({
 }));
 jest.mock('../lib', () => ({
     ...jest.requireActual('../lib/channelStereoPolicy'),
-    resolveChannelAvatar: () => ({ src: undefined }),
+    resolveChannelAvatar: () => ({ avatar: { kind: 'none' } }),
 }));
 jest.mock('../hooks', () => ({
     useStartDm: () => mockUseStartDm(),
@@ -234,7 +236,11 @@ describe('ChannelRoomPage — opening a sender from their message', () => {
         fireEvent.click(screen.getByTestId('sender-m1'));
 
         expect(screen.getByTestId('profile-dialog')).toBeInTheDocument();
-        expect(mockDialogProps.member).toEqual({ id: 'peer', name: 'place nick', avatar: 'https://x/peer.png' });
+        expect(mockDialogProps.member).toEqual({
+            id: 'peer',
+            name: 'place nick',
+            avatar: { kind: 'inline', src: 'https://x/peer.png' },
+        });
         expect(mockDialogProps.canKick).toBe(false);
         expect(mockDialogProps.memberIsOwner).toBe(false);
     });
@@ -265,7 +271,7 @@ describe('ChannelRoomPage — opening a sender from their message', () => {
         act(() => mockDialogProps.onOpenChange(false));
 
         expect(screen.queryByTestId('profile-dialog')).not.toBeInTheDocument();
-        expect(mockDialogProps.member).toEqual({ id: 'peer', name: 'peer name', avatar: undefined });
+        expect(mockDialogProps.member).toEqual({ id: 'peer', name: 'peer name', avatar: { kind: 'none' } });
     });
 });
 
@@ -335,7 +341,7 @@ describe('ChannelRoomPage — the header', () => {
 
     it("opens a 1:1 peer's profile from the avatar and title", () => {
         mockChannel = { id: 'ch1', cid: 'cloud-a', stereo: 'dm', ownerId: 'me', memberIds: ['me', 'peer'] };
-        mockDmPeer = { id: 'peer', profileNick: 'place nick', thumbnail: 'https://x/peer.png' };
+        mockDmPeer = { id: 'peer', profileNick: 'place nick', avatar: { kind: 'inline', src: 'https://x/peer.png' } };
         mockProfileMap = new Map([['peer', { nick: 'place nick', thumbnail: 'https://x/peer.png' }]]);
 
         render(<ChannelRoomPage />);
@@ -344,7 +350,11 @@ describe('ChannelRoomPage — the header', () => {
         act(() => mockHeaderProps.onIdentityClick());
 
         expect(screen.getByTestId('profile-dialog')).toBeInTheDocument();
-        expect(mockDialogProps.member).toEqual({ id: 'peer', name: 'place nick', avatar: 'https://x/peer.png' });
+        expect(mockDialogProps.member).toEqual({
+            id: 'peer',
+            name: 'place nick',
+            avatar: { kind: 'inline', src: 'https://x/peer.png' },
+        });
         expect(mockDialogProps.canKick).toBe(false);
     });
 

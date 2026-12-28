@@ -7,6 +7,7 @@ import { Text, TextField, Textarea } from '@chatic/design-system-components-mobi
 
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 import { useSetMyPlaceProfile } from '../../../hooks';
+import type { AvatarChange } from '../../../utils/prepareAvatar';
 import { usePlaceProfileStep } from '../../../ui/components/PlaceProfileStep';
 import { PhotoField } from '../../../ui/components/PhotoField';
 import { StepFlowDialog, type StepFlowNotice, type StepFlowStep } from '../../../ui/components/StepFlowDialog';
@@ -32,7 +33,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
 
     const [stage, setStage] = useState<Stage>('name');
     const [name, setName] = useState('');
-    const [thumbnail, setThumbnail] = useState('');
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [desc, setDesc] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [notice, setNotice] = useState<StepFlowNotice | null>(null);
@@ -43,7 +44,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
         if (open) {
             setStage('name');
             setName('');
-            setThumbnail('');
+            setAvatar(undefined);
             setDesc('');
             setSubmitting(false);
             setNotice(null);
@@ -68,8 +69,8 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                 const trimmedDesc = desc.trim();
                 const created = await placeRepository.createPlace({
                     name: trimmed,
-                    thumbnail: thumbnail || undefined,
                     desc: trimmedDesc || undefined,
+                    ...(await runtime.avatar.selectedCloudAvatar(avatar)),
                 });
                 place = { id: created.id, name: created.name || trimmed };
                 setUnswitchedPlace(place);
@@ -134,9 +135,9 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
         body: (
             <>
                 <PhotoField
-                    value={thumbnail}
+                    change={avatar}
                     onChange={next => {
-                        setThumbnail(next);
+                        setAvatar(next);
                         setNotice(null);
                     }}
                     onError={() => setNotice({ variant: 'error', message: t('createPlace.imageSizeError') })}
@@ -194,7 +195,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
             dirty={
                 stage === 'profile'
                     ? profile.dirty
-                    : !isCreated && !unswitchedPlace && (trimmed.length > 0 || !!thumbnail || desc.trim().length > 0)
+                    : !isCreated && !unswitchedPlace && (trimmed.length > 0 || !!avatar || desc.trim().length > 0)
             }
             exit={
                 stage === 'profile'

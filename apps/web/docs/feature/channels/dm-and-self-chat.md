@@ -349,18 +349,19 @@ winning even if they rename themselves.
 
 ## Avatars
 
-`resolveChannelAvatar` returns both the photo and the placeholder glyph, because they key off the
-same branch:
+`resolveChannelAvatar` returns both the image (an `AvatarRef`,
+[avatars](../../../../../libs/core/data/docs/uploads/avatars.md)) and the placeholder glyph, because they
+key off the same branch:
 
-| Stereo | Photo                                            | Glyph  |
-| ------ | ------------------------------------------------ | ------ |
-| self   | `channel.thumbnail`, else my place-profile photo | person |
-| dm     | the peer's place-profile photo                   | person |
-| else   | `channel.thumbnail`                              | group  |
+| Stereo | Photo                                             | Glyph  |
+| ------ | ------------------------------------------------- | ------ |
+| self   | the room's own image, else my place-profile photo | person |
+| dm     | the peer's place-profile photo                    | person |
+| else   | the room's own image                              | group  |
 
 A self chat's own photo is set from its name dialog (`JoinNickDialog`, self variant) with
 `channel.update`, the call a group room's photo uses; the room has one member, so nobody else sees it.
-Until one is set the room shows my place-profile photo. A DM ignores `channel.thumbnail` entirely: no
+Until one is set the room shows my place-profile photo. A DM ignores the room's image entirely: no
 UI sets one, and the row stands for the person on the other side. Deciding the glyph separately per
 screen is how a group ends up with a one-person glyph in the home list and a chat-bubble
 placeholder in settings.
@@ -375,7 +376,7 @@ own name and face as the person I am talking to.
 Two hooks wrap it, one per surface shape:
 
 - **`useDmPeer(channel, members, profileMap, userId)`** for a single room. `profileNick` and
-  `thumbnail` are both the place profile only; `cloudName` is the peer's member record, screened by
+  `avatar` are both the place profile only; `cloudName` is the peer's member record, screened by
   `peerCloudNameOf`, which the title chain reads for a cloud 1:1 only. A profile is per-place, so the
   member cache's account-wide avatar is a photo the peer never chose for this place — showing it put
   a face in the room header and settings that the home row (which never had it) did not show. With no

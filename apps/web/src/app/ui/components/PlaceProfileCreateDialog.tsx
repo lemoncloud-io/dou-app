@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StepFlowDialog, type StepFlowStep } from './StepFlowDialog';
 import { usePlaceProfileStep } from './PlaceProfileStep';
 
+import type { AvatarChange } from '../../utils/prepareAvatar';
 import type { PlaceProfileExitCopy } from './PlaceProfileForm';
 
 export interface PlaceProfileEntry {
@@ -20,7 +21,7 @@ interface PlaceProfileCreateDialogProps {
     onExit: () => void;
     exit?: PlaceProfileExitCopy;
     dismissible?: boolean;
-    onSubmit: (value: { nick: string; thumbnail?: string }) => Promise<void>;
+    onSubmit: (value: { nick: string; avatar?: AvatarChange }) => Promise<void>;
     entry?: PlaceProfileEntry;
 }
 

@@ -10,6 +10,7 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ROUTES } from '../../../routes/paths';
+import type { AvatarChange } from '../../../utils/prepareAvatar';
 import { useChannelMutations, useCreateChannel } from '../../channels/hooks';
 import { PhotoField } from '../../../ui/components/PhotoField';
 import { StepFlowDialog, type StepFlowNotice, type StepFlowStep } from '../../../ui/components/StepFlowDialog';
@@ -38,7 +39,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
 
     const [stage, setStage] = useState<Stage>('name');
     const [name, setName] = useState('');
-    const [thumbnail, setThumbnail] = useState('');
+    const [avatar, setAvatar] = useState<AvatarChange>();
     const [desc, setDesc] = useState('');
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [submitting, setSubmitting] = useState(false);
@@ -53,7 +54,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
         if (open) {
             setStage('name');
             setName('');
-            setThumbnail('');
+            setAvatar(undefined);
             setDesc('');
             setSelectedIds([]);
             setSubmitting(false);
@@ -78,11 +79,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
 
     const saveDetail = async (channelId: string, trimmedDesc: string): Promise<boolean> => {
         try {
-            await updateChannel({
-                channelId,
-                ...(thumbnail && { thumbnail }),
-                ...(trimmedDesc && { desc: trimmedDesc }),
-            });
+            await updateChannel({ channelId, ...(trimmedDesc && { desc: trimmedDesc }) }, avatar);
             return true;
         } catch (error) {
             logger.error('CHANNEL', 'Failed to save the new group room photo or description', { error });
@@ -96,12 +93,13 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
         setNotice(null);
         try {
             const trimmedDesc = desc.trim();
+            await runtime.avatar.selectedCloudAvatar(avatar);
             const channel = await createChannel({
                 stereo: 'private',
                 name: trimmed,
                 ...(selectedIds.length > 0 && { userIds: selectedIds }),
             });
-            const hasDetail = !!thumbnail || trimmedDesc.length > 0;
+            const hasDetail = !!avatar || trimmedDesc.length > 0;
             if (channel.id && hasDetail && !(await saveDetail(channel.id, trimmedDesc))) {
                 toast({ title: t('createChannel.detailSaveError'), variant: 'destructive' });
                 flushSync(() => onOpenChange(false));
@@ -161,9 +159,9 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
         body: (
             <>
                 <PhotoField
-                    value={thumbnail}
+                    change={avatar}
                     onChange={next => {
-                        setThumbnail(next);
+                        setAvatar(next);
                         setNotice(null);
                     }}
                     onError={() => setNotice({ variant: 'error', message: t('createChannel.imageSizeError') })}
@@ -257,7 +255,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
             title={t('createChannel.title')}
             step={step}
             busy={submitting}
-            dirty={stage !== 'done' && (trimmed.length > 0 || !!thumbnail || desc.trim().length > 0)}
+            dirty={stage !== 'done' && (trimmed.length > 0 || !!avatar || desc.trim().length > 0)}
             exit={{
                 title: t('createChannel.exitTitle'),
                 description: t('createChannel.exitDescription'),

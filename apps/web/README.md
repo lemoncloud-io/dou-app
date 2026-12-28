@@ -390,7 +390,9 @@ Two adapters are this app's own (`config/adapters/`), because the library's do n
 `engine.mirror` takes the app's own settle (`config/adapters/engine.ts`), which records who holds the
 session for the log context the moment it is settled, so the boot's own lines carry it. Checkout's store
 purchase is `@chatic/host-web-mobile-shell`'s `mobileShellStoreCheckout`, handed `webClient`; the website
-hand-off stays in `config/adapters/checkout/`. The other host ports are declared the same way, from
+hand-off is `@chatic/host-web-browser`'s `webCheckout`, and inside a shell
+`@chatic/runtime-hybrid-web`'s `hybridWebCheckout`, handed whether this is a production build
+(`config/adapters/checkout/`). The other host ports are declared the same way, from
 `@chatic/host-web-mobile-shell` and `@chatic/host-web-browser` ([host ports](./docs/bridge/host-ports.md)).
 
 What stays in `main.tsx`, as app policy around the start: the unsettled screen and the session-owner
