@@ -3,5 +3,7 @@
     "knip": "observe",
     "jscpd": "observe",
     "testTypecheck": "enforce",
-    "boundaryDisable": "enforce"
+    "boundaryDisable": "enforce",
+    "platformApi": "enforce",
+    "webDesktopDuplication": "enforce"
 }

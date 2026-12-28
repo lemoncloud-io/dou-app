@@ -1,6 +1,8 @@
 const path = require('path');
 
 const { findBoundaryDisables } = require('../ratchet/boundary-disable');
+const { findPlatformAccess } = require('../ratchet/platform-api');
+const { crossPairs } = require('../ratchet/web-desktop-duplication');
 
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
 const TEST = /(?:\.(?:test|spec)\.[cm]?[jt]sx?$)|(?:(?:^|\/)__tests__\/)|(?:(?:^|\/)__mocks__\/)/;
@@ -98,9 +100,6 @@ const guarded = (repo, patterns, { workflows = false } = {}) =>
         return patterns.every(pattern => pattern.test(text));
     });
 
-const PLATFORM_APIS =
-    /navigator\.(?:clipboard|share|mediaDevices|vibrate|geolocation|permissions|serviceWorker)\b|window\.open\(|Notification\.requestPermission\(/g;
-
 const RETIRED_MENTION =
     /\b(?:was|were|former|formerly|old|older|until|renamed|retired|gone|removed|no longer|used to|there is no|does not exist)\b/i;
 
@@ -157,17 +156,11 @@ const METRICS = [
         id: 'A3',
         title: 'app feature code calling platform APIs or importing @chatic/bridge-client',
         measure(repo) {
-            const files = repo.files.filter(
-                file => /^apps\/[^/]+\/src\/app\/features\//.test(file) && isCode(file) && !isTest(file)
-            );
-            const platformCalls = findAll(repo, files, PLATFORM_APIS);
-            const bridgeImports = files
-                .filter(file => /from\s+['"]@chatic\/bridge-client(?:\/[^'"]*)?['"]/.test(repo.read(file)))
-                .map(file => ({ file, text: '@chatic/bridge-client' }));
+            const { platformCalls, bridgeClientImports } = findPlatformAccess(repo.files, file => repo.read(file));
             return {
-                value: platformCalls.length + bridgeImports.length,
-                parts: { platformCalls: platformCalls.length, bridgeClientImports: bridgeImports.length },
-                findings: [...platformCalls, ...bridgeImports],
+                value: platformCalls.length + bridgeClientImports.length,
+                parts: { platformCalls: platformCalls.length, bridgeClientImports: bridgeClientImports.length },
+                findings: [...platformCalls, ...bridgeClientImports],
             };
         },
     },
@@ -331,6 +324,23 @@ const METRICS = [
             );
             const findings = findAll(repo, files, /^(?:export\s+)?let\s[^\n]*/gm);
             return { value: findings.length, findings };
+        },
+    },
+    {
+        id: 'A10',
+        title: 'lines jscpd finds copied between apps/web and apps/desktop-web (non-test code)',
+        measure(repo) {
+            const pairs = repo.webDesktopDuplication ? crossPairs(repo.webDesktopDuplication()) : [];
+            const lines = pairs.reduce((sum, duplicate) => sum + duplicate.lines, 0);
+            return {
+                value: lines,
+                parts: { clones: pairs.length, lines },
+                findings: pairs.map(duplicate => ({
+                    file: `${duplicate.firstFile.name}:${duplicate.firstFile.start}`,
+                    text: `${duplicate.secondFile.name}:${duplicate.secondFile.start}`,
+                    lines: duplicate.lines,
+                })),
+            };
         },
     },
 ];

@@ -315,6 +315,33 @@ jobs:
                   fi
                   node "$JUDGE/scripts/ratchet.js" check --only testTypecheck ${BASE:+--reference "$BASE"}
 
+            # Platform API calls and bridge-client imports in app feature code, and lines copied between
+            # apps/web and apps/desktop-web. A judge from before these checks existed does not know them,
+            # so this tree judges itself until the base carries them.
+            - name: Ratchet · platform API calls in app feature code
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
+              env:
+                  BASE: ${{ needs.base.outputs.judge }}
+                  JUDGE: ${{ steps.judge.outputs.dir }}
+                  RATCHET_ROOT: ${{ github.workspace }}
+              run: |
+                  if ! grep -q '"platformApi"' "$JUDGE/scripts/ratchet/modes.json"; then
+                      JUDGE="$GITHUB_WORKSPACE"
+                  fi
+                  node "$JUDGE/scripts/ratchet.js" check --only platformApi ${BASE:+--reference "$BASE"}
+
+            - name: Ratchet · web ↔ desktop-web copy-paste (jscpd)
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
+              env:
+                  BASE: ${{ needs.base.outputs.judge }}
+                  JUDGE: ${{ steps.judge.outputs.dir }}
+                  RATCHET_ROOT: ${{ github.workspace }}
+              run: |
+                  if ! grep -q '"webDesktopDuplication"' "$JUDGE/scripts/ratchet/modes.json"; then
+                      JUDGE="$GITHUB_WORKSPACE"
+                  fi
+                  node "$JUDGE/scripts/ratchet.js" check --only webDesktopDuplication ${BASE:+--reference "$BASE"}
+
     lint:
         needs: base
         name: lint

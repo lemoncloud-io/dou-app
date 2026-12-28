@@ -53,6 +53,24 @@ describe('architecture-metrics', () => {
         expect(a3.parts).toEqual({ platformCalls: 2, bridgeClientImports: 1 });
     });
 
+    it('counts lines copied between the two web apps, not inside one of them', () => {
+        const side = (name, start) => ({ name, start, end: start + 9 });
+        const repo = repoOf({});
+        repo.webDesktopDuplication = () => ({
+            duplicates: [
+                {
+                    firstFile: side('apps/web/src/a.ts', 1),
+                    secondFile: side('apps/desktop-web/src/b.ts', 4),
+                    lines: 10,
+                },
+                { firstFile: side('apps/web/src/a.ts', 20), secondFile: side('apps/web/src/c.ts', 1), lines: 30 },
+            ],
+        });
+        const a10 = measureAll(repo).find(result => result.id === 'A10');
+        expect(a10.parts).toEqual({ clones: 1, lines: 10 });
+        expect(valueOf({}, 'A10').value).toBe(0);
+    });
+
     it('flags external and implementation imports in the ports, not contract or core ones', () => {
         const a4 = valueOf(
             {
@@ -161,6 +179,6 @@ describe('architecture-metrics', () => {
 
     it('prints a table row per metric', () => {
         const printed = table(measureAll(repoOf({})));
-        expect(printed.split('\n')).toHaveLength(2 + 9);
+        expect(printed.split('\n')).toHaveLength(2 + 10);
     });
 });

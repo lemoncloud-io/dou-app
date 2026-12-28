@@ -66,6 +66,8 @@ describe('gate steps', () => {
             'jscpd',
             'testTypecheck',
             'boundaryDisable',
+            'platformApi',
+            'webDesktopDuplication',
         ]);
         checks.forEach(step => expect(step.cmd.slice(-2)).toEqual(['--reference', 'abc']));
         expect(
@@ -78,7 +80,13 @@ describe('gate steps', () => {
     it('lets the per-file ratchets lower their baselines and no other', () => {
         const steps = buildSteps({ scope: ['run-many'], base: 'abc', only: ['ratchets'] });
         const lowering = steps.filter(step => step.cmd.includes('--lower')).map(step => step.cmd[4]);
-        expect(lowering).toEqual(['source', 'testTypecheck', 'boundaryDisable']);
+        expect(lowering).toEqual([
+            'source',
+            'testTypecheck',
+            'boundaryDisable',
+            'platformApi',
+            'webDesktopDuplication',
+        ]);
         LOWERED_BASELINES.forEach(file => expect(fs.existsSync(path.resolve(__dirname, '../..', file))).toBe(true));
     });
 

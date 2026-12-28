@@ -4,6 +4,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const { measureAll } = require('./metrics');
+const { report: webDesktopDuplication } = require('../ratchet/web-desktop-duplication');
 
 const ROOT = path.resolve(__dirname, '../..');
 
@@ -25,6 +26,7 @@ const workingTree = root => {
     const cache = new Map();
     return {
         files,
+        webDesktopDuplication,
         read(file) {
             if (!cache.has(file)) cache.set(file, fs.readFileSync(path.join(root, file), 'utf8'));
             return cache.get(file);
