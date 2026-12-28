@@ -20,15 +20,18 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: Reached through the contact invite screen, which shows its form only when the owner has a linked phone number and a place profile. Country names follow the display language and have no i18n key, so a row is found by its dial code.
+      note: Reached through the phone verification sheet, which the contact invite screen offers to an owner with no verified phone number. No code is requested. Country names follow the display language and have no i18n key, so a row is found by its dial code.
       actors: [owner]
       seed: chatting
       given:
-          - owner is signed in, has a linked phone number and has a profile in the seeded place
+          - owner is signed in and has no verified phone number
       steps:
           - actor: owner
             do: go to the contact invite screen
             path: /invite/contact
+          - actor: owner
+            do: press the verify button on the prompt to open the phone verification sheet
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
           - actor: owner
             do: open the country sheet from the button before the phone field
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }
@@ -57,11 +60,14 @@ scenarios:
       actors: [owner]
       seed: chatting
       given:
-          - owner is signed in, has a linked phone number and has a profile in the seeded place
+          - owner is signed in and has no verified phone number
       steps:
           - actor: owner
             do: go to the contact invite screen
             path: /invite/contact
+          - actor: owner
+            do: press the verify button on the prompt to open the phone verification sheet
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
           - actor: owner
             do: open the country sheet
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }
@@ -92,11 +98,14 @@ scenarios:
       actors: [owner]
       seed: chatting
       given:
-          - owner is signed in, has a linked phone number and has a profile in the seeded place
+          - owner is signed in and has no verified phone number
       steps:
           - actor: owner
             do: go to the contact invite screen
             path: /invite/contact
+          - actor: owner
+            do: press the verify button on the prompt to open the phone verification sheet
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
           - actor: owner
             do: open the country sheet and find the check mark on the chosen country
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }
@@ -113,11 +122,14 @@ scenarios:
       actors: [owner]
       seed: chatting
       given:
-          - owner is signed in, has a linked phone number and has a profile in the seeded place
+          - owner is signed in and has no verified phone number
       steps:
           - actor: owner
             do: go to the contact invite screen
             path: /invite/contact
+          - actor: owner
+            do: press the verify button on the prompt to open the phone verification sheet
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
           - actor: owner
             do: open the country sheet
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }
@@ -146,6 +158,9 @@ scenarios:
           - actor: owner
             do: go to the contact invite screen
             path: /invite/contact
+          - actor: owner
+            do: press the verify button on the prompt to open the phone verification sheet
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
       expect:
           - actor: owner
             target: { text: 't:phoneInput.countryPlaceholder' }
@@ -165,15 +180,18 @@ scenarios:
       type: navigation
       priority: P1
       status: ready
-      note: The sheet's close button has a hard-coded English name.
+      note: The sheet's close button has a hard-coded English name. The verification sheet under it has a close button too, which a modal sheet hides from the page tools.
       actors: [owner]
       seed: chatting
       given:
-          - owner is signed in, has a linked phone number and has a profile in the seeded place
+          - owner is signed in and has no verified phone number
       steps:
           - actor: owner
             do: go to the contact invite screen
             path: /invite/contact
+          - actor: owner
+            do: press the verify button on the prompt to open the phone verification sheet
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
           - actor: owner
             do: open the country sheet
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }
@@ -204,15 +222,18 @@ scenarios:
       type: restore
       priority: P2
       status: ready
-      note: The sheet's close button has a hard-coded English name.
+      note: The sheet's close button has a hard-coded English name. The verification sheet under it has a close button too, which a modal sheet hides from the page tools.
       actors: [owner]
       seed: chatting
       given:
-          - owner is signed in, has a linked phone number and has a profile in the seeded place
+          - owner is signed in and has no verified phone number
       steps:
           - actor: owner
             do: go to the contact invite screen
             path: /invite/contact
+          - actor: owner
+            do: press the verify button on the prompt to open the phone verification sheet
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
           - actor: owner
             do: open the country sheet
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }
