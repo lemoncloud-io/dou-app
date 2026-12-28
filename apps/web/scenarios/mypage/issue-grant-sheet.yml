@@ -15,7 +15,9 @@ scenarios:
       title: The owner picks a member, access and a lifetime, confirms and sees the done notice
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:
@@ -64,7 +66,9 @@ scenarios:
       title: A key for the owner has its access fixed to everything
       type: permission
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -96,7 +100,9 @@ scenarios:
       title: Picking another member clears the chosen access
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:
@@ -134,7 +140,9 @@ scenarios:
       title: With no access given the next button is off
       type: empty
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:
@@ -232,7 +240,9 @@ scenarios:
       title: Picking no expiry shows a warning line
       type: boundary
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -261,7 +271,9 @@ scenarios:
       title: Closing the confirm dialog returns to the pick step with the choices kept
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -302,7 +314,9 @@ scenarios:
       title: Closing the sheet resets every choice
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -340,7 +354,9 @@ scenarios:
       title: Turning on all apps removes the create apps switch
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:
@@ -378,7 +394,9 @@ scenarios:
       title: A key issued with a name shows that name in the list
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -476,7 +494,9 @@ scenarios:
       title: The key name stops at 40 characters
       type: boundary
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -534,8 +554,9 @@ scenarios:
       title: Reopening the sheet starts at 7 days with no access chosen
       type: restore
       priority: P2
-      status: ready
-      note: The chosen lifetime button carries no selected state, so the missing no expiry warning stands in for the lifetime being back at its default.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows. The chosen lifetime button carries no selected state, so the missing no expiry warning stands in for the lifetime being back at its default.'
       actors: [owner]
       seed: chatting
       given:

@@ -16,7 +16,9 @@ scenarios:
       title: The owner sees spend by hour, spend by period and today's usage
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:
@@ -66,8 +68,9 @@ scenarios:
       title: The previous and next day buttons move the hourly date
       type: happy
       priority: P1
-      status: ready
-      note: The date itself differs every day, so the next day button going on and off again stands in for the move.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn. The date itself differs every day, so the next day button going on and off again stands in for the move.'
       actors: [owner]
       seed: base
       given:
@@ -120,7 +123,9 @@ scenarios:
       title: The by day and by month tabs switch the period unit
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:
@@ -147,8 +152,9 @@ scenarios:
       title: The quick picks set the period to the last week, this month or the last N months
       type: happy
       priority: P1
-      status: ready
-      note: "A chip's pressed state is not an assert key, so the range ending today stands in for the result."
+      status: blocked
+      blocked_by: seed
+      note: "Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn. A chip's pressed state is not an assert key, so the range ending today stands in for the result."
       actors: [owner]
       seed: base
       given:
@@ -176,7 +182,9 @@ scenarios:
       title: The reload button reads both sections again
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:
@@ -202,7 +210,9 @@ scenarios:
       title: A day with no use shows the no data line
       type: empty
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:
@@ -253,9 +263,8 @@ scenarios:
       title: A cloud whose usage is not ready yet shows only a notice
       type: error
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs a cloud whose usage read answers 409 because it is still being set up; no seed has one.
+      status: ready
+      note: Runs while the seeded cloud answers the usage read with 409 cloud not ready.
       actors: [owner]
       seed: base
       given:
@@ -302,7 +311,9 @@ scenarios:
       title: The owner enters from the usage row of the cloud hub
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:
@@ -330,7 +341,9 @@ scenarios:
       title: The today chip brings the hourly date back to today
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:
@@ -436,8 +449,9 @@ scenarios:
       title: Where the money went switches between the chosen period and the viewed day
       type: happy
       priority: P2
-      status: ready
-      note: The day tab is named by a locale-formatted date, not by the app's copy, so it is found as the tab beside the chosen period tab.
+      status: blocked
+      blocked_by: seed
+      note: "Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn. The day tab is named by a locale-formatted date, not by the app's copy, so it is found as the tab beside the chosen period tab."
       actors: [owner]
       seed: base
       given:
@@ -508,7 +522,9 @@ scenarios:
       title: A period with no data shows the no data line
       type: empty
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:
@@ -604,7 +620,9 @@ scenarios:
       title: At today the next day and next period buttons are off
       type: boundary
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:
@@ -626,8 +644,9 @@ scenarios:
       title: At the 366-day limit the previous buttons are off
       type: boundary
       priority: P2
-      status: ready
-      note: Reaching the limit by day takes the date field or 365 taps, so the scenario reaches it by month, where the same limit turns the previous period button off.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn. Reaching the limit by day takes the date field or 365 taps, so the scenario reaches it by month, where the same limit turns the previous period button off.'
       actors: [owner]
       seed: base
       given:
@@ -762,7 +781,9 @@ scenarios:
       title: A reload goes back to today and the last 7 days
       type: restore
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the usage read with 409 cloud not ready, so no usage is drawn.'
       actors: [owner]
       seed: base
       given:

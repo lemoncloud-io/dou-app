@@ -15,7 +15,9 @@ scenarios:
       title: The owner changes a key's access, saves and sees the saved toast
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:
@@ -59,7 +61,9 @@ scenarios:
       title: With every access turned off the save button is off
       type: empty
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:
@@ -134,7 +138,9 @@ scenarios:
       title: Closing the sheet throws the changed access away
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:
@@ -175,8 +181,9 @@ scenarios:
       title: The sheet shows the key's name and who holds it
       type: happy
       priority: P2
-      status: ready
-      note: The name and the holder are one line, and the holder's name is the seed's, so the key name typed in this run is asserted.
+      status: blocked
+      blocked_by: seed
+      note: "Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows. The name and the holder are one line, and the holder's name is the seed's, so the key name typed in this run is asserted."
       actors: [owner]
       seed: chatting
       given:
@@ -241,8 +248,9 @@ scenarios:
       title: Turning all apps on and off again brings back the saved access
       type: boundary
       priority: P2
-      status: ready
-      note: A key with access rows for named apps needs a seed that does not exist, so the saved create new apps setting stands for the saved access.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows. A key with access rows for named apps needs a seed that does not exist, so the saved create new apps setting stands for the saved access.'
       actors: [owner]
       seed: chatting
       given:
@@ -283,7 +291,9 @@ scenarios:
       title: Opened for another key the sheet is filled with that key's access
       type: restore
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:

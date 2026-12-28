@@ -22,8 +22,9 @@ scenarios:
       title: Each member shows a role, a key count and the active keys
       type: happy
       priority: P0
-      status: ready
-      note: "The role and key count share one line, and the key count alone (mypage.cloudManage.keys.keyCount) would also match the members' active key figure, so the active key row stands in for it."
+      status: blocked
+      blocked_by: seed
+      note: "Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows. The role and key count share one line, and the key count alone (mypage.cloudManage.keys.keyCount) would also match the members' active key figure, so the active key row stands in for it."
       actors: [owner]
       seed: base
       given:
@@ -57,7 +58,9 @@ scenarios:
       title: The owner taps issue on a member and the issue sheet opens
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -138,7 +141,9 @@ scenarios:
       title: A key held by the owner has no change button
       type: permission
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -192,7 +197,9 @@ scenarios:
       title: The owner taps change on a member's key and the change sheet opens
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:
@@ -228,7 +235,9 @@ scenarios:
       title: A member with no key shows the no keys line
       type: empty
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -248,9 +257,8 @@ scenarios:
       title: A failed read of keys or members shows the failure line and a retry button
       type: error
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: Needs the key list or member list read to fail on the server, which the Studio tools cannot inject.
+      status: ready
+      note: Runs while the seeded cloud answers the key list with 409 cloud not ready.
       actors: [owner]
       seed: base
       given:
@@ -353,7 +361,9 @@ scenarios:
       title: The list is read again after an issue and after a revoke
       type: restore
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -390,7 +400,9 @@ scenarios:
       title: An active key shows its time left, last use and app access
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -426,7 +438,9 @@ scenarios:
       title: Ended keys are grouped apart and show the day they ended
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -460,7 +474,9 @@ scenarios:
       title: With no active key there is no revoke all button
       type: empty
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -483,7 +499,9 @@ scenarios:
       title: A key issued without a name shows the unnamed label
       type: empty
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -535,7 +553,9 @@ scenarios:
       title: The members header shows the active and maximum key figure
       type: boundary
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -553,7 +573,9 @@ scenarios:
       title: The signed-in user's own row carries the you mark
       type: multi
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: chatting
       given:

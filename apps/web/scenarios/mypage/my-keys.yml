@@ -16,8 +16,9 @@ scenarios:
       title: The keys the user holds show grouped by cloud
       type: happy
       priority: P0
-      status: ready
-      note: The group title is the cloud's own name, which the seed decides, so the key row and the intro are asserted.
+      status: blocked
+      blocked_by: seed
+      note: "Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows. The group title is the cloud's own name, which the seed decides, so the key row and the intro are asserted."
       actors: [owner]
       seed: base
       given:
@@ -54,7 +55,9 @@ scenarios:
       title: My keys has no change or revoke button
       type: permission
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
@@ -137,7 +140,9 @@ scenarios:
       title: A key the owner revoked shows with the revoked badge
       type: multi
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner, member]
       seed: chatting
       given:
@@ -225,7 +230,9 @@ scenarios:
       title: The connect instructions show under the list
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a cloud that is set up: the seeded cloud answers the key list with 409 cloud not ready, so only the retry button shows.'
       actors: [owner]
       seed: base
       given:
