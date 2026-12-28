@@ -4,6 +4,7 @@ screen:
     route: /place/:placeId/settings/profile
     sources:
         - apps/web/src/app/features/place/pages/PlaceProfilePage.tsx
+        - apps/web/src/app/features/place/pages/PlaceProfileEditPage.tsx
         - apps/web/src/app/ui/components/PlaceProfileForm.tsx
         - apps/web/src/app/hooks/usePlaceProfileAbsent.ts
         - apps/web/src/app/hooks/useSetMyPlaceProfile.ts
@@ -33,6 +34,9 @@ scenarios:
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
           - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
             do: replace the nickname
             target: { label: 't:placeProfileEdit.nameLabel' }
             input: 'n${run}'
@@ -45,9 +49,15 @@ scenarios:
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { role: heading, name: 't:placeSettings.title' }
+            target: { role: heading, name: 't:placeProfileEdit.header' }
             assert: { visible: true }
             within_ms: 10000
+          - actor: owner
+            target: { text: 'n${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { count: 0 }
 
     - id: web.place.profile.create-profile
       title: A user with no profile creates one from an empty form
@@ -92,6 +102,9 @@ scenarios:
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
           - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
             do: type a nickname into the empty field
             target: { label: 't:placeProfileEdit.nameLabel' }
             input: 'n${run}'
@@ -104,9 +117,15 @@ scenarios:
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { role: heading, name: 't:placeSettings.title' }
+            target: { role: heading, name: 't:placeProfileEdit.header' }
             assert: { visible: true }
             within_ms: 10000
+          - actor: owner
+            target: { text: 'n${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { count: 0 }
 
     - id: web.place.profile.change-photo
       title: A user changes their profile photo
@@ -132,6 +151,9 @@ scenarios:
           - actor: owner
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
           - actor: owner
             do: press the photo and choose a small image in the file chooser
             target: { role: button, name: 't:placeProfileEdit.photoLabel' }
@@ -186,6 +208,9 @@ scenarios:
           - actor: owner
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
       expect:
           - actor: owner
             target: { label: 't:placeProfileEdit.nameLabel' }
@@ -219,6 +244,9 @@ scenarios:
           - actor: owner
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
           - actor: owner
             do: replace the nickname
             target: { label: 't:placeProfileEdit.nameLabel' }
@@ -257,6 +285,9 @@ scenarios:
           - actor: member
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: member
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
           - actor: member
             do: replace the nickname
             target: { label: 't:placeProfileEdit.nameLabel' }
@@ -309,6 +340,9 @@ scenarios:
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
           - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
             do: replace the nickname with 21 characters
             target: { label: 't:placeProfileEdit.nameLabel' }
             input: 'abcdefghijklmnopqrstu'
@@ -346,6 +380,9 @@ scenarios:
           - actor: owner
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
           - actor: owner
             do: replace the nickname
             target: { label: 't:placeProfileEdit.nameLabel' }
@@ -389,15 +426,18 @@ scenarios:
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
           - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
             do: replace the nickname
             target: { label: 't:placeProfileEdit.nameLabel' }
             input: 'n${run}'
           - actor: owner
-            do: save and wait for the hub to come back
+            do: save and wait for the profile screen to come back
             target: { role: button, name: 't:placeProfileEdit.done' }
           - actor: owner
-            do: press the my profile row again
-            target: { role: button, name: 't:placeSettings.myProfile' }
+            do: press edit on the profile screen again
+            target: { role: button, name: 't:workEmail.edit' }
       expect:
           - actor: owner
             target: { label: 't:placeProfileEdit.nameLabel' }
@@ -428,6 +468,9 @@ scenarios:
           - actor: owner
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
           - actor: owner
             do: press the photo and choose the large image in the file chooser
             target: { role: button, name: 't:placeProfileEdit.photoLabel' }
@@ -461,9 +504,12 @@ scenarios:
           - actor: owner
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
       expect:
           - actor: owner
-            target: { role: heading, name: 't:placeProfileEdit.header' }
+            target: { role: heading, name: 't:workEmail.editTitle' }
             assert: { visible: true }
           - actor: owner
             target: { label: 't:placeProfileEdit.nameLabel' }
@@ -504,6 +550,9 @@ scenarios:
           - actor: owner
             do: open the profile screen of the first place by its address
             path: /place/:placeId/settings/profile
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
           - actor: owner
             do: replace the nickname
             target: { label: 't:placeProfileEdit.nameLabel' }

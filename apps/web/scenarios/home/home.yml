@@ -36,7 +36,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: tap the self chat row in the room list
+            do: tap the self chat row in the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
       expect:
           - actor: owner
@@ -61,6 +61,28 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: set the profile name, which titles the self chat row
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save and wait for the profile screen to come back
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
             do: switch to the Groups tab
             target: { role: tab, name: 't:homePage.tabs.group' }
           - actor: owner
@@ -77,7 +99,7 @@ scenarios:
             target: { role: tab, name: 't:homePage.tabs.group' }
             assert: { selected: false }
           - actor: owner
-            target: { role: button, name: 't:channelList.selfChannel' }
+            target: { text: 'n${run}' }
             assert: { visible: true }
             within_ms: 5000
 
@@ -147,9 +169,9 @@ scenarios:
             do: switch to the Groups tab
             target: { role: tab, name: 't:homePage.tabs.group' }
           - actor: owner
-            do: tap the chip of the first place and wait for the list to settle
+            do: wait until the last place switch has finished (a tap during one is ignored), then tap the chip of the first place and wait for the list to settle
           - actor: owner
-            do: tap the chip of the new place and wait for the list to settle
+            do: wait until the last place switch has finished (a tap during one is ignored), then tap the chip of the new place and wait for the list to settle
             target: { text: 'p${run}' }
       expect:
           - actor: owner
@@ -313,8 +335,8 @@ scenarios:
             do: save the profile
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
-            do: press the button that enters the new place
-            target: { role: button, name: 't:placeProfileCreate.enter' }
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
           - actor: owner
             do: open the create menu at the end of the tab row
             target: { role: button, name: 't:channelList.createChat' }
@@ -724,7 +746,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a message into the composer and do not send it
@@ -1640,8 +1662,8 @@ scenarios:
             do: save the profile
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
-            do: press the button that enters the new place
-            target: { role: button, name: 't:placeProfileCreate.enter' }
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
           - actor: owner
             do: open the create menu at the end of the tab row
             target: { role: button, name: 't:channelList.createChat' }
@@ -2039,7 +2061,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: swipe the self chat row to the right, then to the left
+            do: swipe the self chat row to the right, then to the left (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
       expect:
           - actor: owner
@@ -2074,7 +2096,7 @@ scenarios:
             do: pick DoU Home
             target: { role: button, name: 't:cloudSessionSheet.douHome' }
           - actor: owner
-            do: swipe the self chat row to the right, then to the left
+            do: swipe the self chat row to the right, then to the left (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
       expect:
           - actor: owner
@@ -2758,7 +2780,7 @@ scenarios:
             do: go to the home screen right after the sign-in
             path: /
           - actor: guest
-            do: swipe the leftover self chat row to the right, then to the left
+            do: swipe the leftover self chat row to the right, then to the left (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
       expect:
           - actor: guest

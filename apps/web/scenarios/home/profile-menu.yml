@@ -265,6 +265,9 @@ scenarios:
             do: open my profile from the settings hub
             target: { role: button, name: 't:placeSettings.myProfile' }
           - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
             do: replace the name with a new one
             target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
             input: 'n${run}'
@@ -353,6 +356,9 @@ scenarios:
           - actor: owner
             do: open my profile from the settings hub
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
           - actor: owner
             do: replace the name with the widest twenty characters the field takes
             target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }

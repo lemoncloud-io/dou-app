@@ -107,6 +107,9 @@ scenarios:
           - actor: owner
             do: press the my profile row
             target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
       expect:
           - actor: owner
             target: { label: 't:placeProfileEdit.nameLabel' }

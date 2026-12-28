@@ -46,6 +46,9 @@ scenarios:
             do: press create profile in the dialog, not a button of the same name on the screen behind it
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
+          - actor: owner
             do: open the create menu at the end of the tab row
             target: { role: button, name: 't:channelList.createChat' }
           - actor: owner
@@ -164,7 +167,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a message into the composer
@@ -272,7 +275,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a message into the composer
@@ -319,7 +322,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: send a subject message, long press it, pick the thread action and send a reply in the thread reading answer ${run}
@@ -580,7 +583,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a long message whose match comes after more than thirty-two characters
@@ -697,7 +700,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a message into the composer
@@ -741,7 +744,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: member
-            do: open the self chat of DoU Home from the room list
+            do: open the self chat of DoU Home from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: member
             do: type a message into the composer
@@ -822,7 +825,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the search button in the room header
@@ -854,7 +857,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a message into the composer
@@ -1164,7 +1167,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: send thirty-one messages one by one, each reading cap ${run} followed by a space and its number
@@ -1240,7 +1243,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a fenced code block whose third line holds the keyword
@@ -1278,7 +1281,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a message into the composer

@@ -1131,7 +1131,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: open the self chat from the room list
+            do: open the self chat from the room list (with a profile name in the place the row is titled MY and that name instead)
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: type a message
