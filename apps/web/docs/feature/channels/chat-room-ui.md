@@ -93,14 +93,13 @@ removal looks harmless and breaks on a real device. The behaviour of each surfac
 
 ## Sheets and full-screen dialogs
 
-- **Pickers of unbounded content have a fixed height.** The emoji picker and the reactor sheet are
-  half the screen (`h-[50vh]`) whatever they hold: categories hold different counts (recents can hold
-  one), and the reactor list changes live, so a height that followed the content moved the rows
-  under the reader's thumb. Half a screen also leaves the message in view. The grid and the list scroll
-  inside.
-- **Their tab rows scroll sideways instead of shrinking.** Nine categories and recents are about 360px
-  of 36px targets on a 343px sheet, and squeezing them would take the targets under the minimum; many
-  distinct reactions would otherwise push the reactor list off screen.
+- **The height of a picker of unbounded content does not follow the content.** The reactor sheet is half
+  the screen (`h-[50vh]`): its list changes live, and a height that followed it moved the rows under the
+  reader's thumb. The emoji picker opens at a little over half and rises to most of the screen only with
+  the reader's own scroll (`RisingSheet`). Both leave the message in view when they open.
+- **The reactor sheet's tab row scrolls sideways instead of shrinking**, since many distinct reactions
+  would otherwise push the list off screen. The emoji picker's ten category icons share the width equally
+  and are 44px tall, so all of them stay visible.
 - **The held emoji's name bubble is portalled to `body`.** A sheet's content is transformed (it slides
   and drags), and a `fixed` element inside a transformed ancestor is positioned against that ancestor,
   not the viewport. The bubble is measured after layout and hidden until placed, so it can be nudged
