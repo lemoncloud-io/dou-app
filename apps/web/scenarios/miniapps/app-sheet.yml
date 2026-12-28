@@ -2,6 +2,10 @@ screen:
     id: web.miniapps.app-sheet
     kind: overlay
     sources:
+        - apps/web/src/app/features/miniapps/components/MiniAppEditSheet.tsx
+        - apps/web/src/app/features/miniapps/pages/MiniAppRegisterPage.tsx
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppRegister.ts
+        - apps/web/src/app/features/miniapps/utils/saveError.ts
         - apps/web/src/app/features/miniapps/components/MiniAppSheet.tsx
     docs: apps/web/docs/feature/miniapps/README.md
     not_applicable:
@@ -11,7 +15,7 @@ screen:
           reason: The sheet has no handling of its own for a dropped network.
 scenarios:
     - id: web.miniapps.app-sheet.add
-      title: The owner adds a mini app by entering a name and an address
+      title: A person adds a mini app by entering an address and a name
       type: happy
       priority: P0
       status: ready
@@ -21,50 +25,54 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: add it
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: register
+            target: { role: button, name: 't:miniApps.register.submit' }
       expect:
           - actor: owner
-            target: { text: 't:miniApps.sheet.added' }
+            target: { text: 't:miniApps.register.done' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: heading, name: 't:miniApps.register.title' }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
             target: { text: 'Scenario app ${run}' }
             assert: { visible: true }
-          - actor: owner
-            target: { text: 'scenario-book.example' }
-            assert: { visible: true }
+            within_ms: 5000
       cleanup:
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.app-sheet.remove-without-asking
-      title: Delete removes the mini app at once, without asking, and closes the sheet
+      title: Delete asks first, then removes the mini app and closes the sheet
       type: happy
       priority: P0
       status: ready
@@ -74,35 +82,44 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the row
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run}'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
       expect:
           - actor: owner
             target: { text: 't:miniApps.sheet.removed' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.editTitle' }
+            target: { role: dialog, name: 't:miniApps.edit.title' }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
@@ -110,75 +127,109 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.miniapps.app-sheet.owner-only
-      title: The sheet does not open for someone who is not the owner
+      title: A mini app another person registered cannot be edited by a member
       type: permission
       priority: P0
       status: ready
-      actors: [member]
+      actors: [owner, member]
       seed: chatting
       given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
           - member is signed in and the cloud they were invited to is the open cloud
-          - the cloud has no mini apps
+          - member has registered no mini apps
       steps:
+          - actor: owner
+            do: open the registration screen
+            path: /miniapps/register
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.register.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
           - actor: member
-            do: open the mini app tab
-            path: /miniapps
-          - actor: member
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
       expect:
           - actor: member
-            target: { role: heading, name: 't:miniApps.title' }
+            target: { text: 't:miniApps.mine.empty' }
             assert: { visible: true }
             within_ms: 5000
           - actor: member
-            target: { role: button, name: 't:miniApps.add' }
+            target: { text: 'Scenario app ${run}' }
             assert: { count: 0 }
           - actor: member
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: dialog, name: 't:miniApps.edit.title' }
             assert: { count: 0 }
-          - actor: member
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press delete
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.app-sheet.edit-only-changed
       title: Saving an edit sends only the fields that changed
       type: happy
       priority: P1
       status: ready
-      note: What the save sends cannot be seen from the page; the scenario checks that the changed name shows and the untouched address and switch stay as they were.
+      note: What the save sends cannot be seen from the page; the scenario checks that the changed name shows and the untouched address and visibility stay as they were.
       actors: [owner]
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the row
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run}'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: replace the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
+            target: { label: 't:miniApps.register.nameLabel' }
             input: 'Renamed ${run}'
           - actor: owner
             do: save
-            target: { role: button, name: 't:miniApps.sheet.save' }
+            target: { role: button, name: 't:miniApps.edit.save' }
       expect:
           - actor: owner
             target: { text: 't:miniApps.sheet.saved' }
@@ -191,53 +242,89 @@ scenarios:
             target: { text: 'scenario-book.example' }
             assert: { visible: true }
           - actor: owner
-            target: { role: switch }
-            assert: { checked: true }
+            target: { text: 't:miniApps.chip.inactive' }
+            assert: { count: 0 }
       cleanup:
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Renamed ${run} if it is still there'
             target: { text: 'Renamed ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.app-sheet.name-missing
       title: An empty name shows a notice under the name field
       type: error
       priority: P1
       status: ready
+      note: Registration keeps its button off while the name is empty, so the notice is reached from the edit sheet.
       actors: [owner]
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type only the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            do: type the address
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: submit
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run}'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: clear the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: ''
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:miniApps.edit.save' }
       expect:
           - actor: owner
             target: { text: 't:miniApps.error.nameMissing' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: dialog, name: 't:miniApps.edit.title' }
             assert: { visible: true }
       cleanup:
           - actor: owner
             do: press the Escape key to close the sheet
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press delete
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.app-sheet.invalid-url
       title: An address that is not https, or has a port or sign-in details, is refused
@@ -251,33 +338,23 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'http://scenario-book.example/'
           - actor: owner
-            do: submit
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next
+            target: { role: button, name: 't:miniApps.register.next' }
       expect:
           - actor: owner
-            target: { text: 't:miniApps.error.invalidUrl' }
+            target: { text: 't:miniApps.register.urlInvalid' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
-            assert: { visible: true }
-      cleanup:
-          - actor: owner
-            do: press the Escape key to close the sheet
+            target: { role: button, name: 't:miniApps.register.next' }
+            assert: { enabled: false }
 
     - id: web.miniapps.app-sheet.not-allowed
       title: A mini app someone else added shows a notice that it cannot be changed
@@ -331,33 +408,33 @@ scenarios:
           - the server fails the save for a reason of its own
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: submit
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: register
+            target: { role: button, name: 't:miniApps.register.submit' }
       expect:
           - actor: owner
             target: { text: 't:miniApps.error.failed' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: heading, name: 't:miniApps.register.title' }
             assert: { visible: true }
-      cleanup:
-          - actor: owner
-            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.remove-failed
       title: A failed delete shows a failure toast and the sheet stays
@@ -373,48 +450,60 @@ scenarios:
           - the server fails the delete
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the row
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run}'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
       expect:
           - actor: owner
             target: { text: 't:miniApps.sheet.removeFailed' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.editTitle' }
+            target: { role: dialog, name: 't:miniApps.edit.title' }
             assert: { visible: true }
       cleanup:
           - actor: owner
             do: press the Escape key to close the sheet
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.app-sheet.held-notice
       title: The sheet of a mini app on hold shows the admin hold notice at the top
@@ -427,10 +516,10 @@ scenarios:
       seed: base
       given:
           - owner is signed in and their cloud is the open cloud
-          - the cloud has one mini app, and an admin holds it
+          - the cloud has one mini app, which owner registered and an admin holds
       steps:
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: open the row of the held mini app
@@ -454,7 +543,7 @@ scenarios:
             do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.close
-      title: The owner closes the sheet without saving
+      title: A person closes the edit sheet without saving
       type: navigation
       priority: P1
       status: ready
@@ -464,31 +553,64 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
+            do: open the registration screen
+            path: /miniapps/register
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.register.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
+            do: 'open the row Scenario app ${run}'
+            target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: type a name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: change the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Unsaved ${run}'
           - actor: owner
             do: press the Escape key to close the sheet
       expect:
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: dialog, name: 't:miniApps.edit.title' }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
-            target: { text: 'Scenario app ${run}' }
+            target: { text: 'Unsaved ${run}' }
             assert: { count: 0 }
           - actor: owner
-            target: { text: { t: miniApps.count, vars: { count: 0, max: 10 } } }
+            target: { text: 'Scenario app ${run}' }
             assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run} if it is still there'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press delete
+            target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.app-sheet.opens-from-target
-      title: "Each opening starts from that mini app's values, or from a blank add form"
+      title: "Each opening starts from that mini app's saved values"
       type: restore
       priority: P1
       status: ready
@@ -498,62 +620,63 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the row
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run}'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: change the name without saving
-            target: { label: 't:miniApps.sheet.nameLabel' }
+            target: { label: 't:miniApps.register.nameLabel' }
             input: 'Unsaved ${run}'
           - actor: owner
             do: press the Escape key to close the sheet
           - actor: owner
-            do: open the row again and read the name
+            do: open the row again
             target: { text: 'Scenario app ${run}' }
-          - actor: owner
-            do: press the Escape key to close the sheet
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
       expect:
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: dialog, name: 't:miniApps.edit.title' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            assert: { value: '' }
-          - actor: owner
-            target: { label: 't:miniApps.sheet.urlLabel' }
-            assert: { value: '' }
+            target: { label: 't:miniApps.register.nameLabel' }
+            assert: { value: 'Scenario app ${run}' }
       cleanup:
           - actor: owner
             do: press the Escape key to close the sheet
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.app-sheet.hub-url
       title: The mini app home address shows a notice that it cannot be entered
@@ -566,33 +689,23 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://apps.chatic.io/'
           - actor: owner
-            do: submit
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next
+            target: { role: button, name: 't:miniApps.register.next' }
       expect:
           - actor: owner
             target: { text: 't:miniApps.error.hubUrl' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: heading, name: 't:miniApps.register.title' }
             assert: { visible: true }
-      cleanup:
-          - actor: owner
-            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.name-too-long
       title: A name over 30 characters shows a notice
@@ -605,78 +718,82 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario name that is too long!'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: submit
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario name that is too long!'
+          - actor: owner
+            do: register
+            target: { role: button, name: 't:miniApps.register.submit' }
       expect:
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: heading, name: 't:miniApps.register.title' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { label: 't:miniApps.sheet.nameLabel' }
+            target: { label: 't:miniApps.register.nameLabel' }
             assert: { value: 'Scenario name that is too long!' }
           - actor: owner
-            target: { text: 't:miniApps.sheet.added' }
+            target: { text: 't:miniApps.register.done' }
             assert: { count: 0 }
           - actor: owner
             target: { text: { t: miniApps.error.nameTooLong, vars: { max: 30 } } }
             assert: { visible: true }
             within_ms: 5000
-      cleanup:
-          - actor: owner
-            do: press the Escape key to close the sheet
 
     - id: web.miniapps.app-sheet.too-many
       title: "More than ten in the cloud shows the server's refusal notice"
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: tool
-      note: The add row is gone at ten, so the refusal only arrives when the list fills from another device while the sheet is open; the Studio tools cannot inject that refusal.
+      status: ready
+      note: Registration stays open at ten, so the refusal comes from the server when the eleventh is sent. This assumes the local backend enforces the cap of ten as the server does.
       actors: [owner]
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
-          - the cloud reaches ten mini apps from another device while the add sheet is open
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
+            do: 'register ten mini apps one after another through the registration screen, named Ten 1 ${run} to Ten 10 ${run}, each with the address https://scenario-book.example/'
+            path: /miniapps/register
           - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: submit
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Eleventh ${run}'
+          - actor: owner
+            do: register
+            target: { role: button, name: 't:miniApps.register.submit' }
       expect:
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: heading, name: 't:miniApps.register.title' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { text: 't:miniApps.sheet.added' }
+            target: { text: 't:miniApps.register.done' }
             assert: { count: 0 }
           - actor: owner
             target: { text: { t: miniApps.error.tooMany, vars: { max: 10 } } }
@@ -684,7 +801,10 @@ scenarios:
             within_ms: 5000
       cleanup:
           - actor: owner
-            do: press the Escape key to close the sheet
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: open each of the ten rows in turn, delete it and confirm, until the list is empty
 
     - id: web.miniapps.app-sheet.trims-input
       title: Spaces around the name and the address are cut before sending
@@ -698,48 +818,57 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name with spaces around it
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: '  Scenario app ${run}  '
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address with spaces around it
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: '  https://scenario-book.example/  '
           - actor: owner
-            do: add it
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
+          - actor: owner
+            do: type the name with spaces around it
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: '  Scenario app ${run}  '
+          - actor: owner
+            do: register
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
           - actor: owner
             do: open the new row
             target: { text: 'Scenario app ${run}' }
       expect:
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.editTitle' }
+            target: { role: dialog, name: 't:miniApps.edit.title' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { label: 't:miniApps.sheet.nameLabel' }
+            target: { label: 't:miniApps.register.nameLabel' }
             assert: { value: 'Scenario app ${run}' }
           - actor: owner
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             assert: { value: 'https://scenario-book.example/' }
       cleanup:
           - actor: owner
             do: press the Escape key to close the sheet
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.app-sheet.closes-on-cloud-switch
       title: Switching clouds closes an open sheet
@@ -747,22 +876,23 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: 'A second cloud the same account can switch to is needed (seed), and the sheet is modal, so the switch under it has to come from outside the page, which the Studio tools cannot do.'
+      note: A second cloud the same account can switch to is needed (seed), and the sheet is modal, so the switch under it has to come from outside the page, which the Studio tools cannot do.
       actors: [owner]
       seed: base
       given:
           - owner is signed in and has two clouds
+          - owner has registered one mini app in the open cloud
       steps:
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
+            do: 'open the row Scenario app ${run}'
+            target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: switch to the other cloud while the sheet is open
       expect:
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
+            target: { role: dialog, name: 't:miniApps.edit.title' }
             assert: { count: 0 }
             within_ms: 5000

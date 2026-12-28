@@ -28,33 +28,33 @@ scenarios:
           - owner has not agreed to open this host before
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the mini app tab
-            path: /miniapps
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
-            do: press the mini app row
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: press the mini app tile
             target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: press open
             target: { role: button, name: 't:miniApps.consent.open' }
           - actor: owner
-            do: press the mini app row again
+            do: press the mini app tile again
             target: { text: 'Scenario app ${run}' }
       expect:
           - actor: owner
@@ -66,14 +66,17 @@ scenarios:
             assert: { count: 0 }
       cleanup:
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.consent-dialog.external-only
       title: The question is asked only on the first open of a site DoU does not run
@@ -88,27 +91,27 @@ scenarios:
           - owner has not agreed to open this host before
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the mini app tab
-            path: /miniapps
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
-            do: press the mini app row
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: press the mini app tile
             target: { text: 'Scenario app ${run}' }
       expect:
           - actor: owner
@@ -130,14 +133,17 @@ scenarios:
             do: cancel the question
             target: { role: button, name: 't:common.cancel' }
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.consent-dialog.cancel
       title: Cancel closes the question and the mini app does not open
@@ -151,27 +157,27 @@ scenarios:
           - owner has not agreed to open this host before
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the mini app tab
-            path: /miniapps
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
-            do: press the mini app row
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: press the mini app tile
             target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: press cancel
@@ -189,14 +195,17 @@ scenarios:
             assert: { visible: true }
       cleanup:
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.consent-dialog.same-host-not-asked-again
       title: The same account is not asked again for the same host
@@ -212,27 +221,27 @@ scenarios:
           - owner has not agreed to open this host before
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the mini app tab
-            path: /miniapps
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
-            do: press the mini app row
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: press the mini app tile
             target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: press open
@@ -241,7 +250,7 @@ scenarios:
             do: reload the app and open the mini app tab
             path: /miniapps
           - actor: owner
-            do: press the mini app row again
+            do: press the mini app tile again
             target: { text: 'Scenario app ${run}' }
       expect:
           - actor: owner
@@ -250,14 +259,17 @@ scenarios:
             within_ms: 5000
       cleanup:
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
     - id: web.miniapps.consent-dialog.dropped-on-cloud-switch
       title: Switching clouds drops a question still waiting
@@ -265,7 +277,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: 'A second cloud the same account can switch to is needed (seed), and the dialog is modal, so the switch under it has to come from outside the page, which the Studio tools cannot do.'
+      note: A second cloud the same account can switch to is needed (seed), and the dialog is modal, so the switch under it has to come from outside the page, which the Studio tools cannot do.
       actors: [owner]
       seed: base
       given:
@@ -273,27 +285,27 @@ scenarios:
           - owner has not agreed to open this host before
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the mini app tab
-            path: /miniapps
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
-            do: press the mini app row
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: press the mini app tile
             target: { text: 'Scenario app ${run}' }
           - actor: owner
             do: switch to the other cloud while the question is up
@@ -317,27 +329,27 @@ scenarios:
           - owner agreed to open this host from the Lab card before
       steps:
           - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: press the add row
-            target: { text: 't:miniApps.add' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.sheet.nameLabel' }
-            input: 'Scenario app ${run}'
+            do: open the registration screen
+            path: /miniapps/register
           - actor: owner
             do: type the address
-            target: { label: 't:miniApps.sheet.urlLabel' }
+            target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: 'add it and wait for the row Scenario app ${run} in the list'
-            target: { role: button, name: 't:miniApps.sheet.submitAdd' }
+            do: press next and wait for the note that the link could not be read
+            target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
-            do: open the mini app tab
-            path: /miniapps
+            do: choose to enter by hand
+            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
-            do: press the mini app row
+            do: type the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Scenario app ${run}'
+          - actor: owner
+            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
+            target: { role: button, name: 't:miniApps.register.submit' }
+          - actor: owner
+            do: press the mini app tile
             target: { text: 'Scenario app ${run}' }
       expect:
           - actor: owner
@@ -346,11 +358,14 @@ scenarios:
             within_ms: 5000
       cleanup:
           - actor: owner
-            do: open the management screen
+            do: open the mini apps I registered
             path: /miniapps/manage
           - actor: owner
             do: 'open the row Scenario app ${run} if it is still there'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: delete it
+            do: press delete
             target: { role: button, name: 't:miniApps.sheet.remove' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:miniApps.edit.remove.confirm' }

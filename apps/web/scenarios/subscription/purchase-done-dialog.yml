@@ -180,7 +180,7 @@ scenarios:
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
-            target: { text: 't:mypage.subscription.currentPlan' }
+            target: { text: 't:addCloud.confirmTitle' }
             assert: { visible: true }
             within_ms: 5000
 

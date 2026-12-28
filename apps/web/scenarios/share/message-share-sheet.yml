@@ -560,7 +560,7 @@ scenarios:
             do: go to the home screen
             path: /
           - actor: owner
-            do: create group rooms from the home screen until the place lists at least six rooms, the self chat included
+            do: create group rooms from the home screen until the place lists at least six rooms, the self chat included; each one takes a name, the next button on the name step and on the photo step, the create button on the invite step, then the start button on the done step
           - actor: owner
             do: go to the home screen
             path: /
