@@ -52,6 +52,9 @@ features/permissions/
   `GetPermissionStatus` gets there. It answers `false` when the permission is on after all — the iPhone's
   WebView has a camera question of its own — and the feature then says what failed.
 - **A guide belongs to the screen that opened it.** When the page moves on, it closes and opens nothing.
+- **An iPhone back swipe does nothing over the guide**, as over the other dialogs. The guide has an invisible
+  `Dialog.Overlay` for this: it locks the page's touch moves, and without it the web view takes the swipe and
+  leaves the room under the guide. The overlay takes no taps, so the page works while the guide slides away.
 
 ## Opening the feature
 

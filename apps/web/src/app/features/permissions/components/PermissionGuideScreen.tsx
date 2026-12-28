@@ -75,6 +75,9 @@ export const PermissionGuideScreen = ({
             <Dialog.Portal forceMount>
                 <div>
                     {mounted && (
+                        <Dialog.Overlay forceMount className="fixed inset-0 z-[60]" style={{ pointerEvents: 'none' }} />
+                    )}
+                    {mounted && (
                         <Dialog.Content
                             forceMount
                             ref={ref}

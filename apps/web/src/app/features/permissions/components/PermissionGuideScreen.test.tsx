@@ -59,6 +59,23 @@ it('takes the back key as closing', () => {
     expect(handlers.onClose).toHaveBeenCalledTimes(1);
 });
 
+it('keeps an iPhone back swipe from leaving the screen under it, and frees the page once it is gone', () => {
+    const { rerender } = render(show());
+    entered();
+    const swipe = () => {
+        const at = (clientX: number) => ({ touches: [{ clientX }], changedTouches: [{ clientX, clientY: 300 }] });
+        fireEvent.touchStart(document.body, at(1));
+        return fireEvent.touchMove(document.body, at(120));
+    };
+
+    expect(swipe()).toBe(false);
+
+    rerender(show({}, false));
+    entered();
+    expect(screen.queryByTestId('permission-guide')).toBeNull();
+    expect(swipe()).toBe(true);
+});
+
 it('gives the reason screen one button and no way to skip the question', () => {
     render(show({ kind: 'NOTIFICATIONS', variant: 'reason', alternative: { label: 'later' } }));
     entered();
