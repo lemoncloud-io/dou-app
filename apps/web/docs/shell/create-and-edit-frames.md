@@ -43,6 +43,8 @@ photo". Removing the saved photo hands back `null`; removing one that was only p
 a capture input silently; the guide offers the album instead. If the answer comes after the tap that
 asked has worn off (about 0.8 s), the click would no longer count as a user gesture, so the field
 toasts "Tap again".
+The input is cleared only once the picked file has been read, whether or not the read worked, so the same
+file can be picked again. A newer pick made during a read stays in the input.
 
 ## `EditScreen`
 

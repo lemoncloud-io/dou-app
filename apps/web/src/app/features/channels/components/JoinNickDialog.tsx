@@ -65,6 +65,7 @@ export const JoinNickDialog = ({
     const [avatar, setAvatar] = useState<AvatarChange>();
     const [imageSizeError, setImageSizeError] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const latestPick = useRef<File | null>(null);
     const seededRef = useRef(false);
 
     useEffect(() => {
@@ -92,15 +93,16 @@ export const JoinNickDialog = ({
     });
 
     const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
+        const input = event.target;
+        const file = input.files?.[0];
         if (!file) return;
-        if (file.size > MAX_IMAGE_SIZE) {
-            setImageSizeError(true);
-            return;
-        }
-        setImageSizeError(false);
+        latestPick.current = file;
         try {
+            if (file.size > MAX_IMAGE_SIZE) {
+                setImageSizeError(true);
+                return;
+            }
+            setImageSizeError(false);
             setAvatar(await prepareAvatar(file));
         } catch (error) {
             logger.warn('CHANNEL', 'self chat image encoding failed', {
@@ -108,6 +110,8 @@ export const JoinNickDialog = ({
                 data: { sizeBytes: file.size, type: file.type },
             });
             setImageSizeError(true);
+        } finally {
+            if (latestPick.current === file) input.value = '';
         }
     };
 
