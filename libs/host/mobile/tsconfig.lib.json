@@ -11,6 +11,9 @@
     "include": ["src/**/*.ts"],
     "references": [
         {
+            "path": "../../db/sqlite/tsconfig.lib.json"
+        },
+        {
             "path": "../../contracts/ports/tsconfig.lib.json"
         },
         {
