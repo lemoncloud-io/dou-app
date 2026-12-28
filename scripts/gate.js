@@ -35,6 +35,7 @@ const LOWERED_KINDS = {
     boundaryDisable: 'boundary-disable',
     platformApi: 'platform-api',
     webDesktopDuplication: 'web-desktop-duplication',
+    runtimeModuleState: 'runtime-module-state',
 };
 const LOWERED_BASELINES = Object.values(LOWERED_KINDS).map(name => `scripts/ratchet/${name}-ratchet-baseline.json`);
 
@@ -334,6 +335,7 @@ const buildSteps = ({ scope, base, only }) => {
             ['boundaryDisable', 'module boundary eslint-disable lines'],
             ['platformApi', 'platform API calls in app feature code'],
             ['webDesktopDuplication', 'web ↔ desktop-web copy-paste (jscpd)'],
+            ['runtimeModuleState', 'module-level let in runtime core'],
         ].map(([kind, name]) => ({
             group: 'ratchets',
             name,

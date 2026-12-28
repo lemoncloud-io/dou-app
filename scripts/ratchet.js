@@ -15,6 +15,7 @@ const KINDS = {
     boundaryDisable: () => require('./ratchet/boundary-disable'),
     platformApi: () => require('./ratchet/platform-api'),
     webDesktopDuplication: () => require('./ratchet/web-desktop-duplication'),
+    runtimeModuleState: () => require('./ratchet/runtime-module-state'),
 };
 
 const PER_FILE_KINDS = ['source', 'testTypecheck', 'boundaryDisable', 'platformApi'];
@@ -32,7 +33,7 @@ const readModes = (text = fs.readFileSync(MODES_FILE, 'utf8')) => {
 };
 
 const USAGE = `Usage:
-  node scripts/ratchet.js check [--only source,knip,jscpd,testTypecheck,boundaryDisable,platformApi,webDesktopDuplication] [--reference <ref>] [--lower]   # --lower writes a lowered baseline instead of failing
+  node scripts/ratchet.js check [--only source,knip,jscpd,testTypecheck,boundaryDisable,platformApi,webDesktopDuplication,runtimeModuleState] [--reference <ref>] [--lower]   # --lower writes a lowered baseline instead of failing
   node scripts/ratchet.js update [--only ...] [--base <ref>]   # follows renames since the merge base with origin/develop
   node scripts/ratchet.js verify-baseline --base <ref> [--head <ref>]   # --head reads the baselines from that commit, not the tree
   node scripts/ratchet.js init [--only ...] [--force]`;
@@ -141,6 +142,7 @@ const check = (options, modes = readModes()) => {
             report(mode, [
                 `${label} ${kind}: ${over.length} count(s) above ${against} (${seconds}s)`,
                 ...over.map(describe),
+                ...(module.HINT ?? []).map(line => `  ${line}`),
             ]);
         }
         if (under.length) {

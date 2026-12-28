@@ -68,6 +68,7 @@ describe('gate steps', () => {
             'boundaryDisable',
             'platformApi',
             'webDesktopDuplication',
+            'runtimeModuleState',
         ]);
         checks.forEach(step => expect(step.cmd.slice(-2)).toEqual(['--reference', 'abc']));
         expect(
@@ -86,6 +87,7 @@ describe('gate steps', () => {
             'boundaryDisable',
             'platformApi',
             'webDesktopDuplication',
+            'runtimeModuleState',
         ]);
         LOWERED_BASELINES.forEach(file => expect(fs.existsSync(path.resolve(__dirname, '../..', file))).toBe(true));
     });
