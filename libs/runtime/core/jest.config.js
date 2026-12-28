@@ -1,4 +1,5 @@
 module.exports = {
+    watchman: false,
     testPathIgnorePatterns: ['/node_modules/'],
     testEnvironment: 'node',
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud|uuid)/)'],

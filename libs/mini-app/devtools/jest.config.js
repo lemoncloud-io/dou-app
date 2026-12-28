@@ -1,4 +1,5 @@
 module.exports = {
+    watchman: false,
     testEnvironment: 'node',
     moduleNameMapper: {
         '^@chatic/chatic-apps-sdk$': '<rootDir>/../sdk/src/index.ts',
