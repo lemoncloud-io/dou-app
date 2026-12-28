@@ -2,7 +2,7 @@ import React from 'react';
 import { act, render } from '@testing-library/react';
 
 import { SubWebViewScreen } from '../features/subWebView/SubWebViewScreen';
-import { SubWebViewService } from '../services/subWebView/SubWebViewService';
+import { SubWebViewService } from '@chatic/mini-app-host/mobile';
 import { decideSubWebViewNavigation } from './subWebViewNavigation';
 
 const mockManifestGet = jest.fn();

@@ -203,7 +203,7 @@
     "apps/mobile/src/app/services/runtime/nativeRuntimeHost.test.ts": 12,
     "apps/mobile/src/app/services/runtime/runtimeBridge.test.ts": 18,
     "apps/mobile/src/app/services/runtime/sessionOwner.test.ts": 10,
-    "apps/mobile/src/app/services/subWebView/SubWebViewService.ts": 17,
+    "libs/mini-app/host/src/mobile/SubWebViewService.ts": 17,
     "libs/host/mobile/src/unfurl/UnfurlService.ts": 12,
     "libs/host/mobile/src/version/VersionService.test.ts": 18,
     "libs/host/mobile/src/version/VersionService.ts": 16,

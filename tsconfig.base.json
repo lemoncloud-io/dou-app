@@ -46,6 +46,7 @@
             "@chatic/http": ["libs/foundation/http/src/index.ts"],
             "@chatic/logger": ["libs/foundation/logger/src/index.ts"],
             "@chatic/mini-app-host": ["libs/mini-app/host/src/index.ts"],
+            "@chatic/mini-app-host/mobile": ["libs/mini-app/host/src/mobile/index.ts"],
             "@chatic/mini-app-protocol": ["libs/mini-app/protocol/src/index.ts"],
             "@chatic/perf": ["libs/foundation/perf/src/index.ts"],
             "@chatic/checkout-store": ["libs/checkout/store/src/index.ts"],
