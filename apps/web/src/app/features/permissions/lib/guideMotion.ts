@@ -19,6 +19,7 @@ export interface GuideAnimation {
     easing: string;
     frames: Keyframe[];
     stagger?: number;
+    fill?: FillMode;
 }
 
 const rise = (part: string, order: number): GuideAnimation => ({
@@ -53,6 +54,7 @@ const ART: Record<PermissionKind, readonly GuideAnimation[]> = {
             delay: ART_START_MS + 460,
             duration: slow,
             easing: standard,
+            fill: 'none',
             frames: [{ opacity: 0.9 }, { opacity: 0 }],
         },
     ],
@@ -157,12 +159,11 @@ export const artworkEndsAt = (kind: PermissionKind, count: (part: string) => num
 
 export const playGuide = (root: HTMLElement, kind: PermissionKind): (() => void) => {
     if (prefersReducedMotion()) return () => undefined;
-    const running = guideAnimations(kind).flatMap(({ part, delay, duration, easing, frames, stagger = 0 }) =>
-        Array.from(root.querySelectorAll<HTMLElement>(`[data-guide-part="${part}"]`))
-            .filter(element => typeof element.animate === 'function')
-            .map((element, at) =>
-                element.animate(frames, { delay: delay + at * stagger, duration, easing, fill: 'backwards' })
-            )
+    const running = guideAnimations(kind).flatMap(
+        ({ part, delay, duration, easing, frames, stagger = 0, fill = 'backwards' }) =>
+            Array.from(root.querySelectorAll<HTMLElement>(`[data-guide-part="${part}"]`))
+                .filter(element => typeof element.animate === 'function')
+                .map((element, at) => element.animate(frames, { delay: delay + at * stagger, duration, easing, fill }))
     );
     return () => running.forEach(animation => animation.cancel());
 };

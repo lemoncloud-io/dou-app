@@ -22,3 +22,9 @@ it('leaves the step switch off, after turning it on once the screen has settled'
     expect(fill.frames[0].opacity).toBe(0);
     expect(fill.frames[fill.frames.length - 1].opacity).toBe(0);
 });
+
+it('keeps the camera picture clear until its shutter flashes', () => {
+    const [flash] = guideAnimations('CAMERA').filter(({ part }) => part === 'flash');
+    expect(flash.frames[0].opacity).toBe(0.9);
+    expect(flash.fill).toBe('none');
+});
