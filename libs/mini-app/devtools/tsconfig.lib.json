@@ -1,7 +1,7 @@
 {
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "outDir": "../../../dist/out-tsc",
+        "outDir": "../../../dist/out-tsc/chatic-apps-devtools",
         "declaration": true,
         "lib": ["ES2022"],
         "types": ["node"]

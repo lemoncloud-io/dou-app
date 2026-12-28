@@ -31,8 +31,8 @@ suspended then), and the web re-aggregates the true count on the next foreground
 | `src/app/bridge/PushMarksBridge.ts`                                   | drains the cross-cloud push-mark records a background push wrote natively                                                                                                                                                         |
 | `src/app/bridge/SharedLanguageBridge.ts`                              | copies the web's language choice to where the two push services read it — see [../system/language.md](../system/language.md)                                                                                                      |
 | `android/.../push/ChaticFirebaseMessagingService.kt`                  | Android FCM receiver: localizes copy in the pinned language else the device's, emits the foreground event, writes the badge/push-mark, merges `cid`/`sid`/`chatId` into the tap link, sets the sender's image                     |
-| `android/.../push/DeviceSenderAvatar.kt`                              | reads the sender's place-profile photo from the app's SQLite file, read-only — see [Sender profile image](#sender-profile-image)                                                                                                  |
-| `libs/push/mobile/src/pushAvatars.ts`, `src/config/pushAvatars.ts`    | iOS: keeps a decoded copy of each cached place-profile photo in the App Group for the extension; the app hands in the file system — see [Sender profile image](#sender-profile-image)                                             |
+| `android/.../push/DeviceSenderAvatar.kt`                              | reads the sender's place-profile photo: the received upload, else the app's SQLite file, read-only — see [Sender profile image](#sender-profile-image)                                                                            |
+| `libs/push/mobile/src/pushAvatars.ts`, `src/config/pushAvatars.ts`    | keeps the photo of each cached place profile as a file for the push, receiving uploads while the app is in front; the app hands in the file system and its runtime — see [Sender profile image](#sender-profile-image)            |
 | `android/.../push/BadgeStore.kt`, `PushMarkStore.kt`                  | the shared-preferences badge counter and the push-mark ring buffer (cap 100), same file                                                                                                                                           |
 | `android/.../push/ActiveAppIcon.kt`                                   | the accent of the launcher icon the user has active, for the banner's small icon                                                                                                                                                  |
 | `android/.../push/LanguagePreferenceStore.kt`                         | the language choice the messaging service reads (its own `chatic_language` file)                                                                                                                                                  |
@@ -376,35 +376,73 @@ The three paths draw it differently:
 
 #### Device photo
 
-The cached profile row (`profiles`, keyed by `cid`, `uid` and `sid@userId`) holds the photo as a base64
-`data:image/...` URL. How each platform reaches it:
+The cached profile row (`profiles`, keyed by `cid`, `uid` and `sid@userId`) names the photo by
+`uploadId`. Rows written by older apps and servers hold it as a base64 `data:image/...` URL in
+`thumbnail` instead ([which one counts](../../../../libs/core/data/docs/uploads/avatars.md#which-image-a-record-shows)).
+Nothing is downloaded when a push arrives, so the app keeps the uploaded photos as files beforehand:
 
-- **Android reads the app's SQLite file directly.** `DeviceSenderAvatar.kt` opens `databases/dou.sqlite`
-  read-only with no busy wait, looks up `sid@ownerId` and falls back to the place's other rows, then
-  checks the row's `sid` and `userId`. A locked or missing file, a missing row or a broken image is
-  the same as no photo. The lookup and the fetch after it share one 3-second budget: whatever the
-  lookup spends comes off the fetch, so the photo never holds a banner past 3 seconds. The lookup is
-  not cached: it is a local read.
-- **iOS keeps a decoded copy in the App Group.** The extension cannot open the app's SQLite file, and
-  the file stays where it is: moving it into the shared container would have the system kill the app
-  for holding a file lock there when it suspends. Instead `@chatic/push-mobile`'s push avatars wrap the app's profile
-  cache: saving a profile writes its photo, decoded, to
-  `push-avatars/<sha256(uid)>/<sha256(cid)>/<sha256(sid + "\n" + userId)>` in `group.io.chatic.dou`,
-  removing a profile or its photo deletes it, and an unchanged photo is not rewritten. Clearing the
-  profile cache, clearing native storage, the page's sign-out (vault clear) and the end of a
-  native-owned session delete the copies. All copies together stay under 20 MB; past it the copies
-  least recently written or shown go first. The extension hashes the push's fields the same way and
-  attaches the file if it is there. Hashes keep identifiers out of file names.
+| The row                                      | What the banner shows                             |
+| -------------------------------------------- | ------------------------------------------------- |
+| `uploadId`, its file received                | the file                                          |
+| `uploadId`, its file not received yet        | the older `thumbnail`, or no device photo if none |
+| `uploadId` empty (`''`, `null`) or not there | the older `thumbnail`, or no device photo if none |
+
+`@chatic/push-mobile`'s push avatars wrap the app's profile cache, so whichever side writes a profile, the page over
+the bridge or the app's own runtime, its file follows. A file sits at
+`push-avatars/<sha256(uid)>/<sha256(cid)>/<sha256(sid + "\n" + userId)>`, and hashes keep identifiers
+out of file names. A file that came from an upload has a second one beside it, `<file>.upload`, holding
+the `uploadId`. Upload ids are numbered per server, so the id counts only together with the `cid` in the
+path.
+
+- **iOS keeps the files in the App Group `group.io.chatic.dou`**, the older thumbnails decoded among
+  them. The extension cannot open the app's SQLite file, and the file stays where it is: moving it into
+  the shared container would have the system kill the app for holding a file lock there when it
+  suspends. The extension hashes the push's fields the same way and attaches the file if it is there.
+- **Android keeps only the uploads**, in the app's `no_backup` folder. `DeviceSenderAvatar.kt` reads the
+  file first and otherwise the row's `thumbnail` from `databases/dou.sqlite`, opened read-only with no
+  busy wait: it looks up `sid@ownerId`, falls back to the place's other rows, then checks the row's
+  `sid` and `userId`. A locked or missing database, a missing row or a broken image is the same as no
+  photo. The lookup and the fetch after it share one 3-second budget: whatever the lookup spends comes
+  off the fetch, so the photo never holds a banner past 3 seconds. The lookup is not cached.
+
+##### Receiving an upload
+
+Saving a profile whose `uploadId` is not the one on file drops that file, puts the older thumbnail in
+its place on iOS, and asks for the upload. `PushAvatarUploads` then sends `upload.read` on that cloud's
+connection and downloads the signed address it answers.
+
+- **Two at a time, only while the app is in the foreground, and a few seconds after the save**, so the
+  screen's own reads go first. What is left waits for the next return to the foreground.
+- **Only on a connection that is already open**, signed in as the account the row belongs to. None is
+  opened for a photo; the wait ends when the cloud connects.
+- **Only when the app's own runtime holds the session.** While the page holds it, the shell has no
+  connection to read with, and the older thumbnail shows.
+- **The signed address is never stored or logged.** The request carries `Cache-Control: no-store`,
+  without which iOS writes the address into its shared URL cache. `RNFS.downloadFile` is not used here:
+  on iOS it logs the address when a download fails.
+- **403 from the address** reads the upload once more. **403 or 404 from `upload.read`**, or an answer
+  that is not a JPEG, PNG, WebP or GIF of at most 1 MB, is not asked again for ten minutes. Any other failure is tried
+  again on the next return to the foreground.
+- **A photo that arrives late is dropped** if the profile has changed, was removed, or the account has
+  signed out since.
+
+##### Clearing
+
+An unchanged photo is not written again. Removing a profile or its photo deletes its file. Clearing the
+profile cache, clearing native storage, the page's sign-out (vault clear) and the end of a native-owned
+session delete the files. Together they stay under 20 MB; past it the ones least recently written or
+shown go first.
 
 On launch (after a short delay) and on every return to the foreground, the app also brings the
-copies in line with the signed-in accounts, read from the session tokens in the vault (and the app's
-own runtime when it holds the session): it deletes the folders of accounts no longer signed in —
-which also covers switching accounts without signing out — and then, in batches of 20 rows that
-yield between them, fills a copy for every signed-in profile row whose copy is missing or a different
-size, within the 20 MB cap. That is how photos cached before this landed get their copies. While the
-vault cannot be read, while the app's runtime holds the session but has not started yet, or while no
-signed-in account is found at all, it touches nothing: an empty read is not taken for a sign-out, which
-clears the copies through its own path. The extension only reads the folder of the push's `uid`,
+files in line with the signed-in accounts, read from the session tokens in the vault (and the app's
+own runtime when it holds the session). It deletes the folders of accounts no longer signed in, which
+also covers switching accounts without signing out. Then, in batches of 20 rows that yield between
+them, it fills in what is missing for every signed-in profile row within the 20 MB cap, and asks for an
+upload only while 1 MB is free. On Android it reads only the rows that have an `uploadId`, and none
+while the page holds the session. That is how photos cached before an app update get their files. While
+the vault cannot be read, while the app's runtime holds the session but has not started yet, or while
+no signed-in account is found at all, it touches nothing: an empty read is not taken for a sign-out,
+which clears the files through its own path. A push is only matched with the folder of its own `uid`,
 so another account's photo never shows even before this runs.
 
 #### Pushed address

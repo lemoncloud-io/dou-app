@@ -237,6 +237,7 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
             executor = thumbnailExecutor,
             maxBytes = PUSH_THUMBNAIL_MAX_BYTES,
             base64 = { android.util.Base64.decode(it, android.util.Base64.DEFAULT) },
+            received = PushAvatarFileSource(PUSH_THUMBNAIL_MAX_BYTES, ::isDecodable) { noBackupFilesDir },
         ).load(key, budget.remainingMs()) ?: return null
         return try {
             decodeRoundIcon(bytes)
@@ -244,6 +245,12 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
             NativeLogger.log("debug", TAG, "Device push thumbnail undecodable: ${e.javaClass.simpleName}")
             null
         }
+    }
+
+    private fun isDecodable(bytes: ByteArray): Boolean {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        return bounds.outWidth > 0 && bounds.outHeight > 0
     }
 
     /** One fetch and decode of [url], bounded as [loadSenderThumbnail] describes. */
