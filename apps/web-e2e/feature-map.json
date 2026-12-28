@@ -13,6 +13,7 @@
             "composer-ime-caret.spec.ts",
             "composer-lists.spec.ts",
             "room-description.spec.ts",
+            "emoji-sheet.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
             "room-search.spec.ts",
@@ -77,6 +78,7 @@
         "search": ["search-thread-source.spec.ts"],
         "share": ["share-sheet.spec.ts"],
         "subscription": [
+            "cloud-create-and-name.spec.ts",
             "subscription-purchase.spec.ts",
             "subscription-web-checkout.spec.ts",
             "visual/screens.spec.ts"

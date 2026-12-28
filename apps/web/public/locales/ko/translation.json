@@ -589,7 +589,11 @@
             "edit": {
                 "title": "클라우드 프로필",
                 "nameLabel": "클라우드 이름",
-                "nameHelper": "{{max}}글자 이내로 입력해 주세요."
+                "nameHelper": "{{max}}글자 이내로 입력해 주세요.",
+                "exitTitle": "클라우드 프로필 수정을 그만할까요?",
+                "exitDescription": "지금 나가면 바꾼 내용이 저장되지 않아요.",
+                "exitLeave": "나가기",
+                "exitContinue": "계속 수정"
             },
             "places": {
                 "title": "플레이스 관리",
@@ -2826,6 +2830,9 @@
     },
     "emoji": {
         "recent": "최근 사용",
+        "search": "이모지 검색",
+        "noResults": "맞는 이모지가 없어요",
+        "results": "검색 결과 {{total}}개",
         "cat": {
             "smileys": "표정",
             "gestures": "제스처",
@@ -3588,5 +3595,38 @@
         "progressLabel": "진행 단계",
         "next": "다음",
         "later": "나중에 하기"
+    },
+    "addCloud": {
+        "confirmTitle": "클라우드를 만들까요?",
+        "confirmSubtitle": "이름은 준비된 뒤에 정해요.",
+        "planLabel": "구독 상품",
+        "countLabel": "클라우드",
+        "countChange": "{{from}}개 → {{to}}개",
+        "countChangeOfMax": "{{from}}개 → {{to}}개 (최대 {{max}}개)",
+        "timeLabel": "준비 시간",
+        "timeValue": "최대 10분",
+        "create": "클라우드 만들기",
+        "preparingTitle": "클라우드를\n준비하고 있어요",
+        "preparingSubtitle": "앱을 닫아도 계속 진행돼요.\n준비되면 알려 드릴게요.",
+        "close": "닫기",
+        "readyTitle": "클라우드가\n준비됐어요",
+        "readySubtitle": "클라우드 이름을 정해 주세요.",
+        "nameIt": "이름 정하기",
+        "failedTitle": "클라우드를\n준비하지 못했어요",
+        "failedSubtitle": "다시 시도해 주세요.",
+        "failedNoRetrySubtitle": "클라우드 관리에서 상태를 확인해 주세요.",
+        "nameTitle": "클라우드 이름을\n정해 주세요",
+        "nameSubtitle": "이름은 클라우드 프로필에서 언제든 바꿀 수 있어요.",
+        "saveName": "저장",
+        "nameSaveError": "이름을 저장하지 못했어요. 다시 시도해 주세요.",
+        "enterError": "클라우드에 들어가지 못했어요. 다시 시도해 주세요.",
+        "doneTitle": "{{name}}\n준비를 마쳤어요",
+        "doneSubtitle": "첫 플레이스를 만들어 대화를 시작해 보세요.",
+        "firstPlace": "첫 플레이스 만들기",
+        "exitTitle": "이름 정하기를 그만할까요?",
+        "exitDescription": "이름은 클라우드 프로필에서 언제든 정할 수 있어요.",
+        "exitLeave": "나가기",
+        "exitContinue": "계속 입력",
+        "doneTitleUnnamed": "클라우드\n준비를 마쳤어요"
     }
 }

@@ -1,5 +1,6 @@
 export * from './chat';
 export * from './cloudDisplayName';
+export * from './cloudName';
 export * from './cloudRowState';
 export * from './consts';
 export * from './countUnread';

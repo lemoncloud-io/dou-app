@@ -31,6 +31,8 @@ works end to end (the native receivers, the localized keys, the bridge relay) is
 | `PushEventManager(logger)`                        | in-memory broker that hands a foreground push to every listener, one failure not stopping the rest                                    |
 | `acquirePushToken(notifications, os, options)`    | asks permission (with `prompt: false` only checks it), then returns the APNs token on iOS and the FCM token elsewhere; throws if none |
 | `foregroundAPNsCopy(data, title, body, localize)` | the title and body of an iOS foreground push, built from its `loc_key`s                                                               |
+| `createPushAvatars(options)`                      | the App Group copies of profile photos the iOS notification extension attaches; see [Push avatars](#push-avatars)                     |
+| `PushAvatarProfileDataSource(inner, store)`       | wraps a profile cache so each save, removal and clear reaches the copies                                                              |
 
 ## Options
 
@@ -52,3 +54,20 @@ works end to end (the native receivers, the localized keys, the bridge relay) is
 - **Most failures read as nothing.** Channel creation, `getToken`, `deleteToken`, APNs registration, the
   badge calls and the cold-start lookup log the error and return `null`, `0` or nothing. `hasPermission`,
   `requestPermission` and `getAPNSToken` do throw, and `acquirePushToken` throws when it gets no token.
+
+## Push avatars
+
+`createPushAvatars({ logger, appGroupFs, clearConversations })` keeps a decoded copy of each cached
+place-profile photo where the iOS notification extension can read it. The app hands in the file
+system of the App Group (`appGroupFs(PUSH_AVATAR_APP_GROUP)`, React Native FS in `apps/mobile`) and
+the call that clears Android's push conversations, so this package installs no file-system module.
+It returns:
+
+| Member               | Does                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `store()`            | the `PushAvatarStore` on iOS, made on first use; `null` elsewhere                                                |
+| `clear()`            | deletes every copy, and on Android clears the push conversations                                                 |
+| `startSync(sources)` | after a short delay and on every return to the foreground, brings the copies in line with the signed-in accounts |
+
+Paths, the size cap and when copies are made or dropped:
+[`apps/mobile/docs/push/README.md` § Sender profile image](../../../apps/mobile/docs/push/README.md#sender-profile-image).

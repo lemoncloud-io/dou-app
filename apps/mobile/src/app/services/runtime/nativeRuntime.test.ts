@@ -39,7 +39,7 @@ jest.mock('./launchSessionOwner', () => ({ launchSessionOwner: jest.fn(), launch
 jest.mock('./restartOnSessionEnd', () => ({ restartOnSessionEnd: jest.fn() }));
 jest.mock('./runtimeHold', () => ({ runtimeHold: { set: jest.fn() } }));
 jest.mock('./runtimeStorageFiles', () => ({ openRuntimeStorageFiles: jest.fn() }));
-jest.mock('../pushAvatar', () => ({ clearPushAvatars: jest.fn() }));
+jest.mock('../../../config/pushAvatars', () => ({ clearPushAvatars: jest.fn() }));
 
 const pushOf = () => {
     mockHost?.run({});

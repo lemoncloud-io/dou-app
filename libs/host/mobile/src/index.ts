@@ -14,5 +14,6 @@ export * from './report';
 export * from './report/PendingReportQueueService';
 export * from './report/nativeErrorDetection';
 export * from './sms';
+export * from './storage';
 export * from './unfurl';
 export * from './version';
