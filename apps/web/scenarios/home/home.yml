@@ -103,15 +103,21 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: type a profile name for the new place
             target: { label: 't:placeProfileCreate.nameLabel' }
             input: 'n${run}'
           - actor: owner
-            do: save the profile
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
           - actor: owner
             do: open the create menu at the end of the tab row
             target: { role: button, name: 't:channelList.createChat' }
@@ -123,8 +129,17 @@ scenarios:
             target: { role: textbox, name: 't:createChannel.nameLabel' }
             input: 'g${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createChannel.done' }
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
           - actor: owner
             do: go to the home screen
             path: /
@@ -603,8 +618,11 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: once the profile step shows, start the app again so the new place is left with no profile
             path: /
@@ -616,8 +634,11 @@ scenarios:
             target: { label: 't:placeProfileCreate.nameLabel' }
             input: 'nick ${run}'
           - actor: owner
-            do: save the profile
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: press the button on the profile-created screen
+            target: { role: button, name: 't:placeProfileCreate.enter' }
       expect:
           - actor: owner
             target: { text: { t: placeProfileBanner.title, vars: { place: '*' } } }
@@ -672,8 +693,11 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: once the profile step shows, start the app again so the new place is left with no profile
             path: /
@@ -1077,8 +1101,17 @@ scenarios:
             target: { role: textbox, name: 't:createChannel.nameLabel' }
             input: 'g${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createChannel.done' }
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
           - actor: owner
             do: send a message in the new room so it is the newer one
             target: { testid: composer-input }
@@ -2229,8 +2262,11 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: once the profile step shows, start the app again so the new place is left with no profile
             path: /

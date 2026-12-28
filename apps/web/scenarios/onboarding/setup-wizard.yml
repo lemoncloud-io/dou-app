@@ -4,7 +4,7 @@ screen:
     route: /onboarding/setup
     sources:
         - apps/web/src/app/features/onboarding/pages/SetupWizardPage.tsx
-        - apps/web/src/app/features/onboarding/components/WizardProgress.tsx
+        - apps/web/src/app/ui/components/WizardProgress.tsx
         - apps/web/src/app/features/onboarding/routes.tsx
     docs: apps/web/docs/feature/onboarding/README.md
     not_applicable:

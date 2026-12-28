@@ -462,8 +462,8 @@ scenarios:
             target: { label: 't:placeProfileCreate.namePlaceholder' }
             input: 'guest ${run}'
           - actor: invitee
-            do: save the profile
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: invitee
             target: { testid: composer-input }
@@ -531,13 +531,9 @@ scenarios:
             target: { label: 't:placeProfileCreate.namePlaceholder' }
             input: 'guest ${run}'
           - actor: invitee
-            do: save the profile
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
-          - actor: invitee
-            target: { text: 't:placeProfileCreate.successToast' }
-            assert: { visible: true }
-            within_ms: 5000
           - actor: invitee
             target: { testid: composer-input }
             assert: { visible: true }
@@ -567,7 +563,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 30000
           - actor: invitee
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             assert: { count: 0 }
       e2e:
           - apps/web-e2e/src/specs/cloud-invite-entry.spec.ts

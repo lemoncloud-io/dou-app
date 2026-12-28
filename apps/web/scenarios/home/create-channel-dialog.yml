@@ -4,6 +4,7 @@ screen:
     sources:
         - apps/web/src/app/features/home/components/CreateChannelDialog.tsx
         - apps/web/src/app/features/home/pages/HomePage.tsx
+        - apps/web/src/app/ui/components/StepFlowDialog.tsx
     docs: apps/web/docs/feature/home/place-channel-create.md
     not_applicable:
         - type: permission
@@ -36,8 +37,17 @@ scenarios:
             target: { role: textbox, name: 't:createChannel.nameLabel' }
             input: 'g${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createChannel.done' }
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -74,15 +84,24 @@ scenarios:
             do: pick the create group entry
             target: { role: menuitem, name: 't:channelList.createGroup' }
           - actor: owner
-            do: press the avatar and choose a small image in the file chooser
-            target: { role: button, name: 't:createChannel.photoLabel' }
-          - actor: owner
             do: type the room name
             target: { role: textbox, name: 't:createChannel.nameLabel' }
             input: 'g${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createChannel.done' }
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press the avatar and choose a small image in the file chooser
+            target: { role: button, name: 't:createChannel.photoLabel' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -93,7 +112,7 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.home.create-channel-dialog.empty-name-disabled
-      title: With an empty name the done button is disabled
+      title: With an empty name the next button is disabled
       type: empty
       priority: P1
       status: ready
@@ -120,7 +139,7 @@ scenarios:
             target: { text: '0/20' }
             assert: { visible: true }
           - actor: owner
-            target: { role: button, name: 't:createChannel.done' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { enabled: false }
       cleanup:
           - actor: owner
@@ -154,20 +173,32 @@ scenarios:
             target: { role: textbox, name: 't:createChannel.nameLabel' }
             input: 'g${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createChannel.done' }
+            do: press next on the room name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press next on the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create group room on the invite step, picking nobody
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: press start chatting on the room-created screen
+            target: { role: button, name: 't:createChannel.start' }
       expect:
           - actor: owner
             target: { text: 't:createChannel.saveError' }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { role: textbox, name: 't:createChannel.nameLabel' }
-            assert: { value: 'g${run}' }
-          - actor: owner
-            target: { role: button, name: 't:createChannel.done' }
+            target: { role: button, name: 't:createChannel.submit' }
             assert: { enabled: true }
       cleanup:
+          - actor: owner
+            do: go back to the previous step
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: go back to the previous step
+            target: { role: button, name: 't:common.back' }
           - actor: owner
             do: close the dialog
             target: { role: button, name: 't:createChannel.close' }
@@ -210,7 +241,7 @@ scenarios:
             target: { text: 't:createChannel.nameHint' }
             assert: { visible: true }
           - actor: owner
-            target: { role: button, name: 't:createChannel.done' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { enabled: false }
       cleanup:
           - actor: owner
@@ -328,7 +359,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { visible: true }
 
     - id: web.home.create-channel-dialog.image-over-10mb
@@ -423,7 +454,7 @@ scenarios:
             target: { role: textbox, name: 't:createChannel.nameLabel' }
             assert: { value: 'g${run}' }
           - actor: owner
-            target: { role: button, name: 't:createChannel.done' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { enabled: true }
           - actor: owner
             target: { testid: composer-input }
@@ -481,7 +512,7 @@ scenarios:
             target: { text: '0/20' }
             assert: { visible: true }
           - actor: owner
-            target: { role: button, name: 't:createChannel.done' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { enabled: false }
       cleanup:
           - actor: owner

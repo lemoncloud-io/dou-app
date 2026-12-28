@@ -69,7 +69,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: button, name: 't:createChannel.done' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { enabled: false }
           - actor: owner
             target: { role: dialog, name: 't:subscriptionRequired.title' }

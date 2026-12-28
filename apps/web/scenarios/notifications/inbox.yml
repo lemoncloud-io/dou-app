@@ -392,15 +392,21 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button and wait for the profile step
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: type the profile name for the new place
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'm${run}'
           - actor: owner
-            do: press the done button of the profile step, which leaves the new place selected
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
           - actor: owner
             do: open the notifications screen and check that it shows the empty state of the new place
             path: /notifications

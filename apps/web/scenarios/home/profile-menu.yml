@@ -181,8 +181,11 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: once the profile step shows, start the app again so the new place is left with no profile
             path: /

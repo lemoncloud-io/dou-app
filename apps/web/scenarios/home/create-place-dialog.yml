@@ -5,6 +5,8 @@ screen:
         - apps/web/src/app/features/home/components/CreatePlaceDialog.tsx
         - apps/web/src/app/ui/components/PlaceProfileCreateDialog.tsx
         - apps/web/src/app/ui/components/PlaceProfileForm.tsx
+        - apps/web/src/app/ui/components/PlaceProfileStep.tsx
+        - apps/web/src/app/ui/components/StepFlowDialog.tsx
         - apps/web/src/app/features/home/components/PlaceChipRow.tsx
     docs: apps/web/docs/feature/home/place-channel-create.md
     not_applicable:
@@ -37,23 +39,28 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button and wait for the profile step
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: type the profile name for the new place
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'm${run}'
           - actor: owner
-            do: press the done button of the profile step
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press create the first group room
+            target: { role: button, name: 't:createPlace.firstRoom' }
+          - actor: owner
+            do: close the room dialog without typing anything
+            target: { role: button, name: 't:createChannel.close' }
       expect:
           - actor: owner
             target: { text: { t: placeProfileCreate.title, vars: { place: 'p${run}' } } }
             assert: { count: 0 }
-            within_ms: 10000
-          - actor: owner
-            target: { text: 't:placeProfileCreate.successToast' }
-            assert: { visible: true }
             within_ms: 10000
           - actor: owner
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
@@ -83,15 +90,18 @@ scenarios:
             do: press the add button at the end of the place row
             target: { role: button, name: 't:placeList.addPlace' }
           - actor: owner
-            do: press the avatar and choose a small image in the file chooser
-            target: { role: button, name: 't:createPlace.photoLabel' }
-          - actor: owner
             do: type the place name
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press the avatar and choose a small image in the file chooser
+            target: { role: button, name: 't:createPlace.photoLabel' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
       expect:
           - actor: owner
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
@@ -102,7 +112,7 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.home.create-place-dialog.empty-name-disabled
-      title: With an empty name the done button is disabled
+      title: With an empty name the next button is disabled
       type: empty
       priority: P1
       status: ready
@@ -126,7 +136,7 @@ scenarios:
             target: { text: '0/20' }
             assert: { visible: true }
           - actor: owner
-            target: { role: button, name: 't:createPlace.done' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { enabled: false }
       cleanup:
           - actor: owner
@@ -157,20 +167,23 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for it to finish
+            target: { role: button, name: 't:createPlace.submit' }
       expect:
           - actor: owner
             target: { text: 't:createPlace.saveError' }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { role: textbox, name: 't:createPlace.nameLabel' }
-            assert: { value: 'p${run}' }
-          - actor: owner
-            target: { role: button, name: 't:createPlace.done' }
+            target: { role: button, name: 't:createPlace.submit' }
             assert: { enabled: true }
       cleanup:
+          - actor: owner
+            do: go back to the previous step
+            target: { role: button, name: 't:common.back' }
           - actor: owner
             do: close the dialog
             target: { role: button, name: 't:createPlace.close' }
@@ -210,7 +223,7 @@ scenarios:
             target: { text: 't:createPlace.nameHint' }
             assert: { visible: true }
           - actor: owner
-            target: { role: button, name: 't:createPlace.done' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { enabled: false }
       cleanup:
           - actor: owner
@@ -285,18 +298,24 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button and wait for the error notice
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
           - actor: owner
-            do: press the done button again
-            target: { role: button, name: 't:createPlace.done' }
+            do: press create place on the photo and description step and wait for the error notice
+            target: { role: button, name: 't:createPlace.submit' }
+          - actor: owner
+            do: press create place again
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: type the profile name for the new place
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'm${run}'
           - actor: owner
-            do: press the done button of the profile step and wait for it to close
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: wait for the place-created screen and press later on it
+            target: { role: button, name: 't:stepFlow.later' }
       expect:
           - actor: owner
             target: { role: button, name: 'p${run}' }
@@ -327,27 +346,33 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button and wait for the profile step
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
           - actor: owner
             do: type the profile name for the new place
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'm${run}'
           - actor: owner
-            do: press the done button of the profile step
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
+            target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: owner
             target: { text: 't:placeProfileCreate.saveError' }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { role: button, name: 't:placeProfileCreate.close' }
+            target: { role: button, name: 't:createPlace.close' }
             assert: { visible: true }
       cleanup:
           - actor: owner
             do: close the profile step
-            target: { role: button, name: 't:placeProfileCreate.close' }
+            target: { role: button, name: 't:createPlace.close' }
+          - actor: owner
+            do: confirm leaving the profile step
+            target: { role: button, name: 't:placeProfileCreate.exitLeave' }
 
     - id: web.home.create-place-dialog.image-prepare-failed
       title: A photo that cannot be prepared shows an error notice
@@ -376,7 +401,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            target: { role: button, name: 't:createPlace.submit' }
             assert: { visible: true }
 
     - id: web.home.create-place-dialog.image-over-10mb
@@ -410,8 +435,8 @@ scenarios:
       title: The profile step cannot be closed before a save has failed
       type: navigation
       priority: P2
-      status: ready
-      note: Each run leaves one more place in the cloud. The steps check that the step has no close button; that Escape is also ignored is not exercised.
+      status: draft
+      note: The profile step of the create flow can now be closed or put off with later, so this case no longer holds; it waits to be rewritten or removed.
       actors: [owner]
       seed: base
       given:
@@ -428,8 +453,11 @@ scenarios:
             target: { role: textbox, name: 't:createPlace.nameLabel' }
             input: 'p${run}'
           - actor: owner
-            do: press the done button and wait for the profile step
-            target: { role: button, name: 't:createPlace.done' }
+            do: press next on the place name step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: press create place on the photo and description step and wait for the profile step
+            target: { role: button, name: 't:createPlace.submit' }
       expect:
           - actor: owner
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
@@ -439,7 +467,7 @@ scenarios:
             target: { role: button, name: 't:placeProfileCreate.close' }
             assert: { count: 0 }
           - actor: owner
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            target: { role: button, name: 't:placeProfileCreate.save' }
             assert: { enabled: false }
       cleanup:
           - actor: owner
@@ -447,8 +475,11 @@ scenarios:
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'm${run}'
           - actor: owner
-            do: press the done button of the profile step
-            target: { role: button, name: 't:placeProfileCreate.done' }
+            do: press create profile
+            target: { role: button, name: 't:placeProfileCreate.save' }
+          - actor: owner
+            do: press later on the place-created screen
+            target: { role: button, name: 't:stepFlow.later' }
 
     - id: web.home.create-place-dialog.reopen-resets-form
       title: Opening the dialog again shows an empty name and no photo
@@ -489,7 +520,7 @@ scenarios:
             target: { text: '0/20' }
             assert: { visible: true }
           - actor: owner
-            target: { role: button, name: 't:createPlace.done' }
+            target: { role: button, name: 't:stepFlow.next' }
             assert: { enabled: false }
       cleanup:
           - actor: owner

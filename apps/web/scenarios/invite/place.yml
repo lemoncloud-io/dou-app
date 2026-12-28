@@ -367,7 +367,7 @@ scenarios:
             do: open the place invite screen and refuse the contacts permission
       expect:
           - actor: owner
-            target: { text: 't:inviteFriends.permissionDenied.title' }
+            target: { text: 't:permissions.contacts.offTitle' }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
