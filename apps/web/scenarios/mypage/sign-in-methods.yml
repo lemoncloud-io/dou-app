@@ -20,12 +20,12 @@ scenarios:
       type: happy
       priority: P0
       status: ready
+      note: 'The Apple row shows only on a host that offers Apple sign-in, so it is not asserted here.'
       actors: [owner]
       seed: base
       given:
           - feature.auth.accountScreens is on
           - owner is signed in to an account
-          - 'the host offers Apple sign-in, or is a browser tab'
       steps:
           - actor: owner
             do: open the sign-in methods screen by address
@@ -35,9 +35,6 @@ scenarios:
             target: { testid: sign-in-row-google }
             assert: { visible: true }
             within_ms: 5000
-          - actor: owner
-            target: { testid: sign-in-row-apple }
-            assert: { visible: true }
           - actor: owner
             target: { testid: sign-in-row-phone }
             assert: { visible: true }

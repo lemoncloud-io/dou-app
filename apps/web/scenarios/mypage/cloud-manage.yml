@@ -18,8 +18,9 @@ scenarios:
       title: The clouds the owner made are listed under the "my clouds" label
       type: happy
       priority: P0
-      status: ready
-      note: The header and the add button also carry a "used / limit" figure; its numbers depend on the seeded plan, so the figure is not asserted here.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription; the seeded owner has a cloud but no membership, so the management list shows its empty state. The header and the add button also carry a "used / limit" figure; its numbers depend on the seeded plan, so the figure is not asserted here.'
       actors: [owner]
       seed: base
       given:
@@ -45,8 +46,9 @@ scenarios:
       title: Pressing a cloud row opens that cloud's hub
       type: happy
       priority: P0
-      status: ready
-      note: The row's name is the cloud's own name, which is seed data, so the step has no target.
+      status: blocked
+      blocked_by: seed
+      note: "Needs a seeded owner with a subscription; the seeded owner has a cloud but no membership, so the management list shows its empty state. The row's name is the cloud's own name, which is seed data, so the step has no target."
       actors: [owner]
       seed: base
       given:
@@ -301,8 +303,9 @@ scenarios:
       title: After a rename the list shows the new name as soon as the owner comes back
       type: restore
       priority: P1
-      status: ready
-      note: The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription; the seeded owner has a cloud but no membership, so the management list shows its empty state. The name field takes 20 characters, so the typed name must stay within that once the run value is filled in.'
       actors: [owner]
       seed: base
       given:
@@ -382,8 +385,9 @@ scenarios:
       title: The current plan card sits below the list
       type: happy
       priority: P2
-      status: ready
-      note: The card's own name is the plan's name, which is seed data; the section label above it is what is asserted.
+      status: blocked
+      blocked_by: seed
+      note: "Needs a seeded owner with a subscription; the seeded owner has a cloud but no membership, so the management list shows its empty state. The card's own name is the plan's name, which is seed data; the section label above it is what is asserted."
       actors: [owner]
       seed: base
       given:

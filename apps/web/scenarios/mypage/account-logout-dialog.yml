@@ -18,6 +18,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
+      note: 'The done toast is not asserted: the page reloads on logout and the tools cannot read it in time.'
       actors: [owner]
       seed: base
       given:
@@ -31,17 +32,15 @@ scenarios:
             do: press the logout row at the bottom of the screen
             target: { role: button, name: 't:mypage.logout' }
           - actor: owner
-            do: read the summary, wait until the dialog's confirm button shows its logout label, then press it
-            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+            do: read the summary, wait until the dialog's confirm button shows its logout label, then press that button inside the dialog, not the settings row of the same name
+          - actor: owner
+            do: open the MY tab once the app has reloaded
+            path: /mypage
       expect:
           - actor: owner
-            target: { text: 't:mypage.accountScreens.logout.done' }
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
             assert: { visible: true }
-            within_ms: 5000
-          - actor: owner
-            target: { role: alertdialog, name: 't:mypage.accountScreens.logout.title' }
-            assert: { count: 0 }
-            within_ms: 5000
+            within_ms: 15000
       cleanup:
           - actor: owner
             do: sign the owner back in so the next scenario starts signed in
@@ -110,6 +109,7 @@ scenarios:
       type: multi
       priority: P0
       status: ready
+      note: 'The done toast is not asserted: the page reloads on logout and the tools cannot read it in time.'
       actors: [owner, second-device]
       seed: base
       given:
@@ -135,16 +135,18 @@ scenarios:
             do: press the logout row at the bottom of the screen
             target: { role: button, name: 't:mypage.logout' }
           - actor: owner
-            do: wait until the dialog's confirm button shows its logout label, then press it
-            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+            do: wait until the dialog's confirm button shows its logout label, then press that button inside the dialog
+          - actor: owner
+            do: open the MY tab once the app has reloaded
+            path: /mypage
           - actor: second-device
             do: open the settings screen again
             path: /mypage/settings
       expect:
           - actor: owner
-            target: { text: 't:mypage.accountScreens.logout.done' }
+            target: { role: button, name: 't:mypage.accountScreens.profile.signIn' }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 15000
           - actor: second-device
             target: { role: button, name: 't:mypage.logout' }
             assert: { count: 0 }

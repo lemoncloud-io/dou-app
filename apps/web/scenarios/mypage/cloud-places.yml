@@ -53,7 +53,9 @@ scenarios:
       title: An id that is not one of the owner's clouds is replaced by the cloud list
       type: error
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a seeded owner with a subscription; the seeded owner has a cloud but no membership, so the management list shows its empty state.'
       actors: [owner]
       seed: base
       given:
