@@ -1,0 +1,752 @@
+screen:
+    id: web.channels.join-nick-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/JoinNickDialog.tsx
+    docs: apps/web/docs/feature/channels/channel-settings.md
+    not_applicable:
+        - type: offline
+          reason: The dialog has no handling of its own for a dropped connection.
+scenarios:
+    - id: web.channels.join-nick-dialog.set-dm-name
+      title: A name saved for a 1:1 becomes its title
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a relay 1:1 room (made by a phone-number invite the peer accepted); no seed has one and the roles cannot make one in the steps.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a relay 1:1 room with another person
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 room from the room list
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: type the name I call this room
+            target: { role: textbox, name: 't:dmChat.name.label' }
+            input: 'pal ${run}'
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:dmChat.name.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:dmChat.name.success' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'pal ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the friend info dialog again and clear the name
+            target: { role: textbox, name: 't:dmChat.name.label' }
+            input: ''
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:dmChat.name.done' }
+
+    - id: web.channels.join-nick-dialog.clear-name
+      title: Saving an empty value removes the name and the default title returns
+      type: happy
+      priority: P1
+      status: ready
+      note: The name row is named by the self chat title, which follows the profile, so no target is written for it. The steps use the self chat and give it a name first; the default title itself follows the profile and has no fixed text, so the expectations judge that the removed name is gone.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat has no name of its own
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: type a name for the self chat
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            input: 'note ${run}'
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:selfChat.name.done' }
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: clear the name
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            input: ''
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:selfChat.name.done' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:selfChat.name.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'note ${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:selfChat.name.error' }
+            assert: { count: 0 }
+
+    - id: web.channels.join-nick-dialog.set-self-name-photo
+      title: The name and the photo of the self chat are saved together
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload from the device, and the page tools cannot drive the file chooser that the photo button opens.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+          - an image file under 10 MB is on the device
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: tap the photo and pick the image in the file chooser
+            target: { role: button, name: 't:updateChannel.selectPhoto' }
+          - actor: owner
+            do: type a name for the self chat
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            input: 'note ${run}'
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:selfChat.name.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:selfChat.name.infoSuccess' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:selfChat.name.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'note ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the name dialog of the self chat again and clear the name
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            input: ''
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:selfChat.name.done' }
+
+    - id: web.channels.join-nick-dialog.reinvite-from-sheet
+      title: Invite again in a 1:1 whose peer left leads to the invite form
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a relay 1:1 room whose peer has left; no seed has a 1:1 room and a cloud 1:1, the only kind the roles can start, never opens this dialog. The room must also have no invite that is still live.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a relay 1:1 room whose peer has left
+          - no invite to that room is live
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 room from the room list
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: tap invite again
+            target: { role: button, name: 't:dmChat.name.reinvite' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:contactInvite.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.join-nick-dialog.placeholder-fallback
+      title: The placeholder of the empty field is the title the room falls back to
+      type: empty
+      priority: P2
+      status: ready
+      note: The name row is named by the self chat title, which follows the profile, so no target is written for it. The fallback of the self chat is my profile name, which the seed does not fix, so owner first takes a name made for this run.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat has no name of its own
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: replace the name with one made for this run
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'me ${run}'
+          - actor: owner
+            do: save with the done button and wait for the dialog to close
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            assert: { value: '' }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 'me ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.join-nick-dialog.photo-refused-stays-open
+      title: A refused photo leaves the dialog open and the name unwritten
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The page tools cannot drive the file chooser that the photo button opens, and Studio cannot make the server refuse the photo.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+          - the server refuses the next photo of the self chat
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: tap the photo and pick an image in the file chooser
+            target: { role: button, name: 't:updateChannel.selectPhoto' }
+          - actor: owner
+            do: type a name for the self chat
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            input: 'note ${run}'
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:selfChat.name.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:selfChat.name.infoError' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:selfChat.name.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            assert: { value: 'note ${run}' }
+
+    - id: web.channels.join-nick-dialog.photo-too-large
+      title: A photo over 10 MB is refused as too large
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The page tools cannot drive the file chooser that the photo button opens.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+          - an image file over 10 MB is on the device
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: tap the photo and pick the oversized image in the file chooser
+            target: { role: button, name: 't:updateChannel.selectPhoto' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeEdit.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:selfChat.name.done' }
+            assert: { enabled: false }
+
+    - id: web.channels.join-nick-dialog.cloud-dm-not-offered
+      title: A cloud 1:1 does not open this dialog
+      type: permission
+      priority: P2
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that needs the seeded room to sit in the cloud and place of the session. The name row is named by the peer's name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: textbox, name: 't:dmChat.name.label' }
+            assert: { count: 0 }
+
+    - id: web.channels.join-nick-dialog.peer-does-not-see
+      title: The name I gave the room is not shown to the peer
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a relay 1:1 room (made by a phone-number invite the peer accepted); no seed has one and the roles cannot make one in the steps.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are the two sides of a relay 1:1 room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 room from the room list
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: type the name I call this room
+            target: { role: textbox, name: 't:dmChat.name.label' }
+            input: 'pal ${run}'
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:dmChat.name.done' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the 1:1 room with owner from the room list
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 'pal ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 'pal ${run}' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the friend info dialog again and clear the name
+            target: { role: textbox, name: 't:dmChat.name.label' }
+            input: ''
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:dmChat.name.done' }
+
+    - id: web.channels.join-nick-dialog.guest-no-reinvite
+      title: A guest gets no invite again button
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a guest in a relay 1:1 room whose peer has left; no seed has a 1:1 room or a departed peer.
+      actors: [guest]
+      seed: chatting
+      given:
+          - guest is in a relay 1:1 room whose peer has left
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the 1:1 room from the room list
+          - actor: guest
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: guest
+            do: tap the name row at the top of the list
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { text: 't:chat.settings.leftRoom' }
+            assert: { visible: true }
+          - actor: guest
+            target: { role: button, name: 't:dmChat.name.reinvite' }
+            assert: { count: 0 }
+
+    - id: web.channels.join-nick-dialog.no-reinvite-while-live
+      title: While an invite is still live there is no invite again button
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a relay 1:1 room whose peer has left; no seed has a 1:1 room and a cloud 1:1, the only kind the roles can start, never opens this dialog. The room must also have an invite that is still waiting for an answer.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a relay 1:1 room whose peer has left
+          - an invite to that room is still waiting for an answer
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 room from the room list
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:dmChat.name.reinvite' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:dmChat.name.done' }
+            assert: { visible: true }
+
+    - id: web.channels.join-nick-dialog.name-20
+      title: The name stops at 20 characters
+      type: boundary
+      priority: P1
+      status: ready
+      note: The name row is named by the self chat title, which follows the profile, so no target is written for it. The steps use the self chat. The limit is the input's own length limit, so it holds for typed keys; a tool that sets the value by script can pass it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: type 25 characters into the name
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            input: 'ABCDEFGHIJKLMNOPQRSTUVWXY'
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            assert: { value: 'ABCDEFGHIJKLMNOPQRST' }
+          - actor: owner
+            target: { text: '20/20' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the dialog without saving
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.channels.join-nick-dialog.unchanged-disabled
+      title: With nothing changed the done button is off
+      type: boundary
+      priority: P1
+      status: ready
+      note: The name row is named by the self chat title, which follows the profile, so no target is written for it. The steps use the self chat.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:selfChat.name.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:selfChat.name.done' }
+            assert: { enabled: false }
+
+    - id: web.channels.join-nick-dialog.peer-left-line
+      title: When the peer has left the dialog shows the left line and the invite state
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a relay 1:1 room whose peer has left; no seed has a 1:1 room and a cloud 1:1, the only kind the roles can start, never opens this dialog. With no live invite the invite state shows as the invite again button.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a relay 1:1 room whose peer has left
+          - no invite to that room is live
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 room from the room list
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.leftRoom' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:dmChat.name.reinvite' }
+            assert: { visible: true }
+
+    - id: web.channels.join-nick-dialog.resync-keeps-edit
+      title: What was typed stays when the room syncs again while the dialog is open
+      type: multi
+      priority: P2
+      status: ready
+      note: The name row is named by the self chat title, which follows the profile, so no target is written for it. The steps use the self chat; the sync is provoked by a message that the same person sends into it from a second device.
+      actors: [owner, owner-device-2]
+      seed: chatting
+      given:
+          - owner is signed in on two devices and the self chat has no name of its own
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+          - owner-device-2 has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: type a name without saving
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            input: 'draft ${run}'
+          - actor: owner-device-2
+            do: go to the home screen
+            path: /
+          - actor: owner-device-2
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner-device-2
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'sync ${run}'
+          - actor: owner-device-2
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            assert: { value: 'draft ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:selfChat.name.done' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: close the dialog without saving
+            target: { role: button, name: 't:common.close' }
+
+    - id: web.channels.join-nick-dialog.close
+      title: Close shuts the dialog without saving
+      type: navigation
+      priority: P1
+      status: ready
+      note: The name row is named by the self chat title, which follows the profile, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat has no name of its own
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+          - actor: owner
+            do: type a name
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            input: 'unsaved ${run}'
+          - actor: owner
+            do: tap the close button of the dialog
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:selfChat.name.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'unsaved ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:selfChat.name.success' }
+            assert: { count: 0 }
+
+    - id: web.channels.join-nick-dialog.my-name-wins-after-peer-rename
+      title: The name I gave keeps showing after the peer renames themselves
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a relay 1:1 room (made by a phone-number invite the peer accepted); no seed has one and the roles cannot make one in the steps.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are the two sides of a relay 1:1 room
+          - owner has saved a name made for this run for that room
+      steps:
+          - actor: member
+            do: change my own profile name to another one made for this run
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 room from the room list
+          - actor: owner
+            do: reload the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'pal ${run}' }
+            assert: { visible: true }
+            within_ms: 5000

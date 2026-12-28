@@ -1,0 +1,311 @@
+screen:
+    id: web.channels.room-file-more-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/pages/RoomFilesPage.tsx
+        - libs/design-system/patterns/mobile/src/overlay/RoomFileMoreSheet.tsx
+    overlays:
+        - confirm-dialog
+    docs: apps/web/docs/feature/channels/room-files.md
+    not_applicable:
+        - type: empty
+          reason: The sheet opens only from a row that exists.
+        - type: error
+          reason: A failure is told by the toast of each action.
+        - type: permission
+          reason: Nothing in the sheet differs by role.
+        - type: offline
+          reason: The sheet itself calls no server.
+        - type: multi
+          reason: Nothing another user does reaches the sheet.
+        - type: restore
+          reason: The sheet keeps no state once it is closed.
+scenarios:
+    - id: web.channels.room-file-more-sheet.details-audio
+      title: Details on an audio row opens the audio detail
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a room holding an audio file.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds an audio file
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room files of this room on the audio tab
+            path: /channels/:channelId/files?tab=audio
+          - actor: owner
+            do: press the three-dot more button of the audio row
+            target: { role: button, name: { t: chat.files.more, vars: { name: '*' } } }
+          - actor: owner
+            do: choose details
+            target: { role: button, name: 't:chat.files.details' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.collection' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.room-file-more-sheet.view-in-chat
+      title: View in chat goes to the message of the item
+      type: happy
+      priority: P1
+      status: ready
+      note: Scrolling to and highlighting the message cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message holding a link
+            target: { testid: composer-input }
+            input: 'sheet https://example.com/sheet-view-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+            target:
+                { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-view-${run}' } } }
+          - actor: owner
+            do: choose view in chat
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'sheet https://example.com/sheet-view-${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.room-file-more-sheet.save
+      title: Save stores the file of the row
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the browser download prompt (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-file-more-sheet.copy-link
+      title: Copy link on a link row copies its address
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs clipboard access, which the page tools cannot grant or read.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat holds a link
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/sheet-copy-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+            target:
+                { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-copy-${run}' } } }
+          - actor: owner
+            do: choose copy link
+            target: { role: button, name: 't:chat.files.copyLink' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.files.copyLink' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.room-file-more-sheet.share
+      title: Share sends the item of the row to the share sheet
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the system share sheet (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-file-more-sheet.delete-hides
+      title: Delete on the sheet opens the hide confirmation
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/sheet-hide-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+            target:
+                { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-hide-${run}' } } }
+          - actor: owner
+            do: choose delete
+            target: { role: button, name: 't:chat.files.delete' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.hideTitleOne' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.files.hideDescription' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the confirm dialog with its cancel button
+
+    - id: web.channels.room-file-more-sheet.details-audio-only
+      title: Details is offered on audio rows only
+      type: boundary
+      priority: P2
+      status: ready
+      note: Judges the absence on a link row; the presence on an audio row needs an audio upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/sheet-detail-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+            target:
+                {
+                    role: button,
+                    name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-detail-${run}' } },
+                }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.files.details' }
+            assert: { count: 0 }
+
+    - id: web.channels.room-file-more-sheet.link-copy-instead-of-save
+      title: A link row offers copy link in place of save
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/sheet-save-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+            target:
+                { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-save-${run}' } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.files.copyLink' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.save' }
+            assert: { count: 0 }
+
+    - id: web.channels.room-file-more-sheet.back-closes
+      title: Back closes the sheet
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the back press of the app shell, which the page tools cannot send.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the more sheet of a row is open
+      steps:
+          - actor: owner
+            do: press back on the app shell
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { count: 0 }
+            within_ms: 5000

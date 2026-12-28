@@ -1,0 +1,445 @@
+screen:
+    id: web.channels.voice-record-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/hooks/useVoiceMessage.tsx
+        - apps/web/src/app/features/permissions/lib/permissionGate.ts
+    overlays:
+        - media-permission-dialog
+    docs: apps/web/docs/feature/channels/audio-files.md
+    not_applicable:
+        - type: offline
+          reason: The app shell records and the send is handled by the attachment send.
+        - type: multi
+          reason: No other user's action reaches this sheet.
+        - type: restore
+          reason: A recording is not kept.
+scenarios:
+    - id: web.channels.voice-record-sheet.record-and-send
+      title: Recording and sending posts a voice message
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder and a file upload, and on a tool that can answer the OS microphone prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records, with microphone access
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: choose the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: start recording and wait a few seconds
+            target: { role: button, name: 't:chat.attach.voice.record' }
+          - actor: owner
+            do: send the recording
+            target: { role: button, name: 't:chat.attach.voice.send' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.voice.title' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.attach.voice.failed' }
+            assert: { count: 0 }
+
+    - id: web.channels.voice-record-sheet.cancel-recording
+      title: Cancel or the close button drops the recording and closes the sheet
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder and on a tool that can answer the OS microphone prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records, with microphone access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: start recording
+            target: { role: button, name: 't:chat.attach.voice.record' }
+          - actor: owner
+            do: cancel
+            target: { role: button, name: 't:chat.attach.voice.cancel' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.voice.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+
+    - id: web.channels.voice-record-sheet.pauses-room-audio
+      title: Starting a recording stops the audio being played
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder, on an audio upload and playback, and on a tool that can answer the OS microphone prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records, with microphone access, in a room with an audio message
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and start playing the audio message
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
+          - actor: owner
+            do: open the attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: start recording and check the message shows its play control again
+            target: { role: button, name: 't:chat.attach.voice.record' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.voice.cancel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel the recording
+            target: { role: button, name: 't:chat.attach.voice.cancel' }
+
+    - id: web.channels.voice-record-sheet.idle-open
+      title: Opening shows zero time and the tap to record hint without recording
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records, with microphone access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+      expect:
+          - actor: owner
+            target: { role: timer }
+            assert: { text: '0:00' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.attach.voice.tapToRecord' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.voice.send' }
+            assert: { count: 0 }
+
+    - id: web.channels.voice-record-sheet.too-short
+      title: A recording under one second asks for a longer one and keeps the sheet
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder and on a tool that can answer the OS microphone prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records, with microphone access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: start recording
+            target: { role: button, name: 't:chat.attach.voice.record' }
+          - actor: owner
+            do: send at once, within a second
+            target: { role: button, name: 't:chat.attach.voice.send' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.voice.tooShort' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.voice.record' }
+            assert: { visible: true }
+
+    - id: web.channels.voice-record-sheet.interrupted
+      title: A recording cut off by a call or by leaving the app says so and can be redone
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder and on a tool that can interrupt it with a call or by leaving the app.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records, with microphone access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: start recording
+            target: { role: button, name: 't:chat.attach.voice.record' }
+          - actor: owner
+            do: leave the app and come back
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.voice.interrupted' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.voice.record' }
+            assert: { enabled: true }
+
+    - id: web.channels.voice-record-sheet.other-refusal-toast
+      title: Any other refusal to record is reported by a toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder refusing to start for a reason other than permission, which the page tools cannot cause.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell with microphone access whose recorder cannot start
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: press record
+            target: { role: button, name: 't:chat.attach.voice.record' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.voice.failed' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.voice-record-sheet.mic-denied
+      title: A refused microphone closes the sheet and shows the settings prompt
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on an older app shell that records but cannot report the permission state, and on the OS microphone permission. Where the app knows access is off, the voice tile opens the microphone guide and no sheet opens at all.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records but cannot report permission states, where the microphone was refused in the OS
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: press record
+            target: { role: button, name: 't:chat.attach.voice.record' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.microphone.headline' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.voice.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.voice-record-sheet.locked-composer-no-entry
+      title: A locked composer offers no voice item
+      type: permission
+      priority: P2
+      status: ready
+      note: The voice item only ever shows in an app shell that records, so the check means something only there. The lock is a lab experiment, off by default.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the lab settings
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the chat input lock experiment on
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address and turn the input lock on
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: turn the input lock switch on
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+          - actor: owner
+            do: go back to the room and try to open the attach panel
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: turn the input lock of the room off in its settings
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+          - actor: owner
+            do: turn the chat input lock experiment off in the lab settings
+            path: /mypage/settings/lab
+
+    - id: web.channels.voice-record-sheet.five-minute-limit
+      title: At five minutes the recording ends by itself and is sent
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder running for five minutes, a file upload, and a tool that can answer the OS microphone prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records, with microphone access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: start recording and wait five minutes without touching anything
+            target: { role: button, name: 't:chat.attach.voice.record' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.voice.title' }
+            assert: { count: 0 }
+            within_ms: 30000
+
+    - id: web.channels.voice-record-sheet.recording-ignores-dismiss
+      title: While recording the backdrop, a swipe down and Escape do not close the sheet
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder and on a swipe gesture and a real Escape key press that the page tools cannot make.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is recording in the voice sheet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: start recording
+            target: { role: button, name: 't:chat.attach.voice.record' }
+          - actor: owner
+            do: tap the backdrop, swipe the sheet down and press Escape
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.voice.cancel' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: cancel the recording
+            target: { role: button, name: 't:chat.attach.voice.cancel' }
+
+    - id: web.channels.voice-record-sheet.closed-before-start
+      title: Closing before the recorder answers stops it silently once it starts
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder answering slowly, which the page tools cannot cause.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in an app shell that records, with microphone access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: press record
+            target: { role: button, name: 't:chat.attach.voice.record' }
+          - actor: owner
+            do: close the sheet at once
+            target: { role: button, name: 't:common.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.voice.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.attach.voice.failed' }
+            assert: { count: 0 }
+
+    - id: web.channels.voice-record-sheet.leave-discards
+      title: Changing rooms or locking the composer drops the recording and closes the sheet
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's recorder and on leaving the room while the sheet covers it, for example by a notification tap.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is recording in the voice sheet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the voice item
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+          - actor: owner
+            do: start recording
+            target: { role: button, name: 't:chat.attach.voice.record' }
+          - actor: owner
+            do: move to another room without using the sheet
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.voice.title' }
+            assert: { count: 0 }
+            within_ms: 5000

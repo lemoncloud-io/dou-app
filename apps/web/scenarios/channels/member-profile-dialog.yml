@@ -1,0 +1,643 @@
+screen:
+    id: web.channels.member-profile-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/MemberProfileDialog.tsx
+        - apps/web/src/app/features/channels/lib/channelStereoPolicy.ts
+        - apps/web/src/app/features/channels/hooks/useStartDm.ts
+    overlays:
+        - remove-member-scope-sheet
+        - confirm-dialog
+        - place-profile-edit-dialog
+    docs: apps/web/docs/feature/channels/channel-settings.md
+    not_applicable:
+        - type: boundary
+          reason: The dialog draws one name and at most two rows, so it has no length or count limit of its own.
+        - type: offline
+          reason: The dialog draws only the values handed to it and makes no request when it opens.
+        - type: multi
+          reason: A change made by someone else while the dialog is open is not handled by the dialog.
+        - type: restore
+          reason: The dialog's open state is not kept across a reload or a restart.
+scenarios:
+    - id: web.channels.member-profile-dialog.view-member
+      title: A member's profile opens with the name and photo shown where it was pressed
+      type: happy
+      priority: P0
+      status: ready
+      note: The avatar button is named by a label with the sender's name filled in, so the step has no fixed target. The seed does not fix profile names, so that the dialog repeats the pressed row's name and photo is read by the agent from the row before the press; the fixed page fact is the dialog itself.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and both are in the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'who ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: read the sender name above the message member just sent, then press the avatar beside it
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.close' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the profile
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.member-profile-dialog.start-dm
+      title: The start-a-1:1 row opens the room with that person at once
+      type: happy
+      priority: P0
+      status: ready
+      note: Assumes the start row is offered under the seed, that is the seeded room is a group room in the cloud and place of the session. The member row is named by the member's own profile name, so it has no target. The 1:1 has no fixed name, so arriving in it is judged by the composer being shown with the settings screen and the profile gone.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:cloudDm.picker.failed' }
+            assert: { count: 0 }
+
+    - id: web.channels.member-profile-dialog.my-profile-settings
+      title: The profile settings row on my own profile opens the profile editor
+      type: happy
+      priority: P1
+      status: ready
+      note: My own profile opens from the settings member list only; the room and a thread do not open it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has a profile in the place of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: leave the profile editor with the back button without saving
+            target: { role: button, name: 't:common.back' }
+
+    - id: web.channels.member-profile-dialog.remove-opens-scope
+      title: The remove row opens the sheet that asks how far to remove
+      type: happy
+      priority: P0
+      status: ready
+      note: The member row is named by the member's own profile name, so it has no target. Both scope options are named by the same message around a name, so the room option is recognised by its fixed second line.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: { t: chat.settings.removeScope.title, vars: { name: '*' } } }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.removeScope.room.description' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.removeScope.room.confirmTitle' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the sheet without choosing
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.member-profile-dialog.owner-mark
+      title: The profile of a group room's owner carries the owner mark
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The owner mark is a check icon in a bare span on the avatar with no role, name, label, test id or text, so no target can find it. The steps run as written once the mark has an accessible name.
+      actors: [member]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the row that carries the owner badge
+            target: { text: 't:chat.settings.badge.owner' }
+          - actor: member
+            do: look for the check mark at the corner of the avatar in the profile
+      expect:
+          - actor: member
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.member-profile-dialog.no-action-list
+      title: A profile with no row to offer ends at the name
+      type: empty
+      priority: P2
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that assumes the start row is offered under the seed. In the 1:1 the other person's profile has neither the start row nor the remove row. The member rows are named by profile names, so they have no target. A member who registered a work email also gets an email card under the name; the seed gives none.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: owner
+            do: open the settings of the 1:1 by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other person's row in the member list (the row without the own-row badge)
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: member-profile-actions }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the profile
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.member-profile-dialog.start-dm-failed
+      title: A failed start of a 1:1 shows one toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal for the request that opens the 1:1. That the toast shows once and not twice cannot be told apart on the page either. The member row is named by the member's own profile name, so it has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+          - the server fails the next request that opens a 1:1
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.failed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+
+    - id: web.channels.member-profile-dialog.start-dm-gate
+      title: The start-a-1:1 row shows only in a group room of the current cloud and place
+      type: permission
+      priority: P1
+      status: ready
+      note: Assumes the seeded room is a group room in the cloud and place of the session, where the row is offered on another member and withheld on my own profile. That a 1:1 does not offer it is the empty case of this screen; a room of another cloud or another place needs a second place, which no seed has. The member row is named by the member's own profile name, so it has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member and sits in the cloud and place owner is in
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list, check that the profile has no start-a-1:1 row, and close it
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the profile
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.member-profile-dialog.no-kick-from-room
+      title: A profile opened from the room has no remove row even for the room's owner
+      type: permission
+      priority: P1
+      status: ready
+      note: The avatar button is named by a label with the sender's name filled in, so the step has no fixed target. A thread opens the same profile the same way. The start row shown beside it assumes the seeded room sits in the cloud and place of the session.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'stay ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the avatar beside the message member just sent
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the profile
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.member-profile-dialog.kick-owner-roles
+      title: The remove row shows to the room's owner or the place's owner and to nobody else
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a third person in the seeded group room, so that a member who owns neither the room nor the place can open the profile of another member who is not the owner. The seed has two people, and a profile of the owner or of myself never has the row whoever looks. The row of the third person is named by their profile name, so it has no target.
+      actors: [owner, member, guest]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns the room and the place, member and guest
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap guest's row in the member list
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap guest's row in the member list
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { count: 0 }
+
+    - id: web.channels.member-profile-dialog.no-kick-in-dm
+      title: A profile in a 1:1 has no remove row
+      type: permission
+      priority: P0
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that assumes the start row is offered under the seed. Owner started the 1:1 and still gets no remove row there. The member rows are named by profile names, so they have no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list and check that the profile offers the remove row here
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: owner
+            do: open the settings of the 1:1 by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other person's row in the member list (the row without the own-row badge)
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the profile
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.member-profile-dialog.no-kick-on-owner-or-me
+      title: My own profile and the room owner's profile have no remove row
+      type: permission
+      priority: P0
+      status: ready
+      note: Owner, who could remove a member, looks at their own profile; member looks at the profile of the room's owner. A viewer who could remove others and looks at a room owner who is someone else needs a place owner who does not own the room, which no seed has.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the row that carries the owner badge
+            target: { text: 't:chat.settings.badge.owner' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the profile
+            target: { role: button, name: 't:chat.settings.close' }
+          - actor: member
+            do: close the profile
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.member-profile-dialog.no-owner-mark-in-dm
+      title: A profile in a 1:1 carries no owner mark
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The owner mark is a check icon in a bare span on the avatar with no role, name, label, test id or text, so its absence cannot be asserted by a target. The steps start a cloud 1:1 from the member profile, which assumes the start row is offered under the seed; member then looks at owner, who started the 1:1.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the 1:1 room with owner from the 1:1 tab of the room list
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap owner's row in the member list (the row without the own-row badge) and look for a check mark on the avatar
+      expect:
+          - actor: member
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:chat.settings.badge.owner' }
+            assert: { count: 0 }
+
+    - id: web.channels.member-profile-dialog.name-stays-while-closing
+      title: The name stays on screen while the dialog is closing
+      type: navigation
+      priority: P2
+      status: draft
+      note: The name has to be read during the closing slide, which lasts a fraction of a second; the page can only be judged before the close, when the name is shown, or after it, when the dialog is gone. The seed does not fix the profile name either. Nothing observable on the page remains for this case.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.member-profile-dialog.start-dm-reuses-page
+      title: A 1:1 started from a profile in the room replaces the room on the same screen
+      type: navigation
+      priority: P1
+      status: ready
+      note: Assumes the start row is offered under the seed. The avatar button is named by a label with the sender's name filled in, so the step has no fixed target. The page fact is that the composer is shown and the group room's message is no longer on screen; that the screen was not rebuilt cannot be judged.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'group ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the avatar beside the message member just sent
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'group ${run}' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:cloudDm.picker.failed' }
+            assert: { count: 0 }

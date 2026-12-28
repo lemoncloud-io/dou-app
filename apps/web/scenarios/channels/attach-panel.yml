@@ -1,0 +1,557 @@
+screen:
+    id: web.channels.attach-panel
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/ChatImageAttach.tsx
+        - apps/web/src/app/features/channels/components/AttachPhotosCard.tsx
+        - apps/web/src/app/features/channels/hooks/useAttachPanelSlot.ts
+        - libs/design-system/chat/mobile/src/AttachPanel.tsx
+    overlays:
+        - attach-source-sheet
+        - photo-grid-sheet
+        - voice-record-sheet
+        - media-permission-dialog
+    docs: apps/web/docs/feature/channels/image-send.md
+    not_applicable:
+        - type: offline
+          reason: The panel itself calls no server.
+        - type: multi
+          reason: Nothing another user does reaches the panel.
+scenarios:
+    - id: web.channels.attach-panel.open-with-keyboard
+      title: Opening attachments with the keyboard up reveals the panel without moving the composer
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a soft keyboard raised by the device, and whether the composer stays still cannot be judged on the DOM.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.open-without-keyboard
+      title: Opening attachments without the keyboard raises the panel and the composer together
+      type: happy
+      priority: P0
+      status: ready
+      note: That the panel and the composer move up together cannot be judged, only that the panel and its entries are shown.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the plus button of the composer without focusing the text field
+            target: { role: button, name: 't:chat.attach.open' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.menuTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.photo' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.camera' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+
+    - id: web.channels.attach-panel.pick-recent
+      title: Pressing recent photos picks them with numbered badges
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the app shell gives access to a photo library with photos
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the first tile of the recent row
+            target: { role: button, name: { t: chat.attach.recentPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: press the second tile of the recent row
+            target: { role: button, name: { t: chat.attach.recentPhoto, vars: { position: 2 } } }
+      expect:
+          - actor: owner
+            target: { text: '2' }
+            assert: { visible: true }
+
+    - id: web.channels.attach-panel.send-pick-with-caption
+      title: The send button sends the picks with the typed text as one message
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell and on file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the app shell gives access to a photo library with photos
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the first tile of the recent row
+            target: { role: button, name: { t: chat.attach.recentPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: type a caption into the composer
+            target: { testid: composer-input }
+            input: 'caption ${run}'
+          - actor: owner
+            do: press send
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'caption ${run}' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.channels.attach-panel.open-grid
+      title: See all or the photos entry opens the photo grid
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: The photo grid exists only where the app shell provides the photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the app shell gives access to a photo library
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press see all above the recent row
+            target: { role: button, name: 't:chat.attach.seeAll' }
+      expect:
+          - actor: owner
+            target: { role: dialog }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.attach-panel.camera-entry
+      title: A photo taken from the camera entry is sent right away
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the camera of the app shell (environment) and on the capture chooser of the system, which the page tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.files-entry
+      title: The files entry opens the sheet for choosing where to pick from
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.source.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.source.files' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.source.album' }
+            assert: { visible: true }
+
+    - id: web.channels.attach-panel.voice-entry
+      title: The voice entry opens the recording sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on voice recording by the app shell.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the app shell supports voice recording
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the voice entry
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.voice.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.attach-panel.focus-field-keeps-pick
+      title: Pressing the text field closes the panel and keeps the picks above the composer
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the app shell gives access to a photo library and one recent photo is picked in the panel
+      steps:
+          - actor: owner
+            do: press the text field of the composer
+            target: { testid: composer-input }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.menuTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:chat.attach.pickedTitle' }
+            assert: { visible: true }
+
+    - id: web.channels.attach-panel.browser-photo-input
+      title: In a browser the photos entry opens the file chooser
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system, which the page tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.no-library-entries-centered
+      title: Without a photo library there is no recent row and the entries stand alone
+      type: empty
+      priority: P2
+      status: ready
+      note: Runs where the shell offers no photo library, as the Studio shell does. That the entries are centred cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on a shell without a photo library
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.photo' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.attach.recentTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.attach-panel.recent-skeleton
+      title: A skeleton row stands until the photo library answers
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell answering slowly. The skeleton has no name to target.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.list-photos-failed
+      title: A failed recent photo request leaves the row empty this time and asks again next time
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell failing once.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.camera-late-grant
+      title: Granting camera access late asks to tap again
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the camera permission of the app shell (environment) and on the permission dialog of the system (tool). A late grant now opens the camera of the app itself; the tap again toast is left only for a shell that has no camera of its own.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.locked-composer-closes
+      title: The panel goes down when the composer becomes locked
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Editing a message is what locks the attach control here. The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message
+            target: { testid: composer-input }
+            input: 'lock ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: open the message menu of the sent message with a long press or a secondary click
+            target: { text: 'lock ${run}' }
+          - actor: owner
+            do: choose edit
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.menuTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.open' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: cancel the edit
+            target: { role: button, name: 't:chat.room.editCancel' }
+
+    - id: web.channels.attach-panel.voice-app-only
+      title: The voice entry shows only in an app that can record
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The Studio shell declares recording support, so a page without it cannot be opened there to check that the entry is absent.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the page runs where voice recording is not supported
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.voice.entry' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.attach-panel.camera-refused
+      title: A refused camera permission shows the settings guidance
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the camera permission of the app shell (environment) and on setting or refusing it in the system (tool). A first plain refusal only shows a toast; with the camera turned off the tile carries the off mark and a tap opens the full-screen camera guide.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.ten-locks-tiles
+      title: After ten picks the other tiles are locked
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell holding more than ten photos.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.recent-thirty
+      title: The recent row shows the thirty newest items
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell holding more than thirty photos.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.panel-height-keyboard
+      title: The panel takes the last seen keyboard height, or 306 px without one
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a soft keyboard raised by the device, and element heights cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.close-x-escape-back
+      title: The close button, Escape and back all lower the panel
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a real Escape key press and the back press of the app shell.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: close it with the close button of the composer
+            target: { role: button, name: 't:chat.attach.close' }
+          - actor: owner
+            do: open it again
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press Escape
+          - actor: owner
+            do: open it again
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press back on the app shell
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.menuTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.attach-panel.topmost-takes-back
+      title: With the grid or the editor on top, back closes that first
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo grid of the app shell.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.slide-turns-around
+      title: Pressing close while the panel rises lowers it again
+      type: navigation
+      priority: P2
+      status: ready
+      note: Turning around from the middle of the slide cannot be judged, only that the panel ends up closed.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the close button right away
+            target: { role: button, name: 't:chat.attach.close' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.menuTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.open' }
+            assert: { visible: true }
+
+    - id: web.channels.attach-panel.close-drops-pick
+      title: Closing with the close button or Escape drops the picked photos
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.attach-panel.room-change-drops-pick
+      title: Changing the room or thread removes the panel and the picks
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the photo library of the app shell.
+      actors: [owner]
+      seed: chatting

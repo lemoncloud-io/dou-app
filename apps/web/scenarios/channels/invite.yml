@@ -1,0 +1,1345 @@
+screen:
+    id: web.channels.invite
+    kind: route
+    route: /channels/:channelId/invite
+    sources:
+        - apps/web/src/app/features/channels/pages/InvitePage.tsx
+        - apps/web/src/app/features/channels/components/PlaceInviteTab.tsx
+        - apps/web/src/app/features/channels/components/ContactInviteTab.tsx
+        - apps/web/src/app/features/permissions/components/PermissionNotice.tsx
+        - apps/web/src/app/features/channels/hooks/useInviteCandidates.ts
+    overlays:
+        - add-friend-sheet
+        - member-limit-dialog
+    docs: apps/web/docs/feature/channels/invite.md
+scenarios:
+    - id: web.channels.invite.invite-place-members
+      title: Picking place members and confirming puts them into the room at once
+      type: happy
+      priority: P0
+      status: ready
+      note: The only place member outside the seeded room is made by removing member from it first. Member rows are named by profile names, so they have no fixed target. The success toast counts the one person picked.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list, then remove them from this room only and confirm
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: owner
+            do: pick the only candidate row
+            target: { role: checkbox }
+          - actor: owner
+            do: confirm the invite
+            target: { role: button, name: 't:inviteFriends.done' }
+      expect:
+          - actor: owner
+            target: { text: { t: inviteFriends.placeSuccess, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:inviteFriends.placeFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.search-by-name-or-id
+      title: Searching by name or id finds a candidate
+      type: happy
+      priority: P1
+      status: ready
+      note: The only candidate is made by removing member from the seeded room, whose name is read from the row. The steps leave member outside the room, so the seed has to be loaded again afterwards.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list, then remove them from this room only and confirm
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: owner
+            do: type part of the candidate's shown name into the search field and check the row stays
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+          - actor: owner
+            do: replace the search with text that matches nobody
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+            input: 'nobody ${run}'
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.noSearchResults' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.contact-single-invite
+      title: Inviting one contact sends them an invite text
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell (device contacts and the SMS composer) and on a tool that can answer the OS contacts prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device with one contact that has a mobile number
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: pick the contact row
+            target: { role: checkbox }
+          - actor: owner
+            do: confirm the invite
+            target: { role: button, name: 't:inviteFriends.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.sentSms' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.invite.contact-single-web-clipboard
+      title: On the web a single invite goes to the clipboard and the toast says so
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot read the clipboard. A plain browser also lists no contacts on this tab, so the clipboard toast is only reachable where contacts exist but the text message cannot be composed.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.invite.contact-batch-invite
+      title: Several contacts are invited in one send
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on the server sending text messages.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device with two contacts that have mobile numbers
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: pick two contact rows
+          - actor: owner
+            do: confirm the invite
+            target: { role: button, name: 't:inviteFriends.done' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: { t: inviteFriends.batchSuccess, vars: { count: 2 } } }
+            assert: { visible: true }
+
+    - id: web.channels.invite.open-add-friend
+      title: The link control opens the add friend sheet
+      type: happy
+      priority: P1
+      status: ready
+      note: In a browser the control is the button of the link guide; in the app shell it is the link icon beside the search field. Both carry the same name.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            assert: { visible: true }
+
+    - id: web.channels.invite.tab-switch-keeps-contacts
+      title: The contacts and the picks stay when the tabs are switched back and forth
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device with a contact that has a mobile number
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: pick a contact row
+          - actor: owner
+            do: switch to the place tab
+            target: { role: tab, name: 't:inviteFriends.tabPlace' }
+          - actor: owner
+            do: switch back to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: true }
+            within_ms: 5000
+
+    - id: web.channels.invite.selected-pinned-top
+      title: Picked contacts move to the top of the list
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts. The order of rows cannot be judged, only that the picked row stays listed and checked.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device with several contacts
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: search for text no contact has after picking the last contact of the list
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+            input: 'nobody ${run}'
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: true }
+            within_ms: 5000
+
+    - id: web.channels.invite.contact-count-line
+      title: A line above the list counts the contacts or the search results
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts. The number depends on the contacts the run's device holds.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device with a known number of contacts
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and read the count above the list
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: inviteFriends.contactCount, vars: { count: '*' } } }
+            assert: { visible: true }
+
+    - id: web.channels.invite.no-candidates
+      title: With nobody to add the tab says so and points to the contacts tab
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - every member of the place is already in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.noPlaceCandidates' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:inviteFriends.noPlaceCandidatesHint' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.done' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.contacts-granted-empty
+      title: An allowed but empty address book shows the empty list line
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can answer the OS contacts prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device with no contacts and allows contact access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and allow access
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.noInvitableContacts' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:permissions.contacts.offTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.contacts-all-numberless
+      title: An address book with no phone numbers says why nothing is listed
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can answer the OS contacts prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device whose contacts have no phone number
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.noInvitableContacts' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+            assert: { visible: true }
+
+    - id: web.channels.invite.web-contact-guide
+      title: The contacts tab on the web offers only the invite link guide
+      type: empty
+      priority: P1
+      status: ready
+      note: Holds where the page has no contacts from an app shell.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room and uses the web without device contacts
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.webGuide.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.invite-failed
+      title: A failed invite reports the failure and keeps the screen
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure for the invite. The toast carries the server's own message, so it has no fixed target. The only candidate is made by removing member from the seeded room first.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member, and the server refuses the invite
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list, then remove them from this room only and confirm
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: owner
+            do: pick the only candidate row
+            target: { role: checkbox }
+          - actor: owner
+            do: confirm the invite
+            target: { role: button, name: 't:inviteFriends.done' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: true }
+
+    - id: web.channels.invite.place-list-403-fallback
+      title: A refused member list is replaced by the members of my other rooms
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject the refusal. The fallback also needs a second group room of the place with a member who is not in the first one, which no seed has.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the server refuses the place member list and a second room of the place holds a person not in the seeded room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.invite.contacts-read-failed
+      title: A contact read that fails or times out says so and offers a retry
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can make that read fail. The app gives a read up to sixty seconds before it counts as failed.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room in an app shell whose contact read fails
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.loadFailed.title' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.loadFailed.retry' }
+            assert: { visible: true }
+
+    - id: web.channels.invite.owner-only-entry
+      title: Only the owner of a group room is offered a way in to inviting
+      type: permission
+      priority: P0
+      status: ready
+      note: The other way in, the invite button of an empty room, is owner-only too but no seed has an empty group room, so only the settings row is judged.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: member
+            target: { role: button, name: 't:chat.settings.addFriend' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.addFriend' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.invite.direct-url-non-owner
+      title: What a non-owner sees when opening the invite address directly
+      type: permission
+      priority: P0
+      status: undefined
+      note: No policy says what the invite screen does for somebody who is not the owner; the page checks no permission of its own.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in the seeded group room, which owner owns
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+
+    - id: web.channels.invite.contacts-denied-banner
+      title: A refused contacts permission shows a notice and a settings button
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can set the OS contacts permission. Where the OS would still ask again, the notice's button allows instead of opening the settings.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room in an app shell where contact access is turned off for good in the OS
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.contacts.offTitle' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:permissions.actions.openSettings' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+            assert: { visible: true }
+
+    - id: web.channels.invite.contacts-partial-access
+      title: Partial contact access lists only what the OS returned and says nothing about it
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can answer the OS contacts prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room in an app shell given access to some contacts only
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and choose a few contacts in the OS prompt
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:permissions.contacts.offTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.room-cap-100
+      title: Picking more people than the seats left is refused with the member limit notice
+      type: boundary
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a group room whose free seats are fewer than the place members outside it, for example a room of 99 members with two more people in the place.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns a group room with one free seat and two place members are outside it
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the nearly full group room from the room list
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: pick the first candidate, then pick a second one
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.memberLimit.message' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.invite.full-room-none
+      title: Nobody can be picked in a full room
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a group room with 100 members and a place member outside it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns a group room with 100 members and one place member is outside it
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the full group room from the room list
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: pick the candidate
+            target: { role: checkbox }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.memberLimit.message' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.done' }
+            assert: { enabled: false }
+
+    - id: web.channels.invite.contact-invalid-mobile-disabled
+      title: A contact without a valid mobile number shows as a disabled row
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can answer the OS contacts prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device whose only contact has a landline number
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { enabled: false }
+            within_ms: 30000
+
+    - id: web.channels.invite.contacts-wait-60s
+      title: A slow answer to the permission prompt is waited for up to sixty seconds
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can answer the OS contacts prompt after a long pause.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room in an app shell that will ask for contact access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab, leave the prompt open for about forty seconds, then allow
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:permissions.contacts.offTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.place-list-paging
+      title: The member list is read page by page until an empty page or the total
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a place with more members than one page of the member list. The page requests cannot be judged, only that a candidate from a later page is listed.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the place has more members outside the seeded room than one page holds
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: search for the last member of the list
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 1 }
+            within_ms: 10000
+
+    - id: web.channels.invite.contact-sort-blocks
+      title: Contacts are ordered Korean, Latin, other scripts, then digits
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can answer the OS contacts prompt. The order of rows cannot be judged, only that all four contacts are listed.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device with one contact of each script block
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and read the order of the rows
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 4 }
+            within_ms: 30000
+
+    - id: web.channels.invite.unverified-fallback-pool
+      title: While the chat connection is unconfirmed the people the cache knows are listed
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's web requests, not the chat engine connection. The fallback also needs a second group room with a member outside the first one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the chat connection is unconfirmed and a second room of the place holds a person not in the seeded room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: cut the network and open the room's invite screen by address
+            path: /channels/:channelId/invite
+            studio: { net: offline }
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.channels.invite.no-flash-while-loading
+      title: The fallback list does not show while the confirmed list is still coming
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot slow the chat engine connection, and a single check cannot time the moment before the list arrives.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the place member list is slow to answer
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address while the answer is held back
+            path: /channels/:channelId/invite
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.existing-members-excluded
+      title: People already in the room and myself are not candidates
+      type: multi
+      priority: P1
+      status: ready
+      note: Removing member from the room is what makes them a candidate. The steps leave member outside the room, so the seed has to be loaded again afterwards.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address and check nobody is listed
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list, then remove them from this room only and confirm
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 1 }
+            within_ms: 10000
+
+    - id: web.channels.invite.pending-place-invitee-offered
+      title: Someone who has not accepted the place invite is offered without any mark
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a person invited into the place by the owner who has not accepted, listed by the server as a place member.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the place has an invited member who has not accepted
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+      expect:
+          - actor: owner
+            target: { role: checkbox }
+            assert: { count: 1, enabled: true }
+            within_ms: 10000
+
+    - id: web.channels.invite.invited-appear-in-settings
+      title: People just invited are already in the settings list behind
+      type: multi
+      priority: P1
+      status: ready
+      note: The only candidate is made by removing member first. Member rows are named by profile names, so the re-added row is opened and the profile it opens is judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list, then remove them from this room only and confirm
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: owner
+            do: pick the only candidate row
+            target: { role: checkbox }
+          - actor: owner
+            do: confirm the invite
+            target: { role: button, name: 't:inviteFriends.done' }
+          - actor: owner
+            do: back on the settings screen, tap the other member's row (the row without the own-row badge)
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.invite.from-empty-room
+      title: The invite button of an empty group room leads to the invite screen
+      type: navigation
+      priority: P1
+      status: ready
+      note: The steps create a group room through its step flow (name, photo and description, friends, done), so the seed data changes; cleanup deletes it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on the place of their own cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the create chat button beside the home chat tabs
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: choose the group room entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type a room name
+            target: { label: 't:createChannel.nameLabel' }
+            input: 'e ${run}'
+          - actor: owner
+            do: go on to the photo and description step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: leave the photo and description empty and go on to the friends step
+            target: { role: button, name: 't:stepFlow.next' }
+          - actor: owner
+            do: pick nobody and create the group room
+            target: { role: button, name: 't:createChannel.submit' }
+          - actor: owner
+            do: wait for the done screen and start chatting to open the new room
+            target: { role: button, name: 't:createChannel.start' }
+          - actor: owner
+            do: press the invite friends button in the room introduction
+            target: { role: button, name: 't:chat.room.emptyState.inviteButton' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the settings of the room created by this scenario
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: choose to delete the room
+            target: { text: 't:chat.settings.deleteRoom' }
+          - actor: owner
+            do: confirm the deletion
+            target: { role: button, name: 't:chat.settings.deleteDialog.confirm' }
+
+    - id: web.channels.invite.from-settings-add-friend
+      title: The add friend row of the room settings leads to the invite screen
+      type: navigation
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:inviteFriends.tabPlace' }
+            assert: { selected: true }
+
+    - id: web.channels.invite.tab-not-in-history
+      title: Back leaves the screen instead of undoing a tab switch
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the header back button
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite.sent-goes-back
+      title: Sending a contact invite returns to the previous screen
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on the server sending the invite.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room on a device with a contact that has a mobile number
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: pick a contact row
+          - actor: owner
+            do: confirm the invite
+            target: { role: button, name: 't:inviteFriends.done' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.invite.link-ready-to-link-page
+      title: An issued link leads to the invite link screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            input: 'friend ${run}'
+          - actor: owner
+            do: keep the country Korea and type a mobile number
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            input: '010-1234-5678'
+          - actor: owner
+            do: submit the sheet
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteLink.share' }
+            assert: { visible: true }
+
+    - id: web.channels.invite.deep-link-invite
+      title: Opening the invite address directly starts on the place tab
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:inviteFriends.tabPlace' }
+            assert: { selected: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+            assert: { selected: false }
+
+    - id: web.channels.invite.reload-resets-selection
+      title: A reload goes back to the place tab and drops what was picked
+      type: restore
+      priority: P2
+      status: ready
+      note: The only candidate is made by removing member first, so the seed has to be loaded again afterwards. The reload is done by opening the same address again after a full page load.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list, then remove them from this room only and confirm
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: owner
+            do: pick the only candidate row
+            target: { role: checkbox }
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: reload the page on the invite address
+            path: /channels/:channelId/invite
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:inviteFriends.tabPlace' }
+            assert: { selected: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: false }
+            within_ms: 10000
+
+    - id: web.channels.invite.contacts-asked-on-tab-open
+      title: Contacts are asked for only once, when the contacts tab is first opened
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts and on a tool that can see and answer the OS contacts prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room in an app shell that has not been asked for contacts
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address and check no prompt appears
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and allow access
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: switch to the place tab
+            target: { role: tab, name: 't:inviteFriends.tabPlace' }
+          - actor: owner
+            do: switch back to the contacts tab and check no second prompt appears
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
+            assert: { visible: true }
+            within_ms: 10000

@@ -1,0 +1,2223 @@
+screen:
+    id: web.channels.settings
+    kind: route
+    route: /channels/:channelId/settings
+    sources:
+        - apps/web/src/app/features/channels/pages/ChannelSettingsPage.tsx
+        - apps/web/src/app/features/channels/components/MemberListItem.tsx
+        - apps/web/src/app/features/channels/components/RoomFilesEntry.tsx
+        - apps/web/src/app/features/channels/components/ChannelWebhooksSection.tsx
+        - apps/web/src/app/ui/components/PlaceProfileCreateDialog.tsx
+        - apps/web/src/app/ui/components/PlaceProfileStep.tsx
+    overlays:
+        - notify-mode-sheet
+        - update-channel-dialog
+        - join-nick-dialog
+        - member-profile-dialog
+        - place-profile-edit-dialog
+        - confirm-dialog
+        - issue-webhook-dialog
+        - webhook-manage-sheet
+    docs: apps/web/docs/feature/channels/channel-settings.md
+scenarios:
+    - id: web.channels.settings.owner-opens-room-info
+      title: The owner opens the room info dialog from the room name row
+      type: happy
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            assert: { enabled: true }
+      e2e:
+          - apps/web-e2e/src/specs/room-description.spec.ts
+
+    - id: web.channels.settings.dm-opens-friend-name
+      title: The name row of a 1:1 opens the friend name dialog
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a relay 1:1 room (made by a phone-number invite the peer accepted); no seed has one and the roles cannot make one in the steps.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a relay 1:1 room with another person
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 room from the room list
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:dmChat.name.label' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.self-opens-name
+      title: The name row of the self chat opens the name and photo dialog
+      type: happy
+      priority: P1
+      status: ready
+      note: The name row is named by the self chat title, which follows the profile, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:selfChat.name.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:selfChat.name.label' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:updateChannel.selectPhoto' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.description-first-line
+      title: The first line of the description shows under the room name
+      type: happy
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: type a description of two lines
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            input: "about ${run}\nsecond ${run}"
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+      expect:
+          - actor: owner
+            target: { text: 'about ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'second ${run}' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the room info dialog again and clear the description
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+      e2e:
+          - apps/web-e2e/src/specs/room-description.spec.ts
+
+    - id: web.channels.settings.files-entry
+      title: The files area lists four kinds with counts and a kind opens the file list on its tab
+      type: happy
+      priority: P1
+      status: ready
+      note: Each kind button is named by its label plus its count, so the label is given as text. The four kinds and their counts are read on the settings screen before the tap; the expectations judge the file list that opens.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room, which has no attachments
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: 'read the files area: photos and videos, files, audio and links, each with a count'
+          - actor: owner
+            do: tap the files kind
+            target: { text: 't:chat.files.tab.file' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.files.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:chat.files.tab.file' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.change-notify-level
+      title: The notification row opens the sheet and the picked level shows on the row
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the off level
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: 't:chat.settings.roomNotification' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.none' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.notifyFailed' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the all-messages level
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+      e2e:
+          - apps/web-e2e/src/specs/room-mute.spec.ts
+
+    - id: web.channels.settings.toggle-input-lock
+      title: Changing the input lock switch is confirmed by a toast
+      type: happy
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - the input lock experiment is off, as it is by default
+      steps:
+          - actor: owner
+            do: open the Lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the chat input lock experiment on
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: turn the lock input switch on
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.inputLock.locked' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+            assert: { checked: true }
+      cleanup:
+          - actor: owner
+            do: turn the lock input switch off
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+          - actor: owner
+            do: open the Lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the chat input lock experiment off
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+
+    - id: web.channels.settings.add-friend-row
+      title: The add friend row takes the owner to the invite screen
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.member-row-profile
+      title: A member row opens that member profile
+      type: happy
+      priority: P1
+      status: ready
+      note: A member row is named by the member's own profile name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.leave-room
+      title: A member who leaves the room gets a toast and lands on home
+      type: happy
+      priority: P0
+      status: ready
+      note: The step removes the seeded room for this role, so the seed has to be loaded again before another scenario uses it.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in the seeded group room and does not own it
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the leave row
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: 't:chat.settings.leftRoomToast' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.delete-room
+      title: The owner who deletes the room gets a toast and lands on home
+      type: happy
+      priority: P0
+      status: ready
+      note: The step removes the seeded room for this role, so the seed has to be loaded again before another scenario uses it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the delete row
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.deleteDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.deletedRoom' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.dm-leave
+      title: Leaving a 1:1 lands on home
+      type: happy
+      priority: P0
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that needs the seeded room to sit in the cloud and place of the session.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the leave row
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.dmLeaveDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.leftRoomToast' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.my-row-profile-setup
+      title: My own row without a place profile opens the profile creation dialog
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a signed-in role that has no place profile in the active place; every seeded role has one and a profile cannot be removed through the app.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has no profile in the place of the seeded group room, and that place is the active one
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row, which asks for a profile
+            target: { text: 't:chat.settings.profileSetupRequired' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileCreate.save' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:stepFlow.later' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.webhook-list
+      title: The owner sees the webhook list under a new webhook row
+      type: happy
+      priority: P1
+      status: ready
+      note: No seed has a webhook, so the steps issue one first.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room, which has no webhook
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the new webhook row
+            target: { role: button, name: 't:chat.settings.webhooks.issue' }
+          - actor: owner
+            do: type a name for the webhook
+            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            input: 'hook ${run}'
+          - actor: owner
+            do: create it
+            target: { role: button, name: 't:chat.settings.webhooks.create' }
+          - actor: owner
+            do: close the dialog that shows the token
+            target: { role: button, name: 't:chat.settings.webhooks.done' }
+      expect:
+          - actor: owner
+            target: { text: 'hook ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.neverUsed' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.webhooks.issue' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: open the row of the webhook made in this run
+            target: { text: 'hook ${run}' }
+          - actor: owner
+            do: tap delete in the sheet and confirm in the dialog
+            target: { role: button, name: 't:chat.settings.webhooks.delete' }
+
+    - id: web.channels.settings.no-members
+      title: A room with no members shows the no members line
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room whose member list resolves to nobody; in every seeded room the signed-in role is itself a member.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner opens a room whose member list is empty
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.noMembers' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.settings.webhooks-empty
+      title: A room with no webhooks shows the empty line
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room, which has no webhook
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.empty' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.webhooks.issue' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.no-description
+      title: A room with no description shows only its name
+      type: empty
+      priority: P2
+      status: ready
+      note: A missing subtitle under the room name has no name to assert on; the closest judgeable fact is the empty description field of the room info dialog.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has no description
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            assert: { value: '' }
+
+    - id: web.channels.settings.files-entry-absent
+      title: An app that cannot count room files shows no files area at all
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an installed app shell built before room media could be counted; the files area is hidden only there.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the web runs inside an app shell that cannot count room media
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.files.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.channel-error
+      title: A room that cannot be loaded shows an error and a way back
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: 'Studio cannot inject a server failure or refusal. A room id that does not exist is no substitute: it does not reach this error view.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - the server fails the read of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.error' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.goBack' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.notify-failed
+      title: A refused notification change raises a toast and the row returns to the earlier level
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+          - the server refuses the next notification change
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the off level
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.notifyFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.settings.leave-failed
+      title: A failed leave raises a failure toast and the screen stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in the seeded group room
+          - the server fails the next leave
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the leave row
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: 't:chat.settings.leaveFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.delete-failed
+      title: A failed delete raises a failure toast and the screen stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+          - the server fails the next delete
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the delete row
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.deleteDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.deleteFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.kick-failed
+      title: A failed removal of a member raises a failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal. Both scope options are named by the same message around a name the seed does not fix, so the room option is matched by its fixed second line.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+          - the server fails the next removal
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the scope that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
+          - actor: owner
+            do: continue with the remove button of the scope sheet
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.kickFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.kicked' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.webhook-list-error
+      title: A failed webhook list shows an error row with a retry
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+          - the server fails the read of the webhook list
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.loadFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.retry' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.empty' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.webhook-unavailable-hidden
+      title: An older app that does not know webhooks shows no webhook section
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an installed app shell that owns the session and was built before the webhook calls crossed the bridge.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the web runs inside an app shell that answers the webhook calls as not available
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.webhooks.issue' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.member-name-row-inert
+      title: The room name row of a group member opens nothing
+      type: permission
+      priority: P0
+      status: ready
+      note: For a member the room name row is plain text, not a button, and is named by the room's own name, so no target is written for it.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in the seeded group room and does not own it
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the room name row at the top of the list
+      expect:
+          - actor: member
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/room-description.spec.ts
+
+    - id: web.channels.settings.owner-only-add-friend
+      title: Only the owner of a group room sees the add friend row
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.addFriend' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:chat.settings.roomMembers' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:chat.settings.addFriend' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.owner-delete-member-leave
+      title: The owner sees delete and a member sees leave
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.webhooks-owner-group-only
+      title: Only the owner of a group room sees the webhook section
+      type: permission
+      priority: P0
+      status: ready
+      note: The absence in a 1:1 and in the self chat is asserted by the scenarios for those rooms.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.webhooks.issue' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:chat.settings.webhooks.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.dm-no-delete-no-add
+      title: A 1:1 has no delete and no add friend and both sides get leave
+      type: permission
+      priority: P0
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that needs the seeded room to sit in the cloud and place of the session.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the 1:1 room with owner from the 1:1 tab of the room list
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.addFriend' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.settings.self-minimal
+      title: The self chat has no notification row, no leave and no delete
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.roomMembers' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.roomNotification' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.dm-no-mentions-only
+      title: The notification levels of a 1:1 do not include mentions only
+      type: permission
+      priority: P1
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that needs the seeded room to sit in the cloud and place of the session.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.mention' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.cloud-dm-name-row-inert
+      title: The name row of a cloud 1:1 is not a button
+      type: permission
+      priority: P2
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that needs the seeded room to sit in the cloud and place of the session. The name row is named by the peer's name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the name row at the top of the list
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.owner-badge-group-only
+      title: The owner badge exists in a group only and the inviter of a 1:1 has none
+      type: permission
+      priority: P2
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that needs the seeded room to sit in the cloud and place of the session. The steps end in the 1:1, where owner started the room and member looks at the list; the badge in a group is asserted by the scenario about my own row.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the 1:1 room with owner from the 1:1 tab of the room list
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: member
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:chat.settings.badge.owner' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.my-row-always-mine
+      title: My own row carries the mine badge even when I own the room
+      type: permission
+      priority: P2
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.badge.owner' }
+            assert: { count: 0 }
+          - actor: member
+            target: { text: 't:chat.settings.badge.owner' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.departed-group-vs-dm
+      title: Someone who left is dropped from a group list and stays in a 1:1 list as left
+      type: permission
+      priority: P1
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that needs the seeded room to sit in the cloud and place of the session. The steps cover the 1:1 half; the group half is the scenario where a member leaves while the owner watches the list.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the 1:1 room with owner from the 1:1 tab of the room list
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the leave row
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.dmLeaveDialog.confirm' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.leftRoom' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.input-lock-row-gated
+      title: The input lock row exists only with the Lab switch on and never in the self chat
+      type: permission
+      priority: P2
+      status: ready
+      note: The steps end in the self chat with the experiment on, where the row must be absent; its presence in a group room with the experiment on is the scenario that toggles the switch.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the input lock experiment is off, as it is by default
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: open the Lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the chat input lock experiment on
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.roomMembers' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the Lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the chat input lock experiment off
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+
+    - id: web.channels.settings.profile-prompt-active-place
+      title: The profile setup prompt shows only in a room of the active place
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a role with no place profile and a room that belongs to a place other than the active one; the seeds have one place and every role has a profile.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has no place profile
+          - the room belongs to a place that is not the active one
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open a room of the other place and then its settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.profileSetupRequired' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.guest-no-reinvite
+      title: The friend info of a guest has no invite again button
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a guest in a relay 1:1 room whose peer has left; no seed has a 1:1 room or a departed peer.
+      actors: [guest]
+      seed: chatting
+      given:
+          - guest is in a relay 1:1 room whose peer has left
+      steps:
+          - actor: guest
+            do: go to the home screen
+            path: /
+          - actor: guest
+            do: open the 1:1 room from the room list
+          - actor: guest
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: guest
+            do: tap the name row at the top of the list
+      expect:
+          - actor: guest
+            target: { role: dialog, name: 't:dmChat.name.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: guest
+            target: { role: button, name: 't:dmChat.name.reinvite' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.description-truncated
+      title: A long description shows only its first non-empty line, cut short
+      type: boundary
+      priority: P2
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it. That the line is cut with an ellipsis is styling and cannot be judged; the expectations judge which line is shown.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: type a description that starts with an empty line, then a long first line, then a second line
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            input: "\nfirst ${run} is a long line that runs well past the width of one row on a phone screen\nhidden ${run}"
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+      expect:
+          - actor: owner
+            target: { text: 'first ${run} is a long line that runs well past the width of one row on a phone screen' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'hidden ${run}' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the room info dialog again and clear the description
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+
+    - id: web.channels.settings.dm-stored-mention-shown-all
+      title: A 1:1 stored as mentions only shows all messages and writes nothing
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a 1:1 room whose stored notification value is mentions only; the app never offers that level in a 1:1, so no role can store it. That nothing is written is not visible in the page.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a 1:1 room whose stored notification value is mentions only
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 room from the room list
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.mention' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.unknown-notify-shown-all
+      title: An unknown stored notification value shows as all messages
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room whose stored notification value is one the app does not know; the app writes only the three known values.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the stored notification value of owner in the seeded group room is an unknown word
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.none' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.notify-while-socket-down
+      title: A level picked while the socket is down shows at once and is delivered later
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's web requests, not the chat engine connection. The later delivery is a network fact; the expectations judge that the level shows and no failure toast comes.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the off level
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.none' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyFailed' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: make sure the network is on
+            studio: { net: online }
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the all-messages level
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+      e2e:
+          - apps/web-e2e/src/specs/room-mute.spec.ts
+
+    - id: web.channels.settings.webhooks-read-on-verify
+      title: The webhook list is read once the socket is verified and again after a reconnect
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's web requests, not the chat engine connection. A second read after the reconnect is a network fact; the expectations judge that the list settles instead of staying on its loading line.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room, which has no webhook
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.empty' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.loading' }
+            assert: { count: 0 }
+            within_ms: 15000
+      cleanup:
+          - actor: owner
+            do: make sure the network is on
+            studio: { net: online }
+
+    - id: web.channels.settings.profile-answer-pending
+      title: Until the profile answer arrives my row shows a plain name and no setup prompt
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the answer about my place profile held back while the screen is open. Studio's offline switch cuts only the page's web requests, not the chat engine connection. It also needs a role without a place profile, which no seed has.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has no place profile in the active place
+          - the answer about my place profile has not arrived
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.profileSetupRequired' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.channels.settings.member-joins-leaves
+      title: Another person joining or leaving changes the member list
+      type: multi
+      priority: P1
+      status: ready
+      note: "A member row is named by the member's profile name, which the seed does not fix, so member first takes a name made for this run. Only the leaving half runs: a join needs an invite to be accepted, which the roles cannot do inside these steps. The steps remove member from the seeded room, so the seed has to be loaded again afterwards."
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: member
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+          - actor: member
+            do: replace the name with one made for this run
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'mem ${run}'
+          - actor: member
+            do: save with the done button and wait for the dialog to close
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: check that the member list shows the name member just took
+            target: { text: 'mem ${run}' }
+          - actor: member
+            do: tap the leave row
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 'mem ${run}' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.kicked-member-disappears
+      title: A removed member disappears from the list at once
+      type: multi
+      priority: P0
+      status: ready
+      note: The member row is named by the member's own profile name, which the seed does not fix, so it has no target and the missing row itself cannot be asserted; both scope options are named by the same message around a name, so the room option is matched by its fixed second line; the expectations judge the removal toast, the closed profile and that owner's row is still there. The steps remove member from the seeded room, so the seed has to be loaded again afterwards.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the scope that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
+          - actor: owner
+            do: continue with the remove button of the scope sheet
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+          - actor: owner
+            do: look for a second row in the member list; only my own row should be left
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.kicked' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.kickFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.server-refusal-restores-level
+      title: After a server refusal the last accepted level comes back
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+          - the server refuses the next notification change
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the mentions-only level
+            target: { role: radio, name: 't:chat.settings.notifyMode.mention' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.mention' }
+            assert: { count: 0 }
+            within_ms: 15000
+
+    - id: web.channels.settings.channel-resync-keeps-dialog
+      title: An open dialog keeps what was typed through a background sync of the room
+      type: multi
+      priority: P2
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it. The background sync is provoked by a new message from member, which updates the room row under the open dialog.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: replace the room name without saving
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            input: 'draft ${run}'
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'sync ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            assert: { value: 'draft ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:updateChannel.done' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
+
+    - id: web.channels.settings.from-room-more
+      title: The more button of the room opens its settings
+      type: navigation
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: tap the settings button of the room header
+            target: { role: button, name: 't:chat.room.openSettings' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.roomNotification' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.from-group-header
+      title: The participants block of a group header opens the settings
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: tap the participants block under the room name in the header
+            target: { role: button, name: 't:chat.room.openMembers' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.roomMembers' }
+            assert: { visible: true }
+
+    - id: web.channels.settings.deep-link-settings
+      title: The settings open straight from their address
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: reload the page on the same address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.roomNotification' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.settings.back-to-room
+      title: Back returns to the room
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: tap the settings button of the room header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: tap the back button of the settings header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.settings.leave-replaces-root
+      title: Leaving or deleting replaces the address with home, so back does not show the room again
+      type: navigation
+      priority: P0
+      status: ready
+      note: The steps run the leaving case and remove member from the seeded room, so the seed has to be loaded again afterwards.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in the seeded group room and does not own it
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: tap the settings button of the room header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: member
+            do: tap the leave row
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+          - actor: member
+            do: wait for home, then go back once in the browser history
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: member
+            target: { testid: composer-input }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: member
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.settings.notify-level-from-join
+      title: The stored notification level shows after a reload
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the mentions-only level
+            target: { role: radio, name: 't:chat.settings.notifyMode.mention' }
+          - actor: owner
+            do: reload the page on the same address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.mention' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radiogroup, name: 't:chat.settings.roomNotification' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the all-messages level
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+
+    - id: web.channels.settings.input-lock-state
+      title: The input lock switch keeps its state after a reload
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - the input lock experiment is off, as it is by default
+      steps:
+          - actor: owner
+            do: open the Lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the chat input lock experiment on
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: turn the lock input switch on
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+          - actor: owner
+            do: reload the page on the same address
+            path: /channels/:channelId/settings
+      expect:
+          - actor: owner
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+            assert: { checked: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: turn the lock input switch off
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+          - actor: owner
+            do: open the Lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: turn the chat input lock experiment off
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+
+    - id: web.channels.settings.no-write-on-open
+      title: Opening the screen alone writes nothing
+      type: restore
+      priority: P2
+      status: draft
+      note: That no write leaves the device is a network fact with nothing in the page to judge; the unit tests of the screen cover it.
+      actors: [owner]
+      seed: chatting

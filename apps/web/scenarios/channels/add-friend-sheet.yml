@@ -1,0 +1,403 @@
+screen:
+    id: web.channels.add-friend-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/AddFriendSheet.tsx
+        - apps/web/src/app/ui/components/CountrySelect.tsx
+    docs: apps/web/docs/feature/channels/invite.md
+    not_applicable:
+        - type: permission
+          reason: Only somebody already on the invite screen can open the sheet.
+        - type: offline
+          reason: There is no handling of its own for a dropped network.
+        - type: multi
+          reason: No other user's action reaches this sheet.
+scenarios:
+    - id: web.channels.add-friend-sheet.request-link
+      title: A name and a number get a link and lead to the link screen
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            input: 'friend ${run}'
+          - actor: owner
+            do: keep the country Korea and type a mobile number
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            input: '010-1234-5678'
+          - actor: owner
+            do: submit the sheet
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.channels.add-friend-sheet.pasted-country-code
+      title: A pasted number with a country code moves the picker to that country
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot paste from the clipboard; typing the number one key at a time would not exercise a paste.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the add friend sheet of the seeded group room open
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: paste a Japanese mobile number that starts with its country code
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            input: '+81 90-1234-5678'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+            assert: { text: '+81' }
+            within_ms: 5000
+
+    - id: web.channels.add-friend-sheet.default-country
+      title: The country opens on the last pick ahead of the device region and Korea
+      type: happy
+      priority: P2
+      status: ready
+      note: Only the last pick is judged. The device region and Korea steps of the order need a device that never picked a country and a chosen region.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: open the country picker
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: search for the code +81 and pick the row of Japan
+            target: { role: textbox, name: 't:phoneInput.countrySearchPlaceholder' }
+            input: '+81'
+          - actor: owner
+            do: reload the invite screen on the same address, open the contacts tab and the sheet again
+            path: /channels/:channelId/invite
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+            assert: { text: '+81' }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: open the country picker and pick Korea again
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+
+    - id: web.channels.add-friend-sheet.empty-fields-disabled
+      title: The sheet cannot be sent while the name or the number is empty
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: check the send button is off with both fields empty, then type only the name
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            input: 'friend ${run}'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:addFriend.share' }
+            assert: { enabled: false }
+            within_ms: 5000
+
+    - id: web.channels.add-friend-sheet.invalid-mobile
+      title: A number that is not a mobile of the chosen country is refused
+      type: error
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            input: 'friend ${run}'
+          - actor: owner
+            do: keep the country Korea and type a landline number
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            input: '02-123-4567'
+          - actor: owner
+            do: submit the sheet
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { text: 't:addFriend.phoneInvalidFormat' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:addFriend.share' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.add-friend-sheet.request-failed
+      title: A failed link request is reported and the sheet stays
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure. The toast carries the server's own message, so it has no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the server refuses the link request
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name and a Korean mobile number into the sheet and submit it
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.add-friend-sheet.bidi-marks-dropped
+      title: Invisible marks in a copied number are dropped
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot paste from the clipboard, so a number carrying invisible direction marks cannot be put in as a person would.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the add friend sheet of the seeded group room open
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: paste a Korean mobile number wrapped in invisible direction marks
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            input: "\u200E010-1234-5678\u200F"
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            assert: { value: '010-1234-5678' }
+            within_ms: 5000
+
+    - id: web.channels.add-friend-sheet.link-not-shared-here
+      title: The sheet hands the link to the link screen without sharing it
+      type: navigation
+      priority: P2
+      status: ready
+      note: That nothing was shared is judged by the link screen's button still offering to share and no copy toast.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            input: 'friend ${run}'
+          - actor: owner
+            do: type a Korean mobile number
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            input: '010-1234-5678'
+          - actor: owner
+            do: submit the sheet
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:inviteLink.share' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:inviteLink.shared' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:inviteLink.copyDone' }
+            assert: { count: 0 }
+
+    - id: web.channels.add-friend-sheet.back-closes
+      title: Back closes the sheet
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The sheet closes on the app shell's back press, which the page tools cannot send.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the add friend sheet of the seeded group room open
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab and press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: press the back button of the app shell
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { visible: true }
+
+    - id: web.channels.add-friend-sheet.last-country-remembered
+      title: The country picked last is chosen the next time the sheet opens
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab, press the invite link control and open the country picker
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: search for the code +1 and pick the row of the United States
+            target: { role: textbox, name: 't:phoneInput.countrySearchPlaceholder' }
+            input: '+1'
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room, then its invite screen by address, the contacts tab and the sheet again
+            path: /channels/:channelId/invite
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+            assert: { text: '+1' }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: open the country picker and pick Korea again
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }

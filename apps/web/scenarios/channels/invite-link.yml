@@ -1,0 +1,401 @@
+screen:
+    id: web.channels.invite-link
+    kind: route
+    route: /channels/:channelId/invite/link
+    sources:
+        - apps/web/src/app/features/channels/pages/InviteLinkPage.tsx
+        - apps/web/src/app/features/channels/components/InviteLinkView.tsx
+    docs: apps/web/docs/feature/channels/invite.md
+    not_applicable:
+        - type: empty
+          reason: The screen is not drawn without a link.
+        - type: permission
+          reason: Only the flow that was issued a link carries the state that opens this screen.
+        - type: boundary
+          reason: This screen has no length or count limit.
+        - type: offline
+          reason: The screen calls no server and only shows the link it was handed.
+        - type: multi
+          reason: No other user's action reaches this screen.
+scenarios:
+    - id: web.channels.invite-link.show-link-card
+      title: The card shows the room name and the whole link
+      type: happy
+      priority: P0
+      status: ready
+      note: The link is issued by the run, so its text has no fixed target; the card's copy control and the share button are judged, and the room name and link are read by eye from the card.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type the friend's name
+            target: { role: textbox, name: 't:addFriend.nameLabel' }
+            input: 'friend ${run}'
+          - actor: owner
+            do: type a Korean mobile number
+            target: { role: textbox, name: 't:addFriend.phonePlaceholder' }
+            input: '010-1234-5678'
+          - actor: owner
+            do: submit the sheet
+            target: { role: button, name: 't:addFriend.share' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:inviteLink.copyLink' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:inviteLink.share' }
+            assert: { visible: true, enabled: true }
+
+    - id: web.channels.invite-link.copy-link
+      title: The link icon copies the link and a toast says so
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot read the clipboard, and writing to it may be refused for a script click.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name and a Korean mobile number into the sheet and submit it
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: press the copy control on the link card
+            target: { role: button, name: 't:inviteLink.copyLink' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteLink.copyDone' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.invite-link.share-native
+      title: In the app the share button opens the OS share sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's share sheet and on a tool that can see the OS sheet.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room in the app shell
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name and a Korean mobile number into the sheet and submit it
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: press the share button
+            target: { role: button, name: 't:inviteLink.share' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteLink.shared' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.invite-link.share-web-clipboard
+      title: On the web the share button copies to the clipboard
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot read the clipboard, and writing to it may be refused for a script click.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room and uses the web without an app shell
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name and a Korean mobile number into the sheet and submit it
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: press the share button
+            target: { role: button, name: 't:inviteLink.share' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteLink.copyDone' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:inviteLink.shared' }
+            assert: { visible: true }
+
+    - id: web.channels.invite-link.shared-second-tap-closes
+      title: Tapping the shared button again closes the whole invite flow back to the room
+      type: happy
+      priority: P1
+      status: ready
+      note: After sharing, the button text is a check mark followed by the shared word, so it is matched by text. The first share needs the device to accept a clipboard write or to have a share sheet.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name and a Korean mobile number into the sheet and submit it
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: press the share button
+            target: { role: button, name: 't:inviteLink.share' }
+          - actor: owner
+            do: press the button again now that it says shared
+            target: { text: 't:inviteLink.shared' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite-link.copy-failed
+      title: A copy that fails is reported by a toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot make the clipboard write fail.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the device refuses clipboard writes
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name and a Korean mobile number into the sheet and submit it
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: press the copy control on the link card
+            target: { role: button, name: 't:inviteLink.copyLink' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.shareFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.invite-link.share-failed
+      title: A share that fails is reported and the button does not turn to shared
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot make the share sheet or the clipboard write fail.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the device refuses both sharing and clipboard writes
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name and a Korean mobile number into the sheet and submit it
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: press the share button
+            target: { role: button, name: 't:inviteLink.share' }
+      expect:
+          - actor: owner
+            target: { text: 't:inviteFriends.shareFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:inviteLink.shared' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite-link.close-pops-flow
+      title: The close button goes past the settings and invite screens back to the room
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: tap the add friend row
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: owner
+            do: switch to the contacts tab
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+          - actor: owner
+            do: press the invite link control
+            target: { role: button, name: 't:inviteFriends.sendLink' }
+          - actor: owner
+            do: type a name and a Korean mobile number into the sheet and submit it
+            target: { role: button, name: 't:addFriend.share' }
+          - actor: owner
+            do: press the close button in the header
+            target: { role: button, name: 't:inviteLink.close' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite-link.direct-url-redirect
+      title: Opening the address without link state leads to the room
+      type: navigation
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the invite link screen of the room by address
+            path: /channels/:channelId/invite/link
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:inviteLink.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.invite-link.reload-redirects-room
+      title: A reload loses the link and leads to the room
+      type: restore
+      priority: P1
+      status: draft
+      note: The module doc says a reload loses the route state and redirects, but the app uses a browser history router, which keeps that state across a page reload. Which one happens on a reload of the app has not been confirmed.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the invite link screen of the seeded group room

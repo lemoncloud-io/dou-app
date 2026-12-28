@@ -1,0 +1,552 @@
+screen:
+    id: web.channels.photo-editor
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/ChatImageAttach.tsx
+        - apps/web/src/app/features/channels/utils/bakePhotoEdit.ts
+        - libs/design-system/patterns/mobile/src/media/PhotoEditor.tsx
+    overlays:
+        - confirm-dialog
+    docs: apps/web/docs/feature/channels/photo-edit.md
+    not_applicable:
+        - type: offline
+          reason: Editing calls no server.
+        - type: multi
+          reason: No other user's action reaches the editor.
+scenarios:
+    - id: web.channels.photo-editor.crop-apply
+      title: Setting the crop box and a ratio and applying keeps the crop
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library. The crop itself is a picture; the expectation is that the editor is back with the photo marked edited.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick a photo and press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+          - actor: owner
+            do: open the crop and rotate tool
+            target: { role: button, name: 't:chat.attach.edit.crop' }
+          - actor: owner
+            do: choose the square ratio
+            target: { role: button, name: '1:1' }
+          - actor: owner
+            do: apply the crop
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.done' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.photo-editor.rotate-flip
+      title: Rotating left and flipping can be applied
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library. The turned picture cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a photo picked in the grid and the editor open
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and grid, pick a photo and press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+          - actor: owner
+            do: open the crop and rotate tool
+            target: { role: button, name: 't:chat.attach.edit.crop' }
+          - actor: owner
+            do: rotate left
+            target: { role: button, name: 't:chat.attach.edit.rotateLeft' }
+          - actor: owner
+            do: flip horizontally
+            target: { role: button, name: 't:chat.attach.edit.flip' }
+          - actor: owner
+            do: apply
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.done' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.photo-editor.reset-original
+      title: Reset removes the edit
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a rotated photo in the editor
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick a photo, edit it, rotate it left and apply
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+          - actor: owner
+            do: open the crop and rotate tool again
+            target: { role: button, name: 't:chat.attach.edit.crop' }
+          - actor: owner
+            do: press reset
+            target: { role: button, name: 't:chat.attach.edit.reset' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.reset' }
+            assert: { enabled: false }
+            within_ms: 5000
+
+    - id: web.channels.photo-editor.done-keeps-edits
+      title: Done returns to where the editor was opened with the edits kept
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library. The edited thumbnail is marked for screen readers with the edited word.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a photo picked in the grid
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick a photo, edit it, rotate it left and apply
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+          - actor: owner
+            do: press done
+            target: { role: button, name: 't:chat.attach.edit.done' }
+      expect:
+          - actor: owner
+            target: { testid: photo-grid-footer }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.attach.edit.edited' }
+            assert: { count: 1 }
+
+    - id: web.channels.photo-editor.send-from-editor
+      title: The editor's send button sends what was picked
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a photo picked and the editor open
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick a photo and press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+          - actor: owner
+            do: press the send button of the editor
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.crop' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+            within_ms: 30000
+
+    - id: web.channels.photo-editor.strip-jump
+      title: Tapping an item of the bottom strip goes to that photo
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with two photos picked and the editor open
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick two photos and press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+          - actor: owner
+            do: tap the second item of the bottom strip
+            target: { role: button, name: { t: chat.attach.edit.thumbnail, vars: { position: 2 } } }
+      expect:
+          - actor: owner
+            target: { text: { t: chat.attach.edit.counter, vars: { position: 2, total: 2 } } }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.photo-editor.single-item-no-count
+      title: With one item there is no counter and no bottom strip
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick one photo and press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.done' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: { t: chat.attach.edit.counter, vars: { position: 1, total: 1 } } }
+            assert: { count: 0 }
+
+    - id: web.channels.photo-editor.photo-load-failed
+      title: A photo that cannot be read says so and is sent unedited
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library holding a photo whose read fails, and on a file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo that cannot be read for editing
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick that photo and press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.failed' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.crop' }
+            assert: { enabled: false }
+
+    - id: web.channels.photo-editor.video-not-editable
+      title: A video turns the tools off and says it cannot be edited
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with a photo and a video.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo and a video
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick the photo and the video and press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+          - actor: owner
+            do: tap the video in the bottom strip
+            target: { role: button, name: { t: chat.attach.edit.thumbnail, vars: { position: 2 } } }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.notEditable' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.crop' }
+            assert: { enabled: false }
+
+    - id: web.channels.photo-editor.gif-not-editable
+      title: A GIF turns the tools off and says it cannot be edited
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with a GIF.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a GIF
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick the GIF and press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.notEditable' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.crop' }
+            assert: { enabled: false }
+
+    - id: web.channels.photo-editor.output-16mp
+      title: A result over the pixel limit is scaled down evenly before sending
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with a photo over 16,777,216 pixels and on a file upload. The sent size cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo over the pixel limit
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick that photo, rotate it and apply
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+          - actor: owner
+            do: press the send button of the editor
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.bakeFailed' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+            within_ms: 30000
+
+    - id: web.channels.photo-editor.webp-loses-alpha-ios
+      title: An edited WebP leaves as a JPEG on a white ground on iOS
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library on iOS with a transparent WebP and on a file upload. The sent format and ground cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the iOS app shell, which holds a transparent WebP
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick that photo, rotate it and apply
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+          - actor: owner
+            do: press the send button of the editor
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:chat.attach.sendFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.photo-editor.close-asks-discard
+      title: Closing with changes asks before dropping them
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a photo open in the editor
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick a photo, edit it, rotate it left and apply
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+          - actor: owner
+            do: press the close button of the editor
+            target: { role: button, name: 't:chat.attach.edit.close' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.discard.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.discard.keep' }
+            assert: { visible: true }
+
+    - id: web.channels.photo-editor.undone-edit-no-ask
+      title: An edit that was undone closes without asking
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a photo open in the editor
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick a photo, edit it, rotate it left and apply
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+          - actor: owner
+            do: open the tool again, press reset and apply
+            target: { role: button, name: 't:chat.attach.edit.reset' }
+          - actor: owner
+            do: press the close button of the editor
+            target: { role: button, name: 't:chat.attach.edit.close' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.discard.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.done' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.photo-editor.tool-cancel
+      title: The tool's cancel drops only what was done in that visit
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library. Which turns remain cannot be judged, only that the earlier edit is still marked after done.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with an edited photo open in the editor
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick a photo, edit it, rotate it left and apply
+            target: { role: button, name: 't:chat.attach.edit.apply' }
+          - actor: owner
+            do: open the tool again, flip the photo and press the tool's cancel
+            target: { role: button, name: 't:chat.attach.edit.cancel' }
+          - actor: owner
+            do: press done
+            target: { role: button, name: 't:chat.attach.edit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.edited' }
+            assert: { count: 1 }
+            within_ms: 5000
+
+    - id: web.channels.photo-editor.opened-over-composer
+      title: Opened above the composer the editor returns to the composer with no grid
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a photo picked and waiting above the composer
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick a photo, close the grid and press the text field to lower the panel, which keeps the pick
+            target: { testid: composer-input }
+          - actor: owner
+            do: tap the thumbnail above the composer
+            target: { role: button, name: { t: chat.attach.edit.select, vars: { position: 1 } } }
+          - actor: owner
+            do: press done
+            target: { role: button, name: 't:chat.attach.edit.done' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+
+    - id: web.channels.photo-editor.earlier-edits-survive
+      title: Cancelling keeps the edits made before the editor was opened
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a photo edited and done once
+          - DoU has photo access there
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the grid from the self chat, pick a photo, edit it, rotate it left, apply and press done
+            target: { role: button, name: 't:chat.attach.edit.done' }
+          - actor: owner
+            do: open the editor again, flip the photo and apply
+            target: { role: button, name: 't:chat.attach.edit.open' }
+          - actor: owner
+            do: press the close button of the editor
+            target: { role: button, name: 't:chat.attach.edit.close' }
+          - actor: owner
+            do: confirm dropping the changes
+            target: { role: button, name: 't:chat.attach.edit.discard.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.edited' }
+            assert: { count: 1 }
+            within_ms: 5000

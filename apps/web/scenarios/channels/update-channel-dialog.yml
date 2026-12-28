@@ -1,0 +1,570 @@
+screen:
+    id: web.channels.update-channel-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/UpdateChannelDialog.tsx
+        - apps/web/src/app/ui/components/EditScreen.tsx
+        - apps/web/src/app/ui/components/PhotoField.tsx
+    docs: apps/web/docs/feature/channels/channel-settings.md
+    not_applicable:
+        - type: offline
+          reason: The dialog has no handling of its own for a dropped connection.
+        - type: restore
+          reason: Nothing of the dialog is kept once it closes.
+scenarios:
+    - id: web.channels.update-channel-dialog.rename-room
+      title: A new room name saved with done shows in the settings
+      type: happy
+      priority: P0
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it. The seeded room keeps the new name after the run.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: replace the room name
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            input: 'room ${run}'
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:updateChannel.success' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'room ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.update-channel-dialog.write-description
+      title: A saved description shows its first line in the settings
+      type: happy
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room, which has no description
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: type a description of two lines
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            input: "about ${run}\nsecond ${run}"
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:updateChannel.success' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'about ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'second ${run}' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the room info dialog again and clear the description
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+      e2e:
+          - apps/web-e2e/src/specs/room-description.spec.ts
+
+    - id: web.channels.update-channel-dialog.change-photo
+      title: A picked photo replaces the room photo
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload from the device, and the page tools cannot drive the file chooser that the album row of the photo sheet opens.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+          - an image file under 10 MB is on the device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: tap the photo
+            target: { role: button, name: 't:updateChannel.selectPhoto' }
+          - actor: owner
+            do: choose the album row of the photo sheet and pick the image in the file chooser
+            target: { role: button, name: 't:photoSheet.album' }
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:updateChannel.success' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.update-channel-dialog.clear-description
+      title: Saving an emptied description removes it
+      type: happy
+      priority: P2
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it. The seeded room has no description, so the steps write one first.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: type a description
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            input: 'about ${run}'
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: clear the description
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            input: ''
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:updateChannel.done' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'about ${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.update-channel-dialog.empty-name-disabled
+      title: An empty name turns the done button off
+      type: empty
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: clear the room name
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            input: ''
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            assert: { value: '' }
+          - actor: owner
+            target: { role: button, name: 't:updateChannel.done' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: leave the dialog with the back button; an emptied name is not a change, so nothing is asked
+            target: { role: button, name: 't:common.back' }
+
+    - id: web.channels.update-channel-dialog.photo-too-large
+      title: A photo over 10 MB is refused as too large
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The page tools cannot drive the file chooser that the album row of the photo sheet opens. A file that cannot be read shows its own line, not this one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+          - an image file over 10 MB is on the device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: tap the photo
+            target: { role: button, name: 't:updateChannel.selectPhoto' }
+          - actor: owner
+            do: choose the album row of the photo sheet and pick the oversized image in the file chooser
+            target: { role: button, name: 't:photoSheet.album' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeEdit.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:updateChannel.done' }
+            assert: { enabled: false }
+
+    - id: web.channels.update-channel-dialog.save-failed
+      title: A failed save tells the owner what happened
+      type: error
+      priority: P1
+      status: undefined
+      note: What a failed save should show is not decided. Today the code raises a failure toast and leaves the dialog open with the typed values; whether that is the intended end state, and whether the save can be retried from there, has no stated policy.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.update-channel-dialog.member-cannot-open
+      title: A group member cannot open this dialog
+      type: permission
+      priority: P0
+      status: ready
+      note: For a member the room name row is plain text, not a button, and is named by the room's own name, so no target is written for it.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in the seeded group room and does not own it
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the room name row at the top of the list
+      expect:
+          - actor: member
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/room-description.spec.ts
+
+    - id: web.channels.update-channel-dialog.name-20
+      title: The name stops at 20 characters and the count shows inside the field
+      type: boundary
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it. The limit is the input's own length limit, so it holds for typed keys; a tool that sets the value by script can pass it, and then the done button turns off instead.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: replace the room name with 25 characters
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            input: 'ABCDEFGHIJKLMNOPQRSTUVWXY'
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            assert: { value: 'ABCDEFGHIJKLMNOPQRST' }
+          - actor: owner
+            target: { text: '20/20' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
+
+    - id: web.channels.update-channel-dialog.description-250
+      title: The description stops at 250 characters and its count shows under the field
+      type: boundary
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it. The field cuts input at 250 characters, so a longer description cannot be reached by typing; the done button turning off past the limit is a guard that the page cannot exercise.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: type 260 characters into the description
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            input: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+      expect:
+          - actor: owner
+            target: { text: { t: updateChannel.descHint, vars: { length: 250, max: 250 } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            assert:
+                {
+                    value: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+                }
+      cleanup:
+          - actor: owner
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
+
+    - id: web.channels.update-channel-dialog.unchanged-disabled
+      title: With nothing changed the done button is off
+      type: boundary
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:updateChannel.done' }
+            assert: { enabled: false }
+
+    - id: web.channels.update-channel-dialog.only-changed-sent
+      title: Only the fields that changed are sent
+      type: boundary
+      priority: P2
+      status: draft
+      note: Which fields a save carries is a fact of the request with nothing in the page to judge; the unit tests of the dialog cover it.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.update-channel-dialog.resync-keeps-edit
+      title: What was typed stays when the room syncs again while the dialog is open
+      type: multi
+      priority: P2
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it. The sync is provoked by a new message from member, which updates the room row under the open dialog.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: type a description without saving
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            input: 'draft ${run}'
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'sync ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+            assert: { value: 'draft ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:updateChannel.done' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
+
+    - id: web.channels.update-channel-dialog.close-only
+      title: Leaving with the back button and confirming closes the dialog without saving
+      type: navigation
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: replace the room name
+            target: { role: textbox, name: 't:updateChannel.nameFieldLabel' }
+            input: 'unsaved ${run}'
+          - actor: owner
+            do: tap the back button of the top bar
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to leave in the dialog that asks
+            target: { role: button, name: 't:updateChannel.exitLeave' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'unsaved ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:updateChannel.success' }
+            assert: { count: 0 }
+
+    - id: web.channels.update-channel-dialog.done-above-keyboard
+      title: The done button in the top bar stays visible when the keyboard is up
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the on-screen keyboard of a touch device, which the page tools cannot raise; where the button sits is layout and cannot be judged beyond its being visible. The done button now sits in the top bar, not above the keyboard.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room and uses a touch device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+          - actor: owner
+            do: focus the description field so the keyboard comes up
+            target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:updateChannel.done' }
+            assert: { visible: true }

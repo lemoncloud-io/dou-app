@@ -1,0 +1,1082 @@
+screen:
+    id: web.channels.room-search-mode
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/RoomSearchHeader.tsx
+        - apps/web/src/app/features/channels/components/RoomSearchNavBar.tsx
+        - apps/web/src/app/features/channels/hooks/useRoomSearch.ts
+        - apps/web/src/app/features/channels/utils/roomSearchHits.ts
+        - apps/web/src/app/features/channels/pages/ChannelRoomPage.tsx
+    overlays:
+        - room-search-results-sheet
+    docs: apps/web/docs/feature/channels/room-search.md
+    not_applicable:
+        - type: multi
+          reason: The module doc does not say how messages arriving while the mode is open are handled.
+scenarios:
+    - id: web.channels.room-search-mode.open-search
+      title: The search button turns the header into a search field and the composer into the result bar
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+      expect:
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: room-search-nav }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/room-search.spec.ts
+
+    - id: web.channels.room-search-mode.enter-lands-newest
+      title: The search key lands on the newest result and marks the keyword
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs a real search or Enter key press from the keyboard. The painted keyword mark cannot be judged on the DOM.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds two messages with the same word
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a first message with the word
+            target: { testid: composer-input }
+            input: 'enter${run} first'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: type a second message with the word
+            target: { testid: composer-input }
+            input: 'enter${run} second'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'enter${run}'
+          - actor: owner
+            do: press the search key of the keyboard
+            target: { label: 't:search.roomPlaceholder' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.search.older' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.search.newer' }
+            assert: { enabled: false }
+      e2e:
+          - apps/web-e2e/src/specs/room-search.spec.ts
+
+    - id: web.channels.room-search-mode.step-older-newer
+      title: The arrows step through the results one at a time
+      type: happy
+      priority: P0
+      status: ready
+      note: Scrolling to the result cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a first message with the word
+            target: { testid: composer-input }
+            input: 'step${run} first'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: type a second message with the word
+            target: { testid: composer-input }
+            input: 'step${run} second'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word into the search field and wait for the older arrow to enable
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'step${run}'
+          - actor: owner
+            do: press the older arrow to land on the newest result
+            target: { role: button, name: 't:chat.search.older' }
+          - actor: owner
+            do: press the older arrow again to reach the older result
+            target: { role: button, name: 't:chat.search.older' }
+          - actor: owner
+            do: press the newer arrow to come back
+            target: { role: button, name: 't:chat.search.newer' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.search.older' }
+            assert: { enabled: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.search.newer' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { text: 'step${run} second' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: chat.search.position, vars: { index: 1, total: 2 } } }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/room-search.spec.ts
+
+    - id: web.channels.room-search-mode.reply-step-root
+      title: A reply result lands on its root message and marks the thread summary
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The outline around the summary cannot be judged, only its badge. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a root message
+            target: { testid: composer-input }
+            input: 'root ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the message menu of the root with a long press or a secondary click
+            target: { text: 'root ${run}' }
+          - actor: owner
+            do: choose reply in thread
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply in the thread
+            target: { testid: composer-input }
+            input: 'needle${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room again from its address
+            path: /channels/:channelId/room
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word of the reply into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'needle${run}'
+          - actor: owner
+            do: press the older arrow to land on the result
+            target: { role: button, name: 't:chat.search.older' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.search.matchInThread' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: room-search-open-thread }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'root ${run}' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/room-search.spec.ts
+
+    - id: web.channels.room-search-mode.open-in-thread
+      title: Open in thread shows the matching reply
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The keyword mark and highlight cannot be judged. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a root message
+            target: { testid: composer-input }
+            input: 'root ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the message menu of the root with a long press or a secondary click
+            target: { text: 'root ${run}' }
+          - actor: owner
+            do: choose reply in thread
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply in the thread
+            target: { testid: composer-input }
+            input: 'needle${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room again from its address
+            path: /channels/:channelId/room
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word of the reply into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'needle${run}'
+          - actor: owner
+            do: press the older arrow to land on the result
+            target: { role: button, name: 't:chat.search.older' }
+          - actor: owner
+            do: press open in thread in the result bar
+            target: { testid: room-search-open-thread }
+      expect:
+          - actor: owner
+            target: { text: 'needle${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/room-search.spec.ts
+
+    - id: web.channels.room-search-mode.open-list-chip
+      title: The list chip opens the result list sheet
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message
+            target: { testid: composer-input }
+            input: 'listed${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'listed${run}'
+          - actor: owner
+            do: press the chip under the field that shows the result list with its count
+            target: { role: button, name: { t: chat.search.showList, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { testid: room-search-list }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.room-search-mode.search-other-rooms
+      title: Search other rooms opens the home search with the keyword
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type a word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'other${run}'
+          - actor: owner
+            do: press search other rooms under the field
+            target: { role: button, name: 't:chat.search.otherRooms' }
+      expect:
+          - actor: owner
+            target: { label: 't:search.placeholder' }
+            assert: { value: 'other${run}' }
+            within_ms: 5000
+
+    - id: web.channels.room-search-mode.cancel-restores-room
+      title: Cancel brings the room header and the composer back
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: press cancel next to the search field
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.openSearch' }
+            assert: { visible: true }
+
+    - id: web.channels.room-search-mode.no-hits
+      title: A search with no result says no messages were found
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type a word no message contains
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'zzz${run}zzz'
+      expect:
+          - actor: owner
+            target: { text: 't:chat.search.none' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.search.older' }
+            assert: { enabled: false }
+
+    - id: web.channels.room-search-mode.list-only-hits
+      title: When no result can be stepped to, only the number in the list is told
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room whose only matches are messages without a number, such as an unsent message kept in the device cache. The text of the result bar carries a count.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-search-mode.enter-waits-scan
+      title: A quick search key waits for the results of the current word before moving
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a real search key press sent right after typing, faster than the search delay.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-search-mode.no-highlight-api
+      title: Where the highlight feature is missing the keyword is not painted
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a browser without the CSS highlight feature, and the painted mark cannot be read from the DOM.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-search-mode.outside-join-window
+      title: Messages from before rejoining the room are not results
+      type: permission
+      priority: P0
+      status: ready
+      note: The confirm button of the invite screen is described in words.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on their own devices and share the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: type a message before the member leaves
+            target: { testid: composer-input }
+            input: 'before${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room and see the message
+            target: { testid: room-row }
+          - actor: member
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: member
+            do: press leave room
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm leaving in the dialog
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+          - actor: owner
+            do: open the room settings and use add friend to invite the member back
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: press add friend, select the member and confirm the invite
+            target: { role: button, name: 't:chat.settings.addFriend' }
+          - actor: member
+            do: open the rejoined room from the home list, press the search button and search for the earlier word
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: member
+            do: type the earlier word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'before${run}'
+      expect:
+          - actor: member
+            target: { text: 't:chat.search.none' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.room-search-mode.hidden-not-hit
+      title: Deleted messages and reactions are not results
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message to keep
+            target: { testid: composer-input }
+            input: 'keep${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the message menu of that message with a long press or a secondary click
+            target: { text: 'keep${run}' }
+          - actor: owner
+            do: add the thumbs up reaction from the quick row
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
+          - actor: owner
+            do: type a message to delete
+            target: { testid: composer-input }
+            input: 'gone${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the message menu of that message with a long press or a secondary click
+            target: { text: 'gone${run}' }
+          - actor: owner
+            do: choose delete
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the thumbs up emoji into the search field and see that nothing is found
+            target: { label: 't:search.roomPlaceholder' }
+            input: '👍'
+          - actor: owner
+            do: replace it with the word of the deleted message
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'gone${run}'
+      expect:
+          - actor: owner
+            target: { text: 't:chat.search.none' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.room-search-mode.two-chars
+      title: A search starts from the second character
+      type: boundary
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message starting with two rare letters
+            target: { testid: composer-input }
+            input: 'qz ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the two letters and see the older arrow enable
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'qz'
+          - actor: owner
+            do: replace them with only the first letter
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'q'
+      expect:
+          - actor: owner
+            target: { text: 't:search.roomScopeHint' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.search.older' }
+            assert: { enabled: false }
+
+    - id: web.channels.room-search-mode.debounce-300
+      title: The search runs 300 ms after typing stops
+      type: boundary
+      priority: P2
+      status: draft
+      note: The delay before the search runs cannot be judged on the DOM.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-search-mode.ends-stop
+      title: The arrows do not go past the first or last result
+      type: boundary
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a first message with the word
+            target: { testid: composer-input }
+            input: 'ends${run} first'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: type a second message with the word
+            target: { testid: composer-input }
+            input: 'ends${run} second'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'ends${run}'
+          - actor: owner
+            do: press the older arrow and see the newer arrow disabled
+            target: { role: button, name: 't:chat.search.older' }
+          - actor: owner
+            do: press the older arrow again to reach the last result
+            target: { role: button, name: 't:chat.search.older' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.search.older' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:chat.search.newer' }
+            assert: { enabled: true }
+
+    - id: web.channels.room-search-mode.split-node-not-marked
+      title: A word split by formatting is not painted
+      type: boundary
+      priority: P2
+      status: draft
+      note: The keyword mark is painted through the CSS highlight feature and leaves nothing on the DOM to judge.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-search-mode.device-cache-scan
+      title: The search only scans the cache of this device
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The offline switch of Studio cuts only the web requests of the page, not the chat engine connection.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds a message sent while online
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message
+            target: { testid: composer-input }
+            input: 'cached${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go offline and press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+            studio: { net: offline }
+          - actor: owner
+            do: type the word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'cached${run}'
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.search.older' }
+            assert: { enabled: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.channels.room-search-mode.back-order
+      title: Back closes the list, the keyboard, search mode and the room in that order
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the back press of the app shell, which the page tools cannot send.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-search-mode.return-reopens-mode
+      title: Coming back from another screen reopens the same word and step
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message
+            target: { testid: composer-input }
+            input: 'held${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'held${run}'
+          - actor: owner
+            do: press the older arrow to land on the result
+            target: { role: button, name: 't:chat.search.older' }
+          - actor: owner
+            do: press search other rooms under the field
+            target: { role: button, name: 't:chat.search.otherRooms' }
+          - actor: owner
+            do: press the back button of the search screen
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { label: 't:search.roomPlaceholder' }
+            assert: { value: 'held${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.search.older' }
+            assert: { enabled: false }
+      e2e:
+          - apps/web-e2e/src/specs/room-search.spec.ts
+
+    - id: web.channels.room-search-mode.new-visit-opens-plain
+      title: A new visit to the same room opens without the search
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message
+            target: { testid: composer-input }
+            input: 'visit${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'visit${run}'
+          - actor: owner
+            do: press search other rooms under the field
+            target: { role: button, name: 't:chat.search.otherRooms' }
+          - actor: owner
+            do: open the message result of the self chat in the search results
+            target: { text: 'visit${run}' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { count: 0 }
+
+    - id: web.channels.room-search-mode.edit-closes-mode
+      title: Choosing edit from the menu closes search mode first
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The message menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message
+            target: { testid: composer-input }
+            input: 'edit${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: open the message menu of the sent message with a long press or a secondary click
+            target: { text: 'edit${run}' }
+          - actor: owner
+            do: choose edit
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+      expect:
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.editCancel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel the edit
+            target: { role: button, name: 't:chat.room.editCancel' }
+
+    - id: web.channels.room-search-mode.room-change-resets
+      title: Moving to another room resets the whole search state
+      type: navigation
+      priority: P2
+      status: ready
+      note: The sender avatar is named after the member, so it is described rather than targeted.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on their own devices and share the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: type a message
+            target: { testid: composer-input }
+            input: 'change${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word of the member message into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'change${run}'
+          - actor: owner
+            do: press the sender avatar next to the member message
+          - actor: owner
+            do: start a one to one chat from the member profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { count: 0 }
+
+    - id: web.channels.room-search-mode.pills-hidden
+      title: Jump pills are hidden while searching
+      type: navigation
+      priority: P2
+      status: ready
+      note: The steps fill the seeded group room with long messages, so the seed data changes. The pill would only show for a message that arrives while the reader is scrolled up, so the expectations are judged after that message was sent.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both members of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: type this line into the composer and send it, eight times in a row
+            target: { testid: composer-input }
+            input: 'filler ${run} a long line that wraps over several rows, so that a handful of these fill more than one screen of the feed and leave room to scroll up and down'
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: scroll the feed up until the newest message is out of view
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'below ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: { t: chat.jump.latest, vars: { count: '*' } } }
+            assert: { count: 0 }
+
+    - id: web.channels.room-search-mode.last-keyword-per-room
+      title: Reopening the search shows the last word of that room
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type a word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'last${run}'
+          - actor: owner
+            do: press cancel
+            target: { role: button, name: 't:common.cancel' }
+          - actor: owner
+            do: press the search button again
+            target: { role: button, name: 't:chat.room.openSearch' }
+      expect:
+          - actor: owner
+            target: { label: 't:search.roomPlaceholder' }
+            assert: { value: 'last${run}' }
+
+    - id: web.channels.room-search-mode.relaunch-empty
+      title: After a restart the search starts with no word
+      type: restore
+      priority: P2
+      status: ready
+      note: The room has to be loaded fresh, which clears the words kept in memory.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type a word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'fresh${run}'
+          - actor: owner
+            do: reload the app on the room address
+            path: /channels/:channelId/room
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+      expect:
+          - actor: owner
+            target: { label: 't:search.roomPlaceholder' }
+            assert: { value: '' }
+
+    - id: web.channels.room-search-mode.cancel-drops-pending-jump
+      title: Cancel stops a jump that is still loading from landing later
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room with a long history whose match is several pages back, so that the jump is still loading when cancel is pressed.
+      actors: [owner]
+      seed: chatting

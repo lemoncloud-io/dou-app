@@ -1,0 +1,1981 @@
+screen:
+    id: web.channels.thread
+    kind: route
+    route: /channels/:channelId/thread/:rootNo
+    sources:
+        - apps/web/src/app/features/channels/pages/ThreadPage.tsx
+        - apps/web/src/app/features/channels/components/ThreadSourceBanner.tsx
+        - apps/web/src/app/features/channels/components/GapDivider.tsx
+        - apps/web/src/app/features/channels/utils/buildThread.ts
+    overlays:
+        - message-context-menu
+        - emoji-picker-sheet
+        - reaction-detail-sheet
+        - message-detail-dialog
+        - member-profile-dialog
+        - confirm-dialog
+        - attach-panel
+        - voice-record-sheet
+    docs: apps/web/docs/feature/channels/reactions-and-threads.md
+scenarios:
+    - id: web.channels.thread.send-reply
+      title: A sent reply is added at the end of the thread
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'reply ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'reply ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-send }
+            assert: { enabled: false }
+
+    - id: web.channels.thread.root-as-subject
+      title: The message the thread hangs on shows at the top as the subject, without a bubble
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. That the subject has no bubble and no side is a look that cannot be judged; the subject block holding the message text under the thread title is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'subject ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'subject ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.thread.title' }
+            assert: { visible: true }
+
+    - id: web.channels.thread.photo-root
+      title: The thread of a photo message shows the photo as its subject
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a photo upload, which needs the file picker and the upload service; no seed has a photo message. The subject is then checked for an image, which has no name to match.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open and it holds a photo message with no text
+      steps:
+          - actor: owner
+            do: press and hold the photo message until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.thread.reply-count-label
+      title: The number of replies shows under the band that closes the subject
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'count ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'one ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: check that a line saying there is one comment appeared between the subject and the reply
+      expect:
+          - actor: owner
+            target: { text: 'one ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'count ${run}' }
+          - actor: owner
+            target: { text: { t: chat.thread.replyCount, vars: { count: 1 } } }
+            assert: { visible: true }
+
+    - id: web.channels.thread.react-on-reply
+      title: A reaction can be put on a reply and on the subject
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The message menu opens by a long press or a secondary click on the message. The subject has no menu inside the thread, so it is reacted to in the room first and its chip is read in the thread. The subject and the reply carry chips of the same name, so no chip is targeted and the two are judged by their add buttons. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'react ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the thumbs-up emoji in the quick row
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
+          - actor: owner
+            do: press and hold the same message again until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: check that the subject carries the thumbs-up chip, then type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'reacted ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the reply until its menu opens, then press the thumbs-up emoji in the quick row
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.room.addReaction' }
+            assert: { count: 2 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'reacted ${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.thread.edit-reply
+      title: My own reply is edited in the composer and saved
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread row and the edit row live in the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'before ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the reply until its menu opens, then choose the edit row
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+          - actor: owner
+            do: replace the text in the composer
+            target: { testid: composer-input }
+            input: 'after ${run}'
+          - actor: owner
+            do: save with the composer's button
+            target: { role: button, name: 't:chat.room.editSave' }
+      expect:
+          - actor: owner
+            target: { text: 'after ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'before ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: composer-edit-bar }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.open-author-profile
+      title: Pressing the subject's author or a reply's avatar opens that person's profile
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room and both have it open
+      steps:
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'whose ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the member's message until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: press the avatar and name line above the subject's text
+            target: { role: button, name: { t: chat.room.openProfile, vars: { name: '*' } } }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.thread.mention-in-thread
+      title: A member picked from the @ list in a group room's thread is sent as a mention
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The picked row is named by the member's own name, so the step has no fixed target. That the reply calls the member is not visible on the sender's page, and whether it reaches the member as a mention is not part of this check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press and hold one of the seeded messages until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type an at sign into the empty thread composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: owner
+            do: check that the list of people to mention opened above the composer, then pick the other member's row in it
+          - actor: owner
+            do: type the rest of the reply after the name the pick wrote
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: listbox, name: 't:chat.mention.listLabel' }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.reply-with-attachment
+      title: A photo or a file is attached and sent as a reply in the thread
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload, which needs the file picker and the upload service. The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'files ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: open the attachments from the thread composer and pick one photo
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: type a caption into the thread composer
+            target: { testid: composer-input }
+            input: 'with photo ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'with photo ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.thread.view-in-chat
+      title: View in chat on the source line goes to the subject's message in the room
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The highlight on the subject's row and the scroll position cannot be judged; the room being open with the subject on screen and no source line is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'origin ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'needle${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the search screen
+            path: /search
+          - actor: owner
+            do: type the reply's word into the search field
+            target: { label: 't:search.placeholder' }
+            input: 'needle${run}'
+          - actor: owner
+            do: press the reply hit in the results, which opens its thread with the source line under the header
+            target: { text: 'needle${run}' }
+          - actor: owner
+            do: press the view in chat button on the source line
+            target: { role: button, name: 't:chat.thread.openInRoom' }
+      expect:
+          - actor: owner
+            target: { text: 'origin ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: thread-source }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/search-thread-source.spec.ts
+
+    - id: web.channels.thread.gap-auto-fill
+      title: A gap between replies fills by itself once it comes on screen
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a thread whose replies have a stretch of more than ten message numbers between them that this device never fetched, with a reply inside that stretch. No seed has one and the roles cannot leave such a hole through the screen.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has a thread with an unfetched stretch between two replies, and a reply reading hidden ${run} sits inside that stretch
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the reply summary under the message that has the thread, then scroll until the divider between the replies is on screen
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: '*' } } }
+      expect:
+          - actor: owner
+            target: { text: 'hidden ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.gap.load' }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.no-replies
+      title: A thread with no replies shows only the subject and the band
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The band is decoration and is not judged. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'alone ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: check that nothing is listed under the subject and no comment count line is shown
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'alone ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:chat.thread.inputPlaceholder' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.thread.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: chat.thread.replyCount, vars: { count: '*' } } }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.root-unavailable
+      title: A thread whose subject is not there shows the not-loaded notice, with a load-older button while there is more to ask for
+      type: error
+      priority: P1
+      status: ready
+      note: The thread is opened by address on a message number the room never had. The load-older button shows only while an older page or the subject's own page is still unanswered, so it is not asserted.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open a thread of this room by address, on a message number far past the newest one
+            path: /channels/:channelId/thread/999999
+      expect:
+          - actor: owner
+            target: { text: 't:chat.thread.unavailable' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:chat.thread.title' }
+            assert: { visible: true }
+
+    - id: web.channels.thread.root-deleted-tombstone
+      title: A deleted subject shows only the deleted phrase and its replies stay
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread row and the delete row live in the message menu, which opens by a long press or a secondary click on the message. The subject has no menu inside the thread, so it is deleted in the room and the thread is opened again by address. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'doomed ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'survivor ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: return to the room by address
+            path: /channels/:channelId/room
+          - actor: owner
+            do: press and hold the first message until its menu opens, then choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+          - actor: owner
+            do: open the same thread again by address
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 't:chat.room.deletedMessage' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'doomed ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'survivor ${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.thread.send-failed-toast
+      title: A reply that fails to send raises the send-failed toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure, so the send cannot be made to fail. The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open and the server refuses the next message that carries a parent
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'refused ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.sendFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.thread.jump-gives-up
+      title: A thread asked to open on a reply that cannot be found opens at its newest reply
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. Where the list rests is a scroll position that cannot be judged; the thread being open with its newest reply on screen is the closest check, and the notice the failed jump may raise is not asserted. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'newest ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the same thread by address, asking for a reply number the room never had
+            path: /channels/:channelId/thread/:rootNo?chatNo=999999
+      expect:
+          - actor: owner
+            target: { text: 'newest ${run}' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { visible: true }
+
+    - id: web.channels.thread.root-page-failed-once
+      title: A failed request for the subject's page is asked for by the thread only once
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure, and how many requests the page sent is not something the page shows. The closest check is the notice with an enabled load-older button left for a person to press.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has a thread whose subject sits in a stretch this device never fetched, and the server fails every request for that stretch
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the thread of that subject by address and wait while other messages arrive in the room
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { text: 't:chat.thread.unavailable' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.thread.loadOlder' }
+            assert: { enabled: true }
+
+    - id: web.channels.thread.root-before-rejoin
+      title: A subject from before my rejoin is replaced by the reason, and the composer is closed
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The steps remove member from the seeded room and add them back, so the seed has to be loaded again afterwards. The invite is sent from a second owner device that has not opened the room before, because from reading the code, the device that removed them still holds them in its cached roster and would not offer them (not confirmed by running). The menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner, owner-device-2, member]
+      seed: chatting
+      given:
+          - owner-device-2 is signed in as owner and has not opened the seeded group room; owner and member are in that room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: press and hold the oldest seeded message until its menu opens (or use a secondary click), then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: member
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'early ${run}'
+          - actor: member
+            do: send it and keep the number at the end of the thread address
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: press member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: choose to remove the member
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the option that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
+          - actor: owner
+            do: continue with the remove button of the sheet
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm with the remove button of the dialog
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+          - actor: owner-device-2
+            do: go to the home screen
+            path: /
+          - actor: owner-device-2
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner-device-2
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner-device-2
+            do: press the add friend row above the member list
+            target: { text: 't:chat.settings.addFriend' }
+          - actor: owner-device-2
+            do: on the place tab, check the only person offered, who is member
+          - actor: owner-device-2
+            do: press done to add them straight into the room
+            target: { role: button, name: 't:inviteFriends.done' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the thread of the message from before the rejoin by address, with the number kept earlier
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: member
+            target: { text: 't:chat.thread.rootOutsideJoinWindow' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:chat.thread.loadOlder' }
+            assert: { count: 0 }
+          - actor: member
+            target: { testid: composer-send }
+            assert: { enabled: false }
+
+    - id: web.channels.thread.no-reply-action
+      title: The message menu inside a thread offers no thread row
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The message menu opens by a long press or a secondary click on the message. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'flat ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the reply until its menu opens
+            target: { text: 'flat ${run}' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.copyMessage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing outside it
+
+    - id: web.channels.thread.room-lock-applies
+      title: Locking a room's input also locks the composer of its threads
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The lock is a Lab experiment that is off by default, and a self chat offers no lock, so the scenario switches the experiment on and uses the group room. The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the chat input lock experiment is still off
+      steps:
+          - actor: owner
+            do: open the Lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: switch the chat input lock experiment on
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: switch the input lock of this room on
+            target: { role: switch, name: 't:chat.inputLock.settingsRow' }
+          - actor: owner
+            do: return to the room
+            path: /channels/:channelId/room
+          - actor: owner
+            do: press and hold one of the seeded messages until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+      expect:
+          - actor: owner
+            target: { label: 't:chat.inputLock.placeholder' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.inputLock.unlock' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-send }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.open' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: lift the lock with the padlock in the composer
+            target: { role: button, name: 't:chat.inputLock.unlock' }
+          - actor: owner
+            do: open the Lab screen
+            path: /mypage/settings/lab
+          - actor: owner
+            do: switch the chat input lock experiment off
+            target: { role: switch, name: 't:mypage.lab.chatInputLock' }
+
+    - id: web.channels.thread.dm-peer-gone-locked
+      title: The thread of a 1:1 whose peer left has its composer locked
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a 1:1 opened by a phone-number invite whose other person has left, with a thread on one of its messages; no seed has a 1:1. The expected lock is also not confirmed, because the thread screen was read to close its composer only for a subject from before a rejoin and for the room's input lock, so the expectation is to be settled when the data exists.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a 1:1 that came from a phone-number invite, the other person has left it, and one of its messages has a thread
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the 1:1 from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the reply summary under the message that has the thread
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: '*' } } }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.thread.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-send }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.open' }
+            assert: { enabled: false }
+
+    - id: web.channels.thread.attach-waits-root
+      title: The attach button stays locked until the subject has arrived
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the attachment flow of the app shell, and the state lasts only while the subject is still loading, which needs a slowed or held server answer to be seen.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner opens by address a thread whose subject has not reached this device yet
+      steps:
+          - actor: owner
+            do: open the thread by address while its subject is still being fetched
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.open' }
+            assert: { enabled: false }
+            within_ms: 5000
+
+    - id: web.channels.thread.own-profile-not-opened
+      title: My own subject and my own replies do not open a profile
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. My own author line is plain text with no button and my own reply draws no avatar. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'mine ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'also mine ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the avatar and name line above the subject's text
+            target: { testid: thread-root }
+          - actor: owner
+            do: press the reply once, briefly
+            target: { text: 'also mine ${run}' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'also mine ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: { t: chat.room.openProfile, vars: { name: '*' } } }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.source-button-hidden
+      title: The source line of a subject from before my rejoin has no view in chat button
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The steps remove member from the seeded room and add them back, so the seed has to be loaded again afterwards. The invite is sent from a second owner device that has not opened the room before, because from reading the code, the device that removed them still holds them in its cached roster and would not offer them (not confirmed by running). The menu needs a long press or a secondary click. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner, owner-device-2, member]
+      seed: chatting
+      given:
+          - owner-device-2 is signed in as owner and has not opened the seeded group room; owner and member are in that room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: press member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: choose to remove the member
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the option that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
+          - actor: owner
+            do: continue with the remove button of the sheet
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm with the remove button of the dialog
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+          - actor: owner-device-2
+            do: go to the home screen
+            path: /
+          - actor: owner-device-2
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner-device-2
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner-device-2
+            do: press the add friend row above the member list
+            target: { text: 't:chat.settings.addFriend' }
+          - actor: owner-device-2
+            do: on the place tab, check the only person offered, who is member
+          - actor: owner-device-2
+            do: press done to add them straight into the room
+            target: { role: button, name: 't:inviteFriends.done' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press and hold the oldest seeded message, sent before the removal until its menu opens (or use a secondary click), then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'late ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the search screen
+            path: /search
+          - actor: member
+            do: type the reply's words into the search field
+            target: { label: 't:search.placeholder' }
+            input: 'late ${run}'
+          - actor: member
+            do: press the reply hit in the results
+            target: { text: 'late ${run}' }
+      expect:
+          - actor: member
+            target: { testid: thread-source }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:chat.thread.openInRoom' }
+            assert: { count: 0 }
+          - actor: member
+            target: { text: 't:chat.thread.rootOutsideJoinWindow' }
+            assert: { visible: true }
+
+    - id: web.channels.thread.input-5000
+      title: A reply longer than 5000 characters is sent cut at 5000
+      type: boundary
+      priority: P1
+      status: draft
+      note: The send cuts the text at 5000 characters, but it is not confirmed how a reply that long is drawn, so whether the page still holds the whole kept text, or only a folded part of it, is open. The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: put a text of exactly 5010 characters into the thread composer, starting with the words head ${run}, padded with the letter a, and ending with the ten characters of the word overflowed
+            target: { testid: composer-input }
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'head ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'overflowed' }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.gap-four-pages
+      title: A gap fills by itself for four pages a visit and then waits for a tap
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a thread with an unfetched stretch of more than 200 message numbers after its newest reply. No seed has one. How many pages were asked for is not shown on the page; the divider still standing as a pressable button after the automatic pages is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has a thread followed by a stretch of more than 200 message numbers that this device never fetched
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the reply summary under the message that has the thread, then wait until the divider under the last reply stops loading
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: '*' } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.room.gap.load' }
+            assert: { enabled: true }
+            within_ms: 30000
+
+    - id: web.channels.thread.old-root-widening
+      title: An old subject outside the newest 100 rows is found by widening the cached window
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room this device has cached more than 100 rows deep, with a thread on a message older than the newest 100. The seeded room has four messages. That the subject came from the cache and not from the server is not shown on the page.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room holds more than 100 messages after a message reading ancient ${run}, which has one reply, and this device has read the room down to it
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the thread of the old message by address
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'ancient ${run}' }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.thread.unavailable' }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.root-in-gap-own-page
+      title: A subject inside an unfetched stretch is fetched by a page of 50 starting at its own number
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a thread whose subject sits in a stretch of message numbers this device never fetched while older rows are cached. No seed has one. The size and start of the page are not shown on the page; the subject arriving without a press is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has a message reading buried ${run} with one reply, inside a stretch this device never fetched, and rows older than it are cached
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the thread of the buried message by address
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'buried ${run}' }
+            within_ms: 10000
+
+    - id: web.channels.thread.gap-ten-or-fewer
+      title: A hole of ten message numbers or fewer between replies draws no divider
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a thread with a hole of ten or fewer unfetched message numbers between two replies. No seed has one and the roles cannot leave such a hole through the screen.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has a thread with a hole of ten or fewer unfetched message numbers between two of its replies
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the reply summary under the message that has the thread
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: '*' } } }
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.gap.load' }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.load-older-disabled
+      title: The load-older button is turned off while the connection cannot carry a request
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's web requests, not the chat engine connection, so the button never sees a connection that cannot carry. It also needs a thread whose subject is missing while something is left to load.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open and it has a thread whose subject is not on this device while an older page is still unasked
+      steps:
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: open the thread of the missing subject by address
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { text: 't:chat.thread.unavailable' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.thread.loadOlder' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.channels.thread.seeded-root-instant
+      title: A thread opened from the room shows the subject the room handed over without waiting for the cache
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's web requests, not the chat engine connection. That the subject was there before the first cache read is a matter of timing that cannot be judged; the subject on screen with no loading mark is the closest check. The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open with a message reading handed ${run} in it
+      steps:
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: press and hold that message until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'handed ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: thread-loading }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.channels.thread.reply-arrives-follow
+      title: A reader at the bottom of a thread is carried down to a reply that arrives
+      type: multi
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The scroll that follows the reply cannot be judged; the reply appearing on the reader's open thread is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room and both have it open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: member
+            do: press and hold the owner's message until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: member
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'arriving ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'arriving ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { visible: true }
+
+    - id: web.channels.thread.reply-arrives-while-up
+      title: A reply that arrives while I read further up does not move the list
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The steps add a thread with long replies to the seeded group room, so the seed data changes. The menu needs a long press or a secondary click. Where the list rests is a scroll position that cannot be judged; the first reply still being on screen after the new one arrived is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both members of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens (or use a secondary click), then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a first reply into the thread composer
+            target: { testid: composer-input }
+            input: 'first ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: type this line into the thread composer and send it, eight times in a row
+            target: { testid: composer-input }
+            input: 'filler ${run} a long line that wraps over several rows, so that a handful of these fill more than one screen of the feed and leave room to scroll up and down'
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: press the reply summary under the message reading topic, which opens its thread
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: 9 } } }
+          - actor: owner
+            do: scroll the thread up until its first reply is on screen
+            target: { text: 'first ${run}' }
+          - actor: member
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'late ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'first ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.thread.peer-reaction
+      title: Another person's reaction on a reply appears as a chip
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread and the reaction are reached from the message menu, which opens by a long press or a secondary click on the message. The pop motion of the chip cannot be judged. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room and both have it open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'react to me ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: press and hold the owner's first message until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: member
+            do: press and hold the owner's reply until its menu opens, then press the thumbs-up emoji in the quick row
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
+      expect:
+          - actor: owner
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '👍', names: '*' } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.addReaction' }
+            assert: { visible: true }
+
+    - id: web.channels.thread.root-deleted-elsewhere
+      title: A subject deleted while its thread is open turns into the deleted phrase
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread row and the delete row live in the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both in the seeded group room and both have it open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'going ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: press and hold the owner's message until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: press and hold the same message in the room until its menu opens, then choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+      expect:
+          - actor: member
+            target: { testid: thread-root }
+            assert: { text: 't:chat.room.deletedMessage' }
+            within_ms: 10000
+          - actor: member
+            target: { text: 'going ${run}' }
+            assert: { count: 0 }
+          - actor: member
+            target: { text: 't:chat.thread.title' }
+            assert: { visible: true }
+
+    - id: web.channels.thread.from-room-footer
+      title: A thread opened from the reply summary in its room shows no source line
+      type: navigation
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'reply ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: return to the room by address
+            path: /channels/:channelId/room
+          - actor: owner
+            do: press the reply summary that now sits under the message
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { text: 'reply ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'topic ${run}' }
+          - actor: owner
+            target: { testid: thread-source }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/search-thread-source.spec.ts
+
+    - id: web.channels.thread.from-search-with-source
+      title: A thread opened from a reply found in the home search names its room and the subject's day
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'origin ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'needle${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the search screen
+            path: /search
+          - actor: owner
+            do: type the reply's word into the search field
+            target: { label: 't:search.placeholder' }
+            input: 'needle${run}'
+          - actor: owner
+            do: press the reply hit in the results
+            target: { text: 'needle${run}' }
+      expect:
+          - actor: owner
+            target: { testid: thread-source }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.thread.openInRoom' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'origin ${run}' }
+          - actor: owner
+            target: { text: { t: chat.thread.source, vars: { date: '*', room: '*' } } }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/search-thread-source.spec.ts
+
+    - id: web.channels.thread.open-on-reply
+      title: A thread opened with a reply number and a keyword in its address goes to that reply and drops them from the address
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The reply's number is not known ahead, so the address is produced by pressing the reply in the home search. The cleaned address, the highlight on the reply and the scroll position cannot be judged; the reply on screen with no not-found notice is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'landing${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the search screen
+            path: /search
+          - actor: owner
+            do: type the reply's word into the search field
+            target: { label: 't:search.placeholder' }
+            input: 'landing${run}'
+          - actor: owner
+            do: press the reply hit in the results, which opens the thread with the reply's number and the keyword in its address
+            target: { text: 'landing${run}' }
+      expect:
+          - actor: owner
+            target: { text: 'landing${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.thread.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:search.messageJumpFailed' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/room-search.spec.ts
+
+    - id: web.channels.thread.back-to-room
+      title: The header's back button returns to the room at the place I was reading
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The back button of the header is named by the untranslated word Back. Where the room's list rests is a scroll position that cannot be judged; the room being back with the message on screen is the closest check. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'stay here ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: press the back button in the thread header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { text: 'stay here ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.openSettings' }
+            assert: { visible: true }
+
+    - id: web.channels.thread.view-in-chat-back-to-search
+      title: Going back after view in chat returns to the search, not to the thread
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The step back is taken with the room header's back button, which is named by the untranslated word Back. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'origin ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply into the thread composer
+            target: { testid: composer-input }
+            input: 'needle${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the search screen
+            path: /search
+          - actor: owner
+            do: type the reply's word into the search field
+            target: { label: 't:search.placeholder' }
+            input: 'needle${run}'
+          - actor: owner
+            do: press the reply hit in the results
+            target: { text: 'needle${run}' }
+          - actor: owner
+            do: press the view in chat button on the source line
+            target: { role: button, name: 't:chat.thread.openInRoom' }
+          - actor: owner
+            do: press the back button in the room header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { label: 't:search.placeholder' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'needle${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: thread-source }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/search-thread-source.spec.ts
+
+    - id: web.channels.thread.push-reply
+      title: Pressing a push for a reply passes through the room and opens this thread
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio's test push carries no reply number, so no banner can point at a thread reply.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is on the home screen and a push for a reply that member wrote in a thread of the seeded group room is waiting, the reply reading thread push ${run}
+      steps:
+          - actor: owner
+            do: press the waiting push notification
+      expect:
+          - actor: owner
+            target: { text: 't:chat.thread.title' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'thread push ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: thread-source }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.deep-link-thread
+      title: A thread opened straight by its address shows the subject after loading
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread is first opened from the message menu, which opens by a long press or a secondary click on the message, so that its address is known. The loading mark is brief and is only checked to be gone. The message menu opens by a long press or a secondary click, and the page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - owner has no DoU Home profile, so the self chat row is named by the self chat label
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'direct ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row, and keep the address of the thread
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the thread straight by the address kept
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'direct ${run}' }
+            within_ms: 10000
+          - actor: owner
+            target: { testid: thread-loading }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: thread-source }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.mini-player-other-thread
+      title: Another thread opened through the mini player shows no source line
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload and on playback for the mini player to appear. It also needs two threads in one room, one reached from the search and one holding the audio that is playing.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner opened a thread from the home search, so it shows the source line, while an audio file from a reply in another thread of the same room is playing in the mini player
+      steps:
+          - actor: owner
+            do: press the mini player, which opens the thread that holds the playing audio
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: thread-source }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.thread-draft-own
+      title: A draft typed in a thread is kept apart from the room's draft
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The page tools can do neither.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the self chat open and its composer is empty
+      steps:
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'topic ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a draft into the thread composer and do not send it
+            target: { testid: composer-input }
+            input: 'thread draft ${run}'
+          - actor: owner
+            do: return to the room by address and check that the room's composer is empty
+            path: /channels/:channelId/room
+          - actor: owner
+            do: open the same thread again by address
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { text: 'thread draft ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-send }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: clear the thread composer so no draft is left behind
+            target: { testid: composer-input }
+            input: ''
+
+    - id: web.channels.thread.thread-waiting-files
+      title: Files waiting to be sent stay with the thread they were picked in
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on picking a file, which needs the file picker of the app shell or the browser. The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has a thread of the self chat open and picked one file in its composer without sending it
+      steps:
+          - actor: owner
+            do: return to the room by address and check that no file is waiting above the room's composer
+            path: /channels/:channelId/room
+          - actor: owner
+            do: open the same thread again by address
+            path: /channels/:channelId/thread/:rootNo
+      expect:
+          - actor: owner
+            target: { testid: composer-send }
+            assert: { enabled: true }
+            within_ms: 5000
+
+    - id: web.channels.thread.thread-switch-clean
+      title: Moving to another thread on the same screen starts its jump and follow state afresh
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: The thread changes under a mounted screen only through the mini player, so this needs an audio file in a reply of a second thread, and no seed has an attachment. The jump and follow state is not shown on the page; the second thread resting on its own newest reply is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner opened one thread on a reply found in the home search, and an audio file from a reply in another thread of the same room, whose newest reply reads other newest ${run}, is playing in the mini player
+      steps:
+          - actor: owner
+            do: press the mini player, which swaps the screen to the thread that holds the playing audio
+      expect:
+          - actor: owner
+            target: { text: 'other newest ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:search.messageJumpFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.thread.source-line-survives
+      title: The source line is still there after a screen is stacked over the thread and left again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs something in the thread that opens another screen over it, such as an audio file in a reply that opens the audio detail screen, and no seed has an attachment.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat has a thread with a reply reading needle${run} and another reply that carries an audio file
+      steps:
+          - actor: owner
+            do: open the search screen
+            path: /search
+          - actor: owner
+            do: type the reply's word into the search field
+            target: { label: 't:search.placeholder' }
+            input: 'needle${run}'
+          - actor: owner
+            do: press the reply hit in the results, which opens its thread with the source line
+            target: { text: 'needle${run}' }
+          - actor: owner
+            do: press the audio bubble outside its controls, which opens the audio detail screen over the thread
+          - actor: owner
+            do: press the back button in the header of the audio detail screen
+            target: { role: button, name: 't:chat.attach.audio.back' }
+      expect:
+          - actor: owner
+            target: { testid: thread-source }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.thread.openInRoom' }
+            assert: { visible: true }

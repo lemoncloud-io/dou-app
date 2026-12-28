@@ -1,0 +1,164 @@
+screen:
+    id: web.channels.member-limit-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/pages/InvitePage.tsx
+    docs: apps/web/docs/feature/channels/invite.md
+    not_applicable:
+        - type: empty
+          reason: The dialog is a notice with fixed wording.
+        - type: error
+          reason: The dialog calls no server.
+        - type: permission
+          reason: Nothing differs by role.
+        - type: offline
+          reason: The dialog calls no server.
+        - type: restore
+          reason: The state of the dialog is not kept.
+scenarios:
+    - id: web.channels.member-limit-dialog.confirm-closes
+      title: Confirming closes the notice and keeps what was picked
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a group room with one free seat and two place members outside it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns a group room with one free seat and two place members are outside it
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the nearly full group room from the room list
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: pick one candidate, then a second one
+          - actor: owner
+            do: press the confirm button of the notice
+            target: { role: button, name: 't:chat.settings.memberLimit.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.memberLimit.message' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:inviteFriends.done' }
+            assert: { enabled: true }
+
+    - id: web.channels.member-limit-dialog.over-free-seats
+      title: Picking more than the free seats out of one hundred raises the notice
+      type: boundary
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a group room with a known member count close to one hundred and more place members outside it than the free seats.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns a group room of 99 members and two place members are outside it
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the nearly full group room from the room list
+          - actor: owner
+            do: open the room's invite screen by address
+            path: /channels/:channelId/invite
+          - actor: owner
+            do: pick two candidates
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.memberLimit.message' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.member-limit-dialog.both-tabs
+      title: The notice is raised from both the place tab and the contacts tab
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's device contacts, and needs a group room with no free seats and a place member outside it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns a full group room in an app shell whose device has contacts
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the full group room and its invite screen
+          - actor: owner
+            do: pick a place candidate, read the notice and confirm it
+          - actor: owner
+            do: switch to the contacts tab and pick a contact
+            target: { role: tab, name: 't:inviteFriends.tabContact' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.memberLimit.message' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.member-limit-dialog.pending-invitees-uncounted
+      title: Contact invites not yet joined do not count towards the limit
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the server sending invite texts from the app shell, and needs a group room with one free seat.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns a group room with one free seat and has sent a contact invite that was not accepted
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open that room and its invite screen
+          - actor: owner
+            do: pick one place candidate
+            target: { role: checkbox }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.memberLimit.message' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: true }
+
+    - id: web.channels.member-limit-dialog.back-closes
+      title: Back closes the notice
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The notice closes on the app shell's back press, which the page tools cannot send. Raising it also needs a full group room, which no seed has.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the member limit notice is open on the invite screen
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the full group room and its invite screen
+          - actor: owner
+            do: pick a candidate so the notice appears, then press the back button of the app shell
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.memberLimit.message' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:inviteFriends.selectTitle' }
+            assert: { visible: true }

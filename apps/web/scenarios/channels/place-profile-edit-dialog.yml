@@ -1,0 +1,292 @@
+screen:
+    id: web.channels.place-profile-edit-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/PlaceProfileEditDialog.tsx
+        - apps/web/src/app/ui/components/PlaceProfileForm.tsx
+        - apps/web/src/app/ui/components/EditScreen.tsx
+        - apps/web/src/app/ui/components/PhotoField.tsx
+    docs: apps/web/docs/feature/channels/channel-settings.md
+    not_applicable:
+        - type: error
+          reason: A failed save is handled by the shared place profile form, not by this dialog.
+        - type: boundary
+          reason: The limits of the name and the photo are set by the shared place profile form.
+        - type: offline
+          reason: The dialog has no handling of its own for a dropped connection.
+        - type: multi
+          reason: Another user's action does not reach this dialog.
+scenarios:
+    - id: web.channels.place-profile-edit-dialog.edit-profile
+      title: A saved change to my profile shows in the member list
+      type: happy
+      priority: P0
+      status: ready
+      note: The seeded profile keeps the new name after the run.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has a profile in the place of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: replace the name with one made for this run
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'me ${run}'
+          - actor: owner
+            do: save with the done button
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.successToast' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'me ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.place-profile-edit-dialog.place-named-heading
+      title: The heading says which place the profile is used in
+      type: happy
+      priority: P2
+      status: ready
+      note: The seed does not fix the name of the place, so the heading is matched around it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has a profile in the place of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: read the heading under the top bar; it must carry the name of the active place
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.header' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: { t: placeProfileEdit.title, vars: { place: '*' } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+
+    - id: web.channels.place-profile-edit-dialog.loading-until-seed
+      title: Until there is a value to fill the form a loading screen with the profile header and a close button shows
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the answer about my place profile held back while the dialog opens on a device with no cached profile row; Studio cannot hold back one answer of the chat engine.
+      actors: [owner]
+      seed: chatting
+      given:
+          - this device has no cached row of my profile
+          - the answer about my place profile has not arrived
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+      expect:
+          - actor: owner
+            target: { role: status, name: 't:placeProfileEdit.loading' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:placeProfileEdit.header' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.close' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.channels.place-profile-edit-dialog.only-me
+      title: The dialog opens from my own profile only
+      type: permission
+      priority: P0
+      status: ready
+      note: A member row is named by the member's own profile name, so no target is written for it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+            assert: { count: 0 }
+
+    - id: web.channels.place-profile-edit-dialog.close
+      title: The back button returns to the settings screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has a profile in the place of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: tap the back button of the top bar without changing anything
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:placeProfileEdit.exitTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.place-profile-edit-dialog.seed-once
+      title: The form is filled once on open and a value that arrives later does not overwrite it
+      type: restore
+      priority: P2
+      status: ready
+      note: The later value is provoked by the same person saving another name from a second device while the form is open; whether that change reaches the first device in time cannot be judged, so the expectations judge only that the typed text stays.
+      actors: [owner, owner-device-2]
+      seed: chatting
+      given:
+          - owner is signed in on two devices and has a profile in the place of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+          - actor: owner
+            do: replace the name without saving
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'draft ${run}'
+          - actor: owner-device-2
+            do: go to the home screen
+            path: /
+          - actor: owner-device-2
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner-device-2
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner-device-2
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: owner-device-2
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+          - actor: owner-device-2
+            do: replace the name with another one made for this run
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'late ${run}'
+          - actor: owner-device-2
+            do: save with the done button
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            assert: { value: 'draft ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: true }
+      cleanup:
+          - actor: owner
+            do: leave the dialog with the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to stop in the dialog that asks
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }

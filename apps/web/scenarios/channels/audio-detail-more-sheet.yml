@@ -1,0 +1,248 @@
+screen:
+    id: web.channels.audio-detail-more-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/pages/AudioDetailPage.tsx
+        - libs/design-system/patterns/mobile/src/overlay/AudioDetailMoreSheet.tsx
+    overlays:
+        - confirm-dialog
+    docs: apps/web/docs/feature/channels/audio-files.md
+    not_applicable:
+        - type: empty
+          reason: The sheet holds a fixed set of rows and no list that could be empty.
+        - type: boundary
+          reason: The sheet has no input, count or size that could reach a limit.
+        - type: offline
+          reason: The sheet has no handling of its own for a dropped connection.
+        - type: multi
+          reason: Nothing another user or device does reaches the open sheet.
+        - type: restore
+          reason: The open state of the sheet is not kept across a reload.
+scenarios:
+    - id: web.channels.audio-detail-more-sheet.view-in-chat
+      title: View in chat goes to the message that carries the file
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file in the self chat; no seed has an attachment. The highlight on the message and the scroll position cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent with the caption spoken ${run}, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+          - actor: owner
+            do: choose view in chat
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'spoken ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail-more-sheet.reply-in-thread
+      title: The thread row opens the thread of the message that carries the file
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file in the self chat; no seed has an attachment.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent with the caption spoken ${run}, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+          - actor: owner
+            do: choose the thread row
+            target: { role: button, name: 't:chat.thread.replyAction' }
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'spoken ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:chat.thread.inputPlaceholder' }
+            assert: { visible: true }
+
+    - id: web.channels.audio-detail-more-sheet.delete-for-everyone
+      title: My own message is deleted for everyone after a confirmation and the screen goes back
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file that owner sent in the self chat; no seed has an attachment.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent with the caption remove me ${run}, and owner opened its detail screen from the room
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+          - actor: owner
+            do: choose the delete row and check that a confirmation opened
+            target: { role: button, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'remove me ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail-more-sheet.delete-failed-stays
+      title: A deletion that fails leaves the detail screen where it is
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure, so the deletion cannot be made to fail. It also needs a message with an audio file, which no seed has. Whether the confirmation closes after the failure is not confirmed, so only the detail screen staying is asserted.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, owner has its detail screen open, and the server refuses the next deletion
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+          - actor: owner
+            do: choose the delete row
+            target: { role: button, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.more' }
+            assert: { visible: true }
+
+    - id: web.channels.audio-detail-more-sheet.delete-own-only
+      title: The delete row shows only for my own message that the server has confirmed
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file that another person sent in the seeded group room; no seed has an attachment.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room holds an audio message that owner sent, and member has its detail screen open
+      steps:
+          - actor: member
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+      expect:
+          - actor: member
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: button, name: 't:chat.thread.replyAction' }
+            assert: { visible: true }
+          - actor: member
+            target: { role: button, name: 't:chat.room.deleteMessage' }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail-more-sheet.deleted-no-view-reply
+      title: A deleted message's sheet has no view in chat and no thread row
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file that was deleted for everyone while this screen can still read its file; no seed has an attachment, and it is not confirmed that the screen still draws once the message is deleted.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat held an audio message that has since been deleted for everyone, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.thread.replyAction' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.deleteMessage' }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail-more-sheet.reply-of-reply-opens-root
+      title: The thread row on a file that sits in a reply opens the thread of that reply's subject
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a thread whose reply carries an audio file; no seed has an attachment.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat has a message reading subject ${run} whose thread holds a reply with an audio file, and owner has the detail screen of that file open
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+          - actor: owner
+            do: choose the thread row
+            target: { role: button, name: 't:chat.thread.replyAction' }
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { text: 'subject ${run}' }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail-more-sheet.delete-stops-playback
+      title: Deleting the file that is playing stops the playback
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload and on real playback. Whether sound stopped cannot be judged; the room being back with no mini player to close is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, owner opened its detail screen from the room and the file is playing
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+          - actor: owner
+            do: choose the delete row
+            target: { role: button, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.closePlayer' }
+            assert: { count: 0 }

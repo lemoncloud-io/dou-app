@@ -1,0 +1,659 @@
+screen:
+    id: web.channels.start-dm
+    kind: route
+    route: /channels/start-dm
+    sources:
+        - apps/web/src/app/features/channels/pages/CloudDmPickerPage.tsx
+        - apps/web/src/app/features/channels/hooks/useStartDm.ts
+        - apps/web/src/app/features/place/hooks/usePlaceMembers.ts
+    docs: apps/web/docs/feature/channels/dm-and-self-chat.md
+scenarios:
+    - id: web.channels.start-dm.tap-member-opens-room
+      title: Tapping a member opens the 1:1 room with no confirm step
+      type: happy
+      priority: P0
+      status: ready
+      note: Member rows are named by profile names, so they have no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member belong to the same place of owner's cloud and have no 1:1 room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the new chat menu at the end of the room list tabs
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: choose the 1:1 chat item
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+          - actor: owner
+            do: tap the member's row in the list
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:cloudDm.picker.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: dialog }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.search-by-name
+      title: Members are found by name
+      type: happy
+      priority: P1
+      status: ready
+      note: The name searched for is read from member's row.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member belong to the same place of owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: type part of the shown name of member into the search field
+            target: { role: textbox, name: 't:cloudDm.picker.searchPlaceholder' }
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.noMatch' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:cloudDm.picker.empty' }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.names-from-place-profile
+      title: Names and photos are shown by the profile of this place
+      type: happy
+      priority: P2
+      status: ready
+      note: Only the name is judged; the photo cannot be judged. Member keeps the new place name after the run.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - member has a profile in the place of the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap my own row in the member list
+            target: { text: 't:chat.settings.badge.mine' }
+          - actor: member
+            do: tap profile settings
+            target: { role: button, name: 't:chat.settings.profileSettings' }
+          - actor: member
+            do: replace the name with one made for this run
+            target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
+            input: 'dm ${run}'
+          - actor: member
+            do: save with the done button
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+      expect:
+          - actor: owner
+            target: { text: 'dm ${run}' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.channels.start-dm.no-members
+      title: With no other members the empty line and its hint show
+      type: empty
+      priority: P1
+      status: ready
+      note: The place is emptied by removing member from the place first, so the seed has to be loaded again afterwards.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the place and the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list, then remove them from the place and confirm
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.empty' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:cloudDm.picker.emptyHint' }
+            assert: { visible: true }
+
+    - id: web.channels.start-dm.search-no-match
+      title: A search with no result shows only the no match line
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member belong to the same place of owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: type text that matches nobody into the search field
+            target: { role: textbox, name: 't:cloudDm.picker.searchPlaceholder' }
+            input: 'nobody ${run}'
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.noMatch' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:cloudDm.picker.emptyHint' }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.list-load-failed
+      title: A member list that cannot be read shows an error and a retry
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure for the member list.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the server fails the place member list
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.loadFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:cloudDm.picker.retry' }
+            assert: { visible: true }
+
+    - id: web.channels.start-dm.list-forbidden
+      title: A refused member list shows the error with no stand-in list
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject the refusal of the member list.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the server refuses the place member list
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.loadFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:cloudDm.picker.empty' }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.start-failed-toast
+      title: A room that cannot be opened is reported once
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure for opening the room.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the server fails the opening of a 1:1
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: tap the member's row
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.failed' }
+            assert: { count: 1 }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:cloudDm.picker.title' }
+            assert: { visible: true }
+
+    - id: web.channels.start-dm.relay-redirects-home
+      title: Opening the picker where no 1:1 can start leads home
+      type: permission
+      priority: P0
+      status: ready
+      note: The base seed has a cloud without a place, which is one of the cases where no 1:1 can start. The relay case is not run separately.
+      actors: [owner]
+      seed: base
+      given:
+          - owner's cloud has no place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:cloudDm.picker.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.invited-member-allowed
+      title: An invited member uses the picker like the owner
+      type: permission
+      priority: P1
+      status: ready
+      note: The home screen shows member a new chat menu holding only the 1:1 item.
+      actors: [member]
+      seed: chatting
+      given:
+          - member was invited into owner's place
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the new chat menu at the end of the room list tabs
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: member
+            do: choose the 1:1 chat item
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+      expect:
+          - actor: member
+            target: { role: heading, name: 't:cloudDm.picker.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: textbox, name: 't:cloudDm.picker.searchPlaceholder' }
+            assert: { visible: true }
+
+    - id: web.channels.start-dm.me-excluded
+      title: I am not in the list
+      type: permission
+      priority: P2
+      status: ready
+      note: The name searched for is owner's own, read from their profile; it must not be part of member's name.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member belong to the same place and have different names
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address and read my own name from the row with the own-row badge
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: type my own name into the search field
+            target: { role: textbox, name: 't:cloudDm.picker.searchPlaceholder' }
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.noMatch' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.start-dm.double-tap-one-request
+      title: Tapping a member twice opens one room
+      type: boundary
+      priority: P1
+      status: ready
+      note: The number of requests cannot be judged; the expectation is that one room screen is stacked, so one back returns home.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member belong to the same place of owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: tap the member's row twice in quick succession
+          - actor: owner
+            do: once the room is open, press the header back button once
+            target: { role: button, name: 'Back' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.rows-disabled-while-starting
+      title: Every row is off while a room is being opened
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The disabled state lasts only while the chat engine answers, and Studio cannot slow that connection.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the answer to opening a 1:1 is slow
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: tap the member's row and check the rows before the room opens
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:cloudDm.picker.title' }
+            assert: { visible: true }
+
+    - id: web.channels.start-dm.loading-status
+      title: A loading line shows while the list is coming
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's web requests, not the chat engine connection that reads the list.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the member list is slow to answer
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: cut the network and open the member picker by address
+            path: /channels/start-dm
+            studio: { net: offline }
+      expect:
+          - actor: owner
+            target: { text: 't:cloudDm.picker.loading' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.channels.start-dm.existing-pair-same-room
+      title: Picking someone already chatted with opens the same room of this place
+      type: multi
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member belong to the same place of owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: tap the member's row
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'dm ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: tap the same member's row again
+      expect:
+          - actor: owner
+            target: { text: 'dm ${run}' }
+            assert: { visible: true, count: 1 }
+            within_ms: 10000
+
+    - id: web.channels.start-dm.from-home-plus
+      title: The new chat menu of the home tabs leads to the picker
+      type: navigation
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the home list of their place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the new chat menu at the end of the room list tabs
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: choose the 1:1 chat item
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:cloudDm.picker.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.start-dm.room-replaces-picker
+      title: The room takes the picker's place so back goes home
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member belong to the same place of owner's cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the new chat menu at the end of the room list tabs
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: choose the 1:1 chat item
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+          - actor: owner
+            do: tap the member's row
+          - actor: owner
+            do: press the header back button of the room
+            target: { role: button, name: 'Back' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:cloudDm.picker.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.back
+      title: Back returns to home
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is on the home list of their place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the new chat menu at the end of the room list tabs
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: choose the 1:1 chat item
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+          - actor: owner
+            do: press the header back button
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:cloudDm.picker.title' }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.deep-link-unavailable
+      title: A direct address where no 1:1 can start ends on home
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner's cloud has no place
+      steps:
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: textbox, name: 't:cloudDm.picker.searchPlaceholder' }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.waits-for-switch
+      title: A tap during a place or cloud switch waits for the switch to finish
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: A switch cannot be started and held from this screen with the page tools, and a second place is needed, which no seed has.
+      actors: [owner]
+      seed: chatting
+      given:
+          - a place switch is running while the picker is open
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: tap a member's row while the switch is still running
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.channels.start-dm.switch-moved-sends-nothing
+      title: Nothing is sent when the session ended up elsewhere after a switch
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: A switch cannot be started and made to end elsewhere with the page tools, and a second place is needed, which no seed has. That nothing is sent cannot be judged, only that no room opens.
+      actors: [owner]
+      seed: chatting
+      given:
+          - a place switch that ends on another place is running while the picker is open
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: tap a member's row while the switch is still running
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+
+    - id: web.channels.start-dm.left-screen-not-pulled
+      title: A room made after the screen was left does not pull me into it
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The screen has to be left before the chat engine answers, and Studio cannot slow that connection.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the answer to opening a 1:1 is slow
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the member picker by address
+            path: /channels/start-dm
+          - actor: owner
+            do: tap the member's row and press back before the room opens
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+            within_ms: 10000
