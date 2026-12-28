@@ -84,7 +84,7 @@ export const RisingSheet = ({
             contentTop: () => headerRef.current?.getBoundingClientRect().bottom ?? 0,
             rise: () => {
                 const full = spacerRef.current?.offsetHeight ?? 0;
-                if (scrollerRef.current && scrollerRef.current.scrollTop < full) glideTo(full);
+                if (scrollerRef.current && scrollerRef.current.scrollTop < full) scrollerRef.current.scrollTop = full;
             },
             toStart: () => {
                 if (scrollerRef.current) scrollerRef.current.scrollTop = spacerRef.current?.offsetHeight ?? 0;

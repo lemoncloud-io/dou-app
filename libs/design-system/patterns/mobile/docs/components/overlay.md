@@ -51,6 +51,9 @@ Sheets, dialogs, full-screen viewers and the helpers they share.
     - The scroller's ref callback attaches those listeners and, on its cleanup, resets the drag. The content
       unmounts only after the exit animation, so a dismissed panel is never pulled back into view first.
     - Opening focuses the panel, not the first field in `header`, or the keyboard would come up unasked.
+    - `rise()` jumps, never glides. A field in `header` must be at its final place before it takes focus: WebKit
+      scrolls a focused field into view while the keyboard comes up, and a glide running at that moment leaves the
+      painted sheet and its hit areas apart. Raise on `touchend`, then focus with `preventScroll`.
     - The keyboard shortens the panel and lifts it by `--keyboard-height`. In a wide column it is the centred panel,
       with no spacer, grabber or pull.
     - `handleRef` gives the host `rise()`, `toStart()` (the content's first row, at once), `scrollToStart(element)` and `contentTop()` (the header's lower edge, for a

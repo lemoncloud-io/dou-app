@@ -2,6 +2,7 @@ import {
     memo,
     type MouseEvent as ReactMouseEvent,
     type PointerEvent as ReactPointerEvent,
+    type TouchEvent as ReactTouchEvent,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -321,6 +322,7 @@ const EmojiPickerSheetBody = ({ open, onOpenChange, onPick, tallies }: EmojiPick
     const remember = useRecentEmojiStore(s => s.remember);
     const sheetRef = useRef<RisingSheetHandle>(null);
     const listRef = useRef<HTMLDivElement>(null);
+    const fieldRef = useRef<HTMLInputElement>(null);
     const jumpRef = useRef(0);
     const [query, setQuery] = useState('');
     const [active, setActive] = useState('');
@@ -352,6 +354,14 @@ const EmojiPickerSheetBody = ({ open, onOpenChange, onPick, tallies }: EmojiPick
         sheetRef.current?.toStart();
     };
 
+    const riseThenFocus = (event: ReactTouchEvent<HTMLLabelElement>) => {
+        const field = fieldRef.current;
+        if (!field || document.activeElement === field || !event.cancelable || event.defaultPrevented) return;
+        event.preventDefault();
+        sheetRef.current?.rise();
+        field.focus({ preventScroll: true });
+    };
+
     const sections = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-emoji-section]') ?? []);
 
     const trackCategory = () => {
@@ -381,9 +391,13 @@ const EmojiPickerSheetBody = ({ open, onOpenChange, onPick, tallies }: EmojiPick
             header={
                 <>
                     <div className="flex items-center gap-3 px-4 pb-1.5 pt-[21px]">
-                        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-muted px-3.5">
+                        <label
+                            onTouchEnd={riseThenFocus}
+                            className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-muted px-3.5"
+                        >
                             <IconSearch className="size-5 shrink-0 text-foreground" strokeWidth={2} />
                             <input
+                                ref={fieldRef}
                                 type="text"
                                 inputMode="search"
                                 enterKeyHint="search"

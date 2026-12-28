@@ -128,3 +128,39 @@ test('the emoji sheet rises with its list, follows the category, finds by word a
     await pull(sheet(page).getByRole('navigation'), 260);
     await expect(sheet(page)).toBeHidden();
 });
+
+test('a search typed with the keyboard up picks the emoji it is tapped on', async ({ page, backend, evidence }) => {
+    const room = dmRoom();
+    room.chats = [chatView(DM_CHANNEL.id, 1, DM_FIRST_MESSAGE)];
+    backend.useSocket({
+        ...roomsSocket(backend, [room]),
+        'chat.reaction': data => {
+            const { emoji, action } = data as { emoji: string; action: 'on' | 'off' };
+            return reactionRow(2, emoji, action);
+        },
+    });
+
+    await page.goto('/');
+    await roomRow(page, MINA.nick).click();
+    await openSheet(page);
+    const restTop = await topOf(field(page));
+
+    await field(page).tap();
+    await expect(field(page)).toBeFocused();
+    await page.evaluate(() => document.documentElement.style.setProperty('--keyboard-height', '300px'));
+    await page.waitForTimeout(800);
+    const raisedTop = await topOf(field(page));
+    expect(raisedTop).toBeLessThan(restTop - 100);
+
+    await page.keyboard.type('clap');
+    const found = sheet(page).getByRole('button', { name: 'clapping hands' });
+    await expect(found).toBeInViewport();
+    expect(await topOf(field(page))).toBeCloseTo(raisedTop, 0);
+    await evidence.shot('the sheet stays up over the keyboard while a word is typed');
+
+    await found.tap();
+    await expect(sheet(page)).toBeHidden();
+    expect(backend.sent('chat.reaction').map(frame => frame.data)).toMatchObject([
+        { chatId: TARGET, emoji: '👏', action: 'on' },
+    ]);
+});

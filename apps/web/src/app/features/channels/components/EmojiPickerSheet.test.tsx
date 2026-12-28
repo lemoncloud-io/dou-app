@@ -39,6 +39,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    jest.restoreAllMocks();
     jest.useRealTimers();
 });
 
@@ -215,6 +216,24 @@ describe('EmojiPickerSheet — finding an emoji', () => {
     it('opens without focusing the search field, so no keyboard comes up', () => {
         renderSheet();
         expect(field()).not.toHaveFocus();
+    });
+
+    it('is fully up before a tap focuses the field, so the keyboard has nothing to scroll into view', () => {
+        jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(245);
+        renderSheet();
+        const scroller = screen.getByTestId('rising-sheet-scroller');
+        const topsAtFocus: number[] = [];
+        const focus = jest.spyOn(field(), 'focus').mockImplementation(options => {
+            topsAtFocus.push(scroller.scrollTop);
+            HTMLElement.prototype.focus.call(field(), options);
+        });
+
+        expect(fireEvent.touchEnd(field())).toBe(false);
+
+        expect(topsAtFocus).toEqual([245]);
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+        expect(field()).toHaveFocus();
+        expect(fireEvent.touchEnd(field())).toBe(true);
     });
 
     it('swaps the list for the matches, and cancel brings the list back', () => {

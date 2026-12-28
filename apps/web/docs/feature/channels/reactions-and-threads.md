@@ -164,7 +164,10 @@ icons.
 - **My reactions are ringed.** Picking an emoji I already reacted with withdraws it, so the pages pass the
   message's `tallies` and the sheet marks those cells (`aria-pressed`, the chips' accent).
 - **Opening never raises the keyboard.** The search field is the first focusable element, so `RisingSheet`
-  focuses its panel instead. Focusing the field raises the sheet all the way.
+  focuses its panel instead.
+- **A tap on the search field raises the sheet first, then focuses.** Focusing first let iOS and the app's own
+  scroll-into-view move the sheet while it was still rising. The emoji were then drawn in one place and tapped in
+  another, so a tap on a result only dropped the keyboard.
 
 **Search** (`searchEmoji`) runs on the device over the emoji's name and its CLDR keywords. Every word typed
 must match. Hangul matches anywhere in a term, because Korean compounds have no spaces; other scripts match
