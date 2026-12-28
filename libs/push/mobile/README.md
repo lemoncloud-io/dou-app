@@ -25,14 +25,14 @@ Native autolinks them. The mobile app's options are in `apps/mobile/src/config/f
 works end to end (the native receivers, the localized keys, the bridge relay) is in
 [`apps/mobile/docs/push/`](../../../apps/mobile/docs/push/README.md).
 
-| Export                                            | Does                                                                                                              |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `NotificationService(logger, options)`            | permission, token, APNs registration, channels, badge, FCM and APNs listeners                                     |
-| `PushEventManager(logger)`                        | in-memory broker that hands a foreground push to every listener, one failure not stopping the rest                |
-| `acquirePushToken(notifications, os)`             | asks permission, then returns the APNs token on iOS and the FCM token elsewhere; throws if none                   |
-| `foregroundAPNsCopy(data, title, body, localize)` | the title and body of an iOS foreground push, built from its `loc_key`s                                           |
-| `createPushAvatars(options)`                      | the App Group copies of profile photos the iOS notification extension attaches; see [Push avatars](#push-avatars) |
-| `PushAvatarProfileDataSource(inner, store)`       | wraps a profile cache so each save, removal and clear reaches the copies                                          |
+| Export                                            | Does                                                                                               |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `NotificationService(logger, options)`            | permission, token, APNs registration, channels, badge, FCM and APNs listeners                      |
+| `PushEventManager(logger)`                        | in-memory broker that hands a foreground push to every listener, one failure not stopping the rest |
+| `acquirePushToken(notifications, os)`             | asks permission, then returns the APNs token on iOS and the FCM token elsewhere; throws if none    |
+| `foregroundAPNsCopy(data, title, body, localize)` | the title and body of an iOS foreground push, built from its `loc_key`s                            |
+| `createPushAvatars(options)`                      | the profile photos kept as files for a push to show; see [Push avatars](#push-avatars)             |
+| `PushAvatarProfileDataSource(inner, store)`       | wraps a profile cache so each save, removal and clear reaches the copies                           |
 
 ## Options
 
@@ -57,17 +57,26 @@ works end to end (the native receivers, the localized keys, the bridge relay) is
 
 ## Push avatars
 
-`createPushAvatars({ logger, appGroupFs, clearConversations })` keeps a decoded copy of each cached
-place-profile photo where the iOS notification extension can read it. The app hands in the file
-system of the App Group (`appGroupFs(PUSH_AVATAR_APP_GROUP)`, React Native FS in `apps/mobile`) and
-the call that clears Android's push conversations, so this package installs no file-system module.
+`createPushAvatars(options)` keeps the photo of each cached place profile as a file that the iOS
+notification extension and the Android messaging service can read. On iOS that includes the older inline
+photos, decoded; on Android only the uploads. The app hands in what this package must not import, so it
+installs no file-system module and knows no runtime:
+
+| Option               | What the app hands in                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `logger`             | where failures are logged, by error name only                                                                 |
+| `deviceFs()`         | the file system and its root: the App Group `PUSH_AVATAR_APP_GROUP` on iOS, the `no_backup` folder on Android |
+| `ownsSession()`      | whether the app's own runtime holds the session; while it does not, no upload is read                         |
+| `uploadEngine()`     | that runtime's engine (session, connection, `chat.readUpload`), or `null` before it starts                    |
+| `clearConversations` | clears Android's push conversations                                                                           |
+
 It returns:
 
-| Member               | Does                                                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `store()`            | the `PushAvatarStore` on iOS, made on first use; `null` elsewhere                                                |
-| `clear()`            | deletes every copy, and on Android clears the push conversations                                                 |
-| `startSync(sources)` | after a short delay and on every return to the foreground, brings the copies in line with the signed-in accounts |
+| Member               | Does                                                                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store()`            | the `PushAvatarStore`, made on first use; `null` on a platform other than iOS and Android                                                    |
+| `clear()`            | deletes every file, and on Android clears the push conversations                                                                             |
+| `startSync(sources)` | after a short delay and on every return to the foreground, brings the files in line with the signed-in accounts and receives what is missing |
 
-Paths, the size cap and when copies are made or dropped:
+Paths, the size cap and when files are received or dropped:
 [`apps/mobile/docs/push/README.md` § Sender profile image](../../../apps/mobile/docs/push/README.md#sender-profile-image).
