@@ -34,6 +34,11 @@ waits. `WEB_E2E_BUILT=1` does the same locally; a build already served on the po
 it after changing the app. The build is neither minified nor source-mapped, which keeps it quick and
 its stack traces readable.
 
+A scenario that reads one of the app's own modules in the page names it in
+`src/support/appModules.ts` and imports `appModuleUrl(name)`: the dev server serves the source file,
+and `vite.built.config.mts` makes each of them an entry of the build, on the same instance the app
+uses.
+
 Against the dev server, before the first scenario, `src/support/warm-up.ts` opens the app once in Chromium and imports every
 module the app loads lazily (each relative `import('./…')` under `apps/web/src`), again until a pass
 ends with no page reload. A cold Vite server compiles

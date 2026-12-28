@@ -1,11 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { E2E_BASE_URL, E2E_PORT, WEB_SERVER_ENV } from './src/support/env';
+import { BUILT_APP, E2E_BASE_URL, E2E_PORT, WEB_SERVER_ENV } from './src/support/env';
 import type { E2EOptions } from './src/support/test';
 
 const CI = !!process.env['CI'];
-
-const BUILT_APP = CI || !!process.env['WEB_E2E_BUILT'];
 
 const BROWSER_SERVER = process.env['WEB_E2E_BROWSER_SERVER'];
 
@@ -56,7 +54,7 @@ export default defineConfig<E2EOptions>({
     ],
     webServer: {
         command: BUILT_APP
-            ? `npx vite build --minify false --sourcemap false && npx vite preview --port ${E2E_PORT} --strictPort`
+            ? `npx vite build --config ../web-e2e/vite.built.config.mts && npx vite preview --port ${E2E_PORT} --strictPort`
             : `npx vite --port ${E2E_PORT} --strictPort`,
         cwd: '../web',
         url: E2E_BASE_URL,
