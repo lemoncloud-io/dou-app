@@ -1,6 +1,6 @@
 # ADR-0426: Agents drive Studio through per-profile page scripts, and a closed profile stays stopped
 
-> Status: Accepted · Decided: 2026-12-15 · Amends: [ADR-0405](./0405-one-tauri-shell-hosts-several-profiles-each-a-set-of-views-with-its-own-engine.md) decision 5 (hidden views stay alive), [ADR-0416](./0416-one-mcp-hub-reaches-every-profile-and-studio-shows-them-side-by-side.md) decision 6 (the Studio tools) and its consequence "a running profile cannot be deleted" · Builds on: [ADR-0404](./0404-studio-controls-go-through-one-shell-state.md), [ADR-0418](./0418-the-dou-command-owns-profile-folders-engine-lifetimes-and-event-subscriptions.md) · Scope: `apps/desktop-studio/`, `apps/cli/`
+> Status: Accepted · Decided: 2026-12-15 · Amends: [ADR-0405](./0405-one-tauri-shell-hosts-several-profiles-each-a-set-of-views-with-its-own-engine.md) decision 5 (hidden views stay alive), [ADR-0416](./0416-one-mcp-hub-reaches-every-profile-and-studio-shows-them-side-by-side.md) decision 6 (the Studio tools) and its consequence "a running profile cannot be deleted" · Builds on: [ADR-0404](./0404-studio-controls-go-through-one-shell-state.md), [ADR-0418](./0418-the-dou-command-owns-profile-folders-engine-lifetimes-and-event-subscriptions.md) · Amended by: [ADR-0468](./0468-studio-agents-start-with-theme-app-settings-checkout-and-page-input-allowed.md) (the default in decision 4) · Scope: `apps/desktop-studio/`, `apps/cli/`
 
 ## Context
 

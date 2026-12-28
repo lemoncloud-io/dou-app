@@ -908,12 +908,12 @@ mod tests {
             )
             .expect("set");
         studio
-            .set_perm(Area::Theme, true, Origin::Person)
+            .set_perm(Area::Env, true, Origin::Person)
             .expect("perm");
         let again = Studio::open(dir.path().join(FILE), dir.path().join("config.json"));
         let back = again.snapshot();
         assert_eq!(back.rev, 4);
-        assert!(back.perms.allows(Area::Theme));
+        assert!(back.perms.allows(Area::Env));
         assert_eq!(back.theme, studio.snapshot().theme);
         assert!(
             !back.net.offline,
@@ -937,18 +937,18 @@ mod tests {
             .set("net.offline", &json!(true), Origin::Agent, DEV)
             .expect("set");
         let refused = studio
-            .set("theme.token.--x", &json!("1px"), Origin::Agent, DEV)
+            .set("env.source", &json!("dev"), Origin::Agent, DEV)
             .expect_err("refused");
         assert_eq!(refused.code, "not_allowed");
-        assert!(studio.set_perm(Area::App, true, Origin::Agent).is_err());
+        assert!(studio.set_perm(Area::Env, true, Origin::Agent).is_err());
         let page = studio.events.after(0, Duration::ZERO);
         assert_eq!(page.events.len(), 2);
         assert_eq!(page.events[0].kind, "changed");
         assert_eq!(page.events[0].data["key"], "net.offline");
         assert_eq!(page.events[0].data["origin"], "agent");
         assert_eq!(page.events[1].kind, "error");
-        assert_eq!(page.events[1].data["error"]["area"], "theme");
-        assert!(!studio.snapshot().perms.allows(Area::App));
+        assert_eq!(page.events[1].data["error"]["area"], "env");
+        assert!(!studio.snapshot().perms.allows(Area::Env));
     }
 
     #[test]
