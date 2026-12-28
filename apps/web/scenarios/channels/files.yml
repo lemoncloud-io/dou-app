@@ -1,0 +1,1399 @@
+screen:
+    id: web.channels.files
+    kind: route
+    route: /channels/:channelId/files
+    sources:
+        - apps/web/src/app/features/channels/pages/RoomFilesPage.tsx
+        - apps/web/src/app/features/channels/components/RoomMediaMonthGrid.tsx
+        - apps/web/src/app/features/channels/hooks/useRoomFiles.ts
+        - apps/web/src/app/features/channels/utils/roomFiles.ts
+        - apps/web/src/app/features/channels/lib/localMediaPrefs.ts
+        - libs/design-system/patterns/mobile/src/list/RoomFileRow.tsx
+    overlays:
+        - room-file-more-sheet
+        - confirm-dialog
+        - media-viewer
+        - document-preview
+    docs: apps/web/docs/feature/channels/room-files.md
+scenarios:
+    - id: web.channels.files.switch-tabs
+      title: Switching between the four tabs shows the list of each kind
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat holds no attachments
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/tabs-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the files tab
+            path: /channels/:channelId/files?tab=file
+          - actor: owner
+            do: switch to the audio tab
+            target: { role: tab, name: 't:chat.files.tab.audio' }
+          - actor: owner
+            do: switch to the photos and videos tab
+            target: { role: tab, name: 't:chat.files.tab.media' }
+          - actor: owner
+            do: switch to the links tab
+            target: { role: tab, name: 't:chat.files.tab.link' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.link' }
+            assert: { selected: true }
+          - actor: owner
+            target: { text: 'https://example.com/tabs-${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.files.month-groups
+      title: The list is grouped under the month each item was sent
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room holding shared links or files sent in two different months. The month heading is a date written by the locale, so it has no fixed target and its order cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.files.audio-row-play
+      title: Playing an audio row shows its seek bar
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to put an audio attachment in the room. The play button and the seek bar are named after the file name.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds an audio file
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room files of this room on the audio tab
+            path: /channels/:channelId/files?tab=audio
+          - actor: owner
+            do: press the play button of the audio row
+      expect:
+          - actor: owner
+            target: { role: slider }
+            assert: { visible: true }
+            within_ms: 10000
+      e2e:
+          - apps/web-e2e/src/specs/audio-files.spec.ts
+
+    - id: web.channels.files.open-file
+      title: Pressing a file row opens it the way the document card does
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to put a document in the room.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds a PDF file
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room files of this room on the files tab
+            path: /channels/:channelId/files?tab=file
+          - actor: owner
+            do: press the file name in its row
+      expect:
+          - actor: owner
+            target: { role: dialog }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.files.open-link
+      title: Pressing a link row opens its address
+      type: happy
+      priority: P1
+      status: draft
+      note: The address is handed to the link opener of the platform, which leaves nothing on this page to judge; a way to observe the opened window is unconfirmed.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.files.open-media-viewer
+      title: Pressing a photo or video tile opens the viewer
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to put a photo in the room.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds a photo
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room files of this room on the photos and videos tab
+            path: /channels/:channelId/files?tab=media
+          - actor: owner
+            do: press the first photo tile
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.viewer' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.files.search-loaded-rows
+      title: Search narrows the loaded rows by name, sender or address
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type one message holding two different links
+            target: { testid: composer-input }
+            input: 'https://example.com/apple-${run} https://example.com/pear-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the search button in the header
+            target: { role: button, name: 't:chat.files.searchLabel' }
+          - actor: owner
+            do: type part of one address into the search field
+            target: { label: 't:chat.files.searchLabel' }
+            input: 'apple-${run}'
+      expect:
+          - actor: owner
+            target: { text: 'https://example.com/apple-${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'https://example.com/pear-${run}' }
+            assert: { count: 0 }
+
+    - id: web.channels.files.select-and-save
+      title: Selected items are saved in one action
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload for attachments to select (environment) and on the browser download prompts, which the page tools cannot see (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds two files
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room files of this room on the files tab
+            path: /channels/:channelId/files?tab=file
+          - actor: owner
+            do: enter selection mode
+            target: { role: button, name: 't:chat.files.select' }
+          - actor: owner
+            do: select every row
+            target: { role: button, name: 't:chat.files.selectAll' }
+          - actor: owner
+            do: press save in the bottom bar
+            target: { role: button, name: 't:chat.attach.audio.save' }
+      expect:
+          - actor: owner
+            target: { role: toolbar }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.files.select-and-hide-undo
+      title: Selected items are hidden and brought back with undo
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/hide-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: enter selection mode
+            target: { role: button, name: 't:chat.files.select' }
+          - actor: owner
+            do: select the link row
+            target: { text: 'https://example.com/hide-${run}' }
+          - actor: owner
+            do: press delete in the bottom bar
+            target: { role: button, name: 't:chat.files.delete' }
+          - actor: owner
+            do: confirm with the delete button of the confirm dialog
+            target: { role: button, name: 't:chat.files.delete' }
+          - actor: owner
+            do: press undo in the toast
+            target: { role: button, name: 't:chat.files.undo' }
+      expect:
+          - actor: owner
+            target: { text: 'https://example.com/hide-${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/audio-files.spec.ts
+
+    - id: web.channels.files.copy-links
+      title: Selected links are copied from the links tab
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs clipboard access, which the page tools cannot grant or read.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/copy-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: enter selection mode
+            target: { role: button, name: 't:chat.files.select' }
+          - actor: owner
+            do: select the link row
+            target: { text: 'https://example.com/copy-${run}' }
+          - actor: owner
+            do: press copy link in the bottom bar
+            target: { role: button, name: 't:chat.files.copyLink' }
+      expect:
+          - actor: owner
+            target: { role: toolbar }
+            assert: { visible: true }
+
+    - id: web.channels.files.find-older
+      title: Find older files reads an older page of the room from the server
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a room whose older page on the server holds a link or file this device has not cached.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room has an old link older than the newest page the device loaded
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the button that looks for older files
+            target: { role: button, name: 't:chat.files.findOlder' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.empty.link' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.channels.files.row-more-sheet
+      title: The more button of a row opens its action sheet
+      type: happy
+      priority: P1
+      status: ready
+      note: The more button is named after the row, so it is described rather than targeted.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/more-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button at the end of the link row
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.files.copyLink' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.files.delete' }
+            assert: { visible: true }
+
+    - id: web.channels.files.view-in-chat
+      title: View in chat goes to the message that holds the item
+      type: happy
+      priority: P1
+      status: ready
+      note: Scrolling to and highlighting the message cannot be judged, only that the room shows it. The more button is named after the row.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message holding a link
+            target: { testid: composer-input }
+            input: 'jump https://example.com/view-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+          - actor: owner
+            do: choose view in chat
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'jump https://example.com/view-${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.files.empty-tab
+      title: Each empty tab shows its own empty text
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds no attachments or links
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room files of this room on the photos and videos tab and read its empty text
+            path: /channels/:channelId/files?tab=media
+          - actor: owner
+            do: switch to the files tab and read its empty text
+            target: { role: tab, name: 't:chat.files.tab.file' }
+          - actor: owner
+            do: switch to the audio tab and read its empty text
+            target: { role: tab, name: 't:chat.files.tab.audio' }
+          - actor: owner
+            do: switch to the links tab
+            target: { role: tab, name: 't:chat.files.tab.link' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.empty.link' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.files.empty.media' }
+            assert: { count: 0 }
+
+    - id: web.channels.files.search-no-match
+      title: A search with no result says nothing matches
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/nomatch-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the search button in the header
+            target: { role: button, name: 't:chat.files.searchLabel' }
+          - actor: owner
+            do: type a word no row contains
+            target: { label: 't:chat.files.searchLabel' }
+            input: 'zzz-${run}-zzz'
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.noMatch' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'https://example.com/nomatch-${run}' }
+            assert: { count: 0 }
+
+    - id: web.channels.files.empty-tab-looks-once
+      title: A tab that opens empty looks for older items once by itself
+      type: empty
+      priority: P2
+      status: ready
+      note: The request itself cannot be observed; the judged outcome is that the server answer removes the find button without the user pressing it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds no attachments or links
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room files of this room on the files tab and press nothing
+            path: /channels/:channelId/files?tab=file
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.empty.file' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.files.findOlder' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.channels.files.new-device-few
+      title: A new device lists only what it has seen itself
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room with links or files older than the newest page of messages, and a second device of the same account that has never loaded them.
+      actors: [owner-device-2]
+      seed: chatting
+
+    - id: web.channels.files.link-copy-failed
+      title: A failed link copy shows a failure toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the clipboard to refuse the write, which the page tools cannot arrange.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the clipboard refuses writes and the self chat holds a link
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+          - actor: owner
+            do: choose copy link
+            target: { role: button, name: 't:chat.files.copyLink' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.linkCopyFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.files.save-partial-failure
+      title: A partly failed save is reported once and offers a retry in the app
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on the app shell saving files; one of the saves also has to fail.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.files.tile-address-expired
+      title: A tile with an expired address is drawn from the device copy or a re-read address
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have photos whose signed address can expire.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.files.attachment-removed-row
+      title: The row of an item removed from its message leaves the list
+      type: error
+      priority: P2
+      status: ready
+      note: Uses a link entry removed by editing the message, since no attachment can be uploaded locally. The message menu needs a long press or a secondary click.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message holding a link
+            target: { testid: composer-input }
+            input: 'gone https://example.com/removed-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the message menu of the message just sent with a long press or a secondary click
+            target: { text: 'gone https://example.com/removed-${run}' }
+          - actor: owner
+            do: choose edit
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+          - actor: owner
+            do: replace the composer text with plain text that holds no link
+            target: { testid: composer-input }
+            input: 'kept ${run}'
+          - actor: owner
+            do: save the edit
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.empty.link' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'https://example.com/removed-${run}' }
+            assert: { count: 0 }
+
+    - id: web.channels.files.hide-is-device-only
+      title: Delete only hides the item on this device and the confirm dialog says so
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on their own devices and share the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/device-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room and wait for the link to arrive
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+          - actor: owner
+            do: choose delete and read the confirm dialog
+            target: { role: button, name: 't:chat.files.delete' }
+          - actor: owner
+            do: confirm the delete in the dialog
+            target: { role: button, name: 't:chat.files.delete' }
+          - actor: member
+            do: open the room files of the room on the links tab
+            path: /channels/:channelId/files?tab=link
+      expect:
+          - actor: owner
+            target: { text: 'https://example.com/device-${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: member
+            target: { text: 'https://example.com/device-${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.files.export-up-to-ten
+      title: Past ten selected items only delete stays enabled and a notice says why
+      type: boundary
+      priority: P2
+      status: ready
+      note: Uses eleven link entries from one message; on the links tab the copy button takes the place of save and follows the same limit.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type one message holding eleven different links
+            target: { testid: composer-input }
+            input: 'https://example.com/1-${run} https://example.com/2-${run} https://example.com/3-${run} https://example.com/4-${run} https://example.com/5-${run} https://example.com/6-${run} https://example.com/7-${run} https://example.com/8-${run} https://example.com/9-${run} https://example.com/10-${run} https://example.com/11-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: enter selection mode
+            target: { role: button, name: 't:chat.files.select' }
+          - actor: owner
+            do: select every row
+            target: { role: button, name: 't:chat.files.selectAll' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.exportLimit' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.files.copyLink' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.share' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:chat.files.delete' }
+            assert: { enabled: true }
+
+    - id: web.channels.files.share-exactly-one
+      title: Share is enabled only while exactly one item is selected
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type one message holding two different links
+            target: { testid: composer-input }
+            input: 'https://example.com/one-${run} https://example.com/two-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: enter selection mode
+            target: { role: button, name: 't:chat.files.select' }
+          - actor: owner
+            do: select the first link row and check that share is enabled
+            target: { text: 'https://example.com/one-${run}' }
+          - actor: owner
+            do: select the second link row as well
+            target: { text: 'https://example.com/two-${run}' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.share' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:chat.files.delete' }
+            assert: { enabled: true }
+
+    - id: web.channels.files.nothing-selected-off
+      title: With nothing selected every button of the action bar is disabled
+      type: boundary
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/none-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: enter selection mode and select nothing
+            target: { role: button, name: 't:chat.files.select' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.files.copyLink' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.share' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:chat.files.delete' }
+            assert: { enabled: false }
+
+    - id: web.channels.files.undo-four-seconds
+      title: Undo after hiding is offered for only four seconds
+      type: boundary
+      priority: P2
+      status: ready
+      note: The exact duration cannot be judged, only that the undo button is gone some seconds later. Keep the pointer off the toast, which may pause its timer.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/undo-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+          - actor: owner
+            do: choose delete
+            target: { role: button, name: 't:chat.files.delete' }
+          - actor: owner
+            do: confirm the delete in the dialog and then wait without pressing undo
+            target: { role: button, name: 't:chat.files.delete' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.files.undo' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'https://example.com/undo-${run}' }
+            assert: { count: 0 }
+
+    - id: web.channels.files.no-more-older
+      title: The find button goes away once the server has nothing older
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds only a few messages
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/older-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the button that looks for older files
+            target: { role: button, name: 't:chat.files.findOlder' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.files.findOlder' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'https://example.com/older-${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.files.invalid-tab-param
+      title: An unknown tab value opens the default photos and videos tab
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room files of this room with an unknown tab value
+            path: /channels/:channelId/files?tab=unknown
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.media' }
+            assert: { selected: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.files.empty.media' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.files.cache-only-list
+      title: The list from the device cache shows while disconnected
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The offline switch of Studio cuts only the web requests of the page, not the chat engine connection.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds a link sent while online
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/offline-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go offline and open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+            studio: { net: offline }
+      expect:
+          - actor: owner
+            target: { text: 'https://example.com/offline-${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.channels.files.find-older-needs-server
+      title: Looking for older files while disconnected has a defined outcome
+      type: offline
+      priority: P2
+      status: undefined
+      note: No policy says what the find button should show when the request fails for lack of a connection.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.files.new-attachment-arrives
+      title: A new item arriving in the room is added to the open tab
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on their own devices and share the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room files of this room on the links tab and stay there
+            path: /channels/:channelId/files?tab=link
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/arrive-${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'https://example.com/arrive-${run}' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.channels.files.message-deleted-elsewhere
+      title: Playback stops when the message of the playing file is deleted
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have an audio file to play.
+      actors: [owner, member]
+      seed: chatting
+
+    - id: web.channels.files.from-settings-entry
+      title: The files area of the room settings opens the matching tab
+      type: navigation
+      priority: P0
+      status: ready
+      note: The area buttons carry a count after the kind name.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and has the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: press the links button in the room files area
+            target: { role: button, name: 't:chat.files.tab.link' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.link' }
+            assert: { selected: true }
+            within_ms: 5000
+
+    - id: web.channels.files.from-audio-detail
+      title: The header of an audio detail opens the audio tab
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room holding an audio file, so that its detail screen can be opened.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds an audio file and its detail screen is open
+      steps:
+          - actor: owner
+            do: press the room files button in the header of the audio detail
+            target: { role: button, name: 't:chat.attach.audio.collection' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.audio' }
+            assert: { selected: true }
+            within_ms: 5000
+
+    - id: web.channels.files.deep-link-tab
+      title: An address with a tab value opens that tab
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room files of this room on the audio tab by address
+            path: /channels/:channelId/files?tab=audio
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.audio' }
+            assert: { selected: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.files.empty.audio' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.files.back
+      title: Back returns to the screen the files screen was opened from
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and has the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: press see all in the room files area
+            target: { role: button, name: 't:chat.files.seeAll' }
+          - actor: owner
+            do: press the back button of the files screen
+            target: { role: button, name: 't:chat.attach.audio.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.files.seeAll' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tablist }
+            assert: { count: 0 }
+
+    - id: web.channels.files.long-press-select
+      title: A long press on a row enters selection mode
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a press held on the row for half a second, which the page tools cannot send.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat holds a link
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/hold-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press and hold the link row for half a second
+            target: { text: 'https://example.com/hold-${run}' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.files.cancel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: checkbox }
+            assert: { checked: true }
+
+    - id: web.channels.files.tabs-locked-in-select
+      title: The tabs are disabled during selection
+      type: navigation
+      priority: P2
+      status: ready
+      note: The dimmed look of the tabs cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/lock-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: enter selection mode
+            target: { role: button, name: 't:chat.files.select' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.audio' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.link' }
+            assert: { selected: true }
+
+    - id: web.channels.files.view-in-chat-reply
+      title: View in chat on an item from a reply opens its thread
+      type: navigation
+      priority: P2
+      status: ready
+      note: The message menu needs a long press or a secondary click. The more button is named after the row.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: send a root message
+            target: { testid: composer-input }
+            input: 'root ${run}'
+          - actor: owner
+            do: press send
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the message menu of the root with a long press or a secondary click
+            target: { text: 'root ${run}' }
+          - actor: owner
+            do: choose reply in thread
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply holding a link in the thread and send it
+            target: { testid: composer-input }
+            input: 'https://example.com/reply-${run}'
+          - actor: owner
+            do: press send
+            target: { testid: composer-send }
+          - actor: owner
+            do: go back to the room, take its channel id and open its room files on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+          - actor: owner
+            do: choose view in chat
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+      expect:
+          - actor: owner
+            target: { text: 'https://example.com/reply-${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'root ${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.files.hidden-keys-persist
+      title: Hidden items stay hidden after a reload
+      type: restore
+      priority: P1
+      status: ready
+      note: Clearing the message cache, the second half of the case, has no step here; only the reload is judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/persist-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room files of this room on the links tab
+            path: /channels/:channelId/files?tab=link
+          - actor: owner
+            do: press the three-dot more button of the link row
+          - actor: owner
+            do: choose delete
+            target: { role: button, name: 't:chat.files.delete' }
+          - actor: owner
+            do: confirm the delete in the dialog
+            target: { role: button, name: 't:chat.files.delete' }
+          - actor: owner
+            do: reload by opening the same address again
+            path: /channels/:channelId/files?tab=link
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.empty.link' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'https://example.com/persist-${run}' }
+            assert: { count: 0 }
+
+    - id: web.channels.files.tab-in-url
+      title: A reload reopens the tab held in the address
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the room files of this room
+            path: /channels/:channelId/files
+          - actor: owner
+            do: switch to the links tab, which writes it into the address
+            target: { role: tab, name: 't:chat.files.tab.link' }
+          - actor: owner
+            do: reload by opening the address now shown
+            path: /channels/:channelId/files?tab=link
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.link' }
+            assert: { selected: true }
+            within_ms: 5000
+
+    - id: web.channels.files.playback-continues
+      title: Playback goes on across tabs and screens
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have an audio file to play.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.files.hidden-per-account
+      title: Hidden items are kept apart for each cloud and account
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs one device that can switch between two accounts or clouds sharing the same room.
+      actors: [owner]
+      seed: chatting

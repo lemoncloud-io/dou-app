@@ -1,0 +1,712 @@
+screen:
+    id: web.channels.audio-detail
+    kind: route
+    route: /channels/:channelId/audio/:chatNo/:idx
+    sources:
+        - apps/web/src/app/features/channels/pages/AudioDetailPage.tsx
+        - apps/web/src/app/features/channels/hooks/useChatMessage.ts
+        - apps/web/src/app/features/channels/hooks/useAudioWaveform.ts
+        - libs/design-system/patterns/mobile/src/media/AudioDetailLayout.tsx
+    overlays:
+        - audio-detail-more-sheet
+        - confirm-dialog
+    docs: apps/web/docs/feature/channels/audio-files.md
+scenarios:
+    - id: web.channels.audio-detail.play-pause
+      title: The play button plays and pauses the room's player
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload, which needs the file picker and the upload service, and on real playback of the file. The play and pause button is named by a label with the file name filled in, so the step has no fixed target; whether sound plays cannot be judged, the elapsed clock leaving zero is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: press the large round play button and wait two seconds
+          - actor: owner
+            do: press the same button, which now pauses
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.skipForward' }
+            assert: { enabled: true }
+      e2e:
+          - apps/web-e2e/src/specs/audio-files.spec.ts
+
+    - id: web.channels.audio-detail.seek-waveform
+      title: The waveform and the seek bar move the playback position
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload and on real playback. The waveform and the seek bar are sliders named by a label with the file name filled in, and moving them is a drag, so the steps have no fixed target. The new position shows only as the elapsed clock, whose value depends on the file.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, owner has its detail screen open and has started and paused it once
+      steps:
+          - actor: owner
+            do: press the middle of the waveform
+          - actor: owner
+            do: move the seek bar back to its start
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { text: '0:00' }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.skip-15
+      title: The skip buttons move the position 15 seconds back and forward
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload longer than 15 seconds and on real playback. The play button is named by a label with the file name filled in, so that step has no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message longer than 15 seconds that owner sent, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: press the large round play button, then press it again at once to pause near the start
+          - actor: owner
+            do: skip forward
+            target: { role: button, name: 't:chat.attach.audio.skipForward' }
+          - actor: owner
+            do: check that the elapsed clock reads about fifteen seconds, then skip back
+            target: { role: button, name: 't:chat.attach.audio.skipBack' }
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { text: '0:00' }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.rate-cycle
+      title: The speed chip cycles through 1x, 1.5x and 2x
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload for the screen to draw at all. The chip's name is its label followed by the current speed, so the steps have no fixed target; the speed it shows as text is what is read.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, owner has its detail screen open and the speed is 1x
+      steps:
+          - actor: owner
+            do: press the speed chip and check that it reads 1.5x
+          - actor: owner
+            do: press the speed chip again and check that it reads 2x
+          - actor: owner
+            do: press the speed chip a third time
+      expect:
+          - actor: owner
+            target: { text: '1x' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.save-file
+      title: Save downloads the file
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload and on the save of the app shell or the browser's download. The tools also cannot see a downloaded file or answer a storage permission dialog, so only the saved notice can be read.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: press save in the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.fileCard.saved' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.audio-detail.share-file
+      title: Share in the app opens the system share sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload and on the app shell's export, which is what makes the share button appear. The system share sheet is outside the page, so the tools can neither see nor close it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner runs the app shell, the self chat holds an audio message that owner sent, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: press share in the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.share' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.share' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.sent-time-jump
+      title: Pressing the sent time in the header goes to that message in the room
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file in the self chat; no seed has an attachment. The sent time is a button whose only name is the formatted date, so the step has no fixed target, and the highlight on the message cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent with the caption spoken ${run}, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: press the sent time under the sender's name in the header
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'spoken ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail.open-collection
+      title: The button on the right of the header opens the audio tab of the room's file list
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file in the self chat; no seed has an attachment.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: press the room files button on the right of the header
+            target: { role: button, name: 't:chat.attach.audio.collection' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:chat.files.tab.audio' }
+            assert: { selected: true }
+
+    - id: web.channels.audio-detail.voice-message-name
+      title: A file recorded in the app is called a voice message
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the voice recording of the app shell, which is the only thing that gives a file the name the screen recognises.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds a voice message that owner recorded in the app, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: read the name under the waveform
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.audio.voiceMessage' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.decorative-waveform
+      title: Before the waveform is computed the same decorative shape is shown every time
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload. The waveform is named by a label with the file name filled in, and whether its bars are the decorative shape or the computed one is a drawing that cannot be judged; the screen being drawn with its controls is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent and whose waveform this device has never computed
+      steps:
+          - actor: owner
+            do: open the detail screen of that audio by pressing its bubble outside the controls
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.more' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.detail-missing
+      title: An address that points at no audio shows the not-found notice and a way back
+      type: error
+      priority: P1
+      status: ready
+      note: The screen is opened by address on a message number the room never had, so the loading line comes first and the notice follows once the server has answered.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the audio detail of this room by address, on a message number far past the newest one
+            path: /channels/:channelId/audio/999999/0
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.audio.detailMissing' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.back' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail.waveform-not-computed
+      title: A failed download or decode leaves the decorative waveform in place
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload in a format this system cannot decode, or on a failed download, which Studio cannot inject. Which shape the waveform draws cannot be judged; the screen staying usable is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message whose file this system cannot decode
+      steps:
+          - actor: owner
+            do: open the detail screen of that audio by pressing its bubble outside the controls
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.more' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.attach.audio.detailMissing' }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail.playback-fails-twice
+      title: A file that fails to play twice raises a toast and is marked as unplayable
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload in a format this system cannot play, such as Ogg Vorbis on iOS. The play button is named by a label with the file name filled in, so the step has no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message whose format this system cannot play, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: press the large round play button
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.audio.playFailedToast' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.channels.audio-detail.delete-own-only
+      title: Delete in the more sheet shows only for my own message
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file that another person sent in the seeded group room; no seed has an attachment.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room holds an audio message that member sent, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.deleteMessage' }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail.share-app-only
+      title: The share button shows only in an app that can export files
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file in the self chat; no seed has an attachment. The body is written for a browser, which has no export, so the button is expected to be absent there.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner uses a browser, not the app shell, the self chat holds an audio message that owner sent, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: read the row of actions at the bottom
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.save' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.share' }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail.deleted-loses-view-in-chat
+      title: A deleted message offers no view in chat and no jump from its sent time
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file that was deleted for everyone while its file is still readable by this screen; no seed has an attachment, and it is not confirmed that the screen still draws once the message is deleted. The sent time has no name of its own, so only the more sheet is asserted.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat held an audio message that has since been deleted for everyone, and owner has its detail screen open
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.deleteMessage' }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail.waveform-limits
+      title: A file over 20 MB or over 15 minutes gets no computed waveform
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the upload of an audio file over 20 MB or longer than 15 minutes. Which shape the waveform draws cannot be judged; the screen being drawn with its controls is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message over 20 MB that owner sent
+      steps:
+          - actor: owner
+            do: open the detail screen of that audio by pressing its bubble outside the controls
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.more' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.skip-needs-active
+      title: The skip buttons act only while this file is the one being played
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on two audio uploads and on real playback, one file playing while the detail of the other is open.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds two audio messages that owner sent; the first was played to its middle and paused, the second is playing, and owner has the detail screen of the first open
+      steps:
+          - actor: owner
+            do: note the elapsed clock, then skip forward
+            target: { role: button, name: 't:chat.attach.audio.skipForward' }
+          - actor: owner
+            do: check that the elapsed clock did not change
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.length-unknown-before-play
+      title: Before the first play the screen shows the size alone, without a length
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload that was never played on this device. The size line is a formatted value that depends on the file; the skip buttons being off while the length is unknown is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent and that was never played on this device
+      steps:
+          - actor: owner
+            do: open the detail screen of that audio by pressing its bubble outside the controls
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.skipForward' }
+            assert: { enabled: false }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.skipBack' }
+            assert: { enabled: false }
+
+    - id: web.channels.audio-detail.cache-first-read
+      title: The screen opens from the cached message first and then takes fresh addresses from the server
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's web requests, not the chat engine connection, so the read from the server cannot be held back. It also needs a message with an audio file, which no seed has. Which source drew the screen is not shown on the page.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent and that this device has cached
+      steps:
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: open the detail screen of that audio by address
+            path: /channels/:channelId/audio/:chatNo/:idx
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.more' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.attach.audio.detailMissing' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.channels.audio-detail.deleted-elsewhere
+      title: A message deleted from another place stops playback and loses its ways to the room
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file that another person sent in the seeded group room; no seed has an attachment. It is also not confirmed that an open detail screen learns of the deletion without being opened again, so the body opens it again by address.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room holds an audio message that member sent, and owner has its detail screen open
+      steps:
+          - actor: member
+            do: in the room, press and hold the audio message until its menu opens, then choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: member
+            do: confirm the deletion
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+          - actor: owner
+            do: open the same detail screen again by address
+            path: /channels/:channelId/audio/:chatNo/:idx
+          - actor: owner
+            do: open the more sheet if the row of actions is still there
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.channels.audio-detail.from-bubble
+      title: Pressing an audio bubble outside its controls opens the detail screen
+      type: navigation
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload, which needs the file picker and the upload service. The bubble is a button named by a label with the file name filled in, so the step has no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, and owner has the self chat open
+      steps:
+          - actor: owner
+            do: press the audio bubble on its name, outside the play button and the other controls
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.collection' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/audio-files.spec.ts
+
+    - id: web.channels.audio-detail.from-files-row
+      title: Pressing an audio file's name in the room's file list opens the detail screen
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload. The row is named by the file's own name, so the step has no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, and owner has the audio tab of that room's file list open
+      steps:
+          - actor: owner
+            do: press the name of the audio file in the list
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audio.more' }
+            assert: { visible: true }
+
+    - id: web.channels.audio-detail.back
+      title: Back returns to where I came from and playback goes on
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload and on real playback. Whether sound goes on cannot be judged; the room being back with the detail gone is the closest check. The play button is named by a label with the file name filled in.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, and owner opened its detail screen from the room
+      steps:
+          - actor: owner
+            do: press the large round play button
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:chat.attach.audio.back' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail.view-in-chat-reply
+      title: View in chat on a file that sits in a reply opens the thread
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a thread reply that carries an audio file; no seed has an attachment. The highlight on the reply cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat has a thread whose reply carries an audio file with the caption in thread ${run}, and owner has the detail screen of that file open
+      steps:
+          - actor: owner
+            do: open the more sheet from the row of actions at the bottom
+            target: { role: button, name: 't:chat.attach.audio.more' }
+          - actor: owner
+            do: choose view in chat
+            target: { role: button, name: 't:chat.attach.audio.viewInChat' }
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'in thread ${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.audio-detail.deep-link-audio
+      title: The screen opened straight by its address reads the message from the cache and the server
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a message with an audio file in the self chat, and its number for the address; no seed has an attachment. Which source answered is not shown on the page.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, and owner is on the home screen
+      steps:
+          - actor: owner
+            do: open the detail screen of that audio straight by its address
+            path: /channels/:channelId/audio/:chatNo/:idx
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.attach.audio.detailMissing' }
+            assert: { count: 0 }
+
+    - id: web.channels.audio-detail.leave-channel-stops
+      title: Going to a screen outside this room stops playback
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload and on real playback. Whether sound stopped cannot be judged from another screen; coming back to the detail and finding the clock at zero is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, owner has its detail screen open and the file is playing past its first seconds
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the same detail screen again by address
+            path: /channels/:channelId/audio/:chatNo/:idx
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { text: '0:00' }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.waveform-bars-kept
+      title: A computed waveform is kept on the device and shows at once when the screen is opened again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload. Whether the bars are the computed ones, and that they came without a new download, cannot be judged; the screen being drawn again is the closest check.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, and owner has opened its detail screen once and waited for the waveform
+      steps:
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:chat.attach.audio.back' }
+          - actor: owner
+            do: open the detail screen again by pressing the audio bubble outside its controls
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.audio-detail.reload-resets-player
+      title: A reload puts the playback position and the speed back to the start
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on an audio upload and on real playback. The reload is done by opening the same address again after a full page load.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the self chat holds an audio message that owner sent, owner has its detail screen open, played it past its first seconds and set the speed to 2x
+      steps:
+          - actor: owner
+            do: reload the page on the same address
+            path: /channels/:channelId/audio/:chatNo/:idx
+      expect:
+          - actor: owner
+            target: { testid: audio-elapsed }
+            assert: { text: '0:00' }
+            within_ms: 10000
+          - actor: owner
+            target: { text: '1x' }
+            assert: { visible: true }

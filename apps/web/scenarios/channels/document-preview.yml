@@ -1,0 +1,220 @@
+screen:
+    id: web.channels.document-preview
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/DocumentPreview.tsx
+        - apps/web/src/app/features/channels/lib/pdf.ts
+        - libs/design-system/patterns/mobile/src/overlay/DocumentViewer.tsx
+    docs: apps/web/docs/feature/channels/image-send.md
+    not_applicable:
+        - type: multi
+          reason: Nothing another user does reaches the preview.
+scenarios:
+    - id: web.channels.document-preview.open-pdf
+      title: Pressing a PDF card draws its pages one under another with a page count
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have a PDF message. The card is named after the file.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds a PDF of twelve pages and the page runs in a browser
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the body of the PDF card
+      expect:
+          - actor: owner
+            target: { role: dialog }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: '1 / 12' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.channels.document-preview.zoom-pdf
+      title: Pinching or double tapping zooms the pages
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on touch gestures (tool). The zoom level cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.save-from-viewer
+      title: The save button downloads the bytes already received
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the browser download prompt (tool). The save button is named after the file.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.share-from-viewer
+      title: The share button puts the file into the web share sheet
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the system share sheet (tool). The share button is named after the file.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.single-page-no-count
+      title: A one page document shows no page count
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have a one page PDF.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds a PDF of one page and the page runs in a browser
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the body of the PDF card
+      expect:
+          - actor: owner
+            target: { role: dialog }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: '1 / 1' }
+            assert: { count: 0 }
+
+    - id: web.channels.document-preview.cannot-preview
+      title: A damaged or password protected file says it cannot be previewed and keeps save and share
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have a damaged PDF.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds a damaged PDF and the page runs in a browser
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the body of the PDF card
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.document.failed' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.viewerClose' }
+            assert: { visible: true }
+
+    - id: web.channels.document-preview.fetch-403-once
+      title: An expired address is fetched again after the message is read once more
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on an expired signed address.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.browser-only
+      title: Inside the app the system opens the document instead of the viewer
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on the app shell opening documents.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.zoom-four-times
+      title: Zoom stops at four times
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on a pinch gesture (tool). The zoom level cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.non-pdf-downloads
+      title: A document that is not a PDF downloads without the viewer
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the browser download prompt (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.share-before-bytes
+      title: Share waits until the bytes have arrived
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on a slow download. The share button is named after the file.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.close-button-esc
+      title: The close button and Escape close the preview
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a real Escape key press. An open preview also needs a PDF message, which requires file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the preview of a PDF is open
+      steps:
+          - actor: owner
+            do: press the close button of the preview
+            target: { role: button, name: 't:chat.attach.viewerClose' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.viewerClose' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.document-preview.browser-back-leaves-room
+      title: The back button of the browser leaves the room
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room holding a PDF so that the preview can be opened, and a browser history back, which the page tools do not send.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.document-preview.reopen-from-spinner
+      title: Closing drops the bytes so reopening downloads from the start
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload. Whether the download starts again cannot be judged.
+      actors: [owner]
+      seed: chatting

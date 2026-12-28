@@ -1,0 +1,1078 @@
+screen:
+    id: web.channels.message-context-menu
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/MessageContextMenu.tsx
+        - apps/web/src/app/features/channels/components/ChannelMessageRow.tsx
+        - apps/web/src/app/features/channels/utils/messageActions.ts
+        - apps/web/src/app/features/channels/stores/useRecentEmojiStore.ts
+    overlays:
+        - emoji-picker-sheet
+        - confirm-dialog
+    docs: apps/web/docs/feature/channels/reactions-and-threads.md
+    not_applicable:
+        - type: empty
+          reason: A message that cannot be acted on opens no menu at all, so the menu has no empty state.
+        - type: offline
+          reason: The menu only acts on messages already on screen and has no network state of its own.
+        - type: multi
+          reason: Nothing another user does while the menu is open is handled by the menu itself.
+scenarios:
+    - id: web.channels.message-context-menu.open-long-press
+      title: Holding a message for 450 ms lifts it and opens the menu
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs a press held on the bubble for 450 ms; the page tools send a plain click, which does not open the menu. That the message is lifted with a dimmed room behind it cannot be judged, only that the menu and its rows are shown.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'hold ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent for half a second
+            target: { text: 'hold ${run}' }
+      expect:
+          - actor: owner
+            target: { role: menu, name: 't:chat.room.messageActions' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.copyMessage' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it
+
+    - id: web.channels.message-context-menu.open-right-click
+      title: A secondary click on a message opens the same menu
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a secondary (right) mouse click on the bubble; the page tools send a primary click only.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'right ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: click the message just sent with the secondary mouse button
+            target: { text: 'right ${run}' }
+      expect:
+          - actor: owner
+            target: { role: menu, name: 't:chat.room.messageActions' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it
+
+    - id: web.channels.message-context-menu.quick-react
+      title: Pressing an emoji in the quick row adds that reaction to the message
+      type: happy
+      priority: P0
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble. The quick emoji and the chip are named by labels with the emoji filled in, so the emoji is matched by its glyph and the chip row is recognised by its add button, which shows only beside a chip.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - this device has no recently used emoji, so the quick row starts with the thumbs-up
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'quick ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'quick ${run}' }
+          - actor: owner
+            do: press the thumbs-up emoji in the quick row above the lifted message
+            target: { text: '👍' }
+      expect:
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.addReaction' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '👍' }
+            assert: { visible: true }
+
+    - id: web.channels.message-context-menu.quick-react-off
+      title: Pressing an emoji I already reacted with takes the reaction back
+      type: happy
+      priority: P1
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble. The quick emoji is named by a label with the emoji filled in, so it is matched by its glyph; the chip row is recognised by its add button, which is gone once the last chip is.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'off ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'off ${run}' }
+          - actor: owner
+            do: press the thumbs-up emoji in the quick row and wait for its chip under the message
+            target: { text: '👍' }
+          - actor: owner
+            do: press and hold the same message again until its menu opens
+            target: { text: 'off ${run}' }
+          - actor: owner
+            do: press the thumbs-up emoji in the quick row again, now shown as pressed
+            target: { text: '👍' }
+      expect:
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.addReaction' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'off ${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.message-context-menu.more-emoji
+      title: The more button of the quick row opens the full emoji sheet
+      type: happy
+      priority: P1
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'more ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'more ${run}' }
+          - actor: owner
+            do: press the more button at the end of the quick row
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.pickEmoji' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:emoji.cat.smileys' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: menu, name: 't:chat.room.messageActions' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the emoji sheet without picking anything
+            target: { role: button, name: 'Close' }
+
+    - id: web.channels.message-context-menu.reply-in-thread
+      title: The thread row opens the thread of that message
+      type: happy
+      priority: P0
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'root ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'root ${run}' }
+          - actor: owner
+            do: choose the thread row
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+      expect:
+          - actor: owner
+            target: { testid: thread-root }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'root ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.message-context-menu.copy-text
+      title: The copy row copies the sent text with its markup
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The page tools cannot read the clipboard, so that the copied text keeps its markup cannot be judged; the toast is the only page fact. The menu itself needs a long press or a secondary click.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message with bold marks into the composer
+            target: { testid: composer-input }
+            input: '**copy** ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: '${run}' }
+          - actor: owner
+            do: choose the copy row, then read the clipboard
+            target: { role: menuitem, name: 't:chat.room.copyMessage' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.messageCopied' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.message-context-menu.share-message
+      title: The share row opens the message share sheet
+      type: happy
+      priority: P1
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'share ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'share ${run}' }
+          - actor: owner
+            do: choose the share row
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+      expect:
+          - actor: owner
+            target: { text: 't:share.message.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the share sheet without sharing
+            target: { role: button, name: 't:share.close' }
+
+    - id: web.channels.message-context-menu.edit-mine
+      title: The edit row starts editing my message in the composer
+      type: happy
+      priority: P0
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'edit ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'edit ${run}' }
+          - actor: owner
+            do: choose the edit row
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+      expect:
+          - actor: owner
+            target: { testid: composer-edit-bar }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { text: 'edit ${run}' }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.editCancel' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the edit without changing anything
+            target: { role: button, name: 't:chat.room.editCancel' }
+
+    - id: web.channels.message-context-menu.delete-mine
+      title: The delete row opens a confirmation that quotes the message
+      type: happy
+      priority: P0
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble. The quote repeats the message text, which is also in the feed behind the dialog, so the dialog is recognised by its title and its confirm button.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'delete ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'delete ${run}' }
+          - actor: owner
+            do: choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { text: 'delete ${run}' }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+            assert: { enabled: true }
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageDescription' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: cancel the confirmation so the message stays
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.channels.message-context-menu.audio-save-share
+      title: An audio message offers a save row and a share row that act on its file
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs an audio message, which takes a file upload, and the save and share of the app shell. The menu also needs a long press, which the page tools cannot make. Under a shell that cannot share files only the save row is offered.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.message-context-menu.file-share
+      title: A document message offers a file share row that shares its first document
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a document message, which takes a file upload, and the share sheet of the app shell. The menu also needs a long press, which the page tools cannot make.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.message-context-menu.copy-failed
+      title: A failed copy shows the failure toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The clipboard write cannot be made to fail with the page tools, and the menu needs a long press or a secondary click. Runs as written once the clipboard can be refused.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - writing to the clipboard is refused on this device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'nocopy ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'nocopy ${run}' }
+          - actor: owner
+            do: choose the copy row
+            target: { role: menuitem, name: 't:chat.room.copyMessage' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.copyFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.room.messageCopied' }
+            assert: { count: 0 }
+
+    - id: web.channels.message-context-menu.others-no-edit-delete
+      title: Another person's message has no edit row and no delete row
+      type: permission
+      priority: P0
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and both are in the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'theirs ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press and hold the message member just sent until its menu opens
+            target: { text: 'theirs ${run}' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.copyMessage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it
+
+    - id: web.channels.message-context-menu.unsettled-no-modify
+      title: A message of mine the server has not settled has no edit row and no delete row
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs a message of mine that stays pending or failed while the menu is open. Studio cannot hold or fail a send, and going offline does not stop chat sends, so the row settles before it can be pressed. The menu also needs a long press or a secondary click.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the self chat and a message of theirs is still shown as sending or as failed
+      steps:
+          - actor: owner
+            do: press and hold the unsettled message until its menu opens
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.copyMessage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+            assert: { count: 0 }
+
+    - id: web.channels.message-context-menu.no-chatno-no-react-reply
+      title: A message without a number has no quick reaction row and no thread row
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: A message has no number only while its send is pending or after it failed. Studio cannot hold or fail a send, and going offline does not stop chat sends, so the row gets its number before it can be pressed. The menu also needs a long press or a secondary click.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the self chat and a message of theirs is still shown as sending or as failed
+      steps:
+          - actor: owner
+            do: press and hold the unsettled message until its menu opens
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.copyMessage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.shareMessage' }
+            assert: { count: 0 }
+
+    - id: web.channels.message-context-menu.tombstone-no-menu
+      title: Holding a deleted message opens no menu
+      type: permission
+      priority: P0
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble; the last step makes the same gesture on the deleted row and nothing must open.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'gone ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'gone ${run}' }
+          - actor: owner
+            do: choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion and wait for the row to turn into the deleted-message line
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+          - actor: owner
+            do: press and hold the deleted-message line that replaced the message for a full second
+            target: { text: 't:chat.room.deletedMessage' }
+      expect:
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'gone ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:chat.room.deletedMessage' }
+            assert: { visible: true }
+
+    - id: web.channels.message-context-menu.editing-row-no-menu
+      title: The message being edited opens no menu
+      type: permission
+      priority: P2
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble. While the edit is open the same text is also in the edit bar and in the composer, so the second hold is aimed at the bubble in the feed.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'busy ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'busy ${run}' }
+          - actor: owner
+            do: choose the edit row and check that the edit bar appeared above the composer
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+          - actor: owner
+            do: press and hold the bubble of that same message in the feed for a full second
+      expect:
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: composer-edit-bar }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the edit without changing anything
+            target: { role: button, name: 't:chat.room.editCancel' }
+
+    - id: web.channels.message-context-menu.image-only-no-copy-edit
+      title: A photo message without text has no copy row and no edit row
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a photo message of mine with no text in the room. No seed has an attachment and sending one takes a file upload. The menu also needs a long press or a secondary click on a photo tile.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a room that holds a sent photo message of theirs with no text
+      steps:
+          - actor: owner
+            do: press and hold a tile of the photo message until its menu opens
+            target: { testid: image-tile }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.copyMessage' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it
+
+    - id: web.channels.message-context-menu.image-only-needs-persisted
+      title: A photo without text opens the menu only after it has been sent
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a photo message with no text whose upload is still in flight, then the same message once sent. No seed has an attachment, sending one takes a file upload, and the upload cannot be held open. The menu also needs a long press or a secondary click on a photo tile.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a room where a photo message of theirs with no text is still being sent
+      steps:
+          - actor: owner
+            do: press and hold a tile of the photo that is still being sent for a full second and check that no menu opened
+            target: { testid: image-tile }
+          - actor: owner
+            do: wait until the photo is sent, then press and hold the same tile until its menu opens
+            target: { testid: image-tile }
+      expect:
+          - actor: owner
+            target: { role: menu, name: 't:chat.room.messageActions' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it
+
+    - id: web.channels.message-context-menu.file-share-app-only
+      title: The file share row shows only in an app shell that can share files
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Needs a document message, which takes a file upload, and two runs - one in an app shell that reports it can share files and one in a browser that does not. The menu also needs a long press or a secondary click.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.message-context-menu.move-cancels-hold
+      title: Moving more than 10 px during the hold cancels it and no menu opens
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a pointer pressed on the bubble, moved by more than 10 px and held past 450 ms; the page tools cannot make a held or moving pointer.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'drift ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press on the message just sent, drag the pointer more than 10 px away within 450 ms and keep it down for a full second
+            target: { text: 'drift ${run}' }
+      expect:
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'drift ${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.message-context-menu.tall-message-clipped
+      title: A message taller than half the screen is lifted clipped to half the screen
+      type: boundary
+      priority: P2
+      status: draft
+      note: The clipped height of the lifted copy is a size, which the page cannot judge; only that the menu and its rows are shown below it could be asserted. Whether the page tools can type a message with enough line breaks to be taller than half the screen is not confirmed either. The menu needs a long press or a secondary click.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.message-context-menu.low-message-lifted
+      title: A message near the bottom is raised so the whole menu fits under it
+      type: boundary
+      priority: P2
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble. That the message itself moved up cannot be judged; the page fact is that the last row of the menu is shown for the newest message, which sits right above the composer.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'low ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent, the lowest one in the feed, until its menu opens
+            target: { text: 'low ${run}' }
+      expect:
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it
+
+    - id: web.channels.message-context-menu.quick-row-six
+      title: The quick reaction row holds six emoji
+      type: boundary
+      priority: P2
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble. The six buttons are named by a label with the emoji filled in, so they cannot be counted by one target; with no recent emoji the row is the two fixed emoji and four fallback ones, and the first, second and sixth are matched by their glyphs. A seventh would be the next recent emoji, which a device without recents does not have.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - this device has no recently used emoji
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'six ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'six ${run}' }
+      expect:
+          - actor: owner
+            target: { text: '👍' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '🆗' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '😮' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it
+
+    - id: web.channels.message-context-menu.back-closes-menu
+      title: Back and Escape close the menu
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The menu closes on the back press of the app shell, which reaches the page through the bridge and is not a browser history step, and on a real Escape key press; the page tools can make neither. The menu also needs a long press or a secondary click.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'back ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'back ${run}' }
+          - actor: owner
+            do: press the back button of the device, or the Escape key
+      expect:
+          - actor: owner
+            target: { testid: message-context-menu }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'back ${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.message-context-menu.click-swallowed
+      title: The click that ends a hold opens neither the link nor the viewer under it
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a hold on a link inside the bubble followed by the release click of the same pointer; the page tools cannot make a held press, and that no outside page was opened is not a page fact. A photo tile behaves the same way but needs an upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message that is a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the link in the message just sent until the menu opens, then release
+            target: { text: 'https://example.com/${run}' }
+      expect:
+          - actor: owner
+            target: { role: menu, name: 't:chat.room.messageActions' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: image-viewer }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it
+
+    - id: web.channels.message-context-menu.focus-returns
+      title: Closing the menu returns focus to the bubble that was pressed
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Which element holds the focus is not something the page tools can read, and the menu needs a long press or a secondary click. While the menu is open the focus is on its first row.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.message-context-menu.opens-over-keyboard
+      title: Opening the menu over an open keyboard takes the focus off the composer first
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the on-screen keyboard of a touch device and a long press while it is up; the page tools cannot see whether the keyboard is up or where the focus is.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.message-context-menu.recent-emoji-kept
+      title: An emoji I used comes first in the quick row after a reload
+      type: restore
+      priority: P2
+      status: ready
+      note: The menu opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph. The reaction is taken back before the reload so that the glyph on screen afterwards can only be the quick row's. That it stands first in the row is an order, which the page cannot judge; a restart of the app keeps it the same way as a reload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'recent ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'recent ${run}' }
+          - actor: owner
+            do: press the more button at the end of the quick row
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+          - actor: owner
+            do: pick the rolling-on-the-floor-laughing emoji in the first category
+            target: { text: '🤣' }
+          - actor: owner
+            do: press the chip that appeared under the message to take the reaction back
+            target: { text: '🤣' }
+          - actor: owner
+            do: reload the page and wait for the room to show again
+          - actor: owner
+            do: press and hold the same message until its menu opens
+            target: { text: 'recent ${run}' }
+      expect:
+          - actor: owner
+            target: { role: menu, name: 't:chat.room.messageActions' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '🤣' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the menu by pressing the dimmed area outside it

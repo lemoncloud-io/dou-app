@@ -1,0 +1,378 @@
+screen:
+    id: web.channels.media-viewer
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/MessageImages.tsx
+        - apps/web/src/app/features/channels/components/SaveShareButtons.tsx
+        - apps/web/src/app/features/channels/hooks/useImageExports.tsx
+        - libs/design-system/patterns/mobile/src/overlay/MediaViewer.tsx
+    docs: apps/web/docs/feature/channels/image-export.md
+    not_applicable:
+        - type: multi
+          reason: Nothing another user does while the viewer is open is handled separately.
+scenarios:
+    - id: web.channels.media-viewer.open-at-tapped
+      title: The viewer opens at the tapped tile and shows its position
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have a message with several photos.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds one message with three photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the second photo tile of the message
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.viewer' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '2 / 3' }
+            assert: { visible: true }
+
+    - id: web.channels.media-viewer.swipe-between
+      title: Dragging sideways moves to the other photos of the message
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on a swipe gesture (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.pinch-double-tap-zoom
+      title: Pinching or double tapping zooms the photo
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on touch gestures (tool). The zoom level cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.play-video
+      title: Opening from a video tile plays the video in place
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have a video message. That the video is playing cannot be judged, only that the viewer is open.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds a video message
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the video tile
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.viewer' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.viewerPlay' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.media-viewer.save-one
+      title: The save button saves the item on screen
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and a save path (environment) and on system download or permission prompts (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds a message with one photo
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the photo tile
+          - actor: owner
+            do: press the save button of the viewer
+            target: { role: button, name: 't:chat.attach.export.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.export.saved' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.channels.media-viewer.share-one
+      title: The share button puts the item on screen into the share sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and a share path (environment) and on the system share sheet (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.save-all
+      title: Save all on a message with several items saves them one after another
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and a save path (environment) and on system prompts (tool). The save all button carries a count.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.drag-down-close
+      title: Dragging down closes the viewer
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on a drag gesture (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.thumbnail-until-original
+      title: The thumbnail shows until the original arrives
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload, and on an original that downloads slowly. Which image is drawn cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.broken-skipped
+      title: A broken item is skipped without leaving an empty page
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload with one item that cannot be drawn.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.video-play-refused
+      title: When playback is refused a large play button takes the next tap
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on a platform that refuses to start playback by itself.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.export-403-retry-once
+      title: An expired address is fetched again once after the message is read anew
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on an expired signed address.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.download-stalled
+      title: A download with no bytes for 30 seconds is cancelled and reported as a network failure
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on a download that stalls.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.save-all-one-toast
+      title: Save all reports the saved and failed numbers in one toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and a save path with some saves failing. The toast carries counts.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.buttons-need-capability
+      title: Save and share show only where the app or the browser can carry them out
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload, and on comparing shells with and without a save or share path.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.pending-item-disabled
+      title: An item still sending or broken has its buttons disabled
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.save-permission-refused
+      title: A refused save permission stops save all and offers the settings
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and the app shell (environment) and on refusing the system permission dialog (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.zoom-four-times
+      title: Zoom stops at four times
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on a pinch gesture (tool). The zoom level cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.ends-no-wrap
+      title: The viewer does not move past the first or last item
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have a message with several photos.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the group room holds one message with two photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: press the first photo tile
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.viewerPrevious' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.viewerNext' }
+            assert: { visible: true }
+
+    - id: web.channels.media-viewer.plus-n-reachable
+      title: Photos behind the plus tile can be reached in the viewer
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have a message with more photos than the tiles show.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.single-saves-at-once
+      title: With a single item to save it is saved without a choosing sheet
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on system prompts (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.neighbour-download-cancelled
+      title: Passing an original cancels its download so it does not hold up the visible one
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on originals that download slowly. The cancellation itself cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.fetch-pause-direct-address
+      title: For a minute after an unanswered request the address is drawn directly
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and on an image request that gets no answer. Which source is drawn cannot be judged.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.hold-on-viewer-no-menu
+      title: Holding the open viewer does not raise the message menu
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on a long press (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.close-cancels-share
+      title: Closing the viewer cancels a share still downloading and no share sheet appears
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and a share path with a slow download.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.close-save-carries-on
+      title: A save carries on after the viewer closes and reports in a toast
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and a save path with a slow download.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.close-save-all-stops
+      title: Closing the viewer stops save all after the item in progress
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and a save path with slow downloads.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.zoomed-tap-no-close
+      title: Tapping beside a zoomed photo does not close the viewer
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on a zoom gesture (tool).
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.media-viewer.busy-state-per-upload
+      title: Save or share progress stays on its item after moving away and back
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload and a save path with a slow download.
+      actors: [owner]
+      seed: chatting

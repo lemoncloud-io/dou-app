@@ -1,0 +1,742 @@
+screen:
+    id: web.channels.photo-grid-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/ChatImageAttach.tsx
+        - apps/web/src/app/features/channels/hooks/usePhotoPicker.ts
+        - libs/design-system/patterns/mobile/src/media/PhotoGridSheet.tsx
+    overlays:
+        - photo-editor
+        - media-permission-dialog
+    docs: apps/web/docs/feature/channels/image-send.md
+    not_applicable:
+        - type: multi
+          reason: No other user's action reaches this sheet.
+scenarios:
+    - id: web.channels.photo-grid-sheet.pick-and-send
+      title: Picking photos and pressing send posts them to the room
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a file upload. The tiles and the send button are named with numbers filled in, so they have no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds at least two photos and has photo access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: open the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick two photo tiles
+          - actor: owner
+            do: press the send button, which names the number picked
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+            within_ms: 30000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+
+    - id: web.channels.photo-grid-sheet.pick-order-across-albums
+      title: The pick order stays when the album is changed
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with two albums. The order of the picked strip cannot be judged, only that the strip stays.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds photos in two albums
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick one photo
+          - actor: owner
+            do: open the album list from the title and choose another album
+            target: { role: button, name: 't:chat.attach.recentTitle' }
+          - actor: owner
+            do: pick one photo of that album
+      expect:
+          - actor: owner
+            target: { testid: photo-grid-footer }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.photo-grid-sheet.send-separately
+      title: With grouping off the photos are sent one by one in the order picked
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a file upload. The order of the messages cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds at least two photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick two photo tiles
+          - actor: owner
+            do: turn grouping off
+            target: { role: checkbox, name: 't:chat.attach.grouped' }
+          - actor: owner
+            do: press the send button and check two separate photo messages appear
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+            within_ms: 30000
+      cleanup:
+          - actor: owner
+            do: open the photo grid again, pick two photos and turn grouping back on
+            target: { role: checkbox, name: 't:chat.attach.grouped' }
+
+    - id: web.channels.photo-grid-sheet.open-editor
+      title: The edit button or a picked thumbnail opens the editor
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library. Picked thumbnails are named with a position filled in, so only the edit button is targeted.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick one photo
+          - actor: owner
+            do: press edit
+            target: { role: button, name: 't:chat.attach.edit.open' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.crop' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.photo-grid-sheet.video-in-grid
+      title: A video shows its poster, play mark and length and can be picked and sent
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with a video and on a file upload. The poster, play mark and length are pictures or unnamed text.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a short H.264 video and has video access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick the video tile
+          - actor: owner
+            do: press the send button
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:chat.attach.sendFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.photo-grid-sheet.pinch-columns
+      title: Two fingers change the grid between two and five columns
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a pinch gesture the page tools cannot make. The column count cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds many photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: spread and then pinch two fingers on the grid
+            target: { testid: photo-grid }
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.photo-grid-sheet.fast-scroll
+      title: Dragging the handle moves through a long grid quickly
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a pointer drag of a handle hidden from assistive tech, which the page tools cannot make. The scroll position cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds more than three screens of photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: scroll the grid, then drag the handle on the right edge to the bottom
+            target: { testid: photo-grid-scroller }
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.photo-grid-sheet.limited-choose-more
+      title: Under limited access the choose more row lists the photos again
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library on iOS and on the OS selection sheet, which the page tools cannot operate.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the iOS app shell with access to some photos only
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: press choose more and add a photo in the OS sheet
+            target: { role: button, name: 't:chat.attach.limitedMore' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.limitedNotice' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.photo-grid-sheet.first-page-skeleton
+      title: The grid is filled with skeleton tiles until the first page arrives
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library. The moment before the first page is short and a single check may miss it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell with a large photo library
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: open the full photo grid and check at once
+            target: { role: button, name: 't:chat.attach.seeAll' }
+      expect:
+          - actor: owner
+            target: { testid: photo-grid-placeholder }
+            assert: { visible: true }
+            within_ms: 2000
+
+    - id: web.channels.photo-grid-sheet.no-preview-tile
+      title: A photo with no preview shows as a plain tile and can still be picked
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library holding a photo it cannot draw a preview of. The look of the plain tile cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo with no preview
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick the tile with no preview
+      expect:
+          - actor: owner
+            target: { testid: photo-grid-footer }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.photo-grid-sheet.item-unreadable
+      title: An item that cannot be read is refused alone and the rest are sent
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library, on a file upload and on making one read fail.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a good photo and one that cannot be read
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick both photos and press the send button
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.unreadable' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+            within_ms: 30000
+
+    - id: web.channels.photo-grid-sheet.edit-not-drawn
+      title: A photo whose edit cannot be drawn is refused with that one reason
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a photo whose edited copy the page fails to draw.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo the page cannot draw an edit of
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick the photo, edit it and finish the editor
+            target: { role: button, name: 't:chat.attach.edit.open' }
+          - actor: owner
+            do: press the send button
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.bakeFailed' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.channels.photo-grid-sheet.video-too-large-unsupported
+      title: A video too large or of an unsupported format is refused with the reason
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with such videos and on a file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the Android app shell, which holds a video that is not H.264 mp4
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick the video and press the send button
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.unsupportedVideo' }
+            assert: { visible: true }
+            within_ms: 30000
+
+    - id: web.channels.photo-grid-sheet.photos-denied-prompt
+      title: Refused photo access shows a settings prompt and not an empty grid
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a tool that can answer the OS permission dialog.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which was refused photo access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: ask for the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.permission.photosTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.permission.settings' }
+            assert: { visible: true }
+
+    - id: web.channels.photo-grid-sheet.android-video-access
+      title: Android shows videos only after video access is granted
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library on Android and on a tool that can answer the OS permission dialog. Which tiles are videos has no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the Android app shell, which holds only videos and has photo access but not video access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: allow video access in the OS dialog and check the video tiles appear
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.photo-grid-sheet.ten-max
+      title: After ten are picked the other tiles are locked
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with eleven photos. Tiles are named with a position filled in, so they have no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds at least eleven photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick ten photos, then try an eleventh and check it is off
+      expect:
+          - actor: owner
+            target: { testid: photo-grid-footer }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.photo-grid-sheet.edit-greyed
+      title: The edit button is off when nothing picked can be edited
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with a video.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a video
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick only the video
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.edit.open' }
+            assert: { enabled: false }
+            within_ms: 5000
+
+    - id: web.channels.photo-grid-sheet.grouping-needs-two
+      title: The grouping checkbox shows only with two or more picked
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds at least two photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick one photo and check the checkbox is absent, then pick a second
+      expect:
+          - actor: owner
+            target: { role: checkbox, name: 't:chat.attach.grouped' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.photo-grid-sheet.library-total-changed
+      title: When the library changes the grid is laid out at its new length
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library being changed while the grid is open. The grid's length cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds more than one page of photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: add a photo to the device library, then scroll to a page not yet loaded
+            target: { testid: photo-grid-scroller }
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.photo-grid-sheet.icloud-preparing
+      title: An item kept only in iCloud holds the send as preparing until it is read
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library with an item stored only in iCloud and on a file upload. The send button's text is the preparing word while it waits.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the iOS app shell, which holds a video stored only in iCloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick that item and press the send button
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.preparing' }
+            assert: { enabled: false }
+            within_ms: 5000
+
+    - id: web.channels.photo-grid-sheet.close-keeps-pick
+      title: Closing the grid leaves the pick and its edits in the panel
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library. Edited marks on thumbnails are small pictures.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick a photo, rotate it in the editor and finish
+          - actor: owner
+            do: close the grid
+            target: { role: button, name: 't:chat.attach.viewerClose' }
+          - actor: owner
+            do: close the attach panel
+            target: { role: button, name: 't:chat.attach.close' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.edit.edited' }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-send }
+            assert: { enabled: true }
+
+    - id: web.channels.photo-grid-sheet.swipe-dismiss-at-top
+      title: A downward swipe closes the grid only from its top
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a swipe gesture the page tools cannot make.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds more than a screen of photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: scroll down, swipe down and check the grid stays, then scroll to the top and swipe down
+            target: { testid: photo-grid-scroller }
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.photo-grid-sheet.send-keeps-composer-text
+      title: Sending from the grid leaves the typed text in the composer
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library and on a file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds a photo
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message without sending it
+            target: { testid: composer-input }
+            input: 'kept ${run}'
+          - actor: owner
+            do: open the attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick a photo and press the send button of the grid
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { text: 'kept ${run}' }
+            within_ms: 30000
+
+    - id: web.channels.photo-grid-sheet.grouping-remembered
+      title: The grouping choice is the same at the next opening
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds at least two photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pick two photos and turn grouping off
+            target: { role: checkbox, name: 't:chat.attach.grouped' }
+          - actor: owner
+            do: reload the app, open the grid again and pick two photos
+            path: /
+      expect:
+          - actor: owner
+            target: { role: checkbox, name: 't:chat.attach.grouped' }
+            assert: { checked: false }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: turn grouping back on
+            target: { role: checkbox, name: 't:chat.attach.grouped' }
+
+    - id: web.channels.photo-grid-sheet.columns-remembered
+      title: The column count is the same at the next opening
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell's photo library. Changing the columns needs a pinch, and the count cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which holds many photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat, its attach panel and the full photo grid
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: pinch to five columns
+            target: { testid: photo-grid }
+          - actor: owner
+            do: reload the app and open the grid again
+            path: /
+      expect:
+          - actor: owner
+            target: { testid: photo-grid }
+            assert: { visible: true }
+            within_ms: 10000

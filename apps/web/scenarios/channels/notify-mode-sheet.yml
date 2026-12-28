@@ -1,0 +1,361 @@
+screen:
+    id: web.channels.notify-mode-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/NotifyModeSheet.tsx
+        - apps/web/src/app/features/channels/utils/notifyLevel.ts
+    docs: apps/web/docs/feature/channels/channel-settings.md
+    not_applicable:
+        - type: empty
+          reason: The choices are a fixed list, so the sheet is never empty.
+        - type: restore
+          reason: Nothing of the sheet is kept once it closes; the stored level is shown by the settings screen.
+scenarios:
+    - id: web.channels.notify-mode-sheet.pick-level
+      title: A picked level applies at once and the sheet closes
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the off level
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: 't:chat.settings.roomNotification' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.none' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.notifyFailed' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the all-messages level
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+      e2e:
+          - apps/web-e2e/src/specs/room-mute.spec.ts
+
+    - id: web.channels.notify-mode-sheet.current-checked
+      title: The sheet opens with the level in effect selected
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+            assert: { checked: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.mention' }
+            assert: { checked: false }
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.notify-mode-sheet.pick-refused
+      title: A refused pick raises a toast and the earlier level returns
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+          - the server refuses the next notification change
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the off level
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.notifyFailed' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.notify-mode-sheet.group-three-levels
+      title: A group room offers all messages, mentions only and off
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.mention' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: radio }
+            assert: { count: 3 }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.notify-mode-sheet.dm-two-levels
+      title: A 1:1 offers all messages and off only
+      type: permission
+      priority: P1
+      status: ready
+      note: No seed has a 1:1 room, so the steps start a cloud 1:1 from the member profile; that needs the seeded room to sit in the cloud and place of the session.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room and have no 1:1 yet
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: open the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: start a 1:1 with that member from the profile
+            target: { role: button, name: 't:cloudDm.startFromProfile' }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+      expect:
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: radio, name: 't:chat.settings.notifyMode.mention' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: radio }
+            assert: { count: 2 }
+      cleanup:
+          - actor: owner
+            do: close the sheet
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.notify-mode-sheet.same-level-no-write
+      title: Picking the level already in effect writes nothing
+      type: boundary
+      priority: P2
+      status: ready
+      note: 'That nothing is written is a network fact; the expectations judge what the page shows of it: the sheet closes, the row keeps its level and no toast comes.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the all-messages level, which is already selected
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: 't:chat.settings.roomNotification' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.notifyFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.notify-mode-sheet.pick-while-socket-down
+      title: A level picked while the socket is down shows at once
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's web requests, not the chat engine connection.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room notifies owner for all messages
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the off level
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: 't:chat.settings.roomNotification' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.none' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: pick the all-messages level
+            target: { role: radio, name: 't:chat.settings.notifyMode.all' }
+      e2e:
+          - apps/web-e2e/src/specs/room-mute.spec.ts
+
+    - id: web.channels.notify-mode-sheet.mentions-only-push
+      title: A room on mentions only pushes only the messages that pick me
+      type: multi
+      priority: P1
+      status: undefined
+      note: 'Which messages wake a room on mentions only is not settled as a policy the app can be held to: the server decides it from the mention record, and not every sender writes one yet. It also leans on real push delivery to a device, which this environment does not have.'
+      actors: [owner, member]
+      seed: chatting
+
+    - id: web.channels.notify-mode-sheet.back-closes
+      title: Back closes the sheet
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The back in question is the device's back press, which the app shell hands to the page and the page turns into closing the topmost overlay; the page tools have no such press, and a step back in the page history would leave the settings screen instead.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the notification row
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: press the back button of the device
+      expect:
+          - actor: owner
+            target: { role: radiogroup, name: 't:chat.settings.roomNotification' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.notifyMode.all' }
+            assert: { visible: true }

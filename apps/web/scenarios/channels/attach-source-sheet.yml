@@ -1,0 +1,460 @@
+screen:
+    id: web.channels.attach-source-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/ChatImageAttach.tsx
+        - apps/web/src/app/features/channels/utils/attachSources.ts
+        - libs/design-system/chat/mobile/src/AttachSourceSheet.tsx
+    overlays:
+        - audio-send-sheet
+        - unsendable-files-dialog
+    docs: apps/web/docs/feature/channels/image-send.md
+    not_applicable:
+        - type: empty
+          reason: The sheet always holds the same two rows.
+        - type: offline
+          reason: Choosing files calls no server.
+        - type: multi
+          reason: Nothing another user does reaches the sheet.
+scenarios:
+    - id: web.channels.attach-source-sheet.choose-from-files
+      title: A document chosen from files waits above the composer and is then sent
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system, which the page tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet and choose a PDF document
+            target: { role: button, name: 't:chat.attach.source.files' }
+          - actor: owner
+            do: see the document waiting above the composer and press send
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { label: 't:chat.attach.pickedFiles' }
+            assert: { count: 0 }
+            within_ms: 15000
+      e2e:
+          - apps/web-e2e/src/specs/attachment-picker.spec.ts
+
+    - id: web.channels.attach-source-sheet.choose-from-album
+      title: Photos and videos chosen from the album are sent right away
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system, which the page tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the album row of the sheet and choose a photo and a video
+            target: { role: button, name: 't:chat.attach.source.album' }
+      expect:
+          - actor: owner
+            target: { label: 't:chat.attach.pickedFiles' }
+            assert: { count: 0 }
+            within_ms: 15000
+
+    - id: web.channels.attach-source-sheet.audio-only-opens-send-sheet
+      title: Choosing only audio files opens the audio send sheet
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system (tool). The sheet title carries a count.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet and choose two audio files
+            target: { role: button, name: 't:chat.attach.source.files' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audioSend.cancel' }
+            assert: { visible: true }
+            within_ms: 10000
+      e2e:
+          - apps/web-e2e/src/specs/audio-files.spec.ts
+
+    - id: web.channels.attach-source-sheet.refused-file-reported
+      title: A file the app could not copy is reported with its reason and nothing is sent
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the attachment picker of the app shell failing to copy a file.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on an app shell whose picker cannot copy the chosen file
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet and choose the file
+            target: { role: button, name: 't:chat.attach.source.files' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.unreadable' }
+            assert: { visible: true }
+            within_ms: 10000
+      e2e:
+          - apps/web-e2e/src/specs/attachment-picker.spec.ts
+
+    - id: web.channels.attach-source-sheet.unsupported-format
+      title: A format the server does not accept is refused with a single first reason
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system, which the page tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet and choose a file of a type that cannot be sent
+            target: { role: button, name: 't:chat.attach.source.files' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.unsupported' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.attach-source-sheet.html-refused
+      title: An HTML file is refused as unsupported
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system, which the page tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet and choose an HTML file
+            target: { role: button, name: 't:chat.attach.source.files' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.unsupported' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.attach-source-sheet.photo-unreadable
+      title: Only the photo that cannot be read is refused and the others are sent
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell failing to read one of the chosen photos.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on an app shell that cannot read one of the chosen photos
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the album row of the sheet and choose several photos
+            target: { role: button, name: 't:chat.attach.source.album' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.unreadable' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.attach-source-sheet.ios-webkit-no-video
+      title: In an iOS WebKit browser the album takes photos only and a video notice shows
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a browser that identifies as iOS WebKit and has no shell picker, which Studio cannot emulate.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the page runs in an iOS WebKit browser
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.source.videoInApp' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.attach-source-sheet.per-kind-limits
+      title: Photos over 20 MB, videos over 300 MB and documents or audio over 50 MB are refused
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system (tool). The body covers the document limit.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet and choose a document larger than 50 MB
+            target: { role: button, name: 't:chat.attach.source.files' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.too-large.file' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.attach-source-sheet.ten-per-message
+      title: Files beyond ten together with the waiting ones are refused
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system (tool). The limit message carries a number, so it is not targeted.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet and choose eleven documents, then see the limit message
+            target: { role: button, name: 't:chat.attach.source.files' }
+      expect:
+          - actor: owner
+            target: { label: 't:chat.attach.pickedFiles' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.attach-source-sheet.no-room-left-not-opened
+      title: With no room left the chooser does not open and a notice shows
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have ten files waiting. The limit message carries a number.
+      actors: [owner]
+      seed: chatting
+      given:
+          - ten files are already waiting above the composer
+      steps:
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet
+            target: { role: button, name: 't:chat.attach.source.files' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:chat.attach.source.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.attach-source-sheet.duplicate-refused
+      title: Choosing the same file again is refused as a duplicate
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload (environment) and on the file chooser of the system, which the page tools cannot drive (tool).
+      actors: [owner]
+      seed: chatting
+      given:
+          - one document is already waiting above the composer
+      steps:
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: press the files entry
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the files row of the sheet and choose the same document again
+            target: { role: button, name: 't:chat.attach.source.files' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.duplicate' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.attach-source-sheet.busy-second-tap-silent
+      title: A second tap while the chooser is coming up shows nothing
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the attachment picker of the app shell, which answers a second request as busy.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on an app shell whose picker is slow to appear
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel, press the files entry and press the files row
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: ask for the files row again before the chooser appears
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.sendFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.attach-source-sheet.waiting-files-survive-panel-close
+      title: Waiting files stay after the panel closes and leave only by their remove button or by sending
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on file upload to have a file waiting.
+      actors: [owner]
+      seed: chatting
+      given:
+          - one document is waiting above the composer
+      steps:
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: close the panel
+            target: { role: button, name: 't:chat.attach.close' }
+      expect:
+          - actor: owner
+            target: { label: 't:chat.attach.pickedFiles' }
+            assert: { visible: true }
+            within_ms: 5000

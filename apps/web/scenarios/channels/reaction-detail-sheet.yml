@@ -1,0 +1,365 @@
+screen:
+    id: web.channels.reaction-detail-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/ReactionDetailSheet.tsx
+        - apps/web/src/app/features/channels/components/ReactionChips.tsx
+        - apps/web/src/app/features/channels/utils/foldReactions.ts
+    docs: apps/web/docs/feature/channels/reactions-and-threads.md
+    not_applicable:
+        - type: error
+          reason: The sheet calls no server; it folds the reactions of the rows the room has already loaded.
+        - type: permission
+          reason: Every role that sees the chips sees the same sheet.
+        - type: offline
+          reason: The sheet calls no server, so a dropped network changes nothing in it.
+        - type: restore
+          reason: The sheet's open state and its tab are not kept across a reload or a restart.
+scenarios:
+    - id: web.channels.reaction-detail-sheet.open-on-held-chip
+      title: Holding a reaction chip opens the sheet on that emoji's tab
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs a press held on the chip for 450 ms; the page tools send a plain click, which toggles the reaction instead. The first reaction is added from the message menu, which needs a long press as well. The chip and the tabs are named by labels with the emoji's name and a count filled in, so they are matched by the glyph and the tab that is open cannot be named.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'held ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'held ${run}' }
+          - actor: owner
+            do: press the thumbs-up emoji in the quick row and wait for its chip under the message
+            target: { text: '👍' }
+          - actor: owner
+            do: press and hold that chip for half a second
+            target: { text: '👍' }
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.reactions' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab }
+            assert: { count: 1 }
+          - actor: owner
+            target: { role: tab }
+            assert: { selected: true }
+          - actor: owner
+            target: { testid: reaction-emoji-name }
+            assert: { visible: true }
+
+    - id: web.channels.reaction-detail-sheet.switch-tab
+      title: Switching the tab shows the people of the other emoji
+      type: happy
+      priority: P1
+      status: ready
+      note: The sheet opens by a long press or a secondary click on a chip, and the reactions are added from the message menu, which opens the same way. The tabs are named by the emoji's name and its count and the people by profile names, none of which the seed or the main language file fixes, so the steps on them have no target and the page facts are the two tabs and the name line; whose name is listed under which tab is read by the agent.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and both are in the seeded group room
+          - neither device has recently used emoji, so the quick row starts with the two fixed emoji
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'two ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the thumbs-up emoji in the quick row
+            target: { text: 'two ${run}' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: press and hold owner's message until its menu opens, then press the second emoji of the quick row
+            target: { text: 'two ${run}' }
+          - actor: owner
+            do: press and hold the thumbs-up chip under the message until the sheet opens and read the one name listed
+          - actor: owner
+            do: press the other emoji's tab in the sheet's tab row and read the one name listed
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.reactions' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab }
+            assert: { count: 2 }
+          - actor: owner
+            target: { testid: reaction-emoji-name }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet by pressing the dimmed area above it
+
+    - id: web.channels.reaction-detail-sheet.emoji-name-line
+      title: The name of the open tab's emoji shows under the tab row
+      type: happy
+      priority: P2
+      status: ready
+      note: The sheet opens by a long press or a secondary click on a chip, and the reaction is added from the message menu, which opens the same way. The name comes from the emoji name file, not the main language file, so the line is found by its test id and its wording is read by the agent.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - this device has no recently used emoji, so the quick row starts with the thumbs-up
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'named ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'named ${run}' }
+          - actor: owner
+            do: press the thumbs-up emoji in the quick row and wait for its chip under the message
+            target: { text: '👍' }
+          - actor: owner
+            do: press and hold that chip until the sheet opens
+            target: { text: '👍' }
+      expect:
+          - actor: owner
+            target: { testid: reaction-emoji-name }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.reactions' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet by pressing the dimmed area above it
+
+    - id: web.channels.reaction-detail-sheet.unnamed-emoji
+      title: An emoji without a name shows no name line
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a reaction whose emoji is outside the app's own list and so has no name. The quick row and the picker offer only emoji from that list, so no role can add one through the app, and no seed has a reaction. The sheet also needs a long press or a secondary click on the chip.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a room where a message carries a reaction with an emoji the app has no name for
+      steps:
+          - actor: owner
+            do: press and hold the chip of that reaction until the sheet opens
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.reactions' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: reaction-emoji-name }
+            assert: { count: 0 }
+
+    - id: web.channels.reaction-detail-sheet.loaded-window-only
+      title: The list counts only the reactions inside the loaded part of the room
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room whose history is longer than what the room loads at once, with reactions to one message spread so that some of them lie outside the loaded part. The seed has four messages and no reaction, and the actors cannot build that much history within a scenario.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a room where a visible message has reactions, some of which were made before the oldest loaded row
+
+    - id: web.channels.reaction-detail-sheet.tab-disappears
+      title: The sheet moves to the first remaining tab when the reaction being viewed is taken back
+      type: multi
+      priority: P2
+      status: ready
+      note: The sheet opens by a long press or a secondary click on a chip, and the reactions are added from the message menu, which opens the same way. The chips and tabs are named by labels with names filled in, so the steps on them have no target or are matched by the glyph.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and both are in the seeded group room
+          - neither device has recently used emoji, so the quick row starts with the two fixed emoji
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'fade ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the thumbs-up emoji in the quick row
+            target: { text: 'fade ${run}' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: press and hold owner's message until its menu opens, then press the second emoji of the quick row
+            target: { text: 'fade ${run}' }
+          - actor: owner
+            do: press and hold the chip of member's emoji under the message until the sheet opens on that tab
+            target: { text: '🆗' }
+          - actor: member
+            do: press the chip of their own emoji under the message to take the reaction back
+            target: { text: '🆗' }
+      expect:
+          - actor: owner
+            target: { role: tab }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab }
+            assert: { selected: true }
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.reactions' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: '🆗' }
+            assert: { count: 0 }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: close the sheet by pressing the dimmed area above it
+
+    - id: web.channels.reaction-detail-sheet.live-update
+      title: A reaction added while the sheet is open appears in its list
+      type: multi
+      priority: P1
+      status: ready
+      note: The sheet opens by a long press or a secondary click on a chip, and the first reaction is added from the message menu, which opens the same way. The people in the list are named by profile names the seed does not fix, so the new row is judged by the number of rows in the list.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in and both are in the seeded group room
+          - owner's device has no recently used emoji, so the quick row starts with the thumbs-up
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'live ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the thumbs-up emoji in the quick row
+            target: { text: 'live ${run}' }
+          - actor: owner
+            do: press and hold the chip under the message until the sheet opens and check that it lists one person
+            target: { text: '👍' }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: press the thumbs-up chip under owner's message to add the same reaction
+            target: { text: '👍' }
+      expect:
+          - actor: owner
+            target: { role: listitem }
+            assert: { count: 2 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab }
+            assert: { count: 1 }
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.reactions' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet by pressing the dimmed area above it
+
+    - id: web.channels.reaction-detail-sheet.back-closes
+      title: Back closes the sheet
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The sheet closes on the back press of the app shell, which reaches the page through the bridge and is not a browser history step; the page tools cannot press it. The sheet also needs a long press or a secondary click on a chip to open.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'shut ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the thumbs-up emoji in the quick row
+            target: { text: 'shut ${run}' }
+          - actor: owner
+            do: press and hold the chip under the message until the sheet opens
+            target: { text: '👍' }
+          - actor: owner
+            do: press the back button of the device
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.reactions' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'shut ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }

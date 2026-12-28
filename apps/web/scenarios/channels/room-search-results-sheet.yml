@@ -1,0 +1,217 @@
+screen:
+    id: web.channels.room-search-results-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/RoomSearchResultsSheet.tsx
+        - apps/web/src/app/features/channels/pages/ChannelRoomPage.tsx
+    docs: apps/web/docs/feature/channels/room-search.md
+    not_applicable:
+        - type: empty
+          reason: The chip that opens the sheet shows only when there are results.
+        - type: error
+          reason: The sheet calls no server.
+        - type: permission
+          reason: Nothing in the sheet differs by role.
+        - type: offline
+          reason: The sheet only shows results read from the cache of this device.
+        - type: multi
+          reason: Changes made while the sheet is open are not handled separately.
+        - type: restore
+          reason: The sheet keeps no state once it is closed.
+scenarios:
+    - id: web.channels.room-search-results-sheet.pick-top-level
+      title: Choosing a room message closes the sheet and moves to that message
+      type: happy
+      priority: P0
+      status: ready
+      note: The list chip carries a count and is described rather than targeted. Scrolling to the message cannot be judged.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message
+            target: { testid: composer-input }
+            input: 'pick${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'pick${run}'
+          - actor: owner
+            do: press the chip that shows the result list with its count
+          - actor: owner
+            do: press the message row inside the result list sheet
+      expect:
+          - actor: owner
+            target: { testid: room-search-list }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'pick${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: room-search-nav }
+            assert: { visible: true }
+
+    - id: web.channels.room-search-results-sheet.pick-reply
+      title: Choosing a reply opens the thread of that reply
+      type: happy
+      priority: P1
+      status: ready
+      note: The message menu needs a long press or a secondary click. The list chip carries a count.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a root message
+            target: { testid: composer-input }
+            input: 'root ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the message menu of the root with a long press or a secondary click
+            target: { text: 'root ${run}' }
+          - actor: owner
+            do: choose reply in thread
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply in the thread
+            target: { testid: composer-input }
+            input: 'needle${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room again from its address
+            path: /channels/:channelId/room
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word of the reply into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'needle${run}'
+          - actor: owner
+            do: press the chip that shows the result list with its count
+          - actor: owner
+            do: press the reply row inside the result list sheet
+      expect:
+          - actor: owner
+            target: { testid: room-search-list }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'needle${run}' }
+            assert: { visible: true }
+
+    - id: web.channels.room-search-results-sheet.reply-badge
+      title: A reply result carries a thread badge
+      type: happy
+      priority: P2
+      status: ready
+      note: The message menu needs a long press or a secondary click. The list chip carries a count.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a root message
+            target: { testid: composer-input }
+            input: 'root ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the message menu of the root with a long press or a secondary click
+            target: { text: 'root ${run}' }
+          - actor: owner
+            do: choose reply in thread
+            target: { role: menuitem, name: 't:chat.thread.replyAction' }
+          - actor: owner
+            do: type a reply in the thread
+            target: { testid: composer-input }
+            input: 'needle${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room again from its address
+            path: /channels/:channelId/room
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type the word of the reply into the search field
+            target: { label: 't:search.roomPlaceholder' }
+            input: 'needle${run}'
+          - actor: owner
+            do: press the chip that shows the result list with its count
+      expect:
+          - actor: owner
+            target: { text: 't:search.threadReply' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.room-search-results-sheet.unsent-not-pickable
+      title: An unsent message is listed but cannot be chosen
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a message that was never sent kept in the device cache of the room.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.room-search-results-sheet.back-closes-sheet-first
+      title: Back closes the list sheet before search mode
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the back press of the app shell, which the page tools cannot send.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the result list sheet is open over search mode
+      steps:
+          - actor: owner
+            do: press back on the app shell
+      expect:
+          - actor: owner
+            target: { testid: room-search-list }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { visible: true }

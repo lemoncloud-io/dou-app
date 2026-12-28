@@ -1,0 +1,170 @@
+screen:
+    id: web.channels.unsendable-files-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/ChatImageAttach.tsx
+        - libs/design-system/patterns/mobile/src/overlay/UnsendableFilesDialog.tsx
+    docs: apps/web/docs/feature/channels/audio-files.md
+    not_applicable:
+        - type: permission
+          reason: Nothing differs by role.
+        - type: boundary
+          reason: The limits are decided by the judging of the pick.
+        - type: offline
+          reason: The dialog calls no server.
+        - type: multi
+          reason: No other user's action reaches this dialog.
+        - type: restore
+          reason: The state of the dialog is not kept.
+scenarios:
+    - id: web.channels.unsendable-files-dialog.send-the-rest
+      title: After reading the reasons the remaining files can be sent
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload and on a file chooser. The button that sends the rest is named with a number filled in, so it has no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has an audio file and a file of an unsupported format on the device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: open the attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: choose files and pick both files
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press the button that sends the remaining files
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:chat.attach.unsendable.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.unsendable-files-dialog.nothing-left-ok
+      title: With nothing left only the confirm button shows
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a file chooser. The dialog appears only for a pick that holds audio, so the audio file here is an empty one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has a zero byte audio file on the device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: choose files and pick the empty audio file
+            target: { role: button, name: 't:chat.attach.file' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.unsendable.ok' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:chat.attach.audioSend.cancel' }
+            assert: { count: 0 }
+
+    - id: web.channels.unsendable-files-dialog.reasons-listed
+      title: Each refused file is listed with its reason
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file chooser and on a file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has an audio file, a file of an unsupported format and an empty file on the device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: choose files and pick the three files
+            target: { role: button, name: 't:chat.attach.file' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.unsupported' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.empty' }
+            assert: { visible: true }
+
+    - id: web.channels.unsendable-files-dialog.empty-file-reason
+      title: A zero byte file is refused as an empty file
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on a file chooser and on a file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has an audio file and a zero byte file on the device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: choose files and pick both files
+            target: { role: button, name: 't:chat.attach.file' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.rejected.empty' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.unsendable-files-dialog.close
+      title: Closing the dialog sends nothing
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file chooser and on a file upload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has an audio file and a file of an unsupported format on the device
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: choose files and pick both files
+            target: { role: button, name: 't:chat.attach.file' }
+          - actor: owner
+            do: press cancel
+            target: { role: button, name: 't:chat.attach.audioSend.cancel' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:chat.attach.unsendable.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.attach.sendFailed' }
+            assert: { count: 0 }

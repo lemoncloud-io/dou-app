@@ -1,0 +1,400 @@
+screen:
+    id: web.channels.remove-member-scope-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/RemoveMemberScopeSheet.tsx
+        - apps/web/src/app/features/channels/components/MemberProfileDialog.tsx
+    overlays:
+        - confirm-dialog
+    docs: apps/web/docs/feature/channels/channel-settings.md
+    not_applicable:
+        - type: empty
+          reason: A viewer with no scope to offer gets no remove row, so the sheet never opens without an option.
+        - type: offline
+          reason: The sheet has no handling of its own for a dropped network; a failed removal is reported as any other failure.
+        - type: restore
+          reason: The sheet's open state and its pick are not kept across a reload or a restart.
+scenarios:
+    - id: web.channels.remove-member-scope-sheet.remove-from-room
+      title: Picking the room option and confirming removes the member from this room
+      type: happy
+      priority: P0
+      status: ready
+      note: The member row is named by the member's own profile name, so it has no target. The room option is named by a label with the room's name filled in, so it is matched by its fixed second line. The steps remove member from the seeded room, so the seed has to be loaded again afterwards.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the option that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
+          - actor: owner
+            do: continue with the remove button of the sheet and check that the dialog asks about this room
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm with the remove button of the dialog
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.kicked' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.removeScope.room.description' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:chat.settings.kickFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.remove-member-scope-sheet.remove-from-place
+      title: Picking the place option and confirming removes the member from every group room of the place
+      type: happy
+      priority: P0
+      status: ready
+      note: Assumes owner owns the place of the seeded room, which is what offers the place option. The member row is named by the member's own profile name and the place option by a label with the place's name filled in, so the row has no target and the option is matched by its fixed second line. The seed has one group room, so every group room is that room. The steps remove member from the place, so the seed has to be loaded again afterwards.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns the room and its place, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the option that removes from the place and every group room in it
+            target: { text: 't:chat.settings.removeScope.place.description' }
+          - actor: owner
+            do: continue with the remove button of the sheet and check that the dialog asks about the place
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm with the remove button of the dialog
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.kicked' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.removeScope.place.confirmTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:chat.settings.kickFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.remove-member-scope-sheet.kick-failed
+      title: A failed removal shows the failure toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio cannot inject a server failure or refusal for the removal. The member row is named by the member's own profile name, so it has no target; the room option is matched by its fixed second line.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+          - the server fails the next removal
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the option that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
+          - actor: owner
+            do: continue with the remove button of the sheet
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm with the remove button of the dialog
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.kickFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.kicked' }
+            assert: { count: 0 }
+
+    - id: web.channels.remove-member-scope-sheet.room-scope-owner
+      title: The room option shows to the room's owner
+      type: permission
+      priority: P0
+      status: ready
+      note: Judges the side the seed can show, that the room's owner gets the room option. That a place owner who does not own the room gets the sheet without it needs a room in the place owned by someone else, which no seed has. The member row is named by the member's own profile name, so it has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+      expect:
+          - actor: owner
+            target: { role: radiogroup }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.removeScope.room.description' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without choosing
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.remove-member-scope-sheet.place-scope-place-owner
+      title: The place option shows to the place's owner
+      type: permission
+      priority: P0
+      status: ready
+      note: Judges the side the seed can show, and assumes owner owns the place of the seeded room. That a room owner who does not own the place gets the sheet without the place option needs a room owned by someone other than the place's owner, which no seed has. The member row is named by the member's own profile name, so it has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns the room and its place, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.removeScope.place.description' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: radio }
+            assert: { count: 2 }
+      cleanup:
+          - actor: owner
+            do: close the sheet without choosing
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.remove-member-scope-sheet.place-owner-not-target
+      title: The place's owner cannot be removed from the place
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a group room in the place that member owns and that owner, the place's owner, has joined, so that a viewer who may remove looks at the place's owner. In the seed the place's owner also owns the only room, and a room owner's profile has no remove row at all. The row is named by a profile name, so it has no target.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - member owns a group room in owner's place and owner is in it
+      steps:
+          - actor: member
+            do: open the settings of the room member owns
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap owner's row in the member list
+          - actor: member
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+      expect:
+          - actor: member
+            target: { text: 't:chat.settings.removeScope.room.description' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:chat.settings.removeScope.place.description' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: member
+            do: close the sheet without choosing
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.remove-member-scope-sheet.single-scope-still-choice
+      title: A single option is still a choice and the button stays off until it is picked
+      type: boundary
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: Needs a viewer who holds exactly one scope, a room owner who does not own the place or a place owner who does not own the room. In the seed owner holds both and member holds none. The row is named by a profile name, so it has no target.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - member owns a group room in owner's place and a third person who is not the place's owner is in it
+      steps:
+          - actor: member
+            do: open the settings of the room member owns
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the other person's row in the member list
+          - actor: member
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+      expect:
+          - actor: member
+            target: { role: radio }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: member
+            target: { role: radio }
+            assert: { checked: false }
+          - actor: member
+            target: { role: button, name: 't:chat.settings.removeMember' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: member
+            do: close the sheet without choosing
+            target: { role: button, name: 't:chat.settings.close' }
+
+    - id: web.channels.remove-member-scope-sheet.place-removal-updates-roster
+      title: A removal from the place also takes the member off this room's list
+      type: multi
+      priority: P1
+      status: ready
+      note: Assumes owner owns the place of the seeded room. The member row is named by the member's own profile name, which the seed does not fix, so the missing row itself cannot be asserted; the expectations judge the removal toast, the closed profile and that owner's own row is still there. The steps remove member from the place, so the seed has to be loaded again afterwards.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns the room and its place, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the option that removes from the place and every group room in it
+            target: { text: 't:chat.settings.removeScope.place.description' }
+          - actor: owner
+            do: continue with the remove button of the sheet
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm with the remove button of the dialog, then look for a second row in the member list; only my own row should be left
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.kicked' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.badge.mine' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.kickFailed' }
+            assert: { count: 0 }
+
+    - id: web.channels.remove-member-scope-sheet.back-closes
+      title: Back closes the sheet and nobody is removed
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The sheet closes on the back press of the app shell, which reaches the page through the bridge and is not a browser history step; the page tools cannot press it. The member row is named by the member's own profile name, so it has no target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: press the back button of the device
+      expect:
+          - actor: owner
+            target: { role: radiogroup }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: dialog, name: 't:chat.settings.profileHeader' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.settings.kicked' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the profile
+            target: { role: button, name: 't:chat.settings.close' }

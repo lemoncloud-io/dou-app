@@ -1,0 +1,463 @@
+screen:
+    id: web.channels.emoji-picker-sheet
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/EmojiPickerSheet.tsx
+        - apps/web/src/app/features/channels/utils/emoji.ts
+        - apps/web/src/app/features/channels/stores/useRecentEmojiStore.ts
+    docs: apps/web/docs/feature/channels/reactions-and-threads.md
+    not_applicable:
+        - type: permission
+          reason: Every role that can open the sheet sees and can pick the same emoji.
+        - type: offline
+          reason: Picking calls no server from the sheet; the reaction itself is sent by the room.
+        - type: multi
+          reason: Nothing another user does reaches the sheet while it is open.
+scenarios:
+    - id: web.channels.emoji-picker-sheet.pick-emoji
+      title: Picking an emoji adds that reaction and closes the sheet
+      type: happy
+      priority: P0
+      status: ready
+      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph; the chip row is recognised by its add button, which shows only beside a chip.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'pick ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'pick ${run}' }
+          - actor: owner
+            do: press the more button at the end of the quick row
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+          - actor: owner
+            do: pick the second emoji of the first category, the grinning face with big eyes
+            target: { text: '😃' }
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.pickEmoji' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.addReaction' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '😃' }
+            assert: { visible: true }
+
+    - id: web.channels.emoji-picker-sheet.switch-category
+      title: Switching the category tab shows that category's emoji
+      type: happy
+      priority: P1
+      status: ready
+      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. A category tab's accessible name is its icon glyph, so the tab is written as that glyph.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'tabs ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'tabs ${run}' }
+          - actor: owner
+            do: press the more button at the end of the quick row and check that the sheet opens on the first category
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+          - actor: owner
+            do: press the gestures tab, the one with the thumbs-up icon
+            target: { role: tab, name: '👍' }
+      expect:
+          - actor: owner
+            target: { text: 't:emoji.cat.gestures' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: '👍' }
+            assert: { selected: true }
+          - actor: owner
+            target: { text: 't:emoji.cat.smileys' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: '🤝' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking anything
+            target: { role: button, name: 'Close' }
+
+    - id: web.channels.emoji-picker-sheet.hold-names-emoji
+      title: Holding an emoji shows its name and letting go does not pick it
+      type: happy
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a press held on an emoji for 450 ms and then released; the page tools send a plain click, which picks at once. The sheet is reached through the message menu, which needs a long press as well.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'name ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'name ${run}' }
+          - actor: owner
+            do: press the more button at the end of the quick row
+            target: { role: button, name: 't:chat.room.moreEmoji' }
+          - actor: owner
+            do: press and hold an emoji of the grid until a bubble with its name shows above it, check the bubble, then let go
+            target: { text: '😃' }
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.pickEmoji' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: emoji-name-bubble }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.addReaction' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking anything
+            target: { role: button, name: 'Close' }
+
+    - id: web.channels.emoji-picker-sheet.recents-tab
+      title: The recents tab shows the emoji I just used
+      type: happy
+      priority: P1
+      status: ready
+      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph, and the recents tab's accessible name is its clock glyph. The reaction is taken back before the sheet is reopened so that the glyph on screen can only be the recents grid's.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'used ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the more button of the quick row
+            target: { text: 'used ${run}' }
+          - actor: owner
+            do: pick the rolling-on-the-floor-laughing emoji in the first category
+            target: { text: '🤣' }
+          - actor: owner
+            do: press the chip that appeared under the message to take the reaction back
+            target: { text: '🤣' }
+          - actor: owner
+            do: press and hold the same message until its menu opens, then press the more button of the quick row
+            target: { text: 'used ${run}' }
+          - actor: owner
+            do: press the recents tab at the start of the tab row
+            target: { role: tab, name: '🕘' }
+      expect:
+          - actor: owner
+            target: { text: 't:emoji.recent' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: '🕘' }
+            assert: { selected: true }
+          - actor: owner
+            target: { text: '🤣' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking anything
+            target: { role: button, name: 'Close' }
+
+    - id: web.channels.emoji-picker-sheet.no-recents
+      title: The recents tab with no recently used emoji
+      type: empty
+      priority: P2
+      status: undefined
+      note: What the recents tab shows when nothing was used yet is not decided. Today the tab is left out of the tab row until one emoji has been used, so the sheet has no empty recents view.
+      actors: [owner]
+      seed: chatting
+
+    - id: web.channels.emoji-picker-sheet.names-not-loaded
+      title: Holding an emoji before the names have loaded shows nothing and a release picks as usual
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a press held on an emoji while the request for the emoji names is still open; the page tools cannot hold a press and Studio cannot delay one request.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the emoji sheet open for a message in the self chat and the emoji names have not arrived yet
+      steps:
+          - actor: owner
+            do: press and hold an emoji of the grid for a full second, then let go
+            target: { text: '😃' }
+      expect:
+          - actor: owner
+            target: { testid: emoji-name-bubble }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.addReaction' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.emoji-picker-sheet.recents-sixteen
+      title: The recents keep the last sixteen emoji and drop the oldest
+      type: boundary
+      priority: P2
+      status: ready
+      note: The first pick goes through the message menu, which opens by a long press or a secondary click on the bubble; the later ones use the add button of the chip row. The emoji buttons are named by emoji names from another language file, so emoji are matched by their glyphs. The grid's buttons cannot be counted by one target, so the limit is judged by the first of seventeen picks being gone from the recents; its reaction is taken back first so that the glyph is on no chip. The first pick is the second emoji of the category because the first one is also a tab icon.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'many ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the more button of the quick row
+            target: { text: 'many ${run}' }
+          - actor: owner
+            do: pick the second emoji of the first category
+            target: { text: '😃' }
+          - actor: owner
+            do: sixteen more times, press the add button of the chip row and pick the next emoji of the first category in grid order, ending on the eighteenth
+            target: { role: button, name: 't:chat.room.addReaction' }
+          - actor: owner
+            do: press the chip of the very first pick to take that reaction back
+            target: { text: '😃' }
+          - actor: owner
+            do: press the add button of the chip row to open the sheet again
+            target: { role: button, name: 't:chat.room.addReaction' }
+          - actor: owner
+            do: press the recents tab at the start of the tab row
+            target: { role: tab, name: '🕘' }
+      expect:
+          - actor: owner
+            target: { text: 't:emoji.recent' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '😃' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: '🥰' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking anything
+            target: { role: button, name: 'Close' }
+
+    - id: web.channels.emoji-picker-sheet.scroll-is-not-hold
+      title: A finger that moves to scroll the grid is not a hold and shows no name
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a touch pressed on an emoji and dragged more than 10 px while kept down past 450 ms; the page tools cannot make a held or moving pointer.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the emoji sheet open for a message in the self chat
+      steps:
+          - actor: owner
+            do: press on an emoji of the grid, drag more than 10 px to scroll and keep the finger down for a full second
+            target: { text: '😃' }
+      expect:
+          - actor: owner
+            target: { testid: emoji-name-bubble }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.pickEmoji' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking anything
+            target: { role: button, name: 'Close' }
+
+    - id: web.channels.emoji-picker-sheet.keyboard-activation-picks
+      title: Activating an emoji by keyboard or switch control always picks it
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a hold that ended without a click, followed by a real keyboard activation of a focused emoji button; the page tools can make neither the hold nor a key press with its default action.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner has the emoji sheet open for a message in the self chat, and a hold on an emoji has just ended without picking
+      steps:
+          - actor: owner
+            do: move the keyboard focus to an emoji of the grid and press Enter
+            target: { text: '😃' }
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.pickEmoji' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.room.addReaction' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.emoji-picker-sheet.close-clears-hold
+      title: A name bubble does not come back when the sheet is closed and opened again
+      type: navigation
+      priority: P2
+      status: ready
+      note: The name bubble shows on a long press or a secondary click on an emoji, and the sheet is reached through the message menu, which opens the same way; a plain click picks instead. The run is meaningful only with those gestures.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'bubble ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the more button of the quick row
+            target: { text: 'bubble ${run}' }
+          - actor: owner
+            do: click an emoji of the grid with the secondary button and check that a bubble with its name shows
+            target: { text: '😃' }
+          - actor: owner
+            do: close the sheet with its close button
+            target: { role: button, name: 'Close' }
+          - actor: owner
+            do: press and hold the same message until its menu opens, then press the more button of the quick row
+            target: { text: 'bubble ${run}' }
+      expect:
+          - actor: owner
+            target: { role: tablist, name: 't:chat.room.pickEmoji' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: emoji-name-bubble }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking anything
+            target: { role: button, name: 'Close' }
+
+    - id: web.channels.emoji-picker-sheet.recents-persist
+      title: The recently used emoji are still there after a reload
+      type: restore
+      priority: P1
+      status: ready
+      note: The sheet is reached here through the message menu, which opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph. The reaction is taken back before the reload so that the glyph on screen afterwards can only be the recents grid's. A restart of the app keeps the recents the same way as a reload.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'again ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens, then press the more button of the quick row
+            target: { text: 'again ${run}' }
+          - actor: owner
+            do: pick the smiling-face-with-hearts emoji in the first category
+            target: { text: '🥰' }
+          - actor: owner
+            do: press the chip that appeared under the message to take the reaction back
+            target: { text: '🥰' }
+          - actor: owner
+            do: reload the page and wait for the room to show again
+          - actor: owner
+            do: press and hold the same message until its menu opens, then press the more button of the quick row
+            target: { text: 'again ${run}' }
+          - actor: owner
+            do: press the recents tab at the start of the tab row
+            target: { role: tab, name: '🕘' }
+      expect:
+          - actor: owner
+            target: { text: 't:emoji.recent' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '🥰' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: close the sheet without picking anything
+            target: { role: button, name: 'Close' }

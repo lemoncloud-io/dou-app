@@ -1,0 +1,195 @@
+screen:
+    id: web.channels.media-permission-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/ChatImageAttach.tsx
+        - apps/web/src/app/features/channels/hooks/useVoiceMessage.tsx
+    docs: apps/web/docs/feature/channels/image-send.md
+    not_applicable:
+        - type: empty
+          reason: The dialog is a notice with fixed wording.
+        - type: error
+          reason: The dialog calls no server.
+        - type: boundary
+          reason: The dialog has no limit.
+        - type: offline
+          reason: The dialog calls no server.
+        - type: multi
+          reason: No other user's action reaches this dialog.
+scenarios:
+    - id: web.channels.media-permission-dialog.open-os-settings
+      title: The settings button opens the app settings of the OS
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell and on a tool that can answer the OS permission prompt and see the settings app.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which was refused camera access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: choose the camera
+            target: { role: button, name: 't:chat.attach.camera' }
+          - actor: owner
+            do: press the settings button
+            target: { role: button, name: 't:chat.attach.permission.settings' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.permission.cameraTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.media-permission-dialog.dismiss
+      title: Closing the dialog goes back with nothing done
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell and on a tool that can answer the OS permission prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which was refused camera access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel
+            target: { role: button, name: 't:chat.attach.open' }
+          - actor: owner
+            do: choose the camera
+            target: { role: button, name: 't:chat.attach.camera' }
+          - actor: owner
+            do: press cancel
+            target: { role: button, name: 't:chat.attach.permission.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.permission.cameraTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+
+    - id: web.channels.media-permission-dialog.titled-per-permission
+      title: The title names the permission that was refused
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell and on a tool that can answer the OS permission prompts. The photo and microphone titles are reached from the photo grid and the voice sheet.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which was refused camera, photo and microphone access
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel, choose the camera, read the title and close
+            target: { role: button, name: 't:chat.attach.camera' }
+          - actor: owner
+            do: open the full photo grid, read the title and close
+            target: { role: button, name: 't:chat.attach.seeAll' }
+          - actor: owner
+            do: open the voice item and press record
+            target: { role: button, name: 't:chat.attach.voice.record' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.permission.microphoneTitle' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.media-permission-dialog.refusal-not-remembered
+      title: A refused camera is asked for again at the next tap
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell and on a tool that can see and answer the OS camera prompt.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which has not been asked for the camera
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel, choose the camera and refuse
+            target: { role: button, name: 't:chat.attach.camera' }
+          - actor: owner
+            do: close the dialog
+            target: { role: button, name: 't:chat.attach.permission.cancel' }
+          - actor: owner
+            do: choose the camera again and allow it in the settings or prompt that follows
+            target: { role: button, name: 't:chat.attach.camera' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.channels.media-permission-dialog.late-answer-dropped
+      title: A permission answer that arrives after leaving the room shows no dialog
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell and on a tool that can leave the OS prompt open while the room is left.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which has not been asked for the camera
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel and choose the camera
+            target: { role: button, name: 't:chat.attach.camera' }
+          - actor: owner
+            do: leave the room before answering the prompt, then refuse
+            path: /
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.permission.cameraTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.channels.media-permission-dialog.grant-remembered-for-page
+      title: Once allowed the page does not ask for the camera again
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the app shell and on a tool that can see the OS camera prompt and close the camera.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the app shell, which has not been asked for the camera
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat and its attach panel, choose the camera, allow and close the camera
+            target: { role: button, name: 't:chat.attach.camera' }
+          - actor: owner
+            do: choose the camera again and check no prompt or dialog appears
+            target: { role: button, name: 't:chat.attach.camera' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.attach.permission.cameraTitle' }
+            assert: { count: 0 }
+            within_ms: 5000

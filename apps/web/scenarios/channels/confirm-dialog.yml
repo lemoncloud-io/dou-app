@@ -1,0 +1,629 @@
+screen:
+    id: web.channels.confirm-dialog
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/channels/components/ConfirmDialog.tsx
+        - apps/web/src/app/features/channels/hooks/useMessageEditing.ts
+    docs: apps/web/docs/feature/channels/chat-room-ui.md
+    not_applicable:
+        - type: permission
+          reason: The screen that opens the dialog has already decided who may do the action; the dialog itself has no role rule.
+        - type: offline
+          reason: The dialog has no handling of its own for a dropped network; a failed action is reported by the screen that opened it.
+        - type: multi
+          reason: Nothing another user does reaches the dialog while it is open.
+        - type: restore
+          reason: The dialog's open state is not kept across a reload or a restart.
+scenarios:
+    - id: web.channels.confirm-dialog.delete-message
+      title: Confirming the dialog that quotes my message deletes it for everyone
+      type: happy
+      priority: P0
+      status: ready
+      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. That the message is gone for the other side too is not visible in a self chat; the page fact is the deleted-message line in its place.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'remove ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'remove ${run}' }
+          - actor: owner
+            do: choose the delete row and check that the dialog quotes the message under its title
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion in the dialog
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'remove ${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.room.deletedMessage' }
+            assert: { visible: true }
+
+    - id: web.channels.confirm-dialog.discard-edit
+      title: Cancelling a changed edit asks first and discards the change on confirm
+      type: happy
+      priority: P1
+      status: ready
+      note: The edit row is in the message menu, which opens by a long press or a secondary click on the bubble.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'kept ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'kept ${run}' }
+          - actor: owner
+            do: choose the edit row
+            target: { role: menuitem, name: 't:chat.room.editMessage' }
+          - actor: owner
+            do: replace the text in the composer without saving
+            target: { testid: composer-input }
+            input: 'changed ${run}'
+          - actor: owner
+            do: press the cancel button of the edit bar and check that a dialog asks whether to discard
+            target: { role: button, name: 't:chat.room.editCancel' }
+          - actor: owner
+            do: confirm the discard in the dialog
+            target: { role: button, name: 't:chat.room.editDiscardConfirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.editDiscardTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-edit-bar }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'kept ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'changed ${run}' }
+            assert: { count: 0 }
+
+    - id: web.channels.confirm-dialog.hide-files
+      title: Confirming the dialog that says it hides on this device only removes the item from the list
+      type: happy
+      priority: P0
+      status: ready
+      note: No seed has an attachment, so the item is a link sent in the steps, which the links tab lists. The row is matched by the address as typed; if the list shortens the address the row has no fixed target.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message that is a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/hide-${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room's file list by address and switch to the links tab
+            path: /channels/:channelId/files
+          - actor: owner
+            do: start selecting with the header's select button
+            target: { role: button, name: 't:chat.files.select' }
+          - actor: owner
+            do: pick the row of the link just sent
+            target: { text: 'https://example.com/hide-${run}' }
+          - actor: owner
+            do: press delete in the selection bar and check that the dialog says the item goes from this screen only
+            target: { role: button, name: 't:chat.files.delete' }
+          - actor: owner
+            do: confirm with the delete button of the dialog
+            target: { role: button, name: 't:chat.files.delete' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.hideTitleOne' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'https://example.com/hide-${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.files.undo' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.confirm-dialog.leave-room
+      title: Confirming the leave dialog takes the member out of the room
+      type: happy
+      priority: P0
+      status: ready
+      note: The step removes the seeded room for this role, so the seed has to be loaded again before another scenario uses it.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is in the seeded group room and does not own it
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: member
+            do: tap the leave row and check that a dialog asks whether to leave the room
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm with the leave button of the dialog
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+      expect:
+          - actor: member
+            target: { text: 't:chat.settings.leaveDialog.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: member
+            target: { text: 't:chat.settings.leftRoomToast' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.confirm-dialog.delete-room
+      title: Confirming the delete dialog deletes the room
+      type: happy
+      priority: P0
+      status: ready
+      note: The step removes the seeded room, so the seed has to be loaded again before another scenario uses it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the delete row and check that a dialog warns that all messages are removed for everyone
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+          - actor: owner
+            do: confirm with the delete button of the dialog
+            target: { role: button, name: 't:chat.settings.deleteDialog.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.deleteDialog.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.deletedRoom' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.channels.confirm-dialog.kick-member
+      title: Confirming the dialog worded for the chosen scope removes the member
+      type: happy
+      priority: P0
+      status: ready
+      note: The member row is named by the member's own profile name and the room option by a label with the room's name filled in, so the row has no target and the option is matched by its fixed second line. The step removes the seeded member from the room, so the seed has to be loaded again before another scenario uses it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room has owner, who owns it, and member
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the other member's row in the member list (the row without the own-row badge)
+          - actor: owner
+            do: tap remove in the profile
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: pick the option that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
+          - actor: owner
+            do: continue with the remove button of the sheet and check that the dialog is titled for this room, not for the place
+            target: { role: button, name: 't:chat.settings.removeMember' }
+          - actor: owner
+            do: confirm with the remove button of the dialog
+            target: { role: button, name: 't:chat.settings.removeScope.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.removeScope.room.confirmTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.kicked' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.settings.removeScope.place.confirmTitle' }
+            assert: { count: 0 }
+
+    - id: web.channels.confirm-dialog.delete-webhook
+      title: Confirming the dialog that names the webhook deletes it
+      type: happy
+      priority: P0
+      status: ready
+      note: No seed has a webhook, so the steps issue one first. The dialog's body carries the webhook's name inside a sentence, so the dialog is recognised by its title.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room, which has no webhook
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the new webhook row
+            target: { role: button, name: 't:chat.settings.webhooks.issue' }
+          - actor: owner
+            do: type a name for the webhook
+            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            input: 'hook ${run}'
+          - actor: owner
+            do: create it
+            target: { role: button, name: 't:chat.settings.webhooks.create' }
+          - actor: owner
+            do: close the dialog that shows the token
+            target: { role: button, name: 't:chat.settings.webhooks.done' }
+          - actor: owner
+            do: open the row of the webhook just made
+            target: { text: 'hook ${run}' }
+          - actor: owner
+            do: tap delete in the sheet and check that the dialog names the webhook
+            target: { text: 't:chat.settings.webhooks.delete' }
+          - actor: owner
+            do: confirm with the delete button of the dialog
+            target: { role: button, name: 't:chat.settings.webhooks.delete' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.settings.webhooks.deleteTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'hook ${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.webhooks.issue' }
+            assert: { visible: true }
+
+    - id: web.channels.confirm-dialog.cancel
+      title: Cancelling the dialog changes nothing
+      type: happy
+      priority: P0
+      status: ready
+      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. Every caller shares the same cancel button; the message delete stands for all of them.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'stay ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'stay ${run}' }
+          - actor: owner
+            do: choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: press cancel in the dialog
+            target: { role: button, name: 't:common.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'stay ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.room.deletedMessage' }
+            assert: { count: 0 }
+
+    - id: web.channels.confirm-dialog.no-quote-fallback
+      title: A message with no text to quote gets the general delete wording
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a sent message of mine with no text, that is a photo or a file alone. No seed has an attachment and sending one takes a file upload. The delete row also needs a long press or a secondary click on the photo.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in a room that holds a sent photo message of theirs with no text
+      steps:
+          - actor: owner
+            do: press and hold a tile of the photo message until its menu opens
+            target: { testid: image-tile }
+          - actor: owner
+            do: choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageDescription' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel the dialog so the photo stays
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.channels.confirm-dialog.delete-not-optimistic
+      title: The message stays on screen until the server answers the delete
+      type: error
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Needs the server's answer to the delete held back or refused; Studio cannot inject a server delay or failure, and the answer normally arrives before the page can be read. The delete row also needs a long press or a secondary click. On a refusal the dialog closes, a failure toast shows and the message is still there.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+          - the server holds back its answer to the next delete
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'pending ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'pending ${run}' }
+          - actor: owner
+            do: choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion in the dialog
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+      expect:
+          - actor: owner
+            target: { text: 'pending ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageTitle' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:common.cancel' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { text: 't:chat.room.deletedMessage' }
+            assert: { count: 0 }
+
+    - id: web.channels.confirm-dialog.quote-sixty
+      title: The quote in the delete dialog is one line cut at 60 characters
+      type: boundary
+      priority: P2
+      status: ready
+      note: The delete row is in the message menu, which opens by a long press or a secondary click on the bubble. The message starts with exactly 60 letters, so the quote is those letters followed by an ellipsis; that nothing after them is quoted is judged by reading the dialog's text.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a one-line message of 60 letters followed by a tail into the composer
+            target: { testid: composer-input }
+            input: 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij-tail-${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij-tail-${run}' }
+          - actor: owner
+            do: choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij…' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: cancel the dialog so the message stays
+            target: { role: button, name: 't:common.cancel' }
+
+    - id: web.channels.confirm-dialog.hide-many-title
+      title: Hiding several items at once shows a title with their count
+      type: boundary
+      priority: P2
+      status: ready
+      note: No seed has an attachment, so the items are two links sent in the steps. The title for several items is a sentence with the count filled in, so it has no fixed target; the dialog is judged by the single-item title being absent and by the count in its text. The rows are matched by the addresses as typed.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message that is a link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/one-${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: type a second message that is another link into the composer
+            target: { testid: composer-input }
+            input: 'https://example.com/two-${run}'
+          - actor: owner
+            do: send it and wait until both rows no longer show the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room's file list by address and switch to the links tab
+            path: /channels/:channelId/files
+          - actor: owner
+            do: start selecting with the header's select button
+            target: { role: button, name: 't:chat.files.select' }
+          - actor: owner
+            do: pick the rows of the two links just sent and no other row
+          - actor: owner
+            do: press delete in the selection bar
+            target: { role: button, name: 't:chat.files.delete' }
+      expect:
+          - actor: owner
+            target: { text: 't:chat.files.hideDescription' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:chat.files.hideTitleOne' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: alertdialog }
+            assert: { text: '2' }
+      cleanup:
+          - actor: owner
+            do: cancel the dialog so nothing is hidden
+            target: { role: button, name: 't:common.cancel' }
+          - actor: owner
+            do: leave the selection with the header's cancel button
+            target: { role: button, name: 't:chat.files.cancel' }
+
+    - id: web.channels.confirm-dialog.back-closes
+      title: Back closes the dialog and nothing is changed
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The dialog closes on the back press of the app shell, which reaches the page through the bridge and is not a browser history step; the page tools cannot press it. The delete row that opens the dialog here also needs a long press or a secondary click. While an action is pending the dialog refuses to close.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'backed ${run}'
+          - actor: owner
+            do: send it and wait until the row no longer shows the sending line
+            target: { testid: composer-send }
+          - actor: owner
+            do: press and hold the message just sent until its menu opens
+            target: { text: 'backed ${run}' }
+          - actor: owner
+            do: choose the delete row
+            target: { role: menuitem, name: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: press the back button of the device
+      expect:
+          - actor: owner
+            target: { text: 't:chat.room.deleteMessageTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'backed ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
