@@ -416,9 +416,15 @@ describe('gate run, end to end in a stub repository', () => {
         ['gate.js', 'heavy-slot.js'].forEach(name =>
             write(`scripts/${name}`, fs.readFileSync(path.resolve(__dirname, '..', name), 'utf8'))
         );
-        ['check-doc-links', 'check-doc-korean', 'check-code-korean', 'check-internal-paths', 'ratchet'].forEach(name =>
-            write(`scripts/${name}.js`, '')
-        );
+        [
+            'check-doc-links',
+            'check-doc-korean',
+            'check-code-korean',
+            'check-internal-paths',
+            'check-instructions-size',
+            'check-env',
+            'ratchet',
+        ].forEach(name => write(`scripts/${name}.js`, ''));
         write('bin/npx', '#!/bin/sh\neval "$STUB_NPX"\n');
         fs.chmodSync(path.join(root, 'bin/npx'), 0o755);
         write('.github/workflows/verify.yml', '-t typecheck --exclude=a\n');

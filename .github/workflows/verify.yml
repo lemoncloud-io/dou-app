@@ -203,6 +203,19 @@ jobs:
               if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn check:internal-paths
 
+            # AGENTS.md and each skill's SKILL.md against their line budgets in
+            # scripts/instructions-size-budget.json.
+            - name: Instruction size
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: yarn check:instructions-size
+
+            # Every app's env files against the backend table in scripts/env-keys.js. CI has no env
+            # files, so here it passes after checking nothing; the same step in `yarn gate` reads a
+            # developer's local files.
+            - name: Env files
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: yarn check:env
+
             # The repository scripts' own tests (scripts/__tests__), which no Nx project runs. They also
             # compare the hand-kept lists (tsconfig, jest mappers, workspaces, path filters, REVIEW.md)
             # with the Nx graph.
