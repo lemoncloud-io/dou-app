@@ -28,6 +28,7 @@ open the one that applies and follow it. Where a task runs, on which model and e
 - Every project under `apps/` and `libs/` carries a `layer:*`, a `platform:*` (`any` `web` `mobile` `desktop` `node`) and a `formfactor:*` (`any` `mobile` `desktop`) tag; lint enforces the three.
 - Layers, lowest first: `contract` → `foundation` → `core-lib` → `runtime` → `adapter` → `app`; `bridge` on the foundation, `ui` on foundation + core-lib, `binding` on runtime + bridge + ui, `feature` (headless) on foundation + contract + runtime.
 - Where new code goes: ask [`docs/architecture/placement.md`](./docs/architecture/placement.md)'s questions in order. A port's implementations are a family under `libs/` with a README naming its contract suite.
+- New ports, adapters, runtime modules, features and headless apps start from `nx g @chatic/tools:<port|adapter|runtime-module|feature|app>`; then follow [`recipes.md`](./docs/architecture/recipes.md).
 
 ## Copy these, not prose
 

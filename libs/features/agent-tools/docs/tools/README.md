@@ -5,12 +5,12 @@ Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with
 | Tool              | Needs               | What it does                                                                                  |
 | ----------------- | ------------------- | --------------------------------------------------------------------------------------------- |
 | `clouds_list`     | read                | The active cloud and the user id; the relay is `default`, the runtime relay slot.             |
-| `rooms_list`      | read                | Every room (all pages) with unread count, plus whether each is readable and writable.         |
+| `rooms_list`      | read                | Every room with its title (a 1:1 has the other person's name), unread count and access.       |
 | `messages_read`   | read, allowed room  | A page of messages, oldest first.                                                             |
 | `thread_read`     | read, allowed room  | A thread parent and its replies. `parentId` is the parent id or its number.                   |
 | `messages_search` | read, allowed rooms | Keyword search in one room or all allowed rooms; local cache only.                            |
 | `unread_digest`   | read                | Unread messages of allowed rooms.                                                             |
-| `room_members`    | read, allowed room  | Members of a room, named from its user roster; works without a place.                         |
+| `room_members`    | read, allowed room  | Members of a room with their name and `role`, `owner` or `member`; works without a place.     |
 | `settings_get`    | read                | The settings the gate is using.                                                               |
 | `events_list`     | read                | Mentions, direct messages, replies to me and new messages after a cursor; allowed rooms only. |
 | `events_wait`     | read                | Waits for an event after a cursor; returns empty on timeout.                                  |

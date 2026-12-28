@@ -306,8 +306,8 @@ src/app/features/channels/hooks/useRoomSyncTrace src/app/features/channels/hooks
   `npx jest src/roomFeed` from `libs/core/sync`;
   `npx jest src/socket/socketVerifyTrace src/socket/SocketManager` from `libs/core/transport`;
   `npx jest src/repositories/ChatRepository src/outbox/stateOutbox` from `libs/core/data`;
-  `npx jest src/activeTraces src/pageHides` from `libs/foundation/perf`; and `npx jest src/app/services/perf` from
-  `apps/mobile` (`first_screen`).
+  `npx jest src/activeTraces src/pageHides` from `libs/foundation/perf`; and `npx jest src/perf` from
+  `libs/host/mobile` (`first_screen`).
 - On a device build with Firebase debug logging on (see the lib README), open a room from the list,
   then tap a notification with the app closed. Each should log one `chat_room_open` trace, with
   `entry` `list` and `push_tap`/`deeplink` respectively. A deep link on the iOS simulator

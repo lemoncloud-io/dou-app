@@ -19,6 +19,7 @@ import type { NodeRuntimeHost } from '@chatic/runtime-node';
 import { askService } from '../ask';
 import { createGrantProfileWriter } from '../aws/awsConfig';
 import { createGrantKeys } from '../aws/grantKeys';
+import { cloudNameOf } from '../cloudNames';
 import { agentDeploySwitch } from '../deploy/agentDeploy';
 import { createDeployHistory } from '../deploy/history';
 import { deviceNameFor } from '../deviceName';
@@ -67,7 +68,7 @@ export const statusMethods = (
 ): Record<string, RpcMethod> => ({
     'dou/status': async () => {
         const session = readSession();
-        const { context, auth, committedSiteId, activeUser, pairing } = session;
+        const { context, auth, committedSiteId, activeUser } = session;
         const { activeServer, identity } = context;
         const cloudId = activeServer.kind === 'cloud' ? activeServer.cloudId : null;
         return {
@@ -77,7 +78,7 @@ export const statusMethods = (
             userName: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['name']),
             email: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['email']),
             agentDeviceName: agentDeviceName(),
-            cloudName: cloudId ? textOf(pairing?.cloudNames?.[cloudId]) : null,
+            cloudName: cloudId ? cloudNameOf(cloudId) : null,
             activeServer:
                 activeServer.kind === 'cloud'
                     ? { kind: 'cloud', cloudId: activeServer.cloudId, siteId: activeServer.siteId, committedSiteId }

@@ -123,10 +123,12 @@ describe('architecture-metrics', () => {
         expect(a7.value).toBe(3);
     });
 
-    it('reports retired roots and unknown packages in docs, but not history, prefixes or ADRs', () => {
+    it('reports retired roots and unknown packages in docs, but not history, prefixes, ADRs or tools packages', () => {
         const a8 = valueOf(
             {
                 'libs/core/data/package.json': project('@chatic/data', []),
+                'tools/generators/package.json': JSON.stringify({ name: '@chatic/tools' }),
+                'tools/generators/README.md': 'Run `nx g @chatic/tools:port`.',
                 'libs/core/data/README.md': [
                     'Read `libs/data/src` and `@chatic/bridges`.',
                     'It was `libs/web-ui-kit` until the split.',

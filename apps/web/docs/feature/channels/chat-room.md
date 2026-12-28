@@ -65,11 +65,15 @@ The list is `flex-col-reverse`, so `scrollTop: 0` is the **bottom** and scrollin
 Every scroll rule below follows from that.
 
 Messages are grouped by calendar day into a `DateDivider` per day. Consecutive messages collapse
-into one visual group only when `isSameGroup` holds: same owner, same minute (of the send, `data.messageGroupTime`), both
-failed or neither, and neither is a system row. Whether a row is still pending and how many have read
-it are left out deliberately: both change moments after a send, and a group that split or merged with
-them moved the whole feed by a meta line each time. So a group's time, "Sending…" and a 1:1's unread
-number show on its newest row only, and speak for that row. A failed row always shows its own line.
+into one visual group only when `isSameGroup` holds: same owner, same minute (of the send,
+`data.messageGroupTime`), both failed or neither, both stuck or neither (`isStuckText`: a text
+pending for over a minute, left by a closed app), and neither is a system row. Whether a fresh row is
+still pending and how many have read it are left out deliberately: both change moments after a send,
+and a group that split or merged with them moved the whole feed by a meta line each time. So a
+group's time, "Sending…" and a 1:1's unread number show on its newest row only, and speak for that
+row. A failed or stuck row always shows its own line: of several left behind, all but the last would
+otherwise read as sent. `useStuckTextNow` redraws the room the moment a text turns stuck, so an open
+room with nothing else arriving shows it too.
 
 In a room with several members the readers line hangs under my newest message, a pending one included.
 A pending row draws "Sending…" in that line's place, at the same height, so the answer changes what

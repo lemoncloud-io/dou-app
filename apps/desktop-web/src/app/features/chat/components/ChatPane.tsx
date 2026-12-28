@@ -59,7 +59,7 @@ interface ChatPaneProps {
     members: ChannelMember[];
     membersLoading?: boolean;
     jumpReturn?: { originName?: string; onReturn: () => void; onDismiss: () => void };
-    emptyState?: { mode: 'pick' | 'create' | 'join' | 'inbox'; onAction?: () => void };
+    emptyState?: { mode: 'pick' | 'create' | 'invited' | 'join' | 'inbox'; onAction?: () => void };
 }
 
 export const ChatPane = ({
@@ -178,8 +178,9 @@ export const ChatPane = ({
     const refocusComposer = focusRemovedId !== null && hasRoom && channelId !== focusRemovedId;
     const refocusEmptyState = focusRemovedId !== null && !hasRoom && emptyState.mode !== 'pick';
     const emptyActionRef = useRef<HTMLButtonElement>(null);
+    const emptyTitleRef = useRef<HTMLParagraphElement>(null);
     useEffect(() => {
-        if (refocusEmptyState) emptyActionRef.current?.focus();
+        if (refocusEmptyState) (emptyActionRef.current ?? emptyTitleRef.current)?.focus();
         if (refocusComposer || refocusEmptyState) consumeComposerFocus();
     }, [refocusComposer, refocusEmptyState, consumeComposerFocus]);
 
@@ -189,7 +190,9 @@ export const ChatPane = ({
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-display font-semibold text-label">
                     #
                 </div>
-                <p className="text-heading text-foreground">{t(`chat.empty.${emptyState.mode}.title`)}</p>
+                <p ref={emptyTitleRef} tabIndex={-1} className="text-heading text-foreground outline-none">
+                    {t(`chat.empty.${emptyState.mode}.title`)}
+                </p>
                 <p className="max-w-xs text-caption text-muted-foreground">
                     {t(`chat.empty.${emptyState.mode}.hint`, { mod: MOD_KEY })}
                 </p>

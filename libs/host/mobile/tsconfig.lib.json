@@ -14,6 +14,9 @@
             "path": "../../contracts/ports/tsconfig.lib.json"
         },
         {
+            "path": "../../foundation/perf/tsconfig.lib.json"
+        },
+        {
             "path": "../../mini-app/protocol/tsconfig.lib.json"
         },
         {
