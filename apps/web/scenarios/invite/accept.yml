@@ -23,12 +23,12 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: The accept needs a phone verification code, which the local backend cannot send.
+      note: The accept needs a phone verification code, which the local backend cannot send. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest on a device that has not accepted the seeded relay invite
-          - invitee has the link of the seeded unused invite
+          - invitee is a guest on a device that has not accepted a relay invite
+          - invitee has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the invite link
@@ -61,12 +61,14 @@ scenarios:
       title: The invited person declines the invite through the confirm dialog
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an unused relay invite. No seed holds one, and issuing one needs an inviter with a verified phone number, which takes a verification code the local backend cannot send.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest on a device that has not answered the seeded relay invite
-          - invitee has the link of the seeded unused invite
+          - invitee is a guest on a device that has not answered the relay invite
+          - invitee has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the invite link
@@ -96,9 +98,9 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an unused cloud room invite, which no seed holds.
+      note: Needs a phone verification code, which the local backend cannot send.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee is not signed in and has the link of an unused cloud room invite sent to their number
       steps:
@@ -134,9 +136,9 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an unused cloud room invite and a signed-in invitee account, which no seed holds.
+      note: Needs a phone verification code, which the local backend cannot send; it also needs a signed-in invitee account, which no seed holds.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee is signed in to an account and has the link of an unused cloud room invite sent to their number
       steps:
@@ -214,7 +216,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: Needs a relay invite whose expiry time has passed; the seeds hold only an unused, live invite.
+      note: Needs a relay invite whose expiry time has passed; no seed holds a relay invite.
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -266,11 +268,11 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code for a second number, which the local backend cannot send.
+      note: Needs a phone verification code for a second number, which the local backend cannot send. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest and has the link of the seeded unused invite
+          - invitee is a guest and has the link of an unused relay invite
           - invitee owns a phone number that is not the invited one
       steps:
           - actor: invitee
@@ -295,16 +297,14 @@ scenarios:
       title: An invite lookup that fails with 400 or 404 shows the ended-invite notice
       type: error
       priority: P0
-      status: blocked
-      blocked_by: seed
-      note: Needs a cloud invite link with its backend address and a code the cloud no longer accepts; the seeds hold no cloud invite, so the address cannot be bound.
+      status: ready
       actors: [invitee]
-      seed: base
+      seed: invite-waiting
       given:
-          - invitee has a cloud invite link whose code has expired or does not exist
+          - invitee has the cloud address of the seed's unused room invite and a made-up code the cloud does not know
       steps:
           - actor: invitee
-            do: open the cloud invite link
+            do: open a cloud invite link that carries a made-up code
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
       expect:
           - actor: invitee
@@ -324,13 +324,11 @@ scenarios:
       title: A number that is not the invited one is stopped before a code is sent
       type: error
       priority: P0
-      status: blocked
-      blocked_by: seed
-      note: Needs an unused cloud room invite sent to a phone number; the seeds hold no cloud invite.
+      status: ready
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee is not signed in and has the link of an unused cloud room invite sent to a phone number
+          - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
       steps:
           - actor: invitee
             do: open the cloud invite link
@@ -359,13 +357,12 @@ scenarios:
       title: The screen shows only the last four digits of the invited number
       type: boundary
       priority: P0
-      status: blocked
-      blocked_by: seed
-      note: Needs an unused cloud room invite sent to a phone number; the seeds hold no cloud invite. The line naming the digits carries markup, so the agent checks by reading the screen that only four digits of the number appear.
+      status: ready
+      note: The line naming the digits carries markup, so the agent checks by reading the screen that only four digits of the number appear.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee is not signed in and has the link of an unused cloud room invite sent to a phone number
+          - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
       steps:
           - actor: invitee
             do: open the cloud invite link
@@ -419,11 +416,11 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: tool
-      note: Needs the relay server to answer the read or the accept with 409, which a user cannot cause from the UI and the Studio tools cannot inject.
+      note: Needs the relay server to answer the read or the accept with 409, which a user cannot cause from the UI and the Studio tools cannot inject. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of the seeded invite
+          - invitee has the link of a relay invite
           - the relay server answers this invite with a 409 conflict
       steps:
           - actor: invitee
@@ -446,13 +443,13 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs an invitee account that already owns the invited number, has a place selected and has no profile in it, so the accept reaches the profile step without a verification code.
+      blocked_by: env
+      note: Needs an invitee account that already owns the invited number, has a place selected and has no profile in it; giving an account a number takes a verification code. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
           - invitee is signed in to an account that owns the invited number and has no profile in the selected place
-          - invitee has the link of the seeded unused invite
+          - invitee has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the invite link
@@ -479,9 +476,9 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an unused cloud room invite, which no seed holds.
+      note: Needs a phone verification code, which the local backend cannot send.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee is not signed in and has the link of an unused cloud room invite sent to their number
       steps:
@@ -590,9 +587,9 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code to be sent, which the local backend cannot do; it also needs an unused cloud room invite, which no seed holds.
+      note: Needs a phone verification code to be sent, which the local backend cannot do.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee has the link of an unused cloud room invite and a code has been sent to the invited number
       steps:
@@ -623,9 +620,9 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code to be sent and to run out, which the local backend cannot do; it also needs an unused cloud room invite, which no seed holds.
+      note: Needs a phone verification code to be sent and to run out, which the local backend cannot do.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee has the link of an unused cloud room invite and the code sent to the invited number has run out
       steps:
@@ -651,8 +648,8 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs an unused cloud room invite issued by the owner, with its link; the seeds hold no cloud invite.
+      blocked_by: env
+      note: The dialog comes from the server refusing the owner when the number is checked, and the check needs a phone verification code, which the local backend cannot send.
       actors: [owner]
       seed: chatting
       given:
@@ -680,8 +677,8 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a signed-in member account that already joined the cloud and an unused cloud room invite for that cloud; the seeds hold no cloud invite.
+      blocked_by: env
+      note: Needs an invitee signed in to an account that joined the cloud without owning it; signing one in takes a verification code or a social sign-in.
       actors: [member]
       seed: chatting
       given:
@@ -713,15 +710,36 @@ scenarios:
       title: A session signed in through another device sees Log out where Accept would be
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs a session paired through another device and an unused cloud room invite for a cloud that account has not joined; no seed holds either.
-      actors: [invitee]
-      seed: chatting
+      status: ready
+      note: Each run signs invitee's device in through pairing; the cleanup signs it out again.
+      actors: [owner, invitee]
+      seed: invite-waiting
       given:
-          - invitee's session was signed in through another device
-          - invitee has the link of an unused cloud room invite into a cloud the account has not joined
+          - owner is signed in on their own cloud
+          - invitee is on a device that is not signed in
+          - the code and backend of the invite link are those of the seed's unused room invite
       steps:
+          - actor: invitee
+            do: open the screen that shows a sign-in number and read the 8 digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: go to the home screen on the own cloud
+            path: /
+          - actor: owner
+            do: open the screen that approves another device
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the 8 digits invitee reads out
+            target: { label: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: choose to pick the clouds to link
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: link the one checked cloud, the own cloud
+            target: { testid: pairing-approve-pick-submit }
+          - actor: invitee
+            do: wait for the signed-in screen and press its start button
+            target: { role: button, name: 't:pairing.done.start' }
           - actor: invitee
             do: open the cloud invite link
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
@@ -739,18 +757,20 @@ scenarios:
           - actor: invitee
             target: { testid: invite-phone-note }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: sign invitee's device out from the signed-in devices screen
+            path: /mypage/devices
 
     - id: web.invite.accept.signed-out-three-buttons
       title: A person who is not signed in sees Sign in and accept, Accept without signing in and Decline
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs an unused cloud room invite with its link; the seeds hold no cloud invite.
+      status: ready
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee is not signed in and has the link of an unused cloud room invite
+          - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
       steps:
           - actor: invitee
             do: open the cloud invite link
@@ -809,12 +829,14 @@ scenarios:
       title: Declining works from the device-user state with no phone verification
       type: permission
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an unused relay invite. No seed holds one, and issuing one needs an inviter with a verified phone number, which takes a verification code the local backend cannot send.
       actors: [guest]
       seed: invite-waiting
       given:
           - guest has never verified a phone number on this device
-          - guest has the link of the seeded unused invite
+          - guest has the link of an unused relay invite
       steps:
           - actor: guest
             do: open the invite link
@@ -840,9 +862,9 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: Needs the invite lookup held back long enough to look at the screen; Studio cannot hold a single request. It also needs an unused cloud room invite, which no seed holds.
+      note: Needs the invite lookup held back long enough to look at the screen; Studio cannot hold a single request.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee has the link of an unused cloud room invite
           - the invite lookup has not answered yet
@@ -877,11 +899,11 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; the cancel is only noticed by the re-read after the verification.
+      note: Needs a phone verification code, which the local backend cannot send; the cancel is only noticed by the re-read after the verification. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest and has the link of the seeded unused invite
+          - invitee is a guest and has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the invite link
@@ -909,11 +931,11 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: Needs the app shell to be launched cold by the link and the device back key; Studio can only open an address in a running page and has no back key.
+      note: Needs the app shell to be launched cold by the link and the device back key; Studio can only open an address in a running page and has no back key. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - the app is not running and invitee has the link of the seeded unused invite
+          - the app is not running and invitee has the link of an unused relay invite
       steps:
           - actor: invitee
             do: launch the app by opening the invite link
@@ -937,12 +959,12 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Reaching the room needs a finished accept, which takes a phone verification code the local backend cannot send; the last step also needs a back key.
+      note: Reaching the room needs a finished accept, which takes a phone verification code the local backend cannot send; the last step also needs a back key. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
           - invitee was on the My tab when the invite link arrived
-          - invitee has the link of the seeded unused invite
+          - invitee has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the My tab
@@ -968,13 +990,11 @@ scenarios:
       title: Going back from the number check returns to the invite and keeps the typed number
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs an unused cloud room invite sent to a phone number; the seeds hold no cloud invite.
+      status: ready
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee is not signed in and has the link of an unused cloud room invite sent to a phone number
+          - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
       steps:
           - actor: invitee
             do: open the cloud invite link
@@ -1006,9 +1026,9 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code to be sent, which the local backend cannot do; it also needs an unused cloud room invite, which no seed holds.
+      note: Needs a phone verification code to be sent, which the local backend cannot do.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee has the link of an unused cloud room invite and has typed the received code in the number step
       steps:
@@ -1031,11 +1051,13 @@ scenarios:
       title: Reopening a declined link shows the declined-invite notice
       type: restore
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an unused relay invite. No seed holds one, and issuing one needs an inviter with a verified phone number, which takes a verification code the local backend cannot send.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee is a guest and has the link of the seeded unused invite
+          - invitee is a guest and has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the invite link
@@ -1063,8 +1085,8 @@ scenarios:
       type: restore
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud room invite this device accepted earlier and whose grace period has passed; the seeds hold no cloud invite.
+      blocked_by: env
+      note: Needs a cloud room invite this device already accepted and whose grace period has passed; accepting one takes a phone verification code, which the local backend cannot send.
       actors: [invitee]
       seed: chatting
       given:
@@ -1093,7 +1115,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an unused relay invite from an inviter who has no nickname in their personal place; the seeded inviter has one.
+      note: Needs an unused relay invite from an inviter with no nickname; no seed holds a relay invite.
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1117,7 +1139,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an unused relay invite from an inviter who has no nickname, so the 1:1 card has no name line; the seeded inviter has one.
+      note: Needs an unused relay 1:1 invite from an inviter with no nickname; no seed holds a relay invite.
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1138,11 +1160,11 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the server to hold back the new room and its push after the accept, which the Studio tools cannot inject; the accept itself also takes a verification code.
+      note: Needs the server to hold back the new room and its push after the accept, which the Studio tools cannot inject; the accept itself also takes a verification code. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of the seeded unused invite
+          - invitee has the link of an unused relay invite
           - the room the accept creates is not delivered within the wait
       steps:
           - actor: invitee
@@ -1194,11 +1216,11 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs a server failure on the invite read other than 400, 403, 404 or 409, which the Studio tools cannot inject.
+      note: Needs a server failure on the invite read other than 400, 403, 404 or 409, which the Studio tools cannot inject. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of the seeded unused invite
+          - invitee has the link of an unused relay invite
           - the invite read fails with a server error
       steps:
           - actor: invitee
@@ -1250,9 +1272,9 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the device credential removed from the session before the accept, which a user cannot do from the UI and the Studio tools cannot inject; it also needs a cloud invite.
+      note: Needs the device credential removed from the session before the accept, which a user cannot do from the UI and the Studio tools cannot inject.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee's session holds no device credential
           - invitee has the link of an unused cloud room invite
@@ -1303,7 +1325,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an unused invite that expires within ten minutes of the run; the seeded invite has its full lifetime left. The colour of the clock cannot be asserted.
+      note: Needs an unused invite that expires within ten minutes of the run; no seed holds such an invite and an invite made in the app lasts far longer than a run.
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -1380,11 +1402,11 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the chat connection to close with the invite read in flight and then come back; Studio's offline switch only cuts the page's own web requests, not that connection.
+      note: Needs the chat connection to close with the invite read in flight and then come back; Studio's offline switch only cuts the page's own web requests, not that connection. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of the seeded unused invite
+          - invitee has the link of an unused relay invite
           - the app returns from the background with a connection that is about to close
       steps:
           - actor: invitee
@@ -1491,11 +1513,11 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the invite read slowed down; the read goes over the chat connection, which Studio's network settings do not reach, so the loading view passes too fast to assert. That the surface matches the invite screen is judged from a screenshot.
+      note: Needs the invite read slowed down; the read goes over the chat connection, which Studio's network settings do not reach, so the loading view passes too fast to assert. That the surface matches the invite screen is judged from a screenshot. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee has the link of the seeded unused invite
+          - invitee has the link of an unused relay invite
       steps:
           - actor: invitee
             do: slow the network down
@@ -1555,14 +1577,14 @@ scenarios:
       seed: invite-waiting
       given:
           - invitee has finished first-run onboarding on this device
-          - invitee has the link of the seeded unused invite
+          - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
       steps:
           - actor: invitee
             do: open the root address carrying the invite query
-            path: '/?provider=invite&code=:code&relay=1'
+            path: '/?provider=invite&code=:code&_backend=:backend'
       expect:
           - actor: invitee
-            target: { role: button, name: 't:inviteAccept.accept' }
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
             assert: { visible: true }
             within_ms: 15000
           - actor: invitee
@@ -1601,12 +1623,12 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code, which the local backend cannot send; it also needs an invitee who has a joined cloud open, which no seed holds.
+      note: Needs a phone verification code, which the local backend cannot send; it also needs an invitee who has a joined cloud open, which no seed holds. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
           - invitee has a cloud open that they joined earlier
-          - invitee has the link of the seeded unused relay invite
+          - invitee has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the invite link
@@ -1633,14 +1655,14 @@ scenarios:
       seed: invite-waiting
       given:
           - invitee's device has never finished first-run onboarding
-          - invitee has the link of the seeded unused invite
+          - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
       steps:
           - actor: invitee
             do: open the root address carrying the invite query
-            path: '/?provider=invite&code=:code&relay=1'
+            path: '/?provider=invite&code=:code&_backend=:backend'
       expect:
           - actor: invitee
-            target: { role: button, name: 't:inviteAccept.accept' }
+            target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
             assert: { count: 0 }
             within_ms: 5000
           - actor: invitee
@@ -1653,11 +1675,11 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Needs a finished accept, which takes a phone verification code the local backend cannot send, and a web view reload between the accept and the landing, which Studio cannot time.
+      note: Needs a finished accept, which takes a phone verification code the local backend cannot send, and a web view reload between the accept and the landing, which Studio cannot time. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [invitee]
       seed: invite-waiting
       given:
-          - invitee accepted the seeded invite and the room was found
+          - invitee accepted a relay invite and the room was found
           - the web view is reloaded before the landing screen opens the room
       steps:
           - actor: invitee

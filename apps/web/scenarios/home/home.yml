@@ -85,15 +85,46 @@ scenarios:
       title: Tapping a place chip shows only that place's rooms
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: seed
-      note: Needs a cloud with two places, each holding a group room of its own; the seeds give one place. The chips are named by the place names the seed would give, so the steps carry no target for them.
+      status: ready
+      note: Each run makes a second place with one room; the cleanup deletes it.
       actors: [owner]
       seed: chatting
       given:
-          - owner is signed in and home is on the owner's cloud
-          - the cloud has two places, each with one group room, and the first place is selected
+          - owner is signed in and home is on the owner's cloud, where the seeded place has its one group room
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: type a profile name for the new place
+            target: { label: 't:placeProfileCreate.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: save the profile
+            target: { role: button, name: 't:placeProfileCreate.done' }
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createChannel.done' }
           - actor: owner
             do: go to the home screen
             path: /
@@ -101,7 +132,10 @@ scenarios:
             do: switch to the Groups tab
             target: { role: tab, name: 't:homePage.tabs.group' }
           - actor: owner
-            do: tap the chip of the second place in the place row and wait for the list to settle
+            do: tap the chip of the first place and wait for the list to settle
+          - actor: owner
+            do: tap the chip of the new place and wait for the list to settle
+            target: { text: 'p${run}' }
       expect:
           - actor: owner
             target: { role: group, name: 't:homePage.places' }
@@ -110,6 +144,28 @@ scenarios:
             target: { testid: room-row }
             assert: { count: 1 }
             within_ms: 5000
+          - actor: owner
+            target: { text: 'g${run}' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
       e2e:
           - apps/web-e2e/src/specs/cloud-switch.spec.ts
 
@@ -140,8 +196,8 @@ scenarios:
       type: multi
       priority: P0
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud with two places that the member belongs to; the seeds give one place, which is the case of the last place going.
+      blocked_by: env
+      note: Needs a member who belongs to two places; joining a second place takes an invite, and accepting one needs a phone verification code, which the local backend cannot send.
       actors: [owner, member]
       seed: chatting
       given:
@@ -333,7 +389,9 @@ scenarios:
       title: Tapping a sent invite row on the relay home opens its waiting screen
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -471,26 +529,26 @@ scenarios:
       title: The cloud promo banner opens the subscription guide
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs an account that owns no cloud and already has a profile on the relay place; every seed's owner has a cloud, which hides the banner.
-      actors: [owner]
+      status: ready
+      actors: [guest]
       seed: base
       given:
-          - owner owns no cloud, is on DoU Home and has not closed the promo in the last 24 hours
+          - guest is on a device that is not signed in, owns no cloud and has not closed the promo in the last 24 hours
       steps:
-          - actor: owner
-            do: go to the home screen
+          - actor: guest
+            do: go to the home screen on DoU Home
             path: /
-          - actor: owner
+          - actor: guest
+            do: if the missing-profile banner shows, close it so the promo banner can take its place
+          - actor: guest
             do: tap the banner's action
             target: { role: button, name: 't:cloudPromo.action' }
       expect:
-          - actor: owner
+          - actor: guest
             target: { role: button, name: 't:common.back' }
             assert: { visible: true }
             within_ms: 5000
-          - actor: owner
+          - actor: guest
             target: { text: 't:mypage.subscription.cloudGuide.free.limit1' }
             assert: { visible: true }
 
@@ -498,26 +556,26 @@ scenarios:
       title: Closing the promo banner collapses it away
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs an account that owns no cloud and already has a profile on the relay place; every seed's owner has a cloud, which hides the banner.
-      actors: [owner]
+      status: ready
+      actors: [guest]
       seed: base
       given:
-          - owner owns no cloud, is on DoU Home and has not closed the promo in the last 24 hours
+          - guest is on a device that is not signed in, owns no cloud and has not closed the promo in the last 24 hours
       steps:
-          - actor: owner
-            do: go to the home screen
+          - actor: guest
+            do: go to the home screen on DoU Home
             path: /
-          - actor: owner
+          - actor: guest
+            do: if the missing-profile banner shows, close it so the promo banner can take its place
+          - actor: guest
             do: close the promo banner
             target: { role: button, name: 't:cloudPromo.dismiss' }
       expect:
-          - actor: owner
+          - actor: guest
             target: { text: 't:cloudPromo.title' }
             assert: { count: 0 }
             within_ms: 5000
-          - actor: owner
+          - actor: guest
             target: { role: tab, name: 't:homePage.tabs.chats' }
             assert: { visible: true }
       e2e:
@@ -527,66 +585,128 @@ scenarios:
       title: Creating a profile from the missing-profile banner takes the banner down
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs a place where the signed-in person has no profile yet (the server answers that none is active); the seeds give every person a profile.
-      actors: [member]
+      status: ready
+      note: Each run makes a place with no profile; the cleanup deletes it.
+      actors: [owner]
       seed: chatting
       given:
-          - member is on home in a place where member has no profile, and the banner shows under the tab row
+          - owner is signed in and home is on the owner's cloud
       steps:
-          - actor: member
+          - actor: owner
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: once the profile step shows, start the app again so the new place is left with no profile
+            path: /
+          - actor: owner
             do: tap the banner's action
             target: { role: button, name: 't:placeProfileBanner.action' }
-          - actor: member
+          - actor: owner
             do: type a name
             target: { label: 't:placeProfileCreate.nameLabel' }
             input: 'nick ${run}'
-          - actor: member
+          - actor: owner
             do: save the profile
             target: { role: button, name: 't:placeProfileCreate.done' }
       expect:
-          - actor: member
+          - actor: owner
             target: { text: { t: placeProfileBanner.title, vars: { place: '*' } } }
             assert: { count: 0 }
             within_ms: 5000
-          - actor: member
+          - actor: owner
             target: { role: button, name: 't:placeProfileBanner.action' }
             assert: { count: 0 }
             within_ms: 5000
-          - actor: member
+          - actor: owner
             target: { role: tab, name: 't:homePage.tabs.all' }
             assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
 
     - id: web.home.home.profile-banner-dismiss
       title: Closing the missing-profile banner lets the room list slide up
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs a place where the signed-in person has no profile yet; the seeds give every person a profile.
-      actors: [member]
+      status: ready
+      note: Each run makes a place with no profile; the cleanup deletes it.
+      actors: [owner]
       seed: chatting
       given:
-          - member is on home in a place where member has no profile, and the banner shows under the tab row
+          - owner is signed in and home is on the owner's cloud
       steps:
-          - actor: member
+          - actor: owner
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: once the profile step shows, start the app again so the new place is left with no profile
+            path: /
+          - actor: owner
             do: close the banner
             target: { role: button, name: 't:placeProfileBanner.dismiss' }
       expect:
-          - actor: member
+          - actor: owner
             target: { role: button, name: 't:placeProfileBanner.action' }
             assert: { count: 0 }
             within_ms: 5000
-          - actor: member
-            target: { testid: room-row }
+          - actor: owner
+            target: { role: tab, name: 't:homePage.tabs.all' }
             assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
 
     - id: web.home.home.cloud-move-card
       title: The link card of a cloud joined without signing in opens the sign-in screen
@@ -644,7 +764,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs an invited place where the member is in no room and has no notes-to-self row in the cloud; the seeded member is in the group room.
+      note: Needs an invited place where the member is in no room and has no notes-to-self row in the cloud; no seed has such a member.
       actors: [member]
       seed: chatting
       given:
@@ -720,7 +840,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs a cloud that has no place at all; the seeded cloud has one.
+      note: The only place can be deleted from the place information screen, but it is not confirmed from code that home then drops the deleted selection and shows the guidance.
       actors: [owner]
       seed: base
       given:
@@ -742,26 +862,26 @@ scenarios:
       title: The relay home of an account that owns no cloud shows the promo banner
       type: empty
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs an account that owns no cloud and already has a profile on the relay place; every seed's owner has a cloud, which hides the banner.
-      actors: [owner]
+      status: ready
+      actors: [guest]
       seed: base
       given:
-          - owner owns no cloud, is on DoU Home and has not closed the promo in the last 24 hours
+          - guest is on a device that is not signed in, owns no cloud and has not closed the promo in the last 24 hours
       steps:
-          - actor: owner
-            do: go to the home screen
+          - actor: guest
+            do: go to the home screen on DoU Home
             path: /
+          - actor: guest
+            do: if the missing-profile banner shows, close it so the promo banner can take its place
       expect:
-          - actor: owner
+          - actor: guest
             target: { text: 't:cloudPromo.title' }
             assert: { visible: true }
             within_ms: 10000
-          - actor: owner
+          - actor: guest
             target: { role: button, name: 't:cloudPromo.action' }
             assert: { visible: true }
-          - actor: owner
+          - actor: guest
             target: { role: group, name: 't:homePage.places' }
             assert: { count: 0 }
 
@@ -936,36 +1056,62 @@ scenarios:
       title: Another person's message moves its room to the top of the list
       type: multi
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs two group rooms with the member in the lower one, so that a move can be seen; the seeds give one room, and the self chat leads the All tab whatever arrives.
+      status: ready
+      note: Each run makes a second room; the cleanup deletes it.
       actors: [owner, member]
       seed: chatting
       given:
-          - owner is on the Groups tab of home with two group rooms listed
-          - member is in the lower of the two rooms
+          - owner and member share the seeded group room
       steps:
           - actor: owner
             do: go to the home screen
             path: /
           - actor: owner
-            do: switch to the Groups tab
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'g${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createChannel.done' }
+          - actor: owner
+            do: send a message in the new room so it is the newer one
+            target: { testid: composer-input }
+            input: 'own ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab and check the new room is listed above the seeded one
             target: { role: tab, name: 't:homePage.tabs.group' }
           - actor: member
-            do: type a message in the lower room
+            do: open the seeded group room
+          - actor: member
+            do: type a message there
             target: { testid: composer-input }
             input: 'news ${run}'
           - actor: member
             do: send it
             target: { testid: composer-send }
           - actor: owner
-            do: read the room rows and note that the room with the new message is now the first
+            do: read the room rows and note that the seeded room is now the first
             target: { testid: room-row }
       expect:
           - actor: owner
             target: { text: 'news ${run}' }
             assert: { visible: true }
             within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: delete the room g${run} from the chat management screen of its place
       e2e:
           - apps/web-e2e/src/specs/room-list-reorder.spec.ts
 
@@ -1084,8 +1230,8 @@ scenarios:
       type: multi
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud with two places and a room in the one not selected; the seeds give one place. The chip's name with a count is the place name joined to an interpolated key (bottomNav.unread).
+      blocked_by: env
+      note: Needs another person's message in a second place; getting a member into a second place takes an invite, and accepting one needs a phone verification code, which the local backend cannot send.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1275,8 +1421,8 @@ scenarios:
       type: restore
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud with two places and the selected one deleted while the app is closed, with its cached row still on the device; the seeds give one place.
+      blocked_by: env
+      note: Needs the selected place deleted while this device has the app closed, so a second signed-in device of the owner, which the run environment cannot set up.
       actors: [owner]
       seed: chatting
       given:
@@ -1482,8 +1628,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a place with well over ten rooms and a resync that reorders more than ten of them at once; the seeds give one room. Whether rows moved or were placed is also not something an assert key can say.
+      blocked_by: tool
+      note: Whether rows moved or were placed is something no assert key can say. The rooms themselves can be created from the UI.
       actors: [owner]
       seed: chatting
       given:
@@ -1508,14 +1654,19 @@ scenarios:
       title: Scrolling a long list pins the tab row under the header
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: Needs a place with more rooms than fit on one screen; the seeds give one room.
+      status: ready
+      note: Each run makes about a dozen rooms; the cleanup deletes them.
       actors: [owner]
       seed: chatting
       given:
-          - owner is on home in a place with several dozen rooms
+          - owner is signed in and home is on the owner's cloud with the seeded place
       steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: create group rooms from the create menu until the list is taller than the screen
+            target: { role: button, name: 't:channelList.createChat' }
           - actor: owner
             do: go to the home screen
             path: /
@@ -1532,6 +1683,9 @@ scenarios:
           - actor: owner
             target: { role: button, name: 't:channelList.createChat' }
             assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: delete every room this run created from the chat management screen of its place
       e2e:
           - apps/web-e2e/src/specs/load/room-list.spec.ts
 
@@ -1539,16 +1693,23 @@ scenarios:
       title: With many places, the selected chip brings itself inside the row
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: Needs a cloud with more places than the row is wide and the last one selected; the seeds give one place. The chip is named by its place name, which the seed would give.
+      status: ready
+      note: Each run makes several places; the cleanup deletes them.
       actors: [owner]
       seed: chatting
       given:
-          - owner's cloud has more places than fit across the row, and the last place is the selected one
+          - owner is signed in and home is on the owner's cloud with the seeded place
       steps:
           - actor: owner
-            do: start the app on the home screen
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: create places one after another, each with a 20 character name and a saved profile, until the place row is wider than the screen; the last one stays selected
+          - actor: owner
+            do: start the app again on the home screen
             path: /
           - actor: owner
             do: look at the place row without scrolling it and find the selected chip
@@ -1557,6 +1718,9 @@ scenarios:
             target: { testid: place-chip-name }
             assert: { visible: true }
             within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: delete every place this run created, one at a time, from its place information screen
 
     - id: web.home.home.member-count-pill-group-only
       title: The member count pill shows only on group rooms with two or more members
@@ -1732,7 +1896,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the chat connection held unverified, which Studio's offline switch does not do; it also needs an account that owns no cloud, which the seeds do not hold.
+      note: Needs the chat connection held unverified, which Studio's offline switch does not do.
       actors: [owner]
       seed: base
       given:
@@ -1939,7 +2103,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an invited place where the member is in no room and has no notes-to-self row in the cloud; the seeded member is in the group room.
+      note: Needs an invited place where the member is in no room and has no notes-to-self row in the cloud; no seed has such a member.
       actors: [member]
       seed: chatting
       given:
@@ -1989,29 +2153,32 @@ scenarios:
       title: A closed promo banner stays away for 24 hours
       type: restore
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: Needs an account that owns no cloud and already has a profile on the relay place. The steps cover the restart inside the 24 hours; the return after them needs the device clock moved, which no tool does.
-      actors: [owner]
+      status: ready
+      note: The steps cover the restart inside the 24 hours; the return after them needs the device clock moved, which no tool does.
+      actors: [guest]
       seed: base
       given:
-          - owner owns no cloud, is on DoU Home and has not closed the promo in the last 24 hours
+          - guest is on a device that is not signed in, owns no cloud and has not closed the promo in the last 24 hours
       steps:
-          - actor: owner
-            do: go to the home screen
+          - actor: guest
+            do: go to the home screen on DoU Home
             path: /
-          - actor: owner
+          - actor: guest
+            do: if the missing-profile banner shows, close it so the promo banner can take its place
+          - actor: guest
             do: close the promo banner
             target: { role: button, name: 't:cloudPromo.dismiss' }
-          - actor: owner
+          - actor: guest
             do: start the app again on the home screen
             path: /
+          - actor: guest
+            do: if the missing-profile banner shows again, close it
       expect:
-          - actor: owner
+          - actor: guest
             target: { role: tab, name: 't:homePage.tabs.chats' }
             assert: { visible: true }
             within_ms: 10000
-          - actor: owner
+          - actor: guest
             target: { text: 't:cloudPromo.title' }
             assert: { count: 0 }
 
@@ -2019,28 +2186,59 @@ scenarios:
       title: A closed missing-profile banner is back after the app starts again
       type: restore
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: Needs a place where the signed-in person has no profile yet; the seeds give every person a profile.
-      actors: [member]
+      status: ready
+      note: Each run makes a place with no profile; the cleanup deletes it.
+      actors: [owner]
       seed: chatting
       given:
-          - member is on home in a place where member has no profile, and the banner shows under the tab row
+          - owner is signed in and home is on the owner's cloud
       steps:
-          - actor: member
+          - actor: owner
             do: go to the home screen
             path: /
-          - actor: member
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: once the profile step shows, start the app again so the new place is left with no profile
+            path: /
+          - actor: owner
             do: close the banner
             target: { role: button, name: 't:placeProfileBanner.dismiss' }
-          - actor: member
+          - actor: owner
             do: start the app again on the home screen
             path: /
       expect:
-          - actor: member
+          - actor: owner
             target: { role: button, name: 't:placeProfileBanner.action' }
             assert: { visible: true }
             within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
 
     - id: web.home.home.foreign-self-chat-row
       title: The previous account's self chat row left over right after an account change does nothing harmful

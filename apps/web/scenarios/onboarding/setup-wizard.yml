@@ -1,0 +1,565 @@
+screen:
+    id: web.onboarding.setup-wizard
+    kind: route
+    route: /onboarding/setup
+    sources:
+        - apps/web/src/app/features/onboarding/pages/SetupWizardPage.tsx
+        - apps/web/src/app/features/onboarding/components/WizardProgress.tsx
+        - apps/web/src/app/features/onboarding/routes.tsx
+    docs: apps/web/docs/feature/onboarding/README.md
+    not_applicable:
+        - type: permission
+          reason: The screen does not check the role; the subscription flow is what is meant to send people here.
+        - type: offline
+          reason: There is no handling of its own for a dropped network; it falls into the save failure toast.
+        - type: multi
+          reason: No other user's action reaches this screen.
+scenarios:
+    - id: web.onboarding.setup-wizard.complete-three-steps
+      title: A subscriber names the cloud, a place and a profile in turn and goes home
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: The wizard follows a subscription payment, which cannot be completed here.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has just subscribed and the new cloud is selected
+      steps:
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the profile name
+            target: { role: textbox, name: 't:setupWizard.profile.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: press done
+            target: { role: button, name: 't:setupWizard.done' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 'p${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.onboarding.setup-wizard.step3-profile-lands-in-new-place
+      title: The profile set in step three is saved in the place made in step two
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next and wait for the profile step
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the profile name
+            target: { role: textbox, name: 't:setupWizard.profile.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: press done and wait for home
+            target: { role: button, name: 't:setupWizard.done' }
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+      expect:
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { value: 'n${run}' }
+            within_ms: 10000
+
+    - id: web.onboarding.setup-wizard.step2-switches-into-place
+      title: Step two moves into the place it created before showing step three
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+      expect:
+          - actor: owner
+            target: { text: { t: setupWizard.profile.title, vars: { place: 'p${run}' } } }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: textbox, name: 't:setupWizard.profile.nameLabel' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:setupWizard.saveError' }
+            assert: { count: 0 }
+
+    - id: web.onboarding.setup-wizard.pick-photo
+      title: A user picks a photo for the place and for the profile
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on a file upload for the photos, and each photo is picked through the system file chooser, which the Studio tools cannot drive.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: press the avatar and choose a small image in the file chooser
+            target: { role: button, name: 't:setupWizard.place.photoLabel' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: press the avatar and choose a small image in the file chooser
+            target: { role: button, name: 't:setupWizard.profile.photoLabel' }
+          - actor: owner
+            do: type the profile name
+            target: { role: textbox, name: 't:setupWizard.profile.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: press done
+            target: { role: button, name: 't:setupWizard.done' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { text: 't:setupWizard.saveError' }
+            assert: { count: 0 }
+
+    - id: web.onboarding.setup-wizard.empty-name-disabled
+      title: The next button stays off while the name is empty
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type only spaces into the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: '   '
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:setupWizard.next' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: heading, name: 't:setupWizard.cloud.title' }
+            assert: { visible: true }
+
+    - id: web.onboarding.setup-wizard.save-failed-stays
+      title: A step that fails to save shows an error toast and stays on that step
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Each step saves over the chat connection, which Studio's offline switch does not cut, and no control makes the server refuse the save.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in on a cloud they own and the save of step one is going to fail
+      steps:
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+      expect:
+          - actor: owner
+            target: { text: 't:setupWizard.saveError' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            assert: { value: 'c${run}' }
+
+    - id: web.onboarding.setup-wizard.switch-failed-retry-no-second-place
+      title: Retrying after a failed switch does not create a second place
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs the place create to succeed and the switch that follows to fail once, which the Studio tools cannot inject.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on step two of the wizard and the first switch into the new place is going to fail
+      steps:
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next and wait for the error toast
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: press next again
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+      expect:
+          - actor: owner
+            target: { role: button, name: 'p${run}' }
+            assert: { count: 1 }
+            within_ms: 10000
+
+    - id: web.onboarding.setup-wizard.name-over-20
+      title: A name over twenty characters shows an error and blocks the next step
+      type: boundary
+      priority: P1
+      status: ready
+      note: The error line reuses the hint's own text, so the over-limit state is read from the disabled button.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type a cloud name of twenty-one characters
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'abcdefghijklmnopqrstu'
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            assert: { value: 'abcdefghijklmnopqrstu' }
+          - actor: owner
+            target: { text: { t: setupWizard.nameTooLong, vars: { max: 20 } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:setupWizard.next' }
+            assert: { enabled: false }
+
+    - id: web.onboarding.setup-wizard.close-from-step2-goes-home
+      title: Closing on step two or three goes to home
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: press the close button on step two and check that home shows
+            target: { role: button, name: Close }
+          - actor: owner
+            do: open the setup wizard by address again
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next and wait for the profile step
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: press the close button on step three
+            target: { role: button, name: Close }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: textbox, name: 't:setupWizard.profile.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.onboarding.setup-wizard.earlier-steps-stay-done
+      title: After a failure the finished steps stay done and a retry resumes where it stopped
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Needs a later step to fail once, which the Studio tools cannot inject; the saves run over the chat connection that the offline switch does not cut.
+      actors: [owner]
+      seed: base
+      given:
+          - owner has finished step one and the save of step two is going to fail once
+      steps:
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next and wait for the error toast
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: press next again
+            target: { role: button, name: 't:setupWizard.next' }
+      expect:
+          - actor: owner
+            target: { role: textbox, name: 't:setupWizard.profile.nameLabel' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.onboarding.setup-wizard.image-size-error
+      title: A photo that is too large shows the size error toast
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The photo is picked through the system file chooser, which the Studio tools cannot drive; it needs an image file over the size limit.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is on step two of the wizard
+      steps:
+          - actor: owner
+            do: press the avatar and choose an image over the size limit
+            target: { role: button, name: 't:setupWizard.place.photoLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:setupWizard.imageSizeError' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.onboarding.setup-wizard.step1-no-close
+      title: Step one has no close button
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:setupWizard.cloud.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: Close }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:common.back' }
+            assert: { count: 0 }
+
+    - id: web.onboarding.setup-wizard.back-from-step3-recreates-place
+      title: Going back from step three and confirming step two again creates one more place
+      type: navigation
+      priority: P2
+      status: ready
+      note: Each run leaves two more places in the cloud; the place cap does not apply in dev and local builds.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the setup wizard by address
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next and wait for the profile step
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: press the back button
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: press next again on step two and wait for the profile step
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: press the close button
+            target: { role: button, name: Close }
+      expect:
+          - actor: owner
+            target: { role: button, name: 'p${run}' }
+            assert: { count: 2 }
+            within_ms: 15000
+
+    - id: web.onboarding.setup-wizard.reload-mid-wizard
+      title: A reload in the middle of the wizard loses the draft
+      type: restore
+      priority: P2
+      status: undefined
+      note: No policy says whether the draft should survive a reload.
+      actors: [owner]
+      seed: base
+
+    - id: web.onboarding.setup-wizard.wizard-does-not-mark-onboarding
+      title: Finishing the wizard does not change the done mark of the first-run tour
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and home shows a cloud they own
+      steps:
+          - actor: owner
+            do: open settings by address
+            path: /mypage/settings
+          - actor: owner
+            do: tap view onboarding again so the tour is marked as not done
+            target: { role: button, name: 't:mypage.viewOnboarding' }
+          - actor: owner
+            do: open the setup wizard by address without finishing the tour
+            path: /onboarding/setup
+          - actor: owner
+            do: type the cloud name
+            target: { role: textbox, name: 't:setupWizard.cloud.nameLabel' }
+            input: 'c${run}'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:setupWizard.place.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press next and wait for the profile step
+            target: { role: button, name: 't:setupWizard.next' }
+          - actor: owner
+            do: type the profile name
+            target: { role: textbox, name: 't:setupWizard.profile.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: press done
+            target: { role: button, name: 't:setupWizard.done' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: Onboarding }
+            assert: { visible: true }
+            within_ms: 15000
+      cleanup:
+          - actor: owner
+            do: close the tour with its skip button
+            target: { role: button, name: SKIP }

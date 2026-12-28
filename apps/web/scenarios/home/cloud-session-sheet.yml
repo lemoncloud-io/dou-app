@@ -166,20 +166,46 @@ scenarios:
       title: A switch to a cloud whose approval was revoked signs the browser out with a toast
       type: error
       priority: P0
-      status: blocked
-      blocked_by: seed
-      note: Needs a browser session that another device approved for one cloud through a device pairing, and that approval revoked afterwards; no seed holds a paired session.
+      status: ready
+      note: Each run signs guest in through pairing and revokes it.
       actors: [guest, owner]
       seed: base
       given:
-          - guest's browser was approved for the owner's cloud through a device pairing
-          - guest's home shows DoU Home, not the cloud
+          - owner is signed in on their own cloud
+          - guest is on a device that is not signed in
       steps:
+          - actor: guest
+            do: open the screen that shows a sign-in number and read the 8 digits
+            path: /mypage/login/pair
           - actor: owner
-            do: open device management
+            do: go to the home screen on the own cloud
+            path: /
+          - actor: owner
+            do: open the screen that approves another device
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the 8 digits guest reads out
+            target: { label: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: choose to pick the clouds to link
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: link the one checked cloud, the own cloud
+            target: { testid: pairing-approve-pick-submit }
+          - actor: guest
+            do: wait for the signed-in screen and press its start button
+            target: { role: button, name: 't:pairing.done.start' }
+          - actor: guest
+            do: open the cloud list and switch back to DoU Home
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: open the signed-in devices screen
             path: /mypage/devices
           - actor: owner
-            do: revoke the approval given to guest's browser
+            do: sign out the row of guest's device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm signing it out
           - actor: guest
             do: go to the home screen
             path: /
@@ -187,7 +213,7 @@ scenarios:
             do: open the cloud list from the header
             target: { role: button, name: 't:homePage.switchCloud' }
           - actor: guest
-            do: tap the row of the approved cloud
+            do: tap the row of the approved cloud, unless the sign-out toast already showed
       expect:
           - actor: guest
             target: { text: 't:pairing.cloud.ended' }
@@ -309,8 +335,8 @@ scenarios:
       type: happy
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud joined on this device without signing in (a device-only record) on a signed-in account; no seed holds one.
+      blocked_by: env
+      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
       actors: [member]
       seed: base
       given:
@@ -518,7 +544,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: The section of its own is drawn only with feature.auth.guestCloudSave off, and that flag is on in every stage (with it on, approved clouds fold into Invited clouds under a tag); it also needs a browser approved through a device pairing.
+      note: The section of its own is drawn only with feature.auth.guestCloudSave off, and that flag is on in every stage (with it on, approved clouds fold into Invited clouds under a tag).
       actors: [guest]
       seed: base
       given:
@@ -545,8 +571,8 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud joined on this device without signing in (a device-only record); no seed holds one.
+      blocked_by: env
+      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
       actors: [guest]
       seed: base
       given:
@@ -579,14 +605,35 @@ scenarios:
       title: A cloud opened by pairing carries the only-this-one-is-linked tag and no Link button
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs a browser session that another device approved for one cloud through a device pairing; no seed holds one.
-      actors: [guest]
+      status: ready
+      note: Each run signs guest's device in through pairing; the cleanup signs it out.
+      actors: [guest, owner]
       seed: base
       given:
-          - guest's browser was approved for one cloud through a device pairing
+          - owner is signed in on their own cloud
+          - guest is on a device that is not signed in
       steps:
+          - actor: guest
+            do: open the screen that shows a sign-in number and read the 8 digits
+            path: /mypage/login/pair
+          - actor: owner
+            do: go to the home screen on the own cloud
+            path: /
+          - actor: owner
+            do: open the screen that approves another device
+            path: /mypage/pairing/approve
+          - actor: owner
+            do: type the 8 digits guest reads out
+            target: { label: 't:pairing.approve.codeLabel' }
+          - actor: owner
+            do: choose to pick the clouds to link
+            target: { role: button, name: 't:pairing.approve.oneCloud' }
+          - actor: owner
+            do: link the one checked cloud, the own cloud
+            target: { testid: pairing-approve-pick-submit }
+          - actor: guest
+            do: wait for the signed-in screen and press its start button
+            target: { role: button, name: 't:pairing.done.start' }
           - actor: guest
             do: go to the home screen
             path: /
@@ -601,6 +648,15 @@ scenarios:
           - actor: guest
             target: { role: button, name: 't:guestCloud.list.move' }
             assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the signed-in devices screen
+            path: /mypage/devices
+          - actor: owner
+            do: sign out the row of guest's device
+            target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: owner
+            do: confirm signing it out
       e2e:
           - apps/web-e2e/src/specs/cloud-list-kinds.spec.ts
 
@@ -1001,8 +1057,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud joined on this device without signing in (a device-only record) on a signed-in account; no seed holds one. The run also needs the Studio window at a desktop width; the device name to set is not fixed here.
+      blocked_by: env
+      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send. The run also needs the Studio window at a desktop width; the device name to set is not fixed here.
       actors: [member]
       seed: base
       given:

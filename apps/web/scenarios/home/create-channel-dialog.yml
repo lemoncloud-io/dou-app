@@ -366,7 +366,7 @@ scenarios:
       type: multi
       priority: P2
       status: blocked
-      blocked_by: seed
+      blocked_by: env
       note: Needs the owner signed in on a second device to delete the place, and a cloud whose only place it is; with another place left home falls back to it and the dialog stays open.
       actors: [owner, owner-other-device]
       seed: chatting

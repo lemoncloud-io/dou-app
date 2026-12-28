@@ -163,16 +163,28 @@ scenarios:
       title: With no place profile the name slot shows the set up your profile label
       type: empty
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs a selected place where the user has neither a profile name nor a profile photo; a place made from the create dialog forces the profile step, so no seed or UI path leaves one empty.
+      status: ready
+      note: Each run makes a place with no profile; the cleanup deletes it.
       actors: [owner]
       seed: base
       given:
-          - owner is signed in and has no profile name or photo in the selected place
+          - owner is signed in and home is on the owner's cloud
       steps:
           - actor: owner
             do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: once the profile step shows, start the app again so the new place is left with no profile
             path: /
           - actor: owner
             do: open the profile menu from the header avatar
@@ -181,6 +193,25 @@ scenarios:
           - actor: owner
             target: { text: 't:homePage.setupProfile' }
             assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: with the new place selected, open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the place information screen by address
+            path: /place/:placeId/settings/detail
+          - actor: owner
+            do: press the delete row
+            target: { role: button, name: 't:placeDetail.delete' }
+          - actor: owner
+            do: confirm deleting the new place
+            target: { role: button, name: 't:placeDelete.dialog.confirm' }
 
     - id: web.home.profile-menu.tier-pro
       title: A valid subscription or an active cloud shows PRO
@@ -446,7 +477,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an owned cloud with no place, so the session has no selected place; every seed has one.
+      note: Needs an owned cloud with no selected place; the only place can be deleted from the UI, but it is not confirmed from code that the deleted selection is then dropped.
       actors: [owner]
       seed: base
       given:

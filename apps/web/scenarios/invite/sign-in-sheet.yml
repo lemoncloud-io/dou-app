@@ -23,9 +23,9 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs the app shell's Google sign-in and a phone verification code for the accept that follows, neither of which the local run has; it also needs an unused cloud room invite.
+      note: Needs the app shell's Google sign-in and a phone verification code for the accept that follows, neither of which the local run has.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee is not signed in and has the link of an unused cloud room invite sent to their number
           - the page runs where Google sign-in is offered
@@ -57,9 +57,9 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs the app shell's Apple sign-in and a phone verification code for the accept that follows, neither of which the local run has; it also needs an unused cloud room invite.
+      note: Needs the app shell's Apple sign-in and a phone verification code for the accept that follows, neither of which the local run has.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee is not signed in and has the link of an unused cloud room invite sent to their number
           - the page runs where Apple sign-in is offered
@@ -91,9 +91,9 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs two phone verification codes, which the local backend cannot send; it also needs an unused cloud room invite.
+      note: Needs two phone verification codes, which the local backend cannot send.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee is not signed in and has the link of an unused cloud room invite sent to their number
       steps:
@@ -133,9 +133,9 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs the app shell's provider sign-in to be started and then cancelled or failed, which the local run does not have; it also needs an unused cloud room invite.
+      note: Needs the app shell's provider sign-in to be started and then cancelled or failed, which the local run does not have.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee is not signed in and has the link of an unused cloud room invite
           - the page runs where Google sign-in is offered
@@ -203,13 +203,11 @@ scenarios:
       title: The phone sign-in field is not filled with the invited number
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: Needs an unused cloud room invite sent to a phone number, with its link; the seeds hold no cloud invite.
+      status: ready
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee is not signed in and has the link of an unused cloud room invite sent to a phone number
+          - invitee is not signed in and holds the unused room invite of the seed; the code is that invite's code and the backend is the address of the cloud that issued it
       steps:
           - actor: invitee
             do: open the cloud invite link
@@ -238,9 +236,9 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: The Google and Apple buttons are drawn only where the app shell offers provider sign-in, and one must stay in progress; the local run has neither. It also needs an unused cloud room invite.
+      note: The Google and Apple buttons are drawn only where the app shell offers provider sign-in, and one must stay in progress; the local run has neither.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee is not signed in and has the link of an unused cloud room invite
           - the page runs where Google and Apple sign-in are offered

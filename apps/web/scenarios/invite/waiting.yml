@@ -17,7 +17,9 @@ scenarios:
       title: The sender cancels the invite through the confirm dialog and lands on home
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -60,12 +62,12 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: The accept needs a phone verification code, which the local backend cannot send.
+      note: The accept needs a phone verification code, which the local backend cannot send. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - owner has the waiting screen of the seeded invite open
-          - invitee is a guest who has the link of the seeded unused invite
+          - owner has the waiting screen of a relay invite open
+          - invitee is a guest who has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the invite link
@@ -87,7 +89,9 @@ scenarios:
       title: A pending invite shows the guidance and the validity clock
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -127,7 +131,9 @@ scenarios:
       title: Sending the invite again replaces the screen with the new invite's waiting screen
       type: happy
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -193,11 +199,11 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: Needs the server to fail the invite cancel, which travels over the chat socket that Studio's offline switch does not cut.
+      note: Needs the server to fail the invite cancel, which travels over the chat socket that Studio's offline switch does not cut. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [owner]
       seed: invite-waiting
       given:
-          - owner has the waiting screen of the seeded invite open and the cancel will fail
+          - owner has the waiting screen of a relay invite open and the cancel will fail
       steps:
           - actor: owner
             do: press the cancel invite link under the waiting block
@@ -267,12 +273,12 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: The accept needs a phone verification code, which the local backend cannot send.
+      note: The accept needs a phone verification code, which the local backend cannot send. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - owner has the waiting screen of the seeded invite open
-          - invitee is a guest who has the link of the seeded unused invite
+          - owner has the waiting screen of a relay invite open
+          - invitee is a guest who has the link of an unused relay invite
       steps:
           - actor: invitee
             do: open the invite link
@@ -290,8 +296,9 @@ scenarios:
       title: When the other person declines, the screen shows the decline notice with invite again and cancel
       type: multi
       priority: P1
-      status: ready
-      note: The screen asks for the state every thirty seconds, so the wait may take that long.
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner, invitee]
       seed: invite-waiting
       given:
@@ -335,7 +342,9 @@ scenarios:
       title: Back returns to the screen the reader came from
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -369,7 +378,9 @@ scenarios:
       title: The screen of a canceled invite leaves for home
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -409,7 +420,9 @@ scenarios:
       title: The sent invite row on home opens this screen
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -487,8 +500,9 @@ scenarios:
       title: With no record of the recipient on this device, the reissue says it cannot be done
       type: error
       priority: P2
-      status: ready
-      note: The seeded invite was not sent from the device under test, so the device holds no record of the number.
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite sent from another device by an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -632,8 +646,9 @@ scenarios:
       title: Canceling a declined invite only removes it from the list
       type: restore
       priority: P2
-      status: ready
-      note: That no cancel is sent cannot be seen on screen; the dialog wording and the row staying gone after a reload are what is checked.
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner, invitee]
       seed: invite-waiting
       given:
@@ -686,11 +701,11 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the page hidden and shown again, which the Studio tools cannot drive reliably, and the thirty second poll would hide the difference.
+      note: Needs the page hidden and shown again, which the Studio tools cannot drive reliably, and the thirty second poll would hide the difference. It also needs a relay invite, which no seed holds and only an inviter with a verified phone number can issue.
       actors: [owner, invitee]
       seed: invite-waiting
       given:
-          - owner has the waiting screen of the seeded invite open, then puts the window in the background
+          - owner has the waiting screen of a relay invite open, then puts the window in the background
           - invitee declines the invite while it is in the background
       steps:
           - actor: owner

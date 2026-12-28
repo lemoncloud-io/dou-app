@@ -72,8 +72,8 @@ scenarios:
       type: permission
       priority: P0
       status: blocked
-      blocked_by: seed
-      note: Needs a device record of a cloud that a different account linked, and a link or notification that leads into that cloud; no seed holds either.
+      blocked_by: env
+      note: Needs a device record of a cloud a different account linked, which takes a sign-in the local backend cannot finish, and a link or notification that leads into that cloud.
       actors: [stranger]
       seed: base
       given:

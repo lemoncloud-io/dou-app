@@ -22,9 +22,9 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Needs a phone verification code for a number other than the invited one, which the local backend cannot send; it also needs an unused cloud room invite, which no seed holds.
+      note: Needs a phone verification code for a number other than the invited one, which the local backend cannot send.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee has the link of an unused cloud room invite that carries no last four digits to check against
           - invitee proves a number that is not the invited one
@@ -220,16 +220,15 @@ scenarios:
       title: An ended invite shows the ended-invite title with OK
       type: error
       priority: P1
-      status: blocked
-      blocked_by: seed
-      note: Needs a cloud invite link, with its backend address, whose invite has ended; the seeds hold no cloud invite. On the read the same copy is drawn by the accept page's own notice.
+      status: ready
+      note: The run reaches the ended-invite copy with a refused code, not with an invite that ran out; the read draws the same copy from the accept page's own notice.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee has the link of a cloud room invite that has ended
+          - invitee has the cloud address of the seed's unused room invite and a made-up code, which the cloud refuses on the read the way it refuses an ended invite
       steps:
           - actor: invitee
-            do: open the ended cloud invite link
+            do: open a cloud invite link that carries a made-up code
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
       expect:
           - actor: invitee
@@ -253,8 +252,8 @@ scenarios:
       type: permission
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs an unused cloud room invite issued by the owner, with its link; the seeds hold no cloud invite.
+      blocked_by: env
+      note: The dialog comes from the server refusing the owner when the number is checked, and the check needs a phone verification code, which the local backend cannot send.
       actors: [owner]
       seed: chatting
       given:
@@ -358,9 +357,9 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs the server to refuse the accept because the cloud was released or deleted, which the Studio tools cannot inject; it also needs a cloud invite, which no seed holds.
+      note: Needs the server to refuse the accept because the cloud was released or deleted, which the Studio tools cannot inject.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
           - invitee has the link of a cloud room invite whose cloud has been released or deleted
       steps:
@@ -412,16 +411,15 @@ scenarios:
       title: The read-error notice leaves for home once, whether by OK or by the dialog closing
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: seed
-      note: Needs a cloud invite link, with its backend address, whose invite has ended; the seeds hold no cloud invite. Leaving once is seen as a single home screen with no second one behind it.
+      status: ready
+      note: Leaving once is seen as a single home screen with no second one behind it. The notice is raised with a refused code.
       actors: [invitee]
-      seed: chatting
+      seed: invite-waiting
       given:
-          - invitee has the link of a cloud room invite that has ended
+          - invitee has the cloud address of the seed's unused room invite and a made-up code, which the cloud refuses on the read the way it refuses an ended invite
       steps:
           - actor: invitee
-            do: open the ended cloud invite link
+            do: open a cloud invite link that carries a made-up code
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
           - actor: invitee
             do: press OK on the notice

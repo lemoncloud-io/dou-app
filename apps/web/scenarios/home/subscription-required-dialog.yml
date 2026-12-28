@@ -25,7 +25,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); the seeded owner's cloud makes them PRO.
+      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); no seed has such an owner.
       actors: [owner]
       seed: base
       given:
@@ -58,7 +58,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); the seeded owner's cloud makes them PRO. The PRO half, where the create dialog opens instead, runs in the create menu's own scenario.
+      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); no seed has such an owner. The PRO half, where the create dialog opens instead, runs in the create menu's own scenario.
       actors: [owner]
       seed: base
       given:
@@ -95,7 +95,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs an owner who reads as free tier on a cloud they own; the seeded owner's cloud makes them PRO. The dimmed area in SubscriptionRequiredDialog.tsx has no accessible name, so the outside tap is described without a target.
+      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); no seed has such an owner. The dimmed area in SubscriptionRequiredDialog.tsx has no accessible name, so the outside tap is described without a target.
       actors: [owner]
       seed: base
       given:

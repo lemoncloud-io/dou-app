@@ -1,0 +1,1862 @@
+screen:
+    id: web.notifications.inbox
+    kind: route
+    route: /notifications
+    sources:
+        - apps/web/src/app/features/notifications/pages/NotificationsPage.tsx
+        - apps/web/src/app/features/notifications/components/NotificationListItem.tsx
+        - apps/web/src/app/features/notifications/hooks/useNotificationActions.tsx
+        - apps/web/src/app/features/notifications/hooks/useNotificationSelection.ts
+        - apps/web/src/app/features/notifications/hooks/useNotificationFeed.ts
+        - apps/web/src/app/features/notifications/utils/roomNotifications.ts
+    overlays:
+        - delete-confirm
+    docs: apps/web/docs/feature/notifications/README.md
+scenarios:
+    - id: web.notifications.inbox.open-item
+      title: Tapping a notification marks it read and goes to its message
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: tap the notification of the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: check that the group room opened with the message on screen, then press back in the room header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+            assert: { enabled: false }
+            within_ms: 5000
+
+    - id: web.notifications.inbox.switch-tab
+      title: The five tabs each show the notifications of their kind
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create chat menu
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the 1:1 chat entry
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+          - actor: owner
+            do: pick the member in the list, which opens the 1:1 room
+          - actor: owner
+            do: type a first message so the room is listed for both
+            target: { testid: composer-input }
+            input: 'hi ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: leave the room for the home screen
+            path: /
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+          - actor: member
+            do: open the 1:1 room with the owner, not the notes room
+            target: { testid: room-row }
+          - actor: member
+            do: type a message
+            target: { testid: composer-input }
+            input: 'dm ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen and check that the All tab lists both messages
+            path: /notifications
+          - actor: owner
+            do: switch to the Groups tab and check that only the mention is listed
+            target: { role: tab, name: 't:notifications.inbox.tabs.group' }
+          - actor: owner
+            do: switch to the 1:1 tab and check that only the 1:1 message is listed
+            target: { role: tab, name: 't:notifications.inbox.tabs.dm' }
+          - actor: owner
+            do: switch to the Threads tab and check that it shows its empty state
+            target: { role: tab, name: 't:notifications.inbox.tabs.thread' }
+          - actor: owner
+            do: switch to the Mentions tab
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+            assert: { selected: true }
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'dm ${run}' }
+            assert: { count: 0 }
+
+    - id: web.notifications.inbox.mark-all-read-current-tab
+      title: Mark all read reads only the notifications of the current tab
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create chat menu
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the 1:1 chat entry
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+          - actor: owner
+            do: pick the member in the list, which opens the 1:1 room
+          - actor: owner
+            do: type a first message so the room is listed for both
+            target: { testid: composer-input }
+            input: 'hi ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: leave the room for the home screen
+            path: /
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+          - actor: member
+            do: open the 1:1 room with the owner, not the notes room
+            target: { testid: room-row }
+          - actor: member
+            do: type a message
+            target: { testid: composer-input }
+            input: 'dm ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:notifications.inbox.tabs.dm' }
+          - actor: owner
+            do: press mark all read
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+          - actor: owner
+            do: check that mark all read is now off on the 1:1 tab, then switch to the Mentions tab
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+            assert: { text: '1' }
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+            assert: { enabled: true }
+
+    - id: web.notifications.inbox.select-and-delete
+      title: Deleting picked notifications closes selection mode
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: press delete in the action bar
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 1 } } }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:notifications.inbox.deleteConfirm.confirm' }
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.cancel' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:notifications.inbox.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:notifications.inbox.deleted' }
+            assert: { visible: true }
+
+    - id: web.notifications.inbox.sign-out-clears-overlay
+      title: Signing out clears the read and delete marks so the next account starts fresh
+      type: restore
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: Leans on signing in again after the logout (Google, Apple or a phone code, none of which finish on the local backend) to see the inbox of the next account.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has a deleted notification of a mention from member
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the logout row
+            target: { text: 't:mypage.logout' }
+          - actor: owner
+            do: confirm the logout
+            target: { role: button, name: 't:mypage.logoutDialog.confirm' }
+          - actor: owner
+            do: sign in again and open the notifications screen
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { count: 1 }
+            within_ms: 10000
+
+    - id: web.notifications.inbox.place-switch-reads-that-place
+      title: Switching the place shows only that place's notifications
+      type: restore
+      priority: P0
+      status: ready
+      note: Each run leaves one more place in the cloud; the place cap does not apply in dev and local builds.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen and check that the mention is listed
+            path: /notifications
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the new place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button and wait for the profile step
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: type the profile name for the new place
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'm${run}'
+          - actor: owner
+            do: press the done button of the profile step, which leaves the new place selected
+            target: { role: button, name: 't:placeProfileCreate.done' }
+          - actor: owner
+            do: open the notifications screen and check that it shows the empty state of the new place
+            path: /notifications
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: tap the chip of the first, seeded place in the place row
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:notifications.inbox.empty.none' }
+            assert: { count: 0 }
+
+    - id: web.notifications.inbox.unread-only
+      title: Unread only narrows the list to unread notifications
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the first message
+            target: { testid: composer-input }
+            input: 'first ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: type an at sign into the composer again
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the second message
+            target: { testid: composer-input }
+            input: 'second ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the first message
+            target: { text: 'first ${run}' }
+          - actor: owner
+            do: mark it read
+            target: { role: button, name: { t: notifications.inbox.markRead, vars: { count: 1 } } }
+          - actor: owner
+            do: leave selection mode
+            target: { role: button, name: 't:notifications.inbox.cancel' }
+          - actor: owner
+            do: turn unread only on
+            target: { role: button, name: 't:notifications.inbox.unreadOnly' }
+      expect:
+          - actor: owner
+            target: { text: 'second ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 'first ${run}' }
+            assert: { count: 0 }
+
+    - id: web.notifications.inbox.select-and-mark-read
+      title: Marking picked notifications read keeps selection mode and the picks
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: mark the pick read
+            target: { role: button, name: { t: notifications.inbox.markRead, vars: { count: 1 } } }
+      expect:
+          - actor: owner
+            target: { role: heading, name: { t: notifications.inbox.selectedCount, vars: { count: 1 } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.markReadNone' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 1 } } }
+            assert: { enabled: true }
+          - actor: owner
+            target: { text: { t: notifications.inbox.markedRead, vars: { count: 1 } } }
+            assert: { visible: true }
+
+    - id: web.notifications.inbox.undo-toast
+      title: Undo on the toast puts back only what was changed
+      type: happy
+      priority: P1
+      status: ready
+      note: The toast lasts three seconds, so undo has to be pressed right after the action.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the first message
+            target: { testid: composer-input }
+            input: 'first ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: type an at sign into the composer again
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the second message
+            target: { testid: composer-input }
+            input: 'second ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the first message
+            target: { text: 'first ${run}' }
+          - actor: owner
+            do: mark it read
+            target: { role: button, name: { t: notifications.inbox.markRead, vars: { count: 1 } } }
+          - actor: owner
+            do: leave selection mode and wait for that toast to go away
+            target: { role: button, name: 't:notifications.inbox.cancel' }
+          - actor: owner
+            do: press mark all read, which changes only the second message
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+          - actor: owner
+            do: press undo on the toast at once
+            target: { role: button, name: 't:notifications.inbox.undo' }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+            assert: { text: '1' }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+            assert: { enabled: true }
+
+    - id: web.notifications.inbox.long-press-starts-selection
+      title: A long press starts selection mode with that row picked
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A long press is a held pointer, which the Studio click tool cannot make.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has an unread notification of a mention from member on the notifications screen
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: long press the notification row
+            target: { text: 'ping ${run}' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: { t: notifications.inbox.selectedCount, vars: { count: 1 } } }
+            assert: { visible: true }
+
+    - id: web.notifications.inbox.open-reaction-item
+      title: A reaction notification goes to my message that was reacted to
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Giving a first reaction needs a long press on the message bubble, which the Studio click tool cannot make.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has sent a message in the seeded group room and is not inside it
+      steps:
+          - actor: member
+            do: open the seeded group room, long press the owner's message and pick a quick reaction
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: tap the reaction notification
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.notifications.inbox.open-thread-item
+      title: A thread notification goes to that reply inside the thread
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Starting a thread needs a long press on the message bubble, which the Studio click tool cannot make.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has sent a message in the seeded group room and is not inside it
+      steps:
+          - actor: member
+            do: open the seeded group room, long press the owner's message, open its thread and send a reply
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: tap the thread notification
+      expect:
+          - actor: owner
+            target: { text: 't:chat.thread.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.notifications.inbox.nothing-at-all
+      title: With no notifications the empty state shows without the filter row or Select
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on the owner's cloud with the seeded place selected, and nobody has mentioned or answered the owner
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { text: 't:notifications.inbox.empty.none' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.select' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.unreadOnly' }
+            assert: { count: 0 }
+
+    - id: web.notifications.inbox.empty-tab
+      title: An empty tab shows an empty state that names the tab
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:notifications.inbox.tabs.dm' }
+      expect:
+          - actor: owner
+            target: { text: { t: notifications.inbox.empty.tab, vars: { tab: '*' } } }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:notifications.inbox.empty.tabHint.dm' }
+            assert: { visible: true }
+
+    - id: web.notifications.inbox.nothing-unread
+      title: When unread only leaves nothing, a way to show all notifications appears
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: press mark all read
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+          - actor: owner
+            do: turn unread only on
+            target: { role: button, name: 't:notifications.inbox.unreadOnly' }
+      expect:
+          - actor: owner
+            target: { text: 't:notifications.inbox.empty.unread' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.empty.showAll' }
+            assert: { visible: true }
+
+    - id: web.notifications.inbox.muted-room-mentions-only
+      title: A room that is off or mentions-only files only mentions
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create chat menu
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the 1:1 chat entry
+            target: { role: menuitem, name: 't:channelList.createDirect' }
+          - actor: owner
+            do: pick the member in the list, which opens the 1:1 room
+          - actor: owner
+            do: type a first message so the room is listed for both
+            target: { testid: composer-input }
+            input: 'hi ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: open the room notification setting
+            target: { text: 't:chat.settings.roomNotification' }
+          - actor: owner
+            do: turn the notifications of the 1:1 room off
+            target: { role: radio, name: 't:chat.settings.notifyMode.none' }
+          - actor: owner
+            do: leave for the home screen
+            path: /
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the 1:1 tab
+            target: { role: tab, name: 't:homePage.tabs.dm' }
+          - actor: member
+            do: open the 1:1 room with the owner, not the notes room
+            target: { testid: room-row }
+          - actor: member
+            do: type a message
+            target: { testid: composer-input }
+            input: 'dm ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'dm ${run}' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open the 1:1 room with the member and set its notifications back to all messages in the room settings
+
+    - id: web.notifications.inbox.own-messages-excluded
+      title: My own messages never become notifications
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: owner
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: owner
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: owner
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'mine ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: leave the room for the home screen
+            path: /
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'theirs ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { text: 'theirs ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'mine ${run}' }
+            assert: { count: 0 }
+
+    - id: web.notifications.inbox.notes-room-excluded
+      title: The notes room stays out of the notifications
+      type: permission
+      priority: P1
+      status: ready
+      note: Everything in the notes room is the owner's own, so it would be left out on that ground too.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message
+            target: { testid: composer-input }
+            input: 'note ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { text: 'note ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:notifications.inbox.empty.none' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.notifications.inbox.works-from-cache
+      title: While disconnected the notifications still show from cached messages
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts only the page's own requests and leaves the chat connection up, so it cannot show that the list comes from the cache alone.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has received a mention from member and has it cached
+      steps:
+          - actor: owner
+            do: cut the network, the chat connection included
+            studio: { net: offline }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.notifications.inbox.new-mention-arrives
+      title: A new mention appears at the top while the screen is open
+      type: multi
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected
+      steps:
+          - actor: owner
+            do: open the notifications screen and wait for the empty state
+            path: /notifications
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+            assert: { text: '1' }
+            within_ms: 5000
+
+    - id: web.notifications.inbox.mention-edited-away
+      title: A notification goes away when its mention is edited out
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Editing a message needs a long press on the message bubble, which the Studio click tool cannot make.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has a notification of a mention from member on the notifications screen
+      steps:
+          - actor: member
+            do: long press the mention in the room, pick edit, remove the mention and save
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.notifications.inbox.message-deleted-removes-item
+      title: A notification goes away when its message is deleted
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Deleting a sent message needs a long press on the message bubble, which the Studio click tool cannot make.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has a notification of a mention from member on the notifications screen
+      steps:
+          - actor: member
+            do: long press the mention in the room and delete it
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.notifications.inbox.read-on-other-device
+      title: Reading a room on another device marks its top-level notifications read
+      type: multi
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: Leans on the same account being signed in on a second device, which the run environment cannot set up.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in on two devices and has an unread mention from member on the first
+      steps:
+          - actor: owner
+            do: open the notifications screen on the first device
+            path: /notifications
+          - actor: owner
+            do: open the seeded group room on the second device and read it
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+            assert: { enabled: false }
+            within_ms: 15000
+
+    - id: web.notifications.inbox.back-restores-tab-and-scroll
+      title: Coming back from a notification shows the tab, filter and scroll position that were left
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the first message
+            target: { testid: composer-input }
+            input: 'oldest ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: send ten more messages the same way, each mentioning everyone, with the texts middle 1 to middle 10 followed by the run id
+            target: { testid: composer-input }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the last message
+            target: { testid: composer-input }
+            input: 'newest ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: switch to the Mentions tab
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+          - actor: owner
+            do: scroll the list to the bottom and tap the oldest notification
+            target: { text: 'oldest ${run}' }
+          - actor: owner
+            do: press back in the room header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+            assert: { selected: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'oldest ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'newest ${run}' }
+            assert: { visible: false }
+
+    - id: web.notifications.inbox.bell-starts-fresh
+      title: Entering from the bottom bar bell starts at the top of the All tab
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: tap the notifications bell in the bottom bar
+            target: { testid: bottom-tab-notifications }
+          - actor: owner
+            do: switch to the Mentions tab
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+          - actor: owner
+            do: go back to the chat tab
+            target: { testid: bottom-tab-chat }
+          - actor: owner
+            do: tap the notifications bell again
+            target: { testid: bottom-tab-notifications }
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.all' }
+            assert: { selected: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+            assert: { selected: false }
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+
+    - id: web.notifications.inbox.cancel-leaves-selection
+      title: Cancel ends selection mode
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: press cancel
+            target: { role: button, name: 't:notifications.inbox.cancel' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:notifications.inbox.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.selectAll' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.unreadOnly' }
+            assert: { visible: true }
+
+    - id: web.notifications.inbox.deleted-stays-deleted
+      title: A deleted notification stays gone after the cache is cleared and fetched again
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: press delete in the action bar
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 1 } } }
+          - actor: owner
+            do: confirm the delete
+            target: { role: button, name: 't:notifications.inbox.deleteConfirm.confirm' }
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: clear the cache and wait for it to finish
+            target: { text: 't:mypage.clearCache.title' }
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the seeded group room and wait until the mention is on screen again
+            target: { testid: room-row }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { count: 0 }
+            within_ms: 10000
+
+    - id: web.notifications.inbox.zero-count-hidden
+      title: A tab with no unread notifications shows no number
+      type: empty
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in on the owner's cloud with the seeded place selected, and nobody has mentioned or answered the owner
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.all' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '0' }
+            assert: { count: 0 }
+
+    - id: web.notifications.inbox.root-unreadable-not-retried
+      title: An unreadable thread root is not asked for again and the reply is filed by what it tells
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a failing read of a thread root, which the Studio tools cannot inject, and a reply that needs a long press to send.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - member has replied in a thread whose root is outside the cached rows of the owner, and reading it fails
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+
+    - id: web.notifications.inbox.reaction-target-not-cached
+      title: A reaction to a message that is not cached files nothing
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a reaction given by a long press, which the Studio click tool cannot make, on a message this device no longer holds.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - member reacts to a message of the owner that is not in the owner's cache
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+
+    - id: web.notifications.inbox.fourteen-day-window
+      title: Messages older than fourteen days do not show
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a mention of the owner sent more than fourteen days ago; no seed holds one and no step can make one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room holds a mention of the owner sent fifteen days ago and one sent today
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+
+    - id: web.notifications.inbox.newest-200-rows
+      title: Only the newest two hundred messages of a room are read for notifications
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a room with a mention followed by more than two hundred messages; no seed holds one and sending that many by hand is not practical.
+      actors: [owner]
+      seed: chatting
+      given:
+          - the seeded group room holds a mention of the owner followed by two hundred newer messages
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+
+    - id: web.notifications.inbox.strongest-kind-wins
+      title: A message that mentions me in a 1:1 is filed as a mention, not as a 1:1 message
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: The composer of a 1:1 room offers no mention suggestions, so no step can send a 1:1 message that carries a mention, and no seed holds one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - a 1:1 room holds a message from the other person that mentions the owner
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: switch to the Mentions tab
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+
+    - id: web.notifications.inbox.mark-read-count-unread-only
+      title: The mark as read button counts only the unread picks
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the first message
+            target: { testid: composer-input }
+            input: 'first ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: type an at sign into the composer again
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the second message
+            target: { testid: composer-input }
+            input: 'second ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the first message
+            target: { text: 'first ${run}' }
+          - actor: owner
+            do: mark it read
+            target: { role: button, name: { t: notifications.inbox.markRead, vars: { count: 1 } } }
+          - actor: owner
+            do: add the second message to the picks
+            target: { text: 'second ${run}' }
+      expect:
+          - actor: owner
+            target: { role: button, name: { t: notifications.inbox.markRead, vars: { count: 1 } } }
+            assert: { enabled: true }
+          - actor: owner
+            target: { role: button, name: { t: notifications.inbox.delete, vars: { count: 2 } } }
+            assert: { enabled: true }
+
+    - id: web.notifications.inbox.held-items-stay-listed
+      title: Items marked read under unread only stay listed until selection mode ends
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: turn unread only on
+            target: { role: button, name: 't:notifications.inbox.unreadOnly' }
+          - actor: owner
+            do: start selecting
+            target: { role: button, name: 't:notifications.inbox.select' }
+          - actor: owner
+            do: pick the mention
+            target: { text: 'ping ${run}' }
+          - actor: owner
+            do: mark it read
+            target: { role: button, name: { t: notifications.inbox.markRead, vars: { count: 1 } } }
+          - actor: owner
+            do: check that the mention is still listed, then press cancel
+            target: { role: button, name: 't:notifications.inbox.cancel' }
+      expect:
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:notifications.inbox.empty.unread' }
+            assert: { visible: true }
+
+    - id: web.notifications.inbox.hole-not-filed
+      title: A message in a gap that was not caught up is not filed until the room is opened and scrolled up
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs the chat connection cut while more messages arrive than the catch-up pulls; Studio's offline switch leaves the chat connection up.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner was disconnected while member sent a mention followed by more messages than one catch-up pulls
+      steps:
+          - actor: owner
+            do: reconnect and open the notifications screen
+            path: /notifications
+
+    - id: web.notifications.inbox.reaction-taken-back
+      title: Taking a reaction back removes its notification and giving it again files a new one
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Giving a first reaction needs a long press on the message bubble, which the Studio click tool cannot make.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner has sent a message and member has reacted to it
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: member
+            do: tap the reaction on the message to take it back, then give it again
+
+    - id: web.notifications.inbox.thread-read-per-device
+      title: A thread notification read on another device stays unread on this device
+      type: multi
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: Leans on the same account signed in on a second device, which the run environment cannot set up; the thread reply also needs a long press, which the Studio click tool cannot make.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner is signed in on two devices and has an unread thread notification on the first
+      steps:
+          - actor: owner
+            do: open the thread on the second device, then the notifications screen on the first
+            path: /notifications
+
+    - id: web.notifications.inbox.filter-change-drops-offset
+      title: Changing the filter drops a waiting scroll position and shows the top
+      type: navigation
+      priority: P2
+      status: ready
+      note: Relies on the room being read up to its newest message once it is opened, which leaves nothing unread.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the first message
+            target: { testid: composer-input }
+            input: 'oldest ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: send ten more messages the same way, each mentioning everyone, with the texts middle 1 to middle 10 followed by the run id
+            target: { testid: composer-input }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the last message
+            target: { testid: composer-input }
+            input: 'newest ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: turn unread only on
+            target: { role: button, name: 't:notifications.inbox.unreadOnly' }
+          - actor: owner
+            do: scroll the list to the bottom and tap the oldest notification
+            target: { text: 'oldest ${run}' }
+          - actor: owner
+            do: scroll the room to its newest message, then press back in the room header
+            target: { role: button, name: Back }
+          - actor: owner
+            do: press the button that shows all notifications
+            target: { role: button, name: 't:notifications.inbox.empty.showAll' }
+      expect:
+          - actor: owner
+            target: { text: 'newest ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'oldest ${run}' }
+            assert: { visible: false }
+
+    - id: web.notifications.inbox.relaunch-starts-fresh
+      title: After a relaunch the tab and filter are back to their first state
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are signed in on the owner's cloud with the seeded place selected, and owner is not inside the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: member
+            do: type an at sign into the composer
+            target: { testid: composer-input }
+            input: '@'
+          - actor: member
+            do: pick the everyone suggestion
+            target: { role: option, name: 't:chat.mention.everyone' }
+          - actor: member
+            do: finish the message
+            target: { testid: composer-input }
+            input: 'ping ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications
+          - actor: owner
+            do: press mark all read
+            target: { role: button, name: 't:notifications.inbox.markAllRead' }
+          - actor: owner
+            do: switch to the Mentions tab
+            target: { role: tab, name: 't:notifications.inbox.tabs.mention' }
+          - actor: owner
+            do: turn unread only on
+            target: { role: button, name: 't:notifications.inbox.unreadOnly' }
+          - actor: owner
+            do: reload the app and open the notifications screen again
+            path: /notifications
+      expect:
+          - actor: owner
+            target: { role: tab, name: 't:notifications.inbox.tabs.all' }
+            assert: { selected: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'ping ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.notifications.inbox.baseline-old-thread-items-read
+      title: Thread replies that came before the first run show as read
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Needs a thread reply that is already there before the inbox first runs on the device; sending a reply needs a long press, which the Studio click tool cannot make.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - member replied in a thread of the owner before the owner first ran the app on this device
+      steps:
+          - actor: owner
+            do: open the notifications screen
+            path: /notifications

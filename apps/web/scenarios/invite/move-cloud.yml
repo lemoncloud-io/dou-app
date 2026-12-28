@@ -257,8 +257,8 @@ scenarios:
       type: navigation
       priority: P1
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud joined on this device without signing in (a device-only record) so the home card and this screen exist; no seed holds one.
+      blocked_by: env
+      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
       actors: [guest]
       seed: base
       given:
@@ -440,8 +440,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud joined on this device without signing in (a device-only record); no seed holds one. The run also needs an Android device in Studio and its hardware back button.
+      blocked_by: env
+      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send. The run also needs an Android device in Studio and its hardware back button.
       actors: [guest]
       seed: base
       given:
@@ -476,8 +476,8 @@ scenarios:
       type: restore
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud joined on this device without signing in (a device-only record); no seed holds one. That the link is gone shows only when a later sign-in links nothing, and that sign-in cannot finish on the local backend.
+      blocked_by: env
+      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send. That the link is gone shows only when a later sign-in links nothing, and that sign-in cannot finish on the local backend.
       actors: [guest]
       seed: base
       given:
@@ -514,8 +514,8 @@ scenarios:
       type: restore
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a cloud joined on this device without signing in (a device-only record) so the home card exists; no seed holds one.
+      blocked_by: env
+      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
       actors: [guest]
       seed: base
       given:
@@ -549,8 +549,8 @@ scenarios:
       type: restore
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a signed-in account whose device still holds a cloud joined without signing in (a device-only record); no seed holds one.
+      blocked_by: env
+      note: Needs a cloud joined on this device without signing in; making one takes accepting an invite with a phone verification code, which the local backend cannot send.
       actors: [member]
       seed: base
       given:

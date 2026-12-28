@@ -620,7 +620,9 @@ scenarios:
       title: On the relay, a sent invite row opens the waiting screen
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -684,7 +686,9 @@ scenarios:
       title: A sent invite row cannot be selected
       type: permission
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:
@@ -715,7 +719,9 @@ scenarios:
       title: Sent invite rows show only on the relay cloud
       type: permission
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs a relay invite from an owner with a verified phone number. No seed holds one, and adding a number to issue one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: invite-waiting
       given:

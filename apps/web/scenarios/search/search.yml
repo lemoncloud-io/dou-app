@@ -1,0 +1,1402 @@
+screen:
+    id: web.search.search
+    kind: route
+    route: /search
+    sources:
+        - apps/web/src/app/features/search/pages/SearchPage.tsx
+        - apps/web/src/app/features/search/components/RecentSearchList.tsx
+        - apps/web/src/app/features/search/components/ResultRow.tsx
+        - apps/web/src/app/features/search/components/HighlightText.tsx
+        - apps/web/src/app/features/search/hooks/useGlobalSearch.ts
+        - apps/web/src/app/features/search/hooks/useSearchContext.ts
+        - apps/web/src/app/features/search/hooks/useSearchNavigate.ts
+        - apps/web/src/app/features/search/hooks/useRecentSearches.ts
+    docs: apps/web/docs/feature/search/README.md
+scenarios:
+    - id: web.search.search.search-keyword
+      title: A typed keyword shows results in the cloud, place, room and message sections
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud, with the cloud name shown in the header
+      steps:
+          - actor: owner
+            do: go to the home screen and note the first two characters of the cloud name in the header
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type a place name made of those two characters followed by p and the run mark ${run}
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+          - actor: owner
+            do: press the done button and wait for the profile step
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: type the profile name for the new place
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'm${run}'
+          - actor: owner
+            do: press the done button of the profile step
+            target: { role: button, name: 't:placeProfileCreate.done' }
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type a room name made of those two characters followed by r and the run mark ${run}
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+          - actor: owner
+            do: press the done button and wait for the room to open
+            target: { role: button, name: 't:createChannel.done' }
+          - actor: owner
+            do: type a message that starts with those two characters, followed by a space and the run mark ${run}
+            target: { testid: composer-input }
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the two characters of the cloud name into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:search.clouds' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:search.places' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:search.channels' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: heading, name: 't:search.chat' }
+            assert: { visible: true }
+
+    - id: web.search.search.open-channel-result
+      title: Tapping a room result enters that room
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud, with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'r${run}'
+          - actor: owner
+            do: press the done button and wait for the room to open
+            target: { role: button, name: 't:createChannel.done' }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the room name into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'r${run}'
+          - actor: owner
+            do: tap the room result
+            target: { text: 'r${run}' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'r${run}' }
+            assert: { visible: true }
+
+    - id: web.search.search.open-message-result
+      title: Tapping a message result goes to that message in its room
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'find ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the message into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'find ${run}'
+          - actor: owner
+            do: tap the message result
+            target: { text: 'find ${run}' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'find ${run}' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:search.messageJumpFailed' }
+            assert: { count: 0 }
+
+    - id: web.search.search.left-room-messages-hidden
+      title: Old messages of a room the reader has left are not in the results
+      type: permission
+      priority: P0
+      status: ready
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member are both signed in and on the owner's cloud, in the place that holds the seeded group room
+          - member is not the owner of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: owner
+            do: open the seeded group room
+            target: { testid: room-row }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'left ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: switch to the Groups tab
+            target: { role: tab, name: 't:homePage.tabs.group' }
+          - actor: member
+            do: open the seeded group room and wait until the new message shows
+            target: { testid: room-row }
+          - actor: member
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: member
+            do: tap leave room
+            target: { role: button, name: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm in the dialog and wait for the leave to finish
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+          - actor: member
+            do: open search by address
+            path: /search
+          - actor: member
+            do: type the message into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'left ${run}'
+      expect:
+          - actor: member
+            target: { text: 't:search.noResults' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { role: heading, name: 't:search.chat' }
+            assert: { count: 0 }
+
+    - id: web.search.search.deleted-message-not-result
+      title: A deleted message is not in the results
+      type: permission
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: Deleting a message starts from the message menu, which opens on a long press or a right click; the Studio tools only make single clicks.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'gone ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: long press the sent message to open its menu
+            target: { text: 'gone ${run}' }
+          - actor: owner
+            do: pick delete in the menu
+            target: { text: 't:chat.room.deleteMessage' }
+          - actor: owner
+            do: confirm the deletion
+            target: { role: button, name: 't:chat.room.deleteMessageConfirm' }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the deleted text into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'gone ${run}'
+      expect:
+          - actor: owner
+            target: { text: 't:search.noResults' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.search.search.open-thread-reply-result
+      title: A thread reply result opens the thread without the room and says where the reply lives
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A thread reply can only be started from the message menu, which opens on a long press or a right click; the Studio tools only make single clicks.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: send a subject message, long press it, pick the thread action and send a reply in the thread reading answer ${run}
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the reply into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'answer ${run}'
+          - actor: owner
+            do: tap the reply result
+            target: { text: 'answer ${run}' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.thread.openInRoom' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'answer ${run}' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/search-thread-source.spec.ts
+
+    - id: web.search.search.open-place-result
+      title: Tapping a place result goes to the home of that place
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is on the owner's cloud, with the seeded place selected
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the add button at the end of the place row
+            target: { role: button, name: 't:placeList.addPlace' }
+          - actor: owner
+            do: type the place name
+            target: { role: textbox, name: 't:createPlace.nameLabel' }
+            input: 'p${run}'
+          - actor: owner
+            do: press the done button and wait for the profile step
+            target: { role: button, name: 't:createPlace.done' }
+          - actor: owner
+            do: type the profile name for the new place
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
+            input: 'm${run}'
+          - actor: owner
+            do: press the done button of the profile step
+            target: { role: button, name: 't:placeProfileCreate.done' }
+          - actor: owner
+            do: open the create menu at the end of the tab row
+            target: { role: button, name: 't:channelList.createChat' }
+          - actor: owner
+            do: pick the create group entry
+            target: { role: menuitem, name: 't:channelList.createGroup' }
+          - actor: owner
+            do: type the room name
+            target: { role: textbox, name: 't:createChannel.nameLabel' }
+            input: 'r${run}'
+          - actor: owner
+            do: press the done button and wait for the room to open
+            target: { role: button, name: 't:createChannel.done' }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: tap the chip of the seeded place so the new place is no longer selected
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the place name into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'p${run}'
+          - actor: owner
+            do: tap the place result
+            target: { text: 'p${run}' }
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'r${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { count: 0 }
+
+    - id: web.search.search.open-cloud-result
+      title: A result naming another cloud moves the reader to that cloud
+      type: happy
+      priority: P1
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member joined the owner's cloud by invite
+          - member's home shows DoU Home, not a cloud
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: note the name of the owner's cloud under the Invited clouds section, then close the list without choosing
+          - actor: member
+            do: open search from the home header
+            target: { role: button, name: 't:homePage.search' }
+          - actor: member
+            do: type the noted cloud name into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+          - actor: member
+            do: tap the result under the clouds section that carries that name
+      expect:
+          - actor: member
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: member
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: go back to DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+
+    - id: web.search.search.recent-keyword-tap
+      title: Tapping a recent keyword searches for it again
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type a keyword into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'kw ${run}'
+          - actor: owner
+            do: press Enter in the search box to save the keyword
+            target: { role: searchbox, name: 't:search.placeholder' }
+          - actor: owner
+            do: clear the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: ''
+          - actor: owner
+            do: tap the recent keyword
+            target: { role: button, name: 'kw ${run}' }
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { value: 'kw ${run}' }
+          - actor: owner
+            target: { text: 't:search.noResults' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:search.recent' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: clear all recent keywords
+            target: { role: button, name: 't:search.clearAll' }
+
+    - id: web.search.search.remove-recent
+      title: One recent keyword or all of them can be removed
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the first keyword into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'one ${run}'
+          - actor: owner
+            do: press Enter in the search box to save it
+            target: { role: searchbox, name: 't:search.placeholder' }
+          - actor: owner
+            do: replace it with the second keyword
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'two ${run}'
+          - actor: owner
+            do: press Enter in the search box to save it
+            target: { role: searchbox, name: 't:search.placeholder' }
+          - actor: owner
+            do: clear the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: ''
+          - actor: owner
+            do: press the remove button on the row of the first keyword and check that the second stays
+          - actor: owner
+            do: press clear all
+            target: { role: button, name: 't:search.clearAll' }
+      expect:
+          - actor: owner
+            target: { text: 'one ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 'two ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { text: 't:search.noHistory' }
+            assert: { visible: true }
+
+    - id: web.search.search.highlight-match
+      title: A message result marks the keyword and keeps it in view
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a long message whose match comes after more than thirty-two characters
+            target: { testid: composer-input }
+            input: 'this long opening sentence pushes the match far to the right of the row mark ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the end of the message into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'mark ${run}'
+      expect:
+          - actor: owner
+            target: { text: 'mark ${run}' }
+            assert: { visible: true, count: 1 }
+            within_ms: 5000
+
+    - id: web.search.search.no-recent-keywords
+      title: With no recent keywords the list of them is not shown
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: if recent keywords are listed, press clear all
+      expect:
+          - actor: owner
+            target: { text: 't:search.noHistory' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:search.recent' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 't:search.clearAll' }
+            assert: { count: 0 }
+
+    - id: web.search.search.no-results
+      title: A keyword that matches nothing shows that there are no results
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type a keyword that matches nothing
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'nothing ${run}'
+      expect:
+          - actor: owner
+            target: { text: 't:search.noResults' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:search.chat' }
+            assert: { count: 0 }
+
+    - id: web.search.search.navigate-failed-toast
+      title: A failed cloud or place switch stays on search and shows a toast
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The switch runs over the chat connection, which Studio's offline switch does not cut, and no control makes the server refuse a cloud or place switch.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in with a place other than the selected one that holds a result
+          - the place switch is going to fail
+      steps:
+          - actor: owner
+            do: open search by address and type the name of the other place
+            path: /search
+          - actor: owner
+            do: tap the place result
+      expect:
+          - actor: owner
+            target: { text: 't:search.navigateFailed' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { visible: true }
+
+    - id: web.search.search.cache-only-search
+      title: While disconnected, results still come from what is saved on this device
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: Studio's offline switch cuts the page's own requests but leaves the chat connection up, so a disconnected device cannot be reproduced.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'kept ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: type the message into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'kept ${run}'
+      expect:
+          - actor: owner
+            target: { text: 'kept ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.search.search.one-cloud-scope-notice
+      title: Messages of another cloud are not in the results and the scope line says why
+      type: multi
+      priority: P1
+      status: ready
+      actors: [member]
+      seed: chatting
+      given:
+          - member joined the owner's cloud by invite
+          - member's home shows DoU Home, not a cloud
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the self chat of DoU Home from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'elsewhere ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+          - actor: member
+            do: go back to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: tap the row of the owner's cloud under the Invited clouds section and wait for the place row
+          - actor: member
+            do: open search from the home header
+            target: { role: button, name: 't:homePage.search' }
+          - actor: member
+            do: type the message sent in DoU Home into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'elsewhere ${run}'
+      expect:
+          - actor: member
+            target: { text: 't:search.noResults' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
+            target: { text: { t: search.scopeNoticeNamed, vars: { cloud: '*' } } }
+            assert: { visible: true }
+      cleanup:
+          - actor: member
+            do: go back to the home screen
+            path: /
+          - actor: member
+            do: open the cloud list from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: member
+            do: go back to DoU Home
+            target: { role: button, name: 't:cloudSessionSheet.douHome' }
+
+    - id: web.search.search.entry-from-home-header
+      title: The search button in the home header opens this screen
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is shown
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: press the search button in the header
+            target: { role: button, name: 't:homePage.search' }
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { visible: true }
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { count: 0 }
+
+    - id: web.search.search.entry-from-room-chip
+      title: Search other rooms in a room search opens this screen with the keyword
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: owner
+            do: type a keyword into the room search box
+            target: { role: searchbox, name: 't:search.roomPlaceholder' }
+            input: 'carry ${run}'
+          - actor: owner
+            do: tap search other rooms
+            target: { role: button, name: 't:chat.search.otherRooms' }
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { value: 'carry ${run}' }
+            within_ms: 5000
+
+    - id: web.search.search.back-from-result-restores-keyword
+      title: Coming back from a result keeps the keyword and the results
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'again ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: go back to the home screen
+            path: /
+          - actor: owner
+            do: open search from the home header
+            target: { role: button, name: 't:homePage.search' }
+          - actor: owner
+            do: type the message into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'again ${run}'
+          - actor: owner
+            do: tap the message result and wait for the room
+            target: { text: 'again ${run}' }
+          - actor: owner
+            do: press the back button in the room header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { value: 'again ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 'again ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+
+    - id: web.search.search.thread-back-returns-to-search
+      title: Back from a thread opened by a result returns to search, not to the room
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A thread reply can only be started from the message menu, which opens on a long press or a right click; the Studio tools only make single clicks.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and has a thread reply reading answer ${run} in the self chat
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the reply into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'answer ${run}'
+          - actor: owner
+            do: tap the reply result and wait for the thread
+            target: { text: 'answer ${run}' }
+          - actor: owner
+            do: press the back button in the thread header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { value: 'answer ${run}' }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/search-thread-source.spec.ts
+
+    - id: web.search.search.view-in-chat-then-back
+      title: Back from the room reached through View in chat returns to search
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: A thread reply can only be started from the message menu, which opens on a long press or a right click; the Studio tools only make single clicks.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and has a thread reply reading answer ${run} in the self chat
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the reply into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'answer ${run}'
+          - actor: owner
+            do: tap the reply result and wait for the thread
+            target: { text: 'answer ${run}' }
+          - actor: owner
+            do: press view in chat and wait for the room
+            target: { role: button, name: 't:chat.thread.openInRoom' }
+          - actor: owner
+            do: press the back button in the room header
+            target: { role: button, name: Back }
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { value: 'answer ${run}' }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/search-thread-source.spec.ts
+
+    - id: web.search.search.reload-keeps-q
+      title: A reload searches again with the keyword in the address
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type a keyword into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'stay ${run}'
+          - actor: owner
+            do: reload the app while it shows this screen
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { value: 'stay ${run}' }
+            within_ms: 15000
+          - actor: owner
+            target: { text: 't:search.noResults' }
+            assert: { visible: true }
+            within_ms: 10000
+
+    - id: web.search.search.recents-per-device
+      title: Recent keywords stay on this device after a restart
+      type: restore
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type a keyword into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'saved ${run}'
+          - actor: owner
+            do: press Enter in the search box to save it
+            target: { role: searchbox, name: 't:search.placeholder' }
+          - actor: owner
+            do: restart the app
+          - actor: owner
+            do: open search by address
+            path: /search
+      expect:
+          - actor: owner
+            target: { role: button, name: 'saved ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+      cleanup:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: clear all recent keywords
+            target: { role: button, name: 't:search.clearAll' }
+
+    - id: web.search.search.unresolved-sender-unnamed
+      title: An author whose profile cannot be found shows as an unknown user
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a cached message whose author has no place profile; the seeds give none and no step in the UI produces one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - this device holds a message whose author has no profile in that place
+      steps:
+          - actor: owner
+            do: open search by address and type the text of that message
+            path: /search
+      expect:
+          - actor: owner
+            target: { text: 't:search.unknownSender' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.search.search.unresolved-crumb-dropped
+      title: A location part that cannot be resolved is left out instead of shown as an id
+      type: empty
+      priority: P2
+      status: blocked
+      blocked_by: seed
+      note: Needs a cached message whose room or place has no name on this device; the seeds give none and no step in the UI produces one.
+      actors: [owner]
+      seed: chatting
+      given:
+          - this device holds a message whose place name is not cached
+      steps:
+          - actor: owner
+            do: open search by address, type the text of that message and read the location line of its result
+            path: /search
+
+    - id: web.search.search.cache-scan-failed
+      title: Cloud name results still show when the saved-data search fails
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: No control makes the search of saved data fail.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the search of saved data is going to fail
+      steps:
+          - actor: owner
+            do: open search by address and type the name of the owner's cloud
+            path: /search
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:search.clouds' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.search.search.context-resolve-failed
+      title: Results stay with blank context fields when reading their context fails
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: No control makes the context read fail while the search itself works.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the context read is going to fail
+      steps:
+          - actor: owner
+            do: open search by address and type the name of a room
+            path: /search
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:search.channels' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.search.search.unsent-message-result
+      title: A result for a message that was not sent opens the room without jumping
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: Making an unsent message needs the chat connection cut while sending, which Studio's offline switch does not do.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the self chat holds a message that failed to send, reading unsent ${run}
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the unsent text into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'unsent ${run}'
+          - actor: owner
+            do: tap the message result
+            target: { text: 'unsent ${run}' }
+      expect:
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:search.messageJumpFailed' }
+            assert: { count: 0 }
+
+    - id: web.search.search.deleted-while-offline-still-found
+      title: A message deleted while this device was disconnected stays in the results
+      type: permission
+      priority: P2
+      status: undefined
+      note: The module doc calls this a gap the sync layer has to close, so no expected result is decided.
+      actors: [owner, member]
+      seed: chatting
+
+    - id: web.search.search.thirty-message-cap
+      title: Message results stop at thirty
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: send thirty-one messages one by one, each reading cap ${run} followed by a space and its number
+            target: { testid: composer-input }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the shared start of the messages into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'cap ${run}'
+      expect:
+          - actor: owner
+            target: { text: 'cap ${run}' }
+            assert: { count: 30 }
+            within_ms: 10000
+
+    - id: web.search.search.recent-keywords-capped
+      title: Only ten recent keywords are kept and they are merged regardless of letter case
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: if recent keywords are listed, press clear all
+          - actor: owner
+            do: save eleven keywords one by one by typing each and pressing Enter, reading kw01 ${run} to kw11 ${run}
+            target: { role: searchbox, name: 't:search.placeholder' }
+          - actor: owner
+            do: replace the text with the last keyword in capital letters
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'KW11 ${run}'
+          - actor: owner
+            do: press Enter in the search box to save it
+            target: { role: searchbox, name: 't:search.placeholder' }
+          - actor: owner
+            do: clear the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: ''
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:search.removeRecent' }
+            assert: { count: 10 }
+          - actor: owner
+            target: { text: 'kw01 ${run}' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: button, name: 'KW11 ${run}' }
+            assert: { visible: true }
+      cleanup:
+          - actor: owner
+            do: clear all recent keywords
+            target: { role: button, name: 't:search.clearAll' }
+
+    - id: web.search.search.code-block-match-highlighted
+      title: A match on the third line of a code block shows marked in the result
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a fenced code block whose third line holds the keyword
+            target: { testid: composer-input }
+            input: "```\nfirst line\nsecond line\nneedle ${run}\n```"
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the keyword into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'needle ${run}'
+      expect:
+          - actor: owner
+            target: { text: 'needle ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.search.search.date-over-time-stamp
+      title: A result row shows the date above the time
+      type: boundary
+      priority: P2
+      status: blocked
+      blocked_by: unnamed
+      note: The stamp in SearchPage.tsx is two plain spans with no name, and their text depends on the day and time of the run, so no target can point at them.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the home list shows the self chat row
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the self chat from the room list
+            target: { role: button, name: 't:channelList.selfChannel' }
+          - actor: owner
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'dated ${run}'
+          - actor: owner
+            do: send it
+            target: { testid: composer-send }
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the message into the search box and read the stamp on the right of its result
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'dated ${run}'
+
+    - id: web.search.search.skeleton-while-scanning
+      title: Placeholder rows stand in while the first results are being looked up
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The lookup reads data saved on the device and ends too fast to observe; Studio's latency control slows only web requests.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the lookup of saved data is slow
+      steps:
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type a keyword into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'slow ${run}'
+      expect:
+          - actor: owner
+            target: { role: status }
+            assert: { visible: true }
+
+    - id: web.search.search.second-tap-ignored-mid-switch
+      title: A second result tapped during a switch is ignored
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The switch over the chat connection cannot be slowed, so a second tap cannot be placed inside it.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in with results from two places other than the selected one
+      steps:
+          - actor: owner
+            do: open search by address and type a keyword matching both places
+            path: /search
+          - actor: owner
+            do: tap the first place result and at once the second
+      expect:
+          - actor: owner
+            target: { role: group, name: 't:homePage.places' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.search.search.typing-does-not-fill-history
+      title: Typing letters does not add steps to the back history
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and home is shown
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open search from the home header
+            target: { role: button, name: 't:homePage.search' }
+          - actor: owner
+            do: type two letters into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'ab'
+          - actor: owner
+            do: add one more letter
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'abc'
+          - actor: owner
+            do: add one more letter
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'abcd'
+          - actor: owner
+            do: press the back button once
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: searchbox, name: 't:search.placeholder' }
+            assert: { count: 0 }
+
+    - id: web.search.search.cloud-switch-not-rolled-back
+      title: When the place switch fails the reader stays on the cloud already switched to
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: No control lets the cloud switch succeed and then makes the place switch fail.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is on DoU Home and the place switch in the owner's cloud is going to fail
+      steps:
+          - actor: member
+            do: open search by address and type the name of the place in the owner's cloud
+            path: /search
+          - actor: member
+            do: tap the place result
+      expect:
+          - actor: member
+            target: { text: 't:search.navigateFailed' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.search.search.reply-from-search-keeps-room-unread
+      title: Reading a reply from search leaves the room's unread count
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The reply has to be started from the message menu, which opens on a long press or a right click; the Studio tools only make single clicks.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - owner and member share the seeded group room, and owner has it closed
+      steps:
+          - actor: member
+            do: long press a message in the seeded group room, pick the thread action and send a reply reading answer ${run}
+          - actor: owner
+            do: open search by address
+            path: /search
+          - actor: owner
+            do: type the reply into the search box
+            target: { role: searchbox, name: 't:search.placeholder' }
+            input: 'answer ${run}'
+          - actor: owner
+            do: tap the reply result, read the thread and press back
+            target: { text: 'answer ${run}' }
+          - actor: owner
+            do: go to the home screen and read the unread count on the room row
+            path: /
+      expect:
+          - actor: owner
+            target: { testid: room-row }
+            assert: { visible: true }

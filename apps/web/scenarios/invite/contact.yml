@@ -17,7 +17,9 @@ scenarios:
       title: Entering a number and sending the invite leads to the waiting screen
       type: happy
       priority: P0
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -96,9 +98,7 @@ scenarios:
       title: An account without a phone number sees the phone linking prompt instead of the form
       type: permission
       priority: P0
-      status: blocked
-      blocked_by: seed
-      note: Needs a signed-in account with no linked phone number; the seeds give no such account, and signing one up takes a verification code.
+      status: ready
       actors: [owner]
       seed: base
       given:
@@ -268,7 +268,9 @@ scenarios:
       title: A badly formed number shows an error under the field
       type: error
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -366,8 +368,9 @@ scenarios:
       title: With no place profile the profile creation form shows instead of the invite form
       type: permission
       priority: P1
-      status: ready
-      note: A place created in the run has no profile for its creator until the profile step is finished. Each run leaves one more place in the cloud.
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -476,7 +479,9 @@ scenarios:
       title: Entering a number already invited from this device opens a reinvite notice
       type: restore
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -520,7 +525,9 @@ scenarios:
       title: The developer button issues an invite to a fictional number and opens the waiting screen
       type: happy
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -560,7 +567,9 @@ scenarios:
       title: On a device with no record the number field opens empty
       type: empty
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -666,7 +675,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: Needs a paste from the clipboard, which the Studio tools cannot do.
+      note: Needs a paste from the clipboard. The form is also drawn only for an inviter with a verified phone number, and adding one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -689,8 +698,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: Needs a live invite on each of the hundred fictional numbers, which no seed holds and which is not practical to issue one tap at a time.
+      blocked_by: env
+      note: The form and its quick issue button are drawn only for an inviter with a verified phone number, and adding one takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -712,7 +721,9 @@ scenarios:
       title: The form says how long the invite link stays valid
       type: boundary
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:
@@ -781,8 +792,9 @@ scenarios:
       title: Closing the profile form goes home and issues no invite
       type: navigation
       priority: P2
-      status: ready
-      note: A place created in the run has no profile for its creator until the profile step is finished. Each run leaves one more place in the cloud.
+      status: blocked
+      blocked_by: env
+      note: Needs an inviter with a verified phone number; the invite form is drawn only for one, and adding a number takes a verification code the local backend cannot send.
       actors: [owner]
       seed: base
       given:

@@ -109,7 +109,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); the seeded owner's cloud makes them PRO.
+      note: Needs an owner who reads as free tier on a cloud they own (no valid membership and no active cloud in the catalog); no seed has such an owner.
       actors: [owner]
       seed: base
       given:
