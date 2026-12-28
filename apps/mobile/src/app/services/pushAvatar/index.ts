@@ -4,9 +4,14 @@ import * as RNFS from '@dr.pogodin/react-native-fs';
 import { logger } from '@chatic/logger';
 
 import type { ISqliteDatabase } from '@chatic/db-sqlite';
+import type { RuntimeEngine } from '@chatic/runtime-mobile';
 
+import { launchSessionOwner } from '../runtime/launchSessionOwner';
+import type * as NativeRuntimeModule from '../runtime/nativeRuntime';
+import { downloadPushAvatar } from './downloadPushAvatar';
 import { PushAvatarStore } from './PushAvatarStore';
-import type { PushAvatarFs } from './PushAvatarStore';
+import type { PushAvatarFs, PushAvatarProfile } from './PushAvatarStore';
+import { PushAvatarUploads } from './PushAvatarUploads';
 import { createPushAvatarSyncRunner, signedInUidsFromVault } from './pushAvatarSync';
 import type { PushAvatarProfileRow } from './pushAvatarSync';
 
@@ -15,15 +20,24 @@ export { PushAvatarProfileDataSource } from './PushAvatarProfileDataSource';
 
 export const PUSH_AVATAR_APP_GROUP = 'group.io.chatic.dou';
 export const PUSH_AVATAR_SYNC_START_DELAY_MS = 5_000;
+export const PUSH_AVATAR_RECEIVE_DELAY_MS = 3_000;
 
-const appGroupFs = (): PushAvatarFs => {
+const pushAvatarRoot = (): Promise<string | null> =>
+    Platform.OS === 'ios'
+        ? RNFS.pathForGroup(PUSH_AVATAR_APP_GROUP).catch(() => null)
+        : Promise.resolve(RNFS.DocumentDirectoryPath.replace(/\/files\/?$/, '/no_backup'));
+
+const deviceFs = (): PushAvatarFs => {
     let root: Promise<string | null> | null = null;
     return {
-        root: () => (root ??= RNFS.pathForGroup(PUSH_AVATAR_APP_GROUP).catch(() => null)),
+        root: () => (root ??= pushAvatarRoot()),
         exists: path => RNFS.exists(path),
         mkdir: path => RNFS.mkdir(path),
         readBase64: path => RNFS.readFile(path, 'base64'),
         writeBase64: (path, base64) => RNFS.writeFile(path, base64, 'base64'),
+        readText: path => RNFS.readFile(path, 'utf8'),
+        writeText: (path, text) => RNFS.writeFile(path, text, 'utf8'),
+        move: (from, to) => RNFS.moveFile(from, to),
         unlink: path => RNFS.unlink(path),
         readDir: async path =>
             (await RNFS.readDir(path)).map(entry => ({
@@ -40,12 +54,26 @@ const appGroupFs = (): PushAvatarFs => {
 };
 
 let store: PushAvatarStore | null | undefined;
+let uploads: PushAvatarUploads | null = null;
+
+let receiving = false;
+
+const receiveSoon = (): void => {
+    if (receiving) return;
+    receiving = true;
+    setTimeout(() => {
+        receiving = false;
+        pushAvatarUploads()?.pump();
+    }, PUSH_AVATAR_RECEIVE_DELAY_MS);
+};
 
 export const pushAvatarStore = (): PushAvatarStore | null => {
     if (store === undefined) {
         store =
-            Platform.OS === 'ios'
-                ? new PushAvatarStore(appGroupFs(), {
+            Platform.OS === 'ios' || Platform.OS === 'android'
+                ? new PushAvatarStore(deviceFs(), {
+                      keepsThumbnails: Platform.OS === 'ios',
+                      onWanted: receiveSoon,
                       onError: (operation, error) =>
                           logger.warn('STORAGE', `Push avatar ${operation} failed`, {
                               data: { error: error instanceof Error ? error.name : typeof error },
@@ -54,6 +82,40 @@ export const pushAvatarStore = (): PushAvatarStore | null => {
                 : null;
     }
     return store;
+};
+
+let watched: RuntimeEngine | null = null;
+
+const uploadEngine = (): RuntimeEngine | null => {
+    if (launchSessionOwner() !== 'native') return null;
+    const { nativeRuntimeHost } = require('../runtime/nativeRuntime') as typeof NativeRuntimeModule;
+    const engine = nativeRuntimeHost.engine();
+    if (engine && engine !== watched) {
+        watched = engine;
+        engine.connection.subscribe(() => uploads?.pump());
+    }
+    return engine;
+};
+
+const pushAvatarUploads = (): PushAvatarUploads | null => {
+    const store = pushAvatarStore();
+    if (!store) return null;
+    uploads ??= new PushAvatarUploads({
+        store,
+        canRead: (cid, uid) => {
+            const engine = uploadEngine();
+            return (
+                !!engine &&
+                engine.session.snapshot().uidByCloud[cid] === uid &&
+                engine.connection.snapshot().verifiedSlots.includes(cid)
+            );
+        },
+        read: async (cid, uploadId) =>
+            (await uploadEngine()?.data.cloudRepositories(cid).chat.readUpload({ id: uploadId }))?.url,
+        download: downloadPushAvatar,
+        isForeground: () => AppState.currentState === 'active',
+    });
+    return uploads;
 };
 
 export const clearPushAvatars = (): void => {
@@ -73,22 +135,27 @@ export interface PushAvatarSyncSources {
     database: () => ISqliteDatabase;
 }
 
+const UPLOAD_ROWS = [
+    `json_object('sid', json_extract(data, '$.sid'), 'userId', json_extract(data, '$.userId'), 'uploadId', json_extract(data, '$.uploadId')) AS data`,
+    ` AND COALESCE(json_extract(data, '$.uploadId'), '') <> ''`,
+];
+
 const readProfileRows =
     (database: () => ISqliteDatabase) =>
     async (uids: readonly string[], offset: number, limit: number): Promise<PushAvatarProfileRow[]> => {
+        if (Platform.OS === 'android' && launchSessionOwner() !== 'native') return [];
         const marks = uids.map(() => '?').join(', ');
+        const [columns, filter] = Platform.OS === 'android' ? UPLOAD_ROWS : ['data', ''];
         const result = await database().execute(
-            `SELECT cid, uid, data FROM profiles WHERE uid IN (${marks}) ORDER BY rowid LIMIT ? OFFSET ?`,
+            `SELECT cid, uid, ${columns} FROM profiles WHERE uid IN (${marks})${filter} ORDER BY rowid LIMIT ? OFFSET ?`,
             [...uids, limit, offset]
         );
         return (result.rows ?? []).flatMap(row => {
             const { cid, uid, data } = row as { cid?: unknown; uid?: unknown; data?: unknown };
             if (typeof cid !== 'string' || typeof uid !== 'string' || typeof data !== 'string') return [];
             try {
-                const profile = JSON.parse(data) as { sid?: string; userId?: string; thumbnail?: string };
-                return [
-                    { cid, uid, profile: { sid: profile.sid, userId: profile.userId, thumbnail: profile.thumbnail } },
-                ];
+                const { sid, userId, thumbnail, uploadId } = JSON.parse(data) as PushAvatarProfile;
+                return [{ cid, uid, profile: { sid, userId, thumbnail, uploadId } }];
             } catch {
                 return [];
             }
@@ -114,8 +181,9 @@ export const startPushAvatarSync = (sources: PushAvatarSyncSources): void => {
                 data: { error: error instanceof Error ? error.name : typeof error },
             })
     );
-    setTimeout(() => void run(), PUSH_AVATAR_SYNC_START_DELAY_MS);
+    const syncAndReceive = () => void run().then(() => pushAvatarUploads()?.retry());
+    setTimeout(syncAndReceive, PUSH_AVATAR_SYNC_START_DELAY_MS);
     AppState.addEventListener('change', state => {
-        if (state === 'active') void run();
+        if (state === 'active') syncAndReceive();
     });
 };

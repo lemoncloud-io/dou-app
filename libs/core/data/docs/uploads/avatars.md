@@ -33,7 +33,8 @@ A record names its image by `uploadId`. The older field, a base64 string or an o
    The address lives in memory only: never in a record, IndexedDB or SQLite.
 
 - **Only what is on screen is read.** `upload.read` takes one id, so a member list must not send one request
-  per member. The same image is asked for once, and at most four reads run per server.
+  per member. The same image is asked for once, and at most four reads run per server. The exception is
+  the phone shell, which receives faces ahead for its push banners ([On a push](#on-a-push)).
 - **While loading, and after a failure, `legacy` shows**, else the initials or glyph. A broken image is never
   drawn: the caller reports a failed `<img>` with `reject`.
 - **403 from the signed address** reads the upload once more. **403 or 404 from `upload.read`** is not asked
@@ -69,6 +70,13 @@ later. Without it only the uploader could see the image. Chat attachments never 
 On the desktop, a place profile that never had an image is offered the account's, and Save stores a copy.
 If the account's image cannot be read, the profile stays without one. A removed image, or a profile that could not
 be loaded, is left alone.
+
+## On a push
+
+A push banner is drawn while the app may not be running, so it cannot read an upload. The phone shell
+receives the uploads of cached place profiles beforehand and keeps them as files:
+[push § Device photo](../../../../../apps/mobile/docs/push/README.md#device-photo)
+([ADR-0466](../../../../../docs/adr/0466-the-phone-shell-keeps-push-faces-as-files-received-ahead.md)).
 
 ## Not covered
 
