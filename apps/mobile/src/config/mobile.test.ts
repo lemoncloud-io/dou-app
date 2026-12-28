@@ -6,7 +6,7 @@ import type { RuntimeEngine, StartRuntimeOptions } from '@chatic/runtime-mobile'
 import { NativeRuntimeEnvError, NativeRuntimeNoSessionError } from '@chatic/runtime-mobile';
 
 import type { ICacheCrudService, ICacheSearchService } from '@chatic/db-sqlite';
-import type { ILogService } from '../app/services/log';
+import type { ILogService } from '@chatic/host-mobile/log';
 import { mobile, startMobileRuntime } from './mobile';
 import type { StartMobileRuntimeOptions } from './mobile';
 

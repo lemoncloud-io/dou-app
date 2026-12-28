@@ -59,6 +59,7 @@
             "@chatic/host-desktop/updater": ["libs/host/desktop/src/updater.ts"],
             "@chatic/host-mobile": ["libs/host/mobile/src/index.ts"],
             "@chatic/host-mobile/links": ["libs/host/mobile/src/links.ts"],
+            "@chatic/host-mobile/log": ["libs/host/mobile/src/log/index.ts"],
             "@chatic/host-mobile/signIn": ["libs/host/mobile/src/signIn/index.ts"],
             "@chatic/host-node": ["libs/host/node/src/index.ts"],
             "@chatic/host-web-browser": ["libs/host/web/browser/src/index.ts"],

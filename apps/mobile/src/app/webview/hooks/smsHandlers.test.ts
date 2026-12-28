@@ -1,4 +1,4 @@
-import type { ILogService } from '../../services/log';
+import type { ILogService } from '@chatic/host-mobile/log';
 import type { ISmsService } from '@chatic/host-mobile';
 import { createSmsHandlers } from './smsHandlers';
 

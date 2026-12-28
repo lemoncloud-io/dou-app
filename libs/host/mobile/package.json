@@ -20,6 +20,11 @@
             "import": "./src/signIn/index.ts",
             "default": "./src/signIn/index.ts"
         },
+        "./log": {
+            "types": "./src/log/index.ts",
+            "import": "./src/log/index.ts",
+            "default": "./src/log/index.ts"
+        },
         "./package.json": "./package.json"
     }
 }

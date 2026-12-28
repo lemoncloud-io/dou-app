@@ -1,5 +1,13 @@
-import type { ILogService } from './log';
-import { LogService, LogUploadQueueService } from './log';
+import type { ILogService, ILogUploadQueueService } from '@chatic/host-mobile/log';
+import {
+    LogService,
+    LogUploadQueueService,
+    MmkvLogUploadQueuePersistence,
+    attachNativeLogContext,
+    attachNativeLoggerBridge,
+    readNativeLogContext,
+    setLogSessionOwnerSource,
+} from '@chatic/host-mobile/log';
 import { createConsoleListener, logHub } from '@chatic/logger';
 import {
     FanOutPerfTraceBackend,
@@ -7,9 +15,6 @@ import {
     SESSION_OWNER_ATTRIBUTE,
     configurePerfTraces,
 } from '@chatic/perf';
-import { MmkvLogUploadQueuePersistence } from './log/uploadQueue/persistence';
-import { attachNativeLoggerBridge } from './log/native/nativeLoggerBridge';
-import { attachNativeLogContext, readNativeLogContext, setLogSessionOwnerSource } from './log/native/nativeLogContext';
 import { launchSessionOwner, settledSessionOwner } from './runtime/launchSessionOwner';
 import type {
     IBootMetricsService,
@@ -63,6 +68,7 @@ import { pushBadgeMirror, pushCopy, signInOptions, storeCheckout } from '../../c
 import type { ISubWebViewService, SubWebViewManifestStore } from './subWebView';
 import { createSubWebViewManifestStore, SubWebViewService } from './subWebView';
 import DeviceInfo from 'react-native-device-info';
+import { NativeModules } from 'react-native';
 import type { ISecureStorageService } from '@chatic/storage-keychain';
 import { SecureStorageService } from '@chatic/storage-keychain';
 import type { IKeyValueStorage } from '@chatic/storage-mmkv';
@@ -87,7 +93,6 @@ import {
     UserDataSource,
 } from '@chatic/db-sqlite';
 import { openSqliteDatabase } from '@chatic/db-sqlite-op';
-import type { ILogUploadQueueService } from './log/uploadQueue/types';
 import type * as NativeRuntimeModule from './runtime/nativeRuntime';
 import { clearPushAvatars, pushAvatars } from '../../config/pushAvatars';
 
@@ -195,7 +200,7 @@ class DependencyProvider {
         setLogSessionOwnerSource(launchSessionOwner);
         if (__DEV__) logHub.subscribe(createConsoleListener({ timestamps: true }));
         this.logUploadQueueService.init();
-        attachNativeLoggerBridge();
+        attachNativeLoggerBridge(NativeModules.ChaticNativeLogger);
 
         this.secureStorageService.start();
         pushAvatars.startSync({

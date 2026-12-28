@@ -1,8 +1,9 @@
 # Logs, crash reports and error reports
 
 How the shell keeps what happened on a device, and what it does about what it cannot report itself.
-The log API and its tags live in `libs/foundation/logger`; this describes the shell's side: the services under
-`src/app/services/log`, `firebase` and `perf`, and the error reports in
+The log API and its tags live in `libs/foundation/logger`; this describes the shell's side: the log services in
+[`@chatic/host-mobile/log`](../../../../libs/host/mobile/README.md#log) (`libs/host/mobile/src/log`), the
+services under `src/app/services/firebase` and `perf`, and the error reports in
 [`@chatic/host-mobile`](../../../../libs/host/mobile/README.md) (`report/`), all built in `provider.ts`.
 
 ## One hub, three listeners
@@ -25,7 +26,8 @@ shared log hub from `@chatic/logger`. The shell wires three listeners onto it, b
   source that throws leaves the field off rather than taking logging down.
 - **Pure-native lines** reach the hub through `nativeLoggerBridge.ts`, which subscribes to the
   `ChaticNativeLog` events and signals `ready()` only after subscribing, so the native cold-start queue
-  flushes into a live listener. A build without the native module degrades to a no-op.
+  flushes into a live listener. `provider.ts` hands in `NativeModules.ChaticNativeLogger`; a build
+  without the native module degrades to a no-op.
 - **Nothing in a listener may log.** A listener runs inside a hub publish, so a log call there would
   re-enter and recurse. The upload queue swallows its own failures, and its MMKV adapter
   (`uploadQueue/persistence.ts`) is built on a log service that only reaches `console`: the shared

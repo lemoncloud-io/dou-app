@@ -2,7 +2,7 @@ import type { WebMessageData, WebMessageHandlerResponse } from '@chatic/bridge-m
 
 import { invalid, isKeptMedium, isStringArray, isStringRecord } from '../utils/storageRequest.util';
 
-import type { ILogService } from '../../services/log';
+import type { ILogService } from '@chatic/host-mobile/log';
 import type { ISecureStorageService } from '@chatic/storage-keychain';
 
 export const createSecureStorageHandlers = (

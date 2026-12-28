@@ -1,8 +1,8 @@
 import crashlytics from '@react-native-firebase/crashlytics';
 import DeviceInfo from 'react-native-device-info';
 import { isTelemetryEntry, redactSensitive, safeStringify } from '@chatic/logger';
-import type { ILogService } from '../../log';
-import { NATIVE_RUN_ID } from '../../log/native/nativeLogContext';
+import type { ILogService } from '@chatic/host-mobile/log';
+import { NATIVE_RUN_ID } from '@chatic/host-mobile/log';
 import type { IFirebaseCrashlyticsService } from './types';
 import { getUserAgent } from '../../../utils';
 

@@ -76,7 +76,7 @@ service — the mark data has no processing beyond forwarding it to the web.
 
 One native module falls outside this table: `NativeLoggerModule` (Android and iOS) is an
 event-emitter the native side pushes logs through, wired directly in
-[`services/log/native/nativeLoggerBridge.ts`](../../src/app/services/log/native/nativeLoggerBridge.ts)
+[`@chatic/host-mobile/log`'s `nativeLoggerBridge.ts`](../../../../libs/host/mobile/src/log/native/nativeLoggerBridge.ts)
 rather than as a `bridge/*Bridge.ts` command wrapper — there is nothing for JS to call, only a
 `ChaticNativeLog` event to subscribe to.
 

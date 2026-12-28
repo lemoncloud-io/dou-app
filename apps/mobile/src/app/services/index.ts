@@ -1,7 +1,7 @@
 import { provider } from './provider';
 
 export * from './provider';
-export * from './log';
+export * from '@chatic/host-mobile/log';
 export * from './firebase';
 export * from './subWebView';
 export * from '@chatic/host-mobile';

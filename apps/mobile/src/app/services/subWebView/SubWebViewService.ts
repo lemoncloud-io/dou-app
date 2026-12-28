@@ -7,7 +7,7 @@ import {
     subWebViewTrustOf,
 } from '@chatic/mini-app-protocol';
 
-import type { ILogService } from '../log';
+import type { ILogService } from '@chatic/host-mobile/log';
 import type {
     ISubWebViewService,
     SubWebViewCloseResult,
