@@ -8,10 +8,6 @@ inputs:
         description: Save the cache after an install on a miss
         required: false
         default: 'false'
-    key-prefix:
-        description: Cache key prefix, so node_modules installed in another environment keeps its own entry
-        required: false
-        default: installed
 runs:
     using: composite
     steps:
@@ -29,7 +25,7 @@ runs:
           uses: actions/cache/restore@v4
           with:
               path: ${{ steps.install.outputs.paths }}
-              key: ${{ inputs.key-prefix }}-${{ steps.install.outputs.key }}
+              key: installed-${{ steps.install.outputs.key }}
 
         - name: Install dependencies
           if: ${{ steps.cache.outputs.cache-hit != 'true' }}

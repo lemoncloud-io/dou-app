@@ -16,7 +16,6 @@ jobs:
               with: { fetch-depth: 0 }
             - uses: ./.github/actions/setup-workspace
               with:
-                  key-prefix: ${{ matrix.n == 1 && 'probe-installed' || 'probe-never' }}
                   save: ${{ matrix.n == 1 }}
             - run: node .github/probe/tree.js record tree.gz
             - uses: actions/upload-artifact@v4
@@ -29,7 +28,6 @@ jobs:
             - uses: actions/checkout@v4
               with: { fetch-depth: 0 }
             - uses: ./.github/actions/setup-workspace
-              with: { key-prefix: probe-never }
             - run: node .github/probe/tree.js record tree.gz
             - uses: actions/upload-artifact@v4
               with: { name: tree-fresh-container, path: tree.gz }
@@ -44,7 +42,6 @@ jobs:
             - uses: actions/checkout@v4
               with: { fetch-depth: 0 }
             - uses: ./.github/actions/setup-workspace
-              with: { key-prefix: probe-installed }
             - if: ${{ matrix.n == 1 }}
               run: node .github/probe/tree.js record tree.gz
             - if: ${{ matrix.n == 1 }}
@@ -76,6 +73,5 @@ jobs:
             - uses: actions/checkout@v4
               with: { fetch-depth: 0 }
             - uses: ./.github/actions/setup-workspace
-              with: { key-prefix: probe-installed }
             - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
             - run: npx nx run web-e2e:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4

@@ -51,6 +51,9 @@ describe('install key', () => {
         ['a root .npmrc', () => write('.npmrc', 'save-exact=true\n')],
         ['a workspace .yarnrc', () => write('apps/web/.yarnrc', 'x\n')],
         ['a patch file', () => write('apps/web/patches/react.patch', 'x\n')],
+        ['the install command', () => write('.github/actions/setup-workspace/action.yml', 'yarn install\n')],
+        ['a workspace that loses its version', () => write('apps/web/package.json', { ...WEB, version: undefined })],
+        ['a prerelease version', () => write('apps/web/package.json', { ...WEB, version: '1.1.0-beta.0' })],
         ['a deeper resolution', () => write('package.json', { ...ROOT_MANIFEST, resolutions: { 'a/b': '1.0.0' } })],
     ])('changes with %s', (_, edit) => {
         expect(changes(edit)).toBe(true);
@@ -69,13 +72,22 @@ describe('install key', () => {
         );
     });
 
-    it('differs by platform and architecture', () => {
+    it.each(['{apps,libs}/*', 'apps/web*', '!apps/web'])(
+        'refuses the workspaces pattern %s it cannot expand',
+        pattern => {
+            write('package.json', { ...ROOT_MANIFEST, workspaces: [pattern] });
+            expect(() => installKey(root)).toThrow(/cannot expand/);
+        }
+    );
+
+    it('differs by platform, architecture and glibc', () => {
         const keys = [
             installKey(root, { platform: 'linux', arch: 'x64' }),
             installKey(root, { platform: 'linux', arch: 'arm64' }),
             installKey(root, { platform: 'win32', arch: 'x64' }),
+            installKey(root, { platform: 'linux', arch: 'x64', glibc: '2.41' }),
         ];
-        expect(new Set(keys).size).toBe(3);
+        expect(new Set(keys).size).toBe(4);
     });
 
     it('caches the node_modules of the root and of every workspace', () => {

@@ -5,10 +5,12 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const ROOT_FILES = ['.nvmrc', 'yarn.lock'];
+const ROOT_FILES = ['.nvmrc', 'yarn.lock', '.github/actions/setup-workspace/action.yml'];
 const CONFIG_FILES = ['.npmrc', '.yarnrc', '.yarnrc.yml'];
 const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepublish', 'prepare'];
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+
+const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
 
 const isFile = file => fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -17,7 +19,9 @@ const expand = (root, pattern) =>
     pattern.split('/').reduce(
         (dirs, segment) => {
             if (segment !== '*') {
-                if (segment.includes('*')) throw new Error(`install-key: cannot expand the workspace "${pattern}"`);
+                if (/[*?[\]{}()!]/.test(segment)) {
+                    throw new Error(`install-key: cannot expand the workspace "${pattern}"`);
+                }
                 return dirs.map(dir => path.posix.join(dir, segment));
             }
             return dirs.flatMap(dir =>
@@ -83,18 +87,21 @@ const installInputs = root => {
     return {
         manifests: manifests.map(({ dir, manifest }) => {
             const { version, ...rest } = manifest;
-            return [dir, requested.has(manifest.name) ? { version, ...rest } : rest];
+            const ignored = RELEASE_VERSION.test(version ?? '') && !requested.has(manifest.name);
+            return [dir, ignored ? rest : { ...rest, version: version ?? null }];
         }),
         files: [...new Set(files)].sort().map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]),
     };
 };
 
-const installKey = (root, { platform = process.platform, arch = process.arch } = {}) => {
+const libc = () => process.report.getReport().header.glibcVersionRuntime ?? 'none';
+
+const installKey = (root, { platform = process.platform, arch = process.arch, glibc = libc() } = {}) => {
     const hash = crypto
         .createHash('sha256')
         .update(JSON.stringify(installInputs(root)))
         .digest('hex');
-    return `${platform}-${arch}-${hash}`;
+    return `${platform}-${arch}-glibc${glibc}-${hash}`;
 };
 
 const installPaths = root => ['node_modules', ...workspacePatterns(root).map(pattern => `${pattern}/node_modules`)];
