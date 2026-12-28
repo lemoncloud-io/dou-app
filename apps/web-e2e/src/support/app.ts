@@ -28,6 +28,9 @@ export const myTab = (page: Page) => page.getByRole('navigation').getByRole('but
 export const roomRow = (page: Page, title: string) =>
     page.getByRole('button', { name: new RegExp(`^(MY )?${title}(\\s|$)`) });
 
+export const messageInRoom = (page: Page, text: string, options?: { exact?: boolean }) =>
+    page.getByTestId('channel-room').getByText(text, options);
+
 export const home = (page: Page) => page.getByRole('tab', { name: /^(All|Chats)\b/ });
 
 export const swipe = async (target: Locator, deltaX: number, durationMs = 60, steps = 6): Promise<void> => {

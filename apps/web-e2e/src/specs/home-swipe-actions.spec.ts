@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { DM_CHANNEL, dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
+import { DM_CHANNEL, dmRoom, joinTargetOf, MINA, roomsSocket } from '../fixtures/rooms';
 import { GUEST } from '../fixtures/guest';
 import { roomRow, swipe } from '../support/app';
 import { expect, test } from '../support/test';
@@ -19,10 +19,7 @@ test('a home row swiped open pins, mutes and leaves, and a room left slides out 
 }) => {
     const relay = { notify: 'all', left: false };
     const handlers = roomsSocket(backend, [dmRoom()]);
-    const isRoom = (data: unknown) => {
-        const { channelId, id } = (data ?? {}) as { channelId?: string; id?: string };
-        return (channelId ?? id?.split('@')[0]) === DM_CHANNEL.id;
-    };
+    const isRoom = (data: unknown) => joinTargetOf(data).channelId === DM_CHANNEL.id;
     const myJoin = () => ({
         id: `${DM_CHANNEL.id}@${GUEST.uid}`,
         channelId: DM_CHANNEL.id,

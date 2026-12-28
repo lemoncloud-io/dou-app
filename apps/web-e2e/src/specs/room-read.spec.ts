@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { SocketRefusal, type FakeBackend } from '../fixtures/backend';
 import { GUEST } from '../fixtures/guest';
-import { chatView, DM_CHANNEL, dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
+import { chatView, DM_CHANNEL, dmRoom, joinTargetOf, MINA, roomsSocket } from '../fixtures/rooms';
 import { composer, home, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
@@ -22,7 +22,7 @@ const unreadRoom = (backend: FakeBackend, onRead: (attempt: number) => void = ()
         joined: 1,
         chatNo: relay.readUpTo,
     });
-    const isRoom = (data: unknown) => (data as { channelId?: string } | null)?.channelId === DM_CHANNEL.id;
+    const isRoom = (data: unknown) => joinTargetOf(data).channelId === DM_CHANNEL.id;
     backend.useSocket({
         ...handlers,
         'join.get': (data, frame) => (isRoom(data) ? myJoin() : handlers['join.get'](data, frame)),

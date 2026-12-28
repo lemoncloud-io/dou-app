@@ -1,5 +1,5 @@
 import { GUEST } from '../fixtures/guest';
-import { DM_CHANNEL, dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
+import { DM_CHANNEL, dmRoom, joinTargetOf, MINA, roomsSocket } from '../fixtures/rooms';
 import { home, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
@@ -17,10 +17,7 @@ test('a room muted while the socket signs in again shows muted at once, and the 
         chatNo: DM_CHANNEL.chatNo,
         notify: relay.notify,
     });
-    const isRoom = (data: unknown) => {
-        const { channelId, id } = (data ?? {}) as { channelId?: string; id?: string };
-        return (channelId ?? id?.split('@')[0]) === DM_CHANNEL.id;
-    };
+    const isRoom = (data: unknown) => joinTargetOf(data).channelId === DM_CHANNEL.id;
     backend.useSocket({
         ...handlers,
         'join.get': (data, frame) => (isRoom(data) ? myJoin() : handlers['join.get'](data, frame)),

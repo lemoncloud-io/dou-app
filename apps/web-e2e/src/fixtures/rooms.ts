@@ -48,6 +48,11 @@ export const dmRoom = (): FixtureRoom => ({
     chats: [chatView(DM_CHANNEL.id, 1, DM_FIRST_MESSAGE)],
 });
 
+export const alreadyRead = (room: FixtureRoom): FixtureRoom => ({
+    ...room,
+    channel: { ...room.channel, $join: { ...DM_CHANNEL.$join, chatNo: room.channel.chatNo } },
+});
+
 export const JUNO = { uid: '900003', nick: 'Juno' } as const;
 
 export const leftDmRoom = (): FixtureRoom => ({
@@ -82,8 +87,25 @@ const channelIdOf = (data: unknown): string | undefined => {
     return payload.channelId ?? payload.id;
 };
 
+export const joinTargetOf = (data: unknown): { channelId: string; userId: string } => {
+    const { id = '', channelId, userId } = (data ?? {}) as { id?: string; channelId?: string; userId?: string };
+    const at = id.lastIndexOf('@');
+    return {
+        channelId: channelId ?? (at < 0 ? id : id.slice(0, at)),
+        userId: userId ?? (at < 0 ? GUEST.uid : id.slice(at + 1)),
+    };
+};
+
 export const roomsSocket = (backend: FakeBackend, rooms: FixtureRoom[]): Record<string, SocketHandler> => {
     const byId = new Map(rooms.map(room => [room.channel.id, room]));
+    const readUpTo = new Map(
+        rooms.map(room => [room.channel.id, (room.channel['$join'] as { chatNo?: number } | undefined)?.chatNo ?? 0])
+    );
+    const joinIn = (room: FixtureRoom, userId: string) => {
+        const { id } = room.channel;
+        if (userId === GUEST.uid) return joinOf(id, userId, readUpTo.get(id), room.left ? 0 : 1);
+        return joinOf(id, userId, 0, room.members.some(member => member.id === userId) ? 1 : 0);
+    };
     const listed = [SELF_CHANNEL, ...rooms.filter(room => !room.left).map(room => room.channel)];
     const roomOf = (data: unknown): FixtureRoom | null => {
         const id = channelIdOf(data) ?? '';
@@ -100,20 +122,25 @@ export const roomsSocket = (backend: FakeBackend, rooms: FixtureRoom[]): Record<
             const members = room?.members ?? [{ id: GUEST.uid, name: backend.deviceId }];
             const channelId = room?.channel.id ?? SELF_CHANNEL.id;
             return {
-                list: members.map(member => ({ ...member, $join: joinOf(channelId, member.id) })),
+                list: members.map(member => ({
+                    ...member,
+                    $join: room ? joinIn(room, member.id) : joinOf(channelId, member.id),
+                })),
                 ids: members.map(member => member.id),
                 syncedAt: GUEST.createdAt,
             };
         },
         'join.get': data => {
-            const room = roomOf(data);
-            if (!room) return selfJoin;
-            return joinOf(room.channel.id, GUEST.uid, room.channel.chatNo, room.left ? 0 : 1);
+            const { channelId, userId } = joinTargetOf(data);
+            const room = roomOf({ channelId });
+            return room ? joinIn(room, userId) : selfJoin;
         },
         'chat.read': data => {
             const room = roomOf(data);
             const { chatNo = 0 } = (data ?? {}) as { chatNo?: number };
-            return joinOf(room?.channel.id ?? SELF_CHANNEL.id, GUEST.uid, chatNo);
+            if (!room) return joinOf(SELF_CHANNEL.id, GUEST.uid, chatNo);
+            readUpTo.set(room.channel.id, Math.max(readUpTo.get(room.channel.id) ?? 0, chatNo));
+            return joinIn(room, GUEST.uid);
         },
         'chat.feed': data => feedPage(roomOf(data)?.chats ?? [], data),
     };
@@ -151,7 +178,7 @@ export const longDmRoom = (count: number): FixtureRoom => {
         chatView(DM_CHANNEL.id, index + 1, historyLine(index + 1))
     );
     room.channel.chatNo = count;
-    return room;
+    return alreadyRead(room);
 };
 
 export const historyLine = (chatNo: number): string => `History line ${chatNo}`;

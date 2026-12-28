@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { GUEST } from '../fixtures/guest';
 import { chatView, DM_CHANNEL, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { roomRow } from '../support/app';
+import { messageInRoom, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
 const TARGET = `${DM_CHANNEL.id}:1`;
@@ -21,10 +21,8 @@ const field = (page: Page) => sheet(page).getByRole('textbox', { name: 'Search e
 const category = (page: Page, name: string) => sheet(page).getByRole('button', { name, exact: true });
 const topOf = async (target: Locator) => (await target.boundingBox())?.y ?? Number.NaN;
 
-const messageInRoom = (page: Page) => page.getByTestId('channel-room').getByText(DM_FIRST_MESSAGE);
-
 const openSheet = async (page: Page) => {
-    await messageInRoom(page).dispatchEvent('contextmenu');
+    await messageInRoom(page, DM_FIRST_MESSAGE).dispatchEvent('contextmenu');
     await page.getByRole('button', { name: 'More emoji' }).click();
     await expect(sheet(page)).toBeVisible();
     await expect

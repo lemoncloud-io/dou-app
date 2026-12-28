@@ -1,6 +1,6 @@
 import { GUEST } from '../fixtures/guest';
 import { chatView, DM_CHANNEL, dmRoom, historyLine, JUNO, leftDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { composer, home, roomRow } from '../support/app';
+import { composer, home, messageInRoom, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
 const OLD_HIT = 'Deploy checklist draft';
@@ -40,7 +40,7 @@ test('a room search steps through the room in place, thread replies through thei
     await page.goto('/');
     await expect(home(page)).toBeVisible();
     await roomRow(page, JUNO.nick).click();
-    await expect(page.getByText(OTHER_ROOM_HIT)).toBeVisible();
+    await expect(messageInRoom(page, OTHER_ROOM_HIT)).toBeVisible();
     await page.goBack();
     await expect(home(page)).toBeVisible();
 

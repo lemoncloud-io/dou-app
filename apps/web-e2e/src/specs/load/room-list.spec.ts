@@ -1,6 +1,6 @@
 import { loadRoomTitle, manyRooms } from '../../fixtures/load';
 import { roomsSocket } from '../../fixtures/rooms';
-import { roomRow } from '../../support/app';
+import { messageInRoom, roomRow } from '../../support/app';
 import { HEAP_NOTE, heapMB, msOf, msUntilVisible, requestsDuring, scrollUntilVisible } from '../../support/load';
 import { expect, test } from '../../support/test';
 
@@ -52,7 +52,7 @@ test(
             'open the oldest room',
             await msOf(async () => {
                 await oldest.click();
-                await msUntilVisible(page.getByText(`Message 3 in ${loadRoomTitle(1)}`));
+                await msUntilVisible(messageInRoom(page, `Message 3 in ${loadRoomTitle(1)}`));
             }),
             'ms'
         );

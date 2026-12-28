@@ -230,7 +230,11 @@ was refused never recovers, which is a fixture gap, not an app bug.
 Fixtures beyond a first launch are opt-in, so a scenario says which world it starts in:
 `backend.useSocket(roomsSocket(backend, [dmRoom()]))` adds a relay 1:1 with history, and
 `leftDmRoom()` one the guest has left, which the relay still serves, and `longDmRoom(200)` one with a
-long history (`fixtures/rooms.ts`). `chat.feed` there pages as the relay does — newest first, below an
+long history the guest has read, so it opens on its newest message (`fixtures/rooms.ts`); a
+`dmRoom()` starts unread, and `alreadyRead(…)` makes one read. `join.get` there answers for the room and the user its join id
+(`<channelId>@<userId>`) names; for a fixture room the guest's read position is where `chat.read` last
+moved it. A join carries no `updatedAt`, so the app applies only the first answer a page load gets.
+`chat.feed` there pages as the relay does — newest first, below an
 exclusive `cursorNo`, `limit` rows (20 when the request names none), and `cursorNo: 0` on the last page
 (`feedPage`). `installCloud(backend, …)` installs a cloud with its own backend and socket, with a
 second place and its room when asked (`secondPlace`); setting `refuseSwitchInto` on the state it
@@ -464,6 +468,7 @@ token that can write, so `publish` and the visual status skip it.
 | `cloud-switch.spec.ts`                  | Into an owned cloud and between its two places, home shows only the selected place's room and none of the relay's, the shell's cache keeps each side in its own partition, and DoU Home brings the relay back; a refused cloud entry and a refused place switch are rolled back, and a cloud read landing after the refused entry leaves the relay rooms.                                                                                                                                                      |
 | `room-mute.spec.ts`                     | A room muted from the home list while the socket is signing in again shows muted at once, sends nothing until the socket is back, and then sends `join.update` on the new socket; the row stays muted throughout.                                                                                                                                                                                                                                                                                              |
 | `room-read.spec.ts`                     | A room the guest opens loses its unread count on the list at once: when the relay fails the `chat.read`, the count stays gone and the read is sent again until the relay has it; when the room is entered while the socket is signing in again, the count goes before the relay could have heard, and the read follows on the new socket.                                                                                                                                                                      |
+| `rooms-fixture.spec.ts`                 | The fake relay itself: `join.get` answers for the room and the user a join id names, says `joined: 0` for a room the guest has left, refuses an unknown room, and gives back the position `chat.read` moved.                                                                                                                                                                                                                                                                                                   |
 | `subscription-purchase.spec.ts`         | A completed store purchase is checked with the relay, finished only after that, confirmed with "You are subscribed." and the membership reads active; a cancel says nothing and can be retried; a store error and a pending purchase (the page's own 60s wait) say "Payment failed", and nothing is checked or finished.                                                                                                                                                                                       |
 | `subscription-web-checkout.spec.ts`     | In a browser tab: with no subscription, the guide opens the app's own checkout (`/subscription/checkout`) and back returns to the guide; a guest reaches it too and is asked to sign in with Google before any payment call; a running App Store subscription stays, its detail naming the store with no change offered; one the website bills shows its plan by name (read from its provider's list, which the relay keeps out of the unfiltered one), is managed on the website and changes plan in the app. |
 | `chaos/offline-send.spec.ts`            | A message sent with no network fails at once, marked "Failed" with Retry, and reaches no relay; once the network is back the socket signs in again by itself, and Retry delivers the message exactly once, on the new socket.                                                                                                                                                                                                                                                                                  |
@@ -555,8 +560,8 @@ What a passing run does **not** say:
   banner's text, so nothing opens (`subscription-web-checkout.spec.ts`, guest checkout).
 - **Look for a message inside the room before acting on it.** A home row repeats the room's last message
   and stays mounted for a moment after the tap that opens the room, so an unscoped `getByText` can
-  match the row; `dispatchEvent` then fires on home and nothing opens. Scope the message to
-  `getByTestId('channel-room')` (`emoji-sheet.spec.ts`).
+  match the row; `dispatchEvent` then fires on home and nothing opens. Find it with
+  `messageInRoom` (`support/app.ts`), which looks only inside the room.
 - **The catch-all routes use a `RegExp`, not a predicate.** Playwright can pass only a serializable
   pattern to the browser. With a function it intercepts every request and asks the test process about
   each one, which is every module Vite serves the app as (`FakeBackend.install`).

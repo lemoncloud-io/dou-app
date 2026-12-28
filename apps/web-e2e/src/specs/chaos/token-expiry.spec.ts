@@ -1,7 +1,7 @@
 import type { Request } from '@playwright/test';
 
 import { chatView, DM_CHANNEL, dmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
-import { bringToForeground, composer, roomRow, sendToBackground } from '../../support/app';
+import { bringToForeground, composer, messageInRoom, roomRow, sendToBackground } from '../../support/app';
 import { expect, test } from '../../support/test';
 
 const WHILE_AWAY = 'Your token expired but I did not';
@@ -36,7 +36,7 @@ test(
         await evidence.shot('after renewal: home as it was, same guest');
 
         await roomRow(page, MINA.nick).click();
-        await expect(page.getByText(WHILE_AWAY)).toBeVisible({ timeout: 15_000 });
+        await expect(messageInRoom(page, WHILE_AWAY)).toBeVisible({ timeout: 15_000 });
         await expect(composer(page)).toBeVisible();
         chaos.recovered('room caught up');
         await evidence.shot('the room shows what arrived while away');

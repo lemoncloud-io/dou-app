@@ -1,5 +1,5 @@
 import { chatSendSocket, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
-import { composer } from '../../support/app';
+import { composer, messageInRoom } from '../../support/app';
 import { expect, test } from '../../support/test';
 
 const OFFLINE_TEXT = 'Written on the train, no signal';
@@ -13,7 +13,7 @@ test(
         backend.useSocket({ ...roomsSocket(backend, [room]), ...relay.handlers });
         await page.goto('/');
         await page.getByText(MINA.nick).first().click();
-        await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+        await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
 
         await chaos.offline();
         await composer(page).fill(OFFLINE_TEXT);

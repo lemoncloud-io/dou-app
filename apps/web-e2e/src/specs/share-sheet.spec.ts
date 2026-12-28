@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { FakeBackend } from '../fixtures/backend';
 import { GUEST_NICK, SELF_CHANNEL } from '../fixtures/guest';
 import { chatSendSocket, DM_CHANNEL, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { composer, currentPath, historyIndex, home, pressBack } from '../support/app';
+import { composer, currentPath, historyIndex, home, messageInRoom, pressBack } from '../support/app';
 import type { FakeShell } from '../support/fake-shell/fakeShell';
 import { expect, test } from '../support/test';
 
@@ -65,7 +65,7 @@ test('a share while a room is open comes up over that room, and closing it stays
     holdShare(shell);
     await page.goto('/');
     await page.getByText(MINA.nick).first().click();
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
     const depth = await historyIndex(page);
 
     shell.push('OnNavigate', { path: sharePath(), replace: false });

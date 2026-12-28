@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { DM_CHANNEL, historyLine, longDmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
-import { roomRow, turnOffMessageBackfill } from '../../support/app';
+import { messageInRoom, roomRow, turnOffMessageBackfill } from '../../support/app';
 import { HEAP_NOTE, heapMB, msOf, msUntilVisible } from '../../support/load';
 import { expect, test } from '../../support/test';
 
@@ -35,7 +35,7 @@ test(
             'enter → newest message',
             await msOf(async () => {
                 await roomRow(page, MINA.nick).click();
-                await msUntilVisible(page.getByText(historyLine(HISTORY), { exact: true }));
+                await msUntilVisible(messageInRoom(page, historyLine(HISTORY), { exact: true }));
             }),
             'ms'
         );
