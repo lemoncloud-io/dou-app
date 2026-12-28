@@ -47,20 +47,20 @@ never neither.
 
 ## Scenario fields
 
-| Field        | Rule                                                                                                 |
-| ------------ | ---------------------------------------------------------------------------------------------------- |
-| `title`      | One English sentence stating the outcome                                                             |
-| `priority`   | `P0`, `P1` or `P2`                                                                                   |
-| `status`     | `draft` (title only), `ready` (runs), `blocked` (cannot run yet), `undefined` (no policy decided)    |
-| `blocked_by` | With `blocked` only: `unnamed`, `tool`, `seed` or `env`. `note` says what is missing                 |
-| `actors`     | Role names (`owner`, `member`). Never an account, a profile folder or a real name                    |
-| `seed`       | The starting data set the local backend loads                                                        |
-| `studio`     | Studio state for the whole scenario: `device`, `net` (`online`, `offline`), `latency_ms`, `checkout` |
-| `given`      | What is true before the first step, in prose                                                         |
-| `steps`      | `actor`, `do`, and optionally `target`, `input`, `path`, `studio`                                    |
-| `expect`     | `actor`, `target`, `assert`, and optionally `within_ms`                                              |
-| `cleanup`    | Steps that always run afterwards, pass or fail (bring the network back, remove a leftover row)       |
-| `e2e`        | Playwright specs that cover the same case                                                            |
+| Field        | Rule                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| `title`      | One English sentence stating the outcome                                                          |
+| `priority`   | `P0`, `P1` or `P2`                                                                                |
+| `status`     | `draft` (title only), `ready` (runs), `blocked` (cannot run yet), `undefined` (no policy decided) |
+| `blocked_by` | With `blocked` only: `unnamed`, `tool`, `seed` or `env`. `note` says what is missing              |
+| `actors`     | Role names (`owner`, `member`). Never an account, a profile folder or a real name                 |
+| `seed`       | The starting data set the local backend loads                                                     |
+| `studio`     | Studio state for the whole scenario: `device`, `net`, `latency_ms`, `checkout`, `notify`          |
+| `given`      | What is true before the first step, in prose                                                      |
+| `steps`      | `actor`, `do`, and optionally `target`, `input`, `path`, `studio`                                 |
+| `expect`     | `actor`, `target`, `assert`, and optionally `within_ms`                                           |
+| `cleanup`    | Steps that always run afterwards, pass or fail (bring the network back, remove a leftover row)    |
+| `e2e`        | Playwright specs that cover the same case                                                         |
 
 `ready` needs `priority`, `actors`, `seed`, `steps` and `expect`. `blocked` and `undefined` need `note`. A `blocked`
 scenario keeps its steps so it can run the day the blocker is gone. Write `status` regardless of role: needing a
@@ -71,6 +71,21 @@ role other than the owner does not make a scenario `blocked`.
 such run the agent sets `checkout.mode` back to `none` and `checkout.sandbox` to `false`. The sandbox turns on only in
 a debug or dev-stage Studio, so until then a `web-sandbox` scenario is `blocked_by: env`. No step enters card details
 or completes a payment. Store payments are still `blocked_by: env`.
+
+## Test pushes
+
+A step's `studio.push` sends a test push (`studio_push`): `{ title, body?, room? }`, in `steps` only. `room` is a room
+id; `:channelId` is read from the address of the room the agent opened, like a `:param` in `path`, and a missing room
+is written out as it is. `studio.notify` is `auto` or `inapp`. A scenario with a push sets `notify: inapp` in its own
+`studio` (`auto` may raise a macOS notification, which the agent cannot click), and after the run the agent sets
+`notify.mode` back to `auto`.
+
+Studio puts a bracketed test marker before the title, so match the title as part of the name: `{ role: button, name }`,
+or `{ text }` for a push without a room, whose banner is not a button. A test push carries no sender, reply number or
+room name, so a scenario that needs one is `blocked_by: tool`.
+A push from a real server does not reach the local backend: `blocked_by: env`.
+
+## Steps and assertions
 
 - `path` opens a screen by address (`page_navigate`). The agent binds a `:param` in it from the address of the
   screen it just opened. Click through only when the way there is what the scenario tests.
