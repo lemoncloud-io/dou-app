@@ -92,7 +92,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's recorder, on an audio upload and playback, and on a tool that can answer the OS microphone prompt. The play button has no fixed name.
+      note: Leans on the app shell's recorder, on an audio upload and playback, and on a tool that can answer the OS microphone prompt.
       actors: [owner]
       seed: chatting
       given:
@@ -103,6 +103,7 @@ scenarios:
             path: /
           - actor: owner
             do: open the self chat and start playing the audio message
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
           - actor: owner
             do: open the attach panel and the voice item
             target: { role: button, name: 't:chat.attach.voice.entry' }
@@ -114,6 +115,9 @@ scenarios:
             target: { role: button, name: 't:chat.attach.voice.cancel' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
+            assert: { visible: true }
       cleanup:
           - actor: owner
             do: cancel the recording

@@ -152,7 +152,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The member row is named by the member's own profile name, so it has no target. The sheet's title and its room option carry names filled in, so the sheet is recognised by the fixed second line of the room option.
+      note: The member row is named by the member's own profile name, so it has no target. Both scope options are named by the same message around a name, so the room option is recognised by its fixed second line.
       actors: [owner]
       seed: chatting
       given:
@@ -174,7 +174,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.removeMember' }
       expect:
           - actor: owner
-            target: { role: radiogroup }
+            target: { role: radiogroup, name: { t: chat.settings.removeScope.title, vars: { name: '*' } } }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner

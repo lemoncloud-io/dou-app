@@ -24,7 +24,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The list chip carries a count and is described rather than targeted. Scrolling to the message cannot be judged.
+      note: Scrolling to the message cannot be judged.
       actors: [owner]
       seed: chatting
       given:
@@ -52,6 +52,7 @@ scenarios:
             input: 'pick${run}'
           - actor: owner
             do: press the chip that shows the result list with its count
+            target: { role: button, name: { t: chat.search.showList, vars: { count: 1 } } }
           - actor: owner
             do: press the message row inside the result list sheet
       expect:
@@ -71,7 +72,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The message menu needs a long press or a secondary click. The list chip carries a count.
+      note: The message menu needs a long press or a secondary click.
       actors: [owner]
       seed: chatting
       given:
@@ -115,6 +116,7 @@ scenarios:
             input: 'needle${run}'
           - actor: owner
             do: press the chip that shows the result list with its count
+            target: { role: button, name: { t: chat.search.showList, vars: { count: 1 } } }
           - actor: owner
             do: press the reply row inside the result list sheet
       expect:
@@ -134,7 +136,7 @@ scenarios:
       type: happy
       priority: P2
       status: ready
-      note: The message menu needs a long press or a secondary click. The list chip carries a count.
+      note: The message menu needs a long press or a secondary click.
       actors: [owner]
       seed: chatting
       given:
@@ -178,6 +180,7 @@ scenarios:
             input: 'needle${run}'
           - actor: owner
             do: press the chip that shows the result list with its count
+            target: { role: button, name: { t: chat.search.showList, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 't:search.threadReply' }

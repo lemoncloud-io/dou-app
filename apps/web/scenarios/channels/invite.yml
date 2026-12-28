@@ -18,7 +18,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The only place member outside the seeded room is made by removing member from it first. Member rows are named by profile names, so they have no fixed target. The success toast has the number filled in, so the expectations read the screen instead.
+      note: The only place member outside the seeded room is made by removing member from it first. Member rows are named by profile names, so they have no fixed target. The success toast counts the one person picked.
       actors: [owner]
       seed: chatting
       given:
@@ -45,6 +45,10 @@ scenarios:
             do: confirm the invite
             target: { role: button, name: 't:inviteFriends.done' }
       expect:
+          - actor: owner
+            target: { text: { t: inviteFriends.placeSuccess, vars: { count: 1 } } }
+            assert: { visible: true }
+            within_ms: 5000
           - actor: owner
             target: { role: heading, name: 't:chat.settings.title' }
             assert: { visible: true }
@@ -149,7 +153,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's device contacts and on the server sending text messages. The success toast has the number filled in, so it has no fixed target.
+      note: Leans on the app shell's device contacts and on the server sending text messages.
       actors: [owner]
       seed: chatting
       given:
@@ -177,6 +181,9 @@ scenarios:
             target: { role: heading, name: 't:inviteFriends.selectTitle' }
             assert: { count: 0 }
             within_ms: 10000
+          - actor: owner
+            target: { text: { t: inviteFriends.batchSuccess, vars: { count: 2 } } }
+            assert: { visible: true }
 
     - id: web.channels.invite.open-add-friend
       title: The link control opens the add friend sheet
@@ -291,7 +298,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's device contacts. Both count lines have the number filled in, so the expectation can only be written as the literal text for the contacts the run's device holds.
+      note: Leans on the app shell's device contacts. The number depends on the contacts the run's device holds.
       actors: [owner]
       seed: chatting
       given:
@@ -314,6 +321,9 @@ scenarios:
             target: { role: textbox, name: 't:inviteFriends.searchPlaceholder' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: inviteFriends.contactCount, vars: { count: '*' } } }
+            assert: { visible: true }
 
     - id: web.channels.invite.no-candidates
       title: With nobody to add the tab says so and points to the contacts tab

@@ -558,7 +558,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: No message has a reaction at the start, so the first one is added from the message menu, which opens by a long press or a secondary click on the message. The chip and the quick emoji are named by a label with the emoji and names filled in, so they are matched by the emoji alone.
+      note: No message has a reaction at the start, so the first one is added from the message menu, which opens by a long press or a secondary click on the message.
       actors: [owner]
       seed: chatting
       given:
@@ -582,13 +582,13 @@ scenarios:
             target: { text: 'react ${run}' }
           - actor: owner
             do: press the thumbs-up emoji in the quick row and check that a chip with it and the count 1 appeared under the message
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
           - actor: owner
             do: press that chip to take the reaction back
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '👍', names: '*' } } }
       expect:
           - actor: owner
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '👍', names: '*' } } }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
@@ -600,7 +600,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The plus button shows only beside an existing chip, so the first reaction is added from the message menu, which opens by a long press or a secondary click on the message. The emoji buttons of the picker are named by emoji names, so the pick has no fixed target.
+      note: The plus button shows only beside an existing chip, so the first reaction is added from the message menu, which opens by a long press or a secondary click on the message. The emoji buttons of the picker are named by emoji names from another language file, so the pick has no fixed target.
       actors: [owner]
       seed: chatting
       given:
@@ -624,7 +624,7 @@ scenarios:
             target: { text: 'more ${run}' }
           - actor: owner
             do: press the thumbs-up emoji in the quick row
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
           - actor: owner
             do: press the plus button beside the chip and check that the emoji sheet opened
             target: { role: button, name: 't:chat.room.addReaction' }
@@ -632,11 +632,11 @@ scenarios:
             do: pick the red heart in the emoji sheet
       expect:
           - actor: owner
-            target: { role: button, name: '❤️' }
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '❤️', names: '*' } } }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '👍', names: '*' } } }
             assert: { visible: true }
           - actor: owner
             target: { role: tablist, name: 't:chat.room.pickEmoji' }
@@ -647,7 +647,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: No message has a reply at the start, so the first reply is started from the message menu, which opens by a long press or a secondary click on the message. The summary is a button whose name carries the reply count, so it is matched by its visible reply text.
+      note: No message has a reply at the start, so the first reply is started from the message menu, which opens by a long press or a secondary click on the message.
       actors: [owner]
       seed: chatting
       given:
@@ -684,6 +684,7 @@ scenarios:
             path: /channels/:channelId/room
           - actor: owner
             do: press the reply summary under the message
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 'reply ${run}' }
@@ -698,7 +699,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The avatar button is named by a label with the sender's name filled in, so the step has no fixed target. The name above the bubble opens the same profile.
+      note: The name above the bubble opens the same profile. The sender's name is not fixed by the seed, so the avatar button is matched only when the feed draws one such button.
       actors: [owner, member]
       seed: chatting
       given:
@@ -713,6 +714,7 @@ scenarios:
             target: { testid: composer-send }
           - actor: owner
             do: wait for the member's message, then press the avatar beside it
+            target: { role: button, name: { t: chat.room.openProfile, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:chat.settings.profileHeader' }
@@ -724,7 +726,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The steps start a 1:1 with member from the group room settings, or reopen it when it exists, so the seed data changes. The header button is named by a label with the name filled in, so the step has no fixed target.
+      note: The steps start a 1:1 with member from the group room settings, or reopen it when it exists, so the seed data changes. The other person's name is not fixed by the seed; a reopened room that already holds their messages draws avatar buttons with the same name.
       actors: [owner]
       seed: chatting
       given:
@@ -746,6 +748,7 @@ scenarios:
             target: { text: 't:cloudDm.startFromProfile' }
           - actor: owner
             do: press the avatar and title in the room header, which are one button
+            target: { role: button, name: { t: chat.room.openProfile, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:chat.settings.profileHeader' }
@@ -916,7 +919,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The divider's text carries the unread count, so it has no fixed target, and the scroll position cannot be judged; the expectation is that the first unread message is inside the viewport on entry.
+      note: The scroll position cannot be judged; the expectation is that the first unread message is inside the viewport on entry, under the unread divider.
       actors: [owner, member]
       seed: chatting
       given:
@@ -940,6 +943,9 @@ scenarios:
             do: open the seeded group room from the room list once its row shows the new messages
             target: { testid: room-row }
       expect:
+          - actor: owner
+            target: { role: separator, name: { t: chat.room.unreadDivider, vars: { count: '*' } } }
+            assert: { visible: true }
           - actor: owner
             target: { text: 'unread one ${run}' }
             assert: { visible: true }
@@ -977,7 +983,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The steps fill the seeded group room with long messages, so the seed data changes. The pill is named by a label with the count filled in, so the step has no fixed target.
+      note: The steps fill the seeded group room with long messages, so the seed data changes.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1010,6 +1016,7 @@ scenarios:
             target: { testid: composer-send }
           - actor: owner
             do: press the pill that appeared above the composer with the count of new messages
+            target: { role: button, name: { t: chat.jump.latest, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { text: 'below ${run}' }
@@ -1024,7 +1031,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs unread mentions of owner for this room in the device's notification inbox and more than a screenful of history after them; the seeds have neither and a mention from the composer is not forwarded end to end yet. The pill is named by a label with the count filled in, so the step has no fixed target.
+      note: Needs unread mentions of owner for this room in the device's notification inbox and more than a screenful of history after them; the seeds have neither and a mention from the composer is not forwarded end to end yet.
       actors: [owner]
       seed: chatting
       given:
@@ -1038,6 +1045,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: scroll to the bottom of the feed, then press the pill above the composer that counts mentions
+            target: { role: button, name: { t: chat.jump.mentions, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -1190,7 +1198,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a file upload to put an audio message in the room, and on audio playback. The play button is named by a label with the file name filled in, so the step has no fixed target.
+      note: Leans on a file upload to put an audio message in the room, and on audio playback.
       actors: [owner]
       seed: chatting
       given:
@@ -1204,6 +1212,7 @@ scenarios:
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the play button on the audio bubble
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.audio.rate' }
@@ -1218,7 +1227,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on file uploads to put two audio messages in the room, and on audio playback. The play and pause buttons are named by labels with the file name filled in, and the remembered position is not readable from the page.
+      note: Leans on file uploads to put two audio messages in the room, and on audio playback. The two bubbles' play buttons differ only in file names that are not fixed, so the steps have no target, and the remembered position is not readable from the page.
       actors: [owner]
       seed: chatting
       given:
@@ -1248,7 +1257,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on a file upload to put an audio message in the room, and on audio playback. The play button is named by a label with the file name filled in, so that step has no fixed target.
+      note: Leans on a file upload to put an audio message in the room, and on audio playback.
       actors: [owner]
       seed: chatting
       given:
@@ -1262,6 +1271,7 @@ scenarios:
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the play button on the audio bubble
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
           - actor: owner
             do: press the speed chip once and check that it reads 1.5x
             target: { role: button, name: 't:chat.attach.audio.rate' }
@@ -1286,7 +1296,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on a file upload to put an audio message in the room, on audio playback, and on enough history to scroll the playing message out of view. The play button and the mini player's body have no fixed name.
+      note: Leans on a file upload to put an audio message in the room, on audio playback, and on enough history to scroll the playing message out of view. The mini player's body has no fixed name.
       actors: [owner]
       seed: chatting
       given:
@@ -1300,6 +1310,7 @@ scenarios:
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: scroll up to the audio message and press its play button
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
           - actor: owner
             do: scroll down until the audio message is out of view and check that a mini player shows under the header
           - actor: owner
@@ -1312,6 +1323,7 @@ scenarios:
       cleanup:
           - actor: owner
             do: stop the playback from the audio bubble
+            target: { role: button, name: { t: chat.attach.audio.pause, vars: { name: '*' } } }
 
     - id: web.channels.room.file-card-download
       title: The button on a document card downloads the file
@@ -1319,7 +1331,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on a file upload to put a document message in the room, and the download ends in a save dialog or a file on disk that the page tools cannot see. The button is named by a label with the file name filled in, so the step has no fixed target.
+      note: Leans on a file upload to put a document message in the room, and the download ends in a save dialog or a file on disk that the page tools cannot see.
       actors: [owner]
       seed: chatting
       given:
@@ -1333,6 +1345,7 @@ scenarios:
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the download button on the document card
+            target: { role: button, name: { t: chat.attach.fileCard.download, vars: { name: '*' } } }
 
     - id: web.channels.room.input-lock-unlock
       title: Pressing the padlock of a locked composer lifts the lock
@@ -1631,7 +1644,7 @@ scenarios:
       type: empty
       priority: P1
       status: ready
-      note: The steps start a 1:1 with member from the group room settings, so the seed data changes. The room is empty only when no earlier run wrote in it, so load the seed again first. The entry line has the name filled in, so it is matched by the fixed line under it.
+      note: The steps start a 1:1 with member from the group room settings, so the seed data changes. The room is empty only when no earlier run wrote in it, so load the seed again first.
       actors: [owner]
       seed: chatting
       given:
@@ -1652,6 +1665,9 @@ scenarios:
             do: choose to start a 1:1 in the profile
             target: { text: 't:cloudDm.startFromProfile' }
       expect:
+          - actor: owner
+            target: { text: { t: chat.dm.intro.title, vars: { name: '*' } } }
+            assert: { visible: true }
           - actor: owner
             target: { text: 't:chat.dm.intro.description' }
             assert: { visible: true }
@@ -2089,7 +2105,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: Needs the server to refuse a reaction; the Studio tools cannot inject a server failure. The quick emoji buttons of the message actions are named by a key that carries the emoji, so the step has no target, and opening the actions takes a long press or a secondary click on the bubble.
+      note: Needs the server to refuse a reaction; the Studio tools cannot inject a server failure. Opening the actions takes a long press or a secondary click on the bubble.
       actors: [owner]
       seed: chatting
       given:
@@ -2114,6 +2130,7 @@ scenarios:
             target: { text: 'react ${run}' }
           - actor: owner
             do: pick the first quick emoji of the menu while reactions are being refused
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
       expect:
           - actor: owner
             target: { text: 't:chat.room.reactionFailed' }
@@ -2323,7 +2340,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on an uploaded audio file in a format the player cannot decode; no file upload can be made in this environment. The download button is named by a key that carries the file name.
+      note: Leans on an uploaded audio file in a format the player cannot decode; no file upload can be made in this environment.
       actors: [owner]
       seed: chatting
       given:
@@ -2336,6 +2353,9 @@ scenarios:
             do: open the self chat from the room list
             target: { role: button, name: 't:channelList.selfChannel' }
       expect:
+          - actor: owner
+            target: { role: button, name: { t: chat.attach.fileCard.download, vars: { name: '*' } } }
+            assert: { visible: true }
           - actor: owner
             target: { text: 't:chat.attach.audio.unsupported' }
             assert: { visible: true }
@@ -2387,7 +2407,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on an uploaded document and on its download failing; no file upload can be made in this environment and a failure cannot be injected. The card's download button is named by a key that carries the file name, so the step has no target.
+      note: Leans on an uploaded document and on its download failing; no file upload can be made in this environment and a failure cannot be injected.
       actors: [owner]
       seed: chatting
       given:
@@ -2401,6 +2421,7 @@ scenarios:
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the download button on the document card
+            target: { role: button, name: { t: chat.attach.fileCard.download, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.fileCard.downloadFailed' }
@@ -3213,7 +3234,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on picking and uploading files, which this environment cannot do. The refusal line is a key that carries the maximum, so it cannot be written as a target.
+      note: Leans on picking and uploading files, which this environment cannot do.
       actors: [owner]
       seed: chatting
       given:
@@ -3222,6 +3243,9 @@ scenarios:
           - actor: owner
             do: add one more file to the waiting ones
       expect:
+          - actor: owner
+            target: { text: { t: chat.attach.rejected.limit, vars: { max: 10 } } }
+            assert: { visible: true }
           - actor: owner
             target: { text: 't:chat.attach.pickedFiles' }
             assert: { visible: true }
@@ -3332,7 +3356,7 @@ scenarios:
       type: boundary
       priority: P2
       status: ready
-      note: Where the list rests is a scroll position, which the page tools cannot judge; the newest unread message being on screen and the composer being ready are the closest checks. The unread divider is named by a key that carries the count, so it is not a target.
+      note: Where the list rests is a scroll position, which the page tools cannot judge; the newest unread message being on screen and the composer being ready are the closest checks.
       actors: [owner, member]
       seed: chatting
       given:
@@ -3365,6 +3389,9 @@ scenarios:
             do: open the seeded group room from the room list
             target: { testid: room-row }
       expect:
+          - actor: owner
+            target: { role: separator, name: { t: chat.room.unreadDivider, vars: { count: '*' } } }
+            assert: { visible: true }
           - actor: owner
             target: { text: 'unread two ${run}' }
             assert: { visible: true }
@@ -4101,7 +4128,7 @@ scenarios:
       type: multi
       priority: P1
       status: ready
-      note: The steps fill the seeded group room with long messages, so the seed data changes. That the rows on screen do not move is a scroll position the page cannot judge, and the pill is named by a label with the count filled in, so the expectation reads the composer and the new message being out of view.
+      note: The steps fill the seeded group room with long messages, so the seed data changes. That the rows on screen do not move is a scroll position the page cannot judge, so the expectation reads the pill, the composer and the new message being out of view.
       actors: [owner, member]
       seed: chatting
       given:
@@ -4135,6 +4162,9 @@ scenarios:
           - actor: owner
             do: read the page without scrolling and check that a pill counting one new message sits above the composer
       expect:
+          - actor: owner
+            target: { role: button, name: { t: chat.jump.latest, vars: { count: 1 } } }
+            assert: { visible: true }
           - actor: owner
             target: { text: 'while away ${run}' }
             assert: { visible: false }
@@ -4265,7 +4295,7 @@ scenarios:
       type: multi
       priority: P1
       status: ready
-      note: The first reaction is added from the message menu, which opens by a long press or a secondary click on the message. The chip and the quick emoji are named by a label with the emoji and names filled in, so they are matched by the emoji alone; the pop motion of the chip cannot be judged.
+      note: The first reaction is added from the message menu, which opens by a long press or a secondary click on the message. The pop motion of the chip cannot be judged.
       actors: [owner, member]
       seed: chatting
       given:
@@ -4283,10 +4313,10 @@ scenarios:
             target: { text: 'react to me ${run}' }
           - actor: member
             do: press the thumbs-up emoji in the quick row
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
       expect:
           - actor: owner
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '👍', names: '*' } } }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
@@ -4333,7 +4363,7 @@ scenarios:
       type: multi
       priority: P1
       status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The new-reply line is a label with the count filled in and the blue box is a colour, so the expectation reads the newest reply's text, which the summary quotes only while replies are unseen and the feed never draws.
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The blue box is a colour; the summary quotes the newest reply's text only while replies are unseen and the feed never draws it.
       actors: [owner, member]
       seed: chatting
       given:
@@ -4366,6 +4396,9 @@ scenarios:
             do: open the seeded group room from the room list
             target: { testid: room-row }
       expect:
+          - actor: owner
+            target: { text: { t: chat.thread.newReplyCount, vars: { count: 1 } } }
+            assert: { visible: true }
           - actor: owner
             target: { text: 'topic ${run}' }
             assert: { visible: true }
@@ -4583,7 +4616,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs a 1:1 room whose other person left and a live invite pointing at it; no seed has a 1:1 room. The remaining time is a running clock with no fixed text, so the expectation reads the fixed line beside it.
+      note: Needs a 1:1 room whose other person left and a live invite pointing at it; no seed has a 1:1 room. The remaining time is a running clock, so only its wording is matched.
       actors: [owner]
       seed: chatting
       given:
@@ -4595,6 +4628,9 @@ scenarios:
           - actor: owner
             do: open that 1:1 room from the room list and read the footer under the messages twice, a few seconds apart
       expect:
+          - actor: owner
+            target: { text: { t: inviteAccept.expiry.remaining, vars: { time: '*' } } }
+            assert: { visible: true }
           - actor: owner
             target: { text: 't:chat.dm.footer.inviteSent' }
             assert: { visible: true }
@@ -5024,7 +5060,7 @@ scenarios:
       type: navigation
       priority: P1
       status: ready
-      note: The list is worked out on the device from cached rows, so member's reaction to owner's message makes a row without a push. The menu needs a long press or a secondary click, and the quick emoji buttons are named with the emoji filled in. The steps add a message and a reaction to the seeded room. The highlight on the row cannot be judged.
+      note: The list is worked out on the device from cached rows, so member's reaction to owner's message makes a row without a push. The menu needs a long press or a secondary click. The steps add a message and a reaction to the seeded room. The highlight on the row cannot be judged.
       actors: [owner, member]
       seed: chatting
       given:
@@ -5053,7 +5089,11 @@ scenarios:
             do: open the seeded group room from the room list
             target: { testid: room-row }
           - actor: member
-            do: press and hold owner's new message until its menu opens (or use a secondary click), then press the first emoji of the quick row
+            do: press and hold owner's new message until its menu opens (or use a secondary click)
+            target: { text: 'react ${run}' }
+          - actor: member
+            do: press the first emoji of the quick row
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
           - actor: owner
             do: open the notification list
             path: /notifications
@@ -5161,6 +5201,7 @@ scenarios:
             do: scroll the feed up until the message with the reply is on screen
           - actor: owner
             do: press the reply summary under that message, which opens its thread
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: 1 } } }
           - actor: owner
             do: press the back button in the thread header
             target: { role: button, name: 'Back' }
@@ -5782,7 +5823,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on a file upload to put an audio message in the room, and on audio playback. The play button is named by a label with the file name filled in, so those steps have no fixed target, and the forgotten position is not readable from the page.
+      note: Leans on a file upload to put an audio message in the room, and on audio playback. The forgotten position is not readable from the page.
       actors: [owner]
       seed: chatting
       given:
@@ -5796,6 +5837,7 @@ scenarios:
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the play button on the audio bubble and let it run for a few seconds
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
           - actor: owner
             do: press the back button in the room header
             target: { role: button, name: Back }
@@ -5817,7 +5859,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on a file upload to put an audio message in the room, and on audio playback. The play button is named by a label with the file name filled in, so those steps have no fixed target.
+      note: Leans on a file upload to put an audio message in the room, and on audio playback.
       actors: [owner]
       seed: chatting
       given:
@@ -5831,6 +5873,7 @@ scenarios:
             target: { role: button, name: 't:channelList.selfChannel' }
           - actor: owner
             do: press the play button on the audio bubble
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
           - actor: owner
             do: press the speed chip once and check that it reads 1.5x
             target: { role: button, name: 't:chat.attach.audio.rate' }
@@ -5839,6 +5882,7 @@ scenarios:
             path: /channels/:channelId/room
           - actor: owner
             do: press the play button on the audio bubble again
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.audio.rate' }

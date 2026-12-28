@@ -31,6 +31,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the second photo tile of the message
+            target: { role: button, name: { t: chat.attach.tile, vars: { position: 2 } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:chat.attach.viewer' }
@@ -80,6 +81,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the video tile
+            target: { role: button, name: { t: chat.attach.tileVideo, vars: { position: '*' } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:chat.attach.viewer' }
@@ -110,6 +112,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the photo tile
+            target: { role: button, name: { t: chat.attach.tile, vars: { position: '*' } } }
           - actor: owner
             do: press the save button of the viewer
             target: { role: button, name: 't:chat.attach.export.save' }
@@ -269,6 +272,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the first photo tile
+            target: { role: button, name: { t: chat.attach.tile, vars: { position: 1 } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.viewerPrevious' }

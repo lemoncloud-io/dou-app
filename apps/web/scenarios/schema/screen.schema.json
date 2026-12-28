@@ -60,16 +60,32 @@
             "then": { "required": ["route"] },
             "else": { "not": { "required": ["route"] } }
         },
+        "translated": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["t", "vars"],
+            "properties": {
+                "t": { "type": "string", "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)+$" },
+                "vars": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": { "type": ["string", "number"] }
+                }
+            }
+        },
+        "copy": {
+            "anyOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/translated" }]
+        },
         "target": {
             "type": "object",
             "additionalProperties": false,
             "minProperties": 1,
             "properties": {
                 "role": { "type": "string", "pattern": "^[a-z]+$" },
-                "name": { "type": "string", "minLength": 1 },
-                "label": { "type": "string", "minLength": 1 },
+                "name": { "$ref": "#/definitions/copy" },
+                "label": { "$ref": "#/definitions/copy" },
                 "testid": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-                "text": { "type": "string", "minLength": 1 }
+                "text": { "$ref": "#/definitions/copy" }
             },
             "dependencies": { "name": ["role"] },
             "oneOf": [
@@ -86,7 +102,8 @@
             "properties": {
                 "device": { "type": "string", "minLength": 1 },
                 "net": { "enum": ["online", "offline"] },
-                "latency_ms": { "type": "integer", "minimum": 0, "maximum": 30000 }
+                "latency_ms": { "type": "integer", "minimum": 0, "maximum": 30000 },
+                "checkout": { "enum": ["none", "web", "web-sandbox"] }
             }
         },
         "step": {
@@ -119,8 +136,8 @@
                         "checked": { "enum": [true, false, "mixed"] },
                         "expanded": { "type": "boolean" },
                         "selected": { "type": "boolean" },
-                        "value": { "type": "string" },
-                        "text": { "type": "string" },
+                        "value": { "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/translated" }] },
+                        "text": { "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/translated" }] },
                         "count": { "type": "integer", "minimum": 0 }
                     }
                 },

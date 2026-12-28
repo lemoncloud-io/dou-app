@@ -18,7 +18,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on an audio upload, which needs the file picker and the upload service, and on real playback of the file. The play and pause button is named by a label with the file name filled in, so the step has no fixed target; whether sound plays cannot be judged, the elapsed clock leaving zero is the closest check.
+      note: Leans on an audio upload, which needs the file picker and the upload service, and on real playback of the file. Whether sound plays cannot be judged, the elapsed clock leaving zero is the closest check.
       actors: [owner]
       seed: chatting
       given:
@@ -26,8 +26,10 @@ scenarios:
       steps:
           - actor: owner
             do: press the large round play button and wait two seconds
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
           - actor: owner
             do: press the same button, which now pauses
+            target: { role: button, name: { t: chat.attach.audio.pause, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { testid: audio-elapsed }
@@ -45,7 +47,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on an audio upload and on real playback. The waveform and the seek bar are sliders named by a label with the file name filled in, and moving them is a drag, so the steps have no fixed target. The new position shows only as the elapsed clock, whose value depends on the file.
+      note: Leans on an audio upload and on real playback. Moving the seek bar is a drag. The new position shows only as the elapsed clock, whose value depends on the file.
       actors: [owner]
       seed: chatting
       given:
@@ -53,8 +55,10 @@ scenarios:
       steps:
           - actor: owner
             do: press the middle of the waveform
+            target: { role: slider, name: { t: chat.attach.audio.waveform, vars: { name: '*' } } }
           - actor: owner
             do: move the seek bar back to its start
+            target: { role: slider, name: { t: chat.attach.audio.seek, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { testid: audio-elapsed }
@@ -67,7 +71,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on an audio upload longer than 15 seconds and on real playback. The play button is named by a label with the file name filled in, so that step has no fixed target.
+      note: Leans on an audio upload longer than 15 seconds and on real playback. After the first press the same button is named as pause.
       actors: [owner]
       seed: chatting
       given:
@@ -75,6 +79,7 @@ scenarios:
       steps:
           - actor: owner
             do: press the large round play button, then press it again at once to pause near the start
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
           - actor: owner
             do: skip forward
             target: { role: button, name: 't:chat.attach.audio.skipForward' }
@@ -229,7 +234,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on an audio upload. The waveform is named by a label with the file name filled in, and whether its bars are the decorative shape or the computed one is a drawing that cannot be judged; the screen being drawn with its controls is the closest check.
+      note: Leans on an audio upload. Whether the waveform bars are the decorative shape or the computed one is a drawing that cannot be judged; the screen being drawn with its controls is the closest check.
       actors: [owner]
       seed: chatting
       given:
@@ -237,6 +242,7 @@ scenarios:
       steps:
           - actor: owner
             do: open the detail screen of that audio by pressing its bubble outside the controls
+            target: { role: button, name: { t: chat.attach.audio.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.audio.more' }
@@ -289,6 +295,7 @@ scenarios:
       steps:
           - actor: owner
             do: open the detail screen of that audio by pressing its bubble outside the controls
+            target: { role: button, name: { t: chat.attach.audio.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.audio.more' }
@@ -304,7 +311,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on an audio upload in a format this system cannot play, such as Ogg Vorbis on iOS. The play button is named by a label with the file name filled in, so the step has no fixed target.
+      note: Leans on an audio upload in a format this system cannot play, such as Ogg Vorbis on iOS.
       actors: [owner]
       seed: chatting
       given:
@@ -312,6 +319,7 @@ scenarios:
       steps:
           - actor: owner
             do: press the large round play button
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.audio.playFailedToast' }
@@ -403,6 +411,7 @@ scenarios:
       steps:
           - actor: owner
             do: open the detail screen of that audio by pressing its bubble outside the controls
+            target: { role: button, name: { t: chat.attach.audio.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.audio.more' }
@@ -446,6 +455,7 @@ scenarios:
       steps:
           - actor: owner
             do: open the detail screen of that audio by pressing its bubble outside the controls
+            target: { role: button, name: { t: chat.attach.audio.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.audio.skipForward' }
@@ -521,7 +531,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on an audio upload, which needs the file picker and the upload service. The bubble is a button named by a label with the file name filled in, so the step has no fixed target.
+      note: Leans on an audio upload, which needs the file picker and the upload service.
       actors: [owner]
       seed: chatting
       given:
@@ -529,6 +539,7 @@ scenarios:
       steps:
           - actor: owner
             do: press the audio bubble on its name, outside the play button and the other controls
+            target: { role: button, name: { t: chat.attach.audio.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { testid: audio-elapsed }
@@ -569,7 +580,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on an audio upload and on real playback. Whether sound goes on cannot be judged; the room being back with the detail gone is the closest check. The play button is named by a label with the file name filled in.
+      note: Leans on an audio upload and on real playback. Whether sound goes on cannot be judged; the room being back with the detail gone is the closest check.
       actors: [owner]
       seed: chatting
       given:
@@ -577,6 +588,7 @@ scenarios:
       steps:
           - actor: owner
             do: press the large round play button
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
           - actor: owner
             do: press the back button in the header
             target: { role: button, name: 't:chat.attach.audio.back' }
@@ -681,6 +693,7 @@ scenarios:
             target: { role: button, name: 't:chat.attach.audio.back' }
           - actor: owner
             do: open the detail screen again by pressing the audio bubble outside its controls
+            target: { role: button, name: { t: chat.attach.audio.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { testid: audio-elapsed }

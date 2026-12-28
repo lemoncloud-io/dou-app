@@ -27,7 +27,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: Needs a room holding an audio file. The more button is named after the file.
+      note: Needs a room holding an audio file.
       actors: [owner]
       seed: chatting
       given:
@@ -44,6 +44,7 @@ scenarios:
             path: /channels/:channelId/files?tab=audio
           - actor: owner
             do: press the three-dot more button of the audio row
+            target: { role: button, name: { t: chat.files.more, vars: { name: '*' } } }
           - actor: owner
             do: choose details
             target: { role: button, name: 't:chat.files.details' }
@@ -58,7 +59,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The more button is named after the row. Scrolling to and highlighting the message cannot be judged.
+      note: Scrolling to and highlighting the message cannot be judged.
       actors: [owner]
       seed: chatting
       given:
@@ -82,6 +83,8 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target:
+                { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-view-${run}' } } }
           - actor: owner
             do: choose view in chat
             target: { role: button, name: 't:chat.attach.audio.viewInChat' }
@@ -134,6 +137,8 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target:
+                { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-copy-${run}' } } }
           - actor: owner
             do: choose copy link
             target: { role: button, name: 't:chat.files.copyLink' }
@@ -158,7 +163,6 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The more button is named after the row.
       actors: [owner]
       seed: chatting
       given:
@@ -182,6 +186,8 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target:
+                { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-hide-${run}' } } }
           - actor: owner
             do: choose delete
             target: { role: button, name: 't:chat.files.delete' }
@@ -226,6 +232,11 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target:
+                {
+                    role: button,
+                    name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-detail-${run}' } },
+                }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.audio.viewInChat' }
@@ -240,7 +251,6 @@ scenarios:
       type: boundary
       priority: P2
       status: ready
-      note: The more button is named after the row.
       actors: [owner]
       seed: chatting
       given:
@@ -264,6 +274,8 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target:
+                { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/sheet-save-${run}' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.files.copyLink' }

@@ -104,7 +104,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The position text holds numbers and is described rather than targeted; the position is judged by which arrows are enabled. Scrolling to the result cannot be judged.
+      note: Scrolling to the result cannot be judged.
       actors: [owner]
       seed: chatting
       given:
@@ -156,6 +156,9 @@ scenarios:
             assert: { enabled: false }
           - actor: owner
             target: { text: 'step${run} second' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: { t: chat.search.position, vars: { index: 1, total: 2 } } }
             assert: { visible: true }
       e2e:
           - apps/web-e2e/src/specs/room-search.spec.ts
@@ -293,7 +296,6 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The chip label carries the number of results, so it is described rather than targeted.
       actors: [owner]
       seed: chatting
       given:
@@ -321,6 +323,7 @@ scenarios:
             input: 'listed${run}'
           - actor: owner
             do: press the chip under the field that shows the result list with its count
+            target: { role: button, name: { t: chat.search.showList, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { testid: room-search-list }
@@ -517,7 +520,7 @@ scenarios:
       type: permission
       priority: P0
       status: ready
-      note: The message menu needs a long press or a secondary click. The quick reaction buttons are named after their emoji.
+      note: The message menu needs a long press or a secondary click.
       actors: [owner]
       seed: chatting
       given:
@@ -537,8 +540,11 @@ scenarios:
             do: send it
             target: { testid: composer-send }
           - actor: owner
-            do: open the message menu of that message and add the thumbs up reaction
+            do: open the message menu of that message with a long press or a secondary click
             target: { text: 'keep${run}' }
+          - actor: owner
+            do: add the thumbs up reaction from the quick row
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
           - actor: owner
             do: type a message to delete
             target: { testid: composer-input }
@@ -931,11 +937,48 @@ scenarios:
       title: Jump pills are hidden while searching
       type: navigation
       priority: P2
-      status: blocked
-      blocked_by: unnamed
-      note: The jump pill has no test id and its only name carries a count, so neither its presence nor its absence can be judged. Showing it also needs a feed longer than the screen and a new message arriving while scrolled up.
+      status: ready
+      note: The steps fill the seeded group room with long messages, so the seed data changes. The pill would only show for a message that arrives while the reader is scrolled up, so the expectations are judged after that message was sent.
       actors: [owner, member]
       seed: chatting
+      given:
+          - owner and member are both members of the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: type this line into the composer and send it, eight times in a row
+            target: { testid: composer-input }
+            input: 'filler ${run} a long line that wraps over several rows, so that a handful of these fill more than one screen of the feed and leave room to scroll up and down'
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: scroll the feed up until the newest message is out of view
+          - actor: owner
+            do: press the search button in the room header
+            target: { role: button, name: 't:chat.room.openSearch' }
+          - actor: member
+            do: type a message into the composer
+            target: { testid: composer-input }
+            input: 'below ${run}'
+          - actor: member
+            do: send it
+            target: { testid: composer-send }
+      expect:
+          - actor: owner
+            target: { testid: room-search-header }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: { t: chat.jump.latest, vars: { count: '*' } } }
+            assert: { count: 0 }
 
     - id: web.channels.room-search-mode.last-keyword-per-room
       title: Reopening the search shows the last word of that room

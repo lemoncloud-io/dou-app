@@ -254,7 +254,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The member row is named by the member's own profile name and the room option by a label with the room's name filled in, so the row has no target and the option is matched by its fixed second line. The step removes the seeded member from the room, so the seed has to be loaded again before another scenario uses it.
+      note: The member row is named by the member's own profile name, so it has no target. The room option is labelled with the room's name, which the seed does not fix, and the place option's label has the same wording, so the room option is matched by its fixed second line. The step removes the seeded member from the room, so the seed has to be loaded again before another scenario uses it.
       actors: [owner]
       seed: chatting
       given:
@@ -301,7 +301,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: No seed has a webhook, so the steps issue one first. The dialog's body carries the webhook's name inside a sentence, so the dialog is recognised by its title.
+      note: No seed has a webhook, so the steps issue one first.
       actors: [owner]
       seed: chatting
       given:
@@ -333,8 +333,11 @@ scenarios:
             do: open the row of the webhook just made
             target: { text: 'hook ${run}' }
           - actor: owner
-            do: tap delete in the sheet and check that the dialog names the webhook
+            do: tap delete in the sheet
             target: { text: 't:chat.settings.webhooks.delete' }
+          - actor: owner
+            do: check that the dialog names the webhook in its text
+            target: { text: { t: chat.settings.webhooks.deleteBody, vars: { name: 'hook ${run}' } } }
           - actor: owner
             do: confirm with the delete button of the dialog
             target: { role: button, name: 't:chat.settings.webhooks.delete' }
@@ -527,7 +530,7 @@ scenarios:
       type: boundary
       priority: P2
       status: ready
-      note: No seed has an attachment, so the items are two links sent in the steps. The title for several items is a sentence with the count filled in, so it has no fixed target; the dialog is judged by the single-item title being absent and by the count in its text. The rows are matched by the addresses as typed.
+      note: No seed has an attachment, so the items are two links sent in the steps. The rows are matched by the addresses as typed.
       actors: [owner]
       seed: chatting
       given:
@@ -573,8 +576,8 @@ scenarios:
             target: { text: 't:chat.files.hideTitleOne' }
             assert: { count: 0 }
           - actor: owner
-            target: { role: alertdialog }
-            assert: { text: '2' }
+            target: { text: { t: chat.files.hideTitleMany, vars: { count: 2 } } }
+            assert: { visible: true }
       cleanup:
           - actor: owner
             do: cancel the dialog so nothing is hidden

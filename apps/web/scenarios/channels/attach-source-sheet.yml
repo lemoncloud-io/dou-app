@@ -94,7 +94,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on file upload (environment) and on the file chooser of the system (tool). The sheet title carries a count.
+      note: Leans on file upload (environment) and on the file chooser of the system (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -120,6 +120,9 @@ scenarios:
             target: { role: button, name: 't:chat.attach.audioSend.cancel' }
             assert: { visible: true }
             within_ms: 10000
+          - actor: owner
+            target: { text: { t: chat.attach.audioSend.title, vars: { count: 2 } } }
+            assert: { visible: true }
       e2e:
           - apps/web-e2e/src/specs/audio-files.spec.ts
 
@@ -326,7 +329,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on file upload (environment) and on the file chooser of the system (tool). The limit message carries a number, so it is not targeted.
+      note: Leans on file upload (environment) and on the file chooser of the system (tool).
       actors: [owner]
       seed: chatting
       given:
@@ -352,6 +355,9 @@ scenarios:
             target: { label: 't:chat.attach.pickedFiles' }
             assert: { visible: true }
             within_ms: 10000
+          - actor: owner
+            target: { text: { t: chat.attach.rejected.limit, vars: { max: 10 } } }
+            assert: { visible: true }
 
     - id: web.channels.attach-source-sheet.no-room-left-not-opened
       title: With no room left the chooser does not open and a notice shows
@@ -359,7 +365,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on file upload to have ten files waiting. The limit message carries a number.
+      note: Leans on file upload to have ten files waiting.
       actors: [owner]
       seed: chatting
       given:
@@ -379,6 +385,9 @@ scenarios:
             target: { role: dialog, name: 't:chat.attach.source.title' }
             assert: { count: 0 }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: chat.attach.rejected.limit, vars: { max: 10 } } }
+            assert: { visible: true }
 
     - id: web.channels.attach-source-sheet.duplicate-refused
       title: Choosing the same file again is refused as a duplicate

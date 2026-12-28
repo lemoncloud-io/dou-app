@@ -126,7 +126,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The count line is a label with the number filled in, so it has no writable target; the step reads it and the expectation holds the reply it counts.
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
       actors: [owner]
       seed: chatting
       given:
@@ -165,13 +165,16 @@ scenarios:
           - actor: owner
             target: { testid: thread-root }
             assert: { text: 'count ${run}' }
+          - actor: owner
+            target: { text: { t: chat.thread.replyCount, vars: { count: 1 } } }
+            assert: { visible: true }
 
     - id: web.channels.thread.react-on-reply
       title: A reaction can be put on a reply and on the subject
       type: happy
       priority: P1
       status: ready
-      note: The message menu opens by a long press or a secondary click on the message. The subject has no menu inside the thread, so it is reacted to in the room first and its chip is read in the thread. The quick emoji and the chips are named by a label with the emoji and names filled in, so they are matched by the emoji alone.
+      note: The message menu opens by a long press or a secondary click on the message. The subject has no menu inside the thread, so it is reacted to in the room first and its chip is read in the thread. The subject and the reply carry chips of the same name, so no chip is targeted and the two are judged by their add buttons.
       actors: [owner]
       seed: chatting
       given:
@@ -186,7 +189,7 @@ scenarios:
             target: { testid: composer-send }
           - actor: owner
             do: press and hold the message just sent until its menu opens, then press the thumbs-up emoji in the quick row
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
           - actor: owner
             do: press and hold the same message again until its menu opens, then choose the thread row
             target: { role: menuitem, name: 't:chat.thread.replyAction' }
@@ -199,7 +202,7 @@ scenarios:
             target: { testid: composer-send }
           - actor: owner
             do: press and hold the reply until its menu opens, then press the thumbs-up emoji in the quick row
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.room.addReaction' }
@@ -264,7 +267,7 @@ scenarios:
       type: happy
       priority: P2
       status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The author line of the subject and a reply's avatar are named by a label with the person's name filled in, so the step has no fixed target.
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message.
       actors: [owner, member]
       seed: chatting
       given:
@@ -282,6 +285,7 @@ scenarios:
             target: { role: menuitem, name: 't:chat.thread.replyAction' }
           - actor: owner
             do: press the avatar and name line above the subject's text
+            target: { role: button, name: { t: chat.room.openProfile, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: dialog, name: 't:chat.settings.profileHeader' }
@@ -443,6 +447,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the reply summary under the message that has the thread, then scroll until the divider between the replies is on screen
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { text: 'hidden ${run}' }
@@ -457,7 +462,7 @@ scenarios:
       type: empty
       priority: P1
       status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The band is decoration and the missing count line has no writable name, so the expectation holds the subject, the empty composer and no reply row.
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. The band is decoration and is not judged.
       actors: [owner]
       seed: chatting
       given:
@@ -492,6 +497,9 @@ scenarios:
           - actor: owner
             target: { text: 't:chat.thread.title' }
             assert: { visible: true }
+          - actor: owner
+            target: { text: { t: chat.thread.replyCount, vars: { count: '*' } } }
+            assert: { count: 0 }
 
     - id: web.channels.thread.root-unavailable
       title: A thread whose subject is not there shows the not-loaded notice, with a load-older button while there is more to ask for
@@ -893,6 +901,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the reply summary under the message that has the thread
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:chat.thread.title' }
@@ -931,7 +940,7 @@ scenarios:
       type: permission
       priority: P2
       status: ready
-      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. My own author line is plain text with no button and my own reply draws no avatar, so the steps have no fixed target.
+      note: The thread is opened from the message menu, which opens by a long press or a secondary click on the message. My own author line is plain text with no button and my own reply draws no avatar.
       actors: [owner]
       seed: chatting
       given:
@@ -967,6 +976,9 @@ scenarios:
           - actor: owner
             target: { text: 'also mine ${run}' }
             assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: { t: chat.room.openProfile, vars: { name: '*' } } }
+            assert: { count: 0 }
 
     - id: web.channels.thread.source-button-hidden
       title: The source line of a subject from before my rejoin has no view in chat button
@@ -1116,6 +1128,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the reply summary under the message that has the thread, then wait until the divider under the last reply stops loading
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.room.gap.load' }
@@ -1199,6 +1212,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the reply summary under the message that has the thread
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: '*' } } }
       expect:
           - actor: owner
             target: { testid: thread-root }
@@ -1356,6 +1370,7 @@ scenarios:
             target: { testid: room-row }
           - actor: member
             do: press the reply summary under the message reading topic, which opens its thread
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: 9 } } }
           - actor: owner
             do: scroll the thread up until its first reply is on screen
             target: { text: 'first ${run}' }
@@ -1377,7 +1392,7 @@ scenarios:
       type: multi
       priority: P1
       status: ready
-      note: The thread and the reaction are reached from the message menu, which opens by a long press or a secondary click on the message. The chip and the quick emoji are named by a label with the emoji and names filled in, so they are matched by the emoji alone; the pop motion of the chip cannot be judged.
+      note: The thread and the reaction are reached from the message menu, which opens by a long press or a secondary click on the message. The pop motion of the chip cannot be judged.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1405,10 +1420,10 @@ scenarios:
             target: { role: menuitem, name: 't:chat.thread.replyAction' }
           - actor: member
             do: press and hold the owner's reply until its menu opens, then press the thumbs-up emoji in the quick row
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
       expect:
           - actor: owner
-            target: { role: button, name: '👍' }
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '👍', names: '*' } } }
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
@@ -1459,7 +1474,7 @@ scenarios:
       type: navigation
       priority: P0
       status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The reply summary is a button whose name carries the reply count, so the step has no fixed target.
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message.
       actors: [owner]
       seed: chatting
       given:
@@ -1487,6 +1502,7 @@ scenarios:
             path: /channels/:channelId/room
           - actor: owner
             do: press the reply summary that now sits under the message
+            target: { role: button, name: { t: chat.thread.openThread, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 'reply ${run}' }
@@ -1506,7 +1522,7 @@ scenarios:
       type: navigation
       priority: P1
       status: ready
-      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message. The source line is one sentence with the room name and the date filled in, so its wording has no writable target; the line being there with its button is the check.
+      note: The first reply of a thread is started from the message menu, which opens by a long press or a secondary click on the message.
       actors: [owner]
       seed: chatting
       given:
@@ -1550,6 +1566,9 @@ scenarios:
           - actor: owner
             target: { testid: thread-root }
             assert: { text: 'origin ${run}' }
+          - actor: owner
+            target: { text: { t: chat.thread.source, vars: { date: '*', room: '*' } } }
+            assert: { visible: true }
       e2e:
           - apps/web-e2e/src/specs/search-thread-source.spec.ts
 

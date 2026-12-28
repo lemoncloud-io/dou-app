@@ -187,7 +187,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.removeMember' }
       expect:
           - actor: owner
-            target: { role: radiogroup }
+            target: { role: radiogroup, name: { t: chat.settings.removeScope.title, vars: { name: '*' } } }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
@@ -385,7 +385,7 @@ scenarios:
             do: press the back button of the device
       expect:
           - actor: owner
-            target: { role: radiogroup }
+            target: { role: radiogroup, name: { t: chat.settings.removeScope.title, vars: { name: '*' } } }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner

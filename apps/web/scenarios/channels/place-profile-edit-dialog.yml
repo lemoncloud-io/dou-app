@@ -67,7 +67,7 @@ scenarios:
       type: happy
       priority: P2
       status: ready
-      note: 'The heading is built from an interpolated key around the name of the place, which the seed does not fix, so it has no target: the step reads it, and the expectations judge the top bar and the form under it.'
+      note: The seed does not fix the name of the place, so the heading is matched around it.
       actors: [owner]
       seed: chatting
       given:
@@ -99,6 +99,9 @@ scenarios:
             target: { role: textbox, name: 't:placeProfileEdit.nameLabel' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: owner
+            target: { text: { t: placeProfileEdit.title, vars: { place: '*' } } }
+            assert: { visible: true }
       cleanup:
           - actor: owner
             do: close the dialog

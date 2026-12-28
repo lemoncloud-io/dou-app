@@ -19,7 +19,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library and on a file upload. The tiles and the send button are named with numbers filled in, so they have no fixed target.
+      note: Leans on the app shell's photo library and on a file upload.
       actors: [owner]
       seed: chatting
       given:
@@ -38,9 +38,14 @@ scenarios:
             do: open the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick two photo tiles
+            do: pick the first photo tile
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: pick the second photo tile
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 2 } } }
           - actor: owner
             do: press the send button, which names the number picked
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 2 } } }
       expect:
           - actor: owner
             target: { testid: photo-grid }
@@ -70,11 +75,13 @@ scenarios:
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
             do: pick one photo
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
           - actor: owner
             do: open the album list from the title and choose another album
             target: { role: button, name: 't:chat.attach.recentTitle' }
           - actor: owner
             do: pick one photo of that album
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
       expect:
           - actor: owner
             target: { testid: photo-grid-footer }
@@ -100,12 +107,17 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick two photo tiles
+            do: pick the first photo tile
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: pick the second photo tile
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 2 } } }
           - actor: owner
             do: turn grouping off
             target: { role: checkbox, name: 't:chat.attach.grouped' }
           - actor: owner
             do: press the send button and check two separate photo messages appear
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 2 } } }
       expect:
           - actor: owner
             target: { testid: photo-grid }
@@ -122,7 +134,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library. Picked thumbnails are named with a position filled in, so only the edit button is targeted.
+      note: Leans on the app shell's photo library.
       actors: [owner]
       seed: chatting
       given:
@@ -136,6 +148,7 @@ scenarios:
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
             do: pick one photo
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
           - actor: owner
             do: press edit
             target: { role: button, name: 't:chat.attach.edit.open' }
@@ -165,8 +178,10 @@ scenarios:
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
             do: pick the video tile
+            target: { role: button, name: { t: chat.attach.gridVideo, vars: { position: '*' } } }
           - actor: owner
             do: press the send button
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { testid: photo-grid }
@@ -329,7 +344,14 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick both photos and press the send button
+            do: pick the first photo tile
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: pick the second photo tile
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 2 } } }
+          - actor: owner
+            do: press the send button
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 2 } } }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.rejected.unreadable' }
@@ -359,10 +381,14 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick the photo, edit it and finish the editor
+            do: pick the photo
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: edit it and finish the editor
             target: { role: button, name: 't:chat.attach.edit.open' }
           - actor: owner
             do: press the send button
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.edit.bakeFailed' }
@@ -388,7 +414,11 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick the video and press the send button
+            do: pick the video
+            target: { role: button, name: { t: chat.attach.gridVideo, vars: { position: '*' } } }
+          - actor: owner
+            do: press the send button
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.rejected.unsupportedVideo' }
@@ -431,7 +461,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library on Android and on a tool that can answer the OS permission dialog. Which tiles are videos has no fixed target.
+      note: Leans on the app shell's photo library on Android and on a tool that can answer the OS permission dialog.
       actors: [owner]
       seed: chatting
       given:
@@ -447,6 +477,9 @@ scenarios:
             do: allow video access in the OS dialog and check the video tiles appear
       expect:
           - actor: owner
+            target: { role: button, name: { t: chat.attach.gridVideo, vars: { position: '*' } } }
+            assert: { visible: true }
+          - actor: owner
             target: { testid: photo-grid }
             assert: { visible: true }
             within_ms: 10000
@@ -457,7 +490,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library with eleven photos. Tiles are named with a position filled in, so they have no fixed target.
+      note: Leans on the app shell's photo library with eleven photos. The first step's target is the first tile; the other tiles are named the same way with their own position.
       actors: [owner]
       seed: chatting
       given:
@@ -471,7 +504,11 @@ scenarios:
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
             do: pick ten photos, then try an eleventh and check it is off
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
       expect:
+          - actor: owner
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 11 } } }
+            assert: { enabled: false }
           - actor: owner
             target: { testid: photo-grid-footer }
             assert: { visible: true }
@@ -497,6 +534,7 @@ scenarios:
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
             do: pick only the video
+            target: { role: button, name: { t: chat.attach.gridVideo, vars: { position: '*' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.edit.open' }
@@ -522,7 +560,11 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick one photo and check the checkbox is absent, then pick a second
+            do: pick one photo and check the grouping checkbox is absent
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: pick a second photo
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 2 } } }
       expect:
           - actor: owner
             target: { role: checkbox, name: 't:chat.attach.grouped' }
@@ -575,7 +617,10 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick that item and press the send button
+            do: pick that item
+          - actor: owner
+            do: press the send button
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.preparing' }
@@ -601,7 +646,10 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick a photo, rotate it in the editor and finish
+            do: pick a photo
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: open the editor, rotate the photo and finish
           - actor: owner
             do: close the grid
             target: { role: button, name: 't:chat.attach.viewerClose' }
@@ -670,7 +718,11 @@ scenarios:
             do: open the attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick a photo and press the send button of the grid
+            do: pick a photo
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: press the send button of the grid
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { testid: composer-input }
@@ -696,11 +748,23 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: pick two photos and turn grouping off
+            do: pick the first photo tile
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: pick the second photo tile
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 2 } } }
+          - actor: owner
+            do: turn grouping off
             target: { role: checkbox, name: 't:chat.attach.grouped' }
           - actor: owner
-            do: reload the app, open the grid again and pick two photos
+            do: reload the app and open the grid again
             path: /
+          - actor: owner
+            do: pick the first photo tile of the reopened grid
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 1 } } }
+          - actor: owner
+            do: pick the second photo tile of the reopened grid
+            target: { role: button, name: { t: chat.attach.gridPhoto, vars: { position: 2 } } }
       expect:
           - actor: owner
             target: { role: checkbox, name: 't:chat.attach.grouped' }

@@ -834,7 +834,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: tool
-      note: Studio cannot inject a server failure or refusal. The room scope option is named with the room's name, so no target is written for it.
+      note: Studio cannot inject a server failure or refusal. Both scope options are named by the same message around a name the seed does not fix, so the room option is matched by its fixed second line.
       actors: [owner]
       seed: chatting
       given:
@@ -857,6 +857,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.removeMember' }
           - actor: owner
             do: pick the scope that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
           - actor: owner
             do: continue with the remove button of the scope sheet
             target: { role: button, name: 't:chat.settings.removeMember' }
@@ -1808,7 +1809,7 @@ scenarios:
       type: multi
       priority: P0
       status: ready
-      note: The member row and the room scope option are named with the member's and the room's own names, which the seed does not fix, so they have no target and the missing row itself cannot be asserted; the expectations judge the removal toast, the closed profile and that owner's row is still there. The steps remove member from the seeded room, so the seed has to be loaded again afterwards.
+      note: The member row is named by the member's own profile name, which the seed does not fix, so it has no target and the missing row itself cannot be asserted; both scope options are named by the same message around a name, so the room option is matched by its fixed second line; the expectations judge the removal toast, the closed profile and that owner's row is still there. The steps remove member from the seeded room, so the seed has to be loaded again afterwards.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1830,6 +1831,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.removeMember' }
           - actor: owner
             do: pick the scope that removes from this room only
+            target: { text: 't:chat.settings.removeScope.room.description' }
           - actor: owner
             do: continue with the remove button of the scope sheet
             target: { role: button, name: 't:chat.settings.removeMember' }

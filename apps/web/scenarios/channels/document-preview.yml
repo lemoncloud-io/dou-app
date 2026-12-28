@@ -16,7 +16,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on file upload to have a PDF message. The card is named after the file.
+      note: Leans on file upload to have a PDF message.
       actors: [owner]
       seed: chatting
       given:
@@ -30,6 +30,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the body of the PDF card
+            target: { role: button, name: { t: chat.attach.fileCard.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: dialog }
@@ -90,6 +91,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the body of the PDF card
+            target: { role: button, name: { t: chat.attach.fileCard.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { role: dialog }
@@ -119,6 +121,7 @@ scenarios:
             target: { testid: room-row }
           - actor: owner
             do: press the body of the PDF card
+            target: { role: button, name: { t: chat.attach.fileCard.open, vars: { name: '*' } } }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.document.failed' }

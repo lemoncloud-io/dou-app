@@ -76,7 +76,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: env
-      note: Leans on file upload to put an audio attachment in the room. The play button and the seek bar are named after the file name.
+      note: Leans on file upload to put an audio attachment in the room.
       actors: [owner]
       seed: chatting
       given:
@@ -93,9 +93,10 @@ scenarios:
             path: /channels/:channelId/files?tab=audio
           - actor: owner
             do: press the play button of the audio row
+            target: { role: button, name: { t: chat.attach.audio.play, vars: { name: '*' } } }
       expect:
           - actor: owner
-            target: { role: slider }
+            target: { role: slider, name: { t: chat.attach.audio.seek, vars: { name: '*' } } }
             assert: { visible: true }
             within_ms: 10000
       e2e:
@@ -371,7 +372,6 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The more button is named after the row, so it is described rather than targeted.
       actors: [owner]
       seed: chatting
       given:
@@ -395,6 +395,7 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button at the end of the link row
+            target: { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/more-${run}' } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.audio.viewInChat' }
@@ -411,7 +412,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: Scrolling to and highlighting the message cannot be judged, only that the room shows it. The more button is named after the row.
+      note: Scrolling to and highlighting the message cannot be judged, only that the room shows it.
       actors: [owner]
       seed: chatting
       given:
@@ -435,6 +436,7 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target: { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/view-${run}' } } }
           - actor: owner
             do: choose view in chat
             target: { role: button, name: 't:chat.attach.audio.viewInChat' }
@@ -700,6 +702,7 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target: { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/device-${run}' } } }
           - actor: owner
             do: choose delete and read the confirm dialog
             target: { role: button, name: 't:chat.files.delete' }
@@ -878,6 +881,7 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target: { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/undo-${run}' } } }
           - actor: owner
             do: choose delete
             target: { role: button, name: 't:chat.files.delete' }
@@ -1251,7 +1255,7 @@ scenarios:
       type: navigation
       priority: P2
       status: ready
-      note: The message menu needs a long press or a secondary click. The more button is named after the row.
+      note: The message menu needs a long press or a secondary click.
       actors: [owner]
       seed: chatting
       given:
@@ -1288,6 +1292,7 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target: { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/reply-${run}' } } }
           - actor: owner
             do: choose view in chat
             target: { role: button, name: 't:chat.attach.audio.viewInChat' }
@@ -1329,6 +1334,7 @@ scenarios:
             path: /channels/:channelId/files?tab=link
           - actor: owner
             do: press the three-dot more button of the link row
+            target: { role: button, name: { t: chat.files.more, vars: { name: 'https://example.com/persist-${run}' } } }
           - actor: owner
             do: choose delete
             target: { role: button, name: 't:chat.files.delete' }

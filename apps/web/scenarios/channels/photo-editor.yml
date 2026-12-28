@@ -152,7 +152,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library and on a file upload. The send button is named with a number filled in, so it has no fixed target.
+      note: Leans on the app shell's photo library and on a file upload.
       actors: [owner]
       seed: chatting
       given:
@@ -166,6 +166,7 @@ scenarios:
             target: { role: button, name: 't:chat.attach.edit.open' }
           - actor: owner
             do: press the send button of the editor
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { role: button, name: 't:chat.attach.edit.crop' }
@@ -182,7 +183,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library. Strip items and the counter are named with numbers filled in; the counter can be written as literal text.
+      note: Leans on the app shell's photo library.
       actors: [owner]
       seed: chatting
       given:
@@ -196,9 +197,10 @@ scenarios:
             target: { role: button, name: 't:chat.attach.edit.open' }
           - actor: owner
             do: tap the second item of the bottom strip
+            target: { role: button, name: { t: chat.attach.edit.thumbnail, vars: { position: 2 } } }
       expect:
           - actor: owner
-            target: { text: '2 / 2' }
+            target: { text: { t: chat.attach.edit.counter, vars: { position: 2, total: 2 } } }
             assert: { visible: true }
             within_ms: 5000
 
@@ -226,7 +228,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 10000
           - actor: owner
-            target: { text: '1 / 1' }
+            target: { text: { t: chat.attach.edit.counter, vars: { position: 1, total: 1 } } }
             assert: { count: 0 }
 
     - id: web.channels.photo-editor.photo-load-failed
@@ -276,6 +278,7 @@ scenarios:
             target: { role: button, name: 't:chat.attach.edit.open' }
           - actor: owner
             do: tap the video in the bottom strip
+            target: { role: button, name: { t: chat.attach.edit.thumbnail, vars: { position: 2 } } }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.edit.notEditable' }
@@ -332,6 +335,7 @@ scenarios:
             target: { role: button, name: 't:chat.attach.edit.apply' }
           - actor: owner
             do: press the send button of the editor
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { text: 't:chat.attach.edit.bakeFailed' }
@@ -361,6 +365,7 @@ scenarios:
             target: { role: button, name: 't:chat.attach.edit.apply' }
           - actor: owner
             do: press the send button of the editor
+            target: { role: button, name: { t: chat.attach.send, vars: { count: 1 } } }
       expect:
           - actor: owner
             target: { testid: photo-grid }
@@ -469,7 +474,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Leans on the app shell's photo library. The thumbnail above the composer is named with a position filled in, so it has no fixed target.
+      note: Leans on the app shell's photo library.
       actors: [owner]
       seed: chatting
       given:
@@ -483,6 +488,7 @@ scenarios:
             target: { role: button, name: 't:chat.attach.close' }
           - actor: owner
             do: tap the thumbnail above the composer
+            target: { role: button, name: { t: chat.attach.edit.select, vars: { position: 1 } } }
           - actor: owner
             do: press done
             target: { role: button, name: 't:chat.attach.edit.done' }

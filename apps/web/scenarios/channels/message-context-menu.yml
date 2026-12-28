@@ -106,7 +106,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. The quick emoji and the chip are named by labels with the emoji filled in, so the emoji is matched by its glyph and the chip row is recognised by its add button, which shows only beside a chip.
+      note: The menu opens by a long press or a secondary click on the bubble.
       actors: [owner]
       seed: chatting
       given:
@@ -131,7 +131,7 @@ scenarios:
             target: { text: 'quick ${run}' }
           - actor: owner
             do: press the thumbs-up emoji in the quick row above the lifted message
-            target: { text: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
       expect:
           - actor: owner
             target: { testid: message-context-menu }
@@ -142,7 +142,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { text: '👍' }
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '👍', names: '*' } } }
             assert: { visible: true }
 
     - id: web.channels.message-context-menu.quick-react-off
@@ -150,7 +150,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. The quick emoji is named by a label with the emoji filled in, so it is matched by its glyph; the chip row is recognised by its add button, which is gone once the last chip is.
+      note: The menu opens by a long press or a secondary click on the bubble. The chip row is recognised by its add button, which is gone once the last chip is.
       actors: [owner]
       seed: chatting
       given:
@@ -174,13 +174,13 @@ scenarios:
             target: { text: 'off ${run}' }
           - actor: owner
             do: press the thumbs-up emoji in the quick row and wait for its chip under the message
-            target: { text: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
           - actor: owner
             do: press and hold the same message again until its menu opens
             target: { text: 'off ${run}' }
           - actor: owner
             do: press the thumbs-up emoji in the quick row again, now shown as pressed
-            target: { text: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
       expect:
           - actor: owner
             target: { testid: message-context-menu }
@@ -881,7 +881,7 @@ scenarios:
       type: boundary
       priority: P2
       status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. The six buttons are named by a label with the emoji filled in, so they cannot be counted by one target; with no recent emoji the row is the two fixed emoji and four fallback ones, and the first, second and sixth are matched by their glyphs. A seventh would be the next recent emoji, which a device without recents does not have.
+      note: The menu opens by a long press or a secondary click on the bubble. With no recent emoji the row is the two fixed emoji and four fallback ones, and the first, second and sixth are checked. A seventh would be the next recent emoji, which a device without recents does not have.
       actors: [owner]
       seed: chatting
       given:
@@ -906,14 +906,14 @@ scenarios:
             target: { text: 'six ${run}' }
       expect:
           - actor: owner
-            target: { text: '👍' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '👍' } } }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { text: '🆗' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '🆗' } } }
             assert: { visible: true }
           - actor: owner
-            target: { text: '😮' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '😮' } } }
             assert: { visible: true }
           - actor: owner
             target: { role: button, name: 't:chat.room.moreEmoji' }
@@ -1029,7 +1029,7 @@ scenarios:
       type: restore
       priority: P2
       status: ready
-      note: The menu opens by a long press or a secondary click on the bubble. The emoji buttons are named by emoji names from another language file, so the emoji is matched by its glyph. The reaction is taken back before the reload so that the glyph on screen afterwards can only be the quick row's. That it stands first in the row is an order, which the page cannot judge; a restart of the app keeps it the same way as a reload.
+      note: The menu opens by a long press or a secondary click on the bubble. The emoji buttons of the picker are named by emoji names from another language file, so the pick is matched by the glyph. The reaction is taken back before the reload so that the button on screen afterwards can only be the quick row's. That it stands first in the row is an order, which the page cannot judge; a restart of the app keeps it the same way as a reload.
       actors: [owner]
       seed: chatting
       given:
@@ -1059,7 +1059,7 @@ scenarios:
             target: { text: '🤣' }
           - actor: owner
             do: press the chip that appeared under the message to take the reaction back
-            target: { text: '🤣' }
+            target: { role: button, name: { t: chat.room.reactionWho, vars: { emoji: '🤣', names: '*' } } }
           - actor: owner
             do: reload the page and wait for the room to show again
           - actor: owner
@@ -1071,7 +1071,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { text: '🤣' }
+            target: { role: button, name: { t: chat.room.reactWith, vars: { emoji: '🤣' } } }
             assert: { visible: true }
       cleanup:
           - actor: owner

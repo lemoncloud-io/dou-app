@@ -349,7 +349,7 @@ scenarios:
       type: boundary
       priority: P1
       status: ready
-      note: The room name row is named by the room's own name, so no target is written for it. The count is the tail of a helper line built from an interpolated key, so it is given as literal text. The field cuts input at 250 characters, so a longer description cannot be reached by typing; the done button turning off past the limit is a guard that the page cannot exercise.
+      note: The room name row is named by the room's own name, so no target is written for it. The field cuts input at 250 characters, so a longer description cannot be reached by typing; the done button turning off past the limit is a guard that the page cannot exercise.
       actors: [owner]
       seed: chatting
       given:
@@ -372,7 +372,7 @@ scenarios:
             input: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
       expect:
           - actor: owner
-            target: { text: '250/250' }
+            target: { text: { t: updateChannel.descHint, vars: { length: 250, max: 250 } } }
             assert: { visible: true }
           - actor: owner
             target: { role: textbox, name: 't:updateChannel.descFieldLabel' }
