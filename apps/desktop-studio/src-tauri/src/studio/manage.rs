@@ -195,6 +195,7 @@ pub fn close(app: &AppHandle, root: &Path) -> Result<Value, String> {
     crate::profile_open::shut(&host);
     drop(host);
     crate::logs::shell(&format!("closed profile {dir}"));
+    crate::handlers::simple::refresh_icon_badge(app);
     super::switcher::emit(app);
     let mut answer = super::switcher::panes(app);
     answer["closed"] = Value::String(dir);

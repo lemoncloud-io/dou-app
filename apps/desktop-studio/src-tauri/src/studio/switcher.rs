@@ -61,6 +61,9 @@ pub fn listing(app: &AppHandle) -> Value {
                 "shown": panes.is_shown(&host.id),
                 "closable": all.may_close(&host.id).is_ok(),
                 "unread": host.unread(),
+                "badge": host
+                    .get::<crate::handlers::data::ShellData>()
+                    .map_or(0, |shell| shell.badge_count()),
                 "stage": host.paths.stage(),
                 "loopback": host
                     .get::<crate::shell_host::Running>()
