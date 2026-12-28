@@ -1,4 +1,4 @@
-import { Linking, PermissionsAndroid, Platform, Share, type ShareAction } from 'react-native';
+import { Linking, NativeModules, PermissionsAndroid, Platform, Share, type ShareAction } from 'react-native';
 import {
     type Asset,
     type CameraOptions,
@@ -17,12 +17,24 @@ export class DeviceService implements IDeviceService {
     constructor(private readonly logger: Logger) {}
 
     async openSettings(target: SettingsTarget = 'app'): Promise<boolean> {
+        if (await this.openOwnSettingsPage(target)) return true;
         if (target === 'notifications' && (await this.openNotificationSettings())) return true;
         try {
             await Linking.openSettings();
             return true;
         } catch (error) {
             this.logger.error('DEVICE', 'Failed to open settings', error);
+            return false;
+        }
+    }
+
+    private async openOwnSettingsPage(target: SettingsTarget): Promise<boolean> {
+        const { AppSettings } = NativeModules;
+        if (typeof AppSettings?.open !== 'function') return false;
+        try {
+            return (await AppSettings.open(target)) === true;
+        } catch (error) {
+            this.logger.warn('DEVICE', 'Could not open a fresh settings page, opening it the usual way', error);
             return false;
         }
     }

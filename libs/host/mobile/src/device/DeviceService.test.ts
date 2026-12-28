@@ -1,11 +1,12 @@
 import Contacts from 'react-native-contacts';
-import { Linking, PermissionsAndroid, Platform } from 'react-native';
+import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { openSettings } from 'react-native-permissions';
 
 import { DeviceService } from './DeviceService';
 
 jest.mock('react-native', () => ({
     Linking: { openURL: jest.fn(), openSettings: jest.fn() },
+    NativeModules: {},
     PermissionsAndroid: {
         check: jest.fn(),
         request: jest.fn(),
@@ -230,5 +231,34 @@ describe('DeviceService.openSettings', () => {
         await expect(service.openSettings('notifications')).resolves.toBe(true);
 
         expect(openAppPage).toHaveBeenCalledTimes(1);
+    });
+
+    describe('on a build that can open a fresh settings page', () => {
+        const open = jest.fn();
+
+        beforeEach(() => {
+            open.mockResolvedValue(true);
+            NativeModules.AppSettings = { open };
+        });
+
+        afterEach(() => {
+            delete NativeModules.AppSettings;
+        });
+
+        it.each(['app', 'notifications'] as const)('opens the %s page there alone', async target => {
+            await expect(service.openSettings(target)).resolves.toBe(true);
+
+            expect(open).toHaveBeenCalledWith(target);
+            expect(openPage).not.toHaveBeenCalled();
+            expect(openAppPage).not.toHaveBeenCalled();
+        });
+
+        it('opens the page the usual way when that fails', async () => {
+            open.mockRejectedValue(new Error('no activity'));
+
+            await expect(service.openSettings('notifications')).resolves.toBe(true);
+
+            expect(openPage).toHaveBeenCalledWith('notifications');
+        });
     });
 });
