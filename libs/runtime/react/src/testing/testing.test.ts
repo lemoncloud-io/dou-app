@@ -8,6 +8,7 @@ import * as facade from '../facade';
 
 import {
     browserHostPorts,
+    browserLinks,
     browserMedia,
     browserPush,
     browserSignIn,
@@ -87,6 +88,41 @@ describe('fakeRuntime', () => {
         expect(runtime.media).toBe(published.media);
         expect(runtime.push.kind).toBe('shell');
         expect(runtime.push.localBanner).toBe(localBanner);
+        expect(runtime.ports().media).toBe(published.media);
+        expect(runtime.ports().push).toBe(published.push);
+    });
+
+    it('answers the same port from ports() as from runtime, given, getter or left out', () => {
+        const links = { ...browserLinks(), openUrl: jest.fn() };
+        let native = false;
+        const runtime = fakeRuntime({
+            links,
+            get signIn() {
+                return { ...browserSignIn(), kind: native ? 'shell' : 'browser' };
+            },
+        });
+
+        expect(runtime.ports().links).toBe(links);
+        expect(runtime.ports().media).toBe(runtime.media);
+        native = true;
+        expect(runtime.ports().signIn.kind).toBe('shell');
+    });
+
+    it('lays the push members a test gives on the push port of ports()', () => {
+        const deviceToken = { fetch: async () => 'token' };
+        const runtime = fakeRuntime({ push: { kind: 'shell', deviceToken } });
+
+        expect(runtime.ports().push).toEqual({ ...browserPush(), kind: 'shell', deviceToken });
+        expect(runtime.ports().push).toBe(runtime.ports().push);
+    });
+
+    it.each([
+        ['a port runtime also names', { links: browserLinks() }, 'give links as { links: fake }'],
+        ['push', { push: browserPush() }, 'give push as { push: fake }'],
+        ['a name that is no host port', { nowhere: {} }, 'ports.nowhere is not a host port'],
+        ['a function', (() => ({})) as unknown as Record<string, unknown>, 'give ports as an object'],
+    ])('refuses %s under ports, rather than leaving the fake unused', (_case, ports, message) => {
+        expect(() => fakeRuntime({ ports })).toThrow(message);
     });
 });
 

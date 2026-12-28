@@ -8,6 +8,7 @@ export {
     host,
     linksPort,
     mediaPort,
+    ports,
     pushCloudMarks,
     pushDeviceToken,
     pushKind,

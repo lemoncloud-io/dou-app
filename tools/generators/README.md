@@ -8,6 +8,8 @@ run which, and what to do after, is in [`docs/architecture/recipes.md`](../../do
   change; move the anchor in `src/<generator>/index.js` with the file.
 - `src/generators.test.js` runs every generator on an in-memory copy of this workspace, so a moved anchor fails the
   gate before anyone runs the generator.
+- The port generator adds no module state to `libs/runtime/core` and no name to the runtime facades: a new port is
+  read as `runtime.ports().<port>`. `src/generators.test.js` checks both.
 - Every project a generator makes carries a `layer:*`, a `platform:*` and a `formfactor:*` tag.
 - `.github/workflows/harness-smoke.yml` makes an example port and an example feature on a clean checkout and runs the
   gate (checks, lint, typecheck, test) over them, so what the generators write is known to build on today's code. It

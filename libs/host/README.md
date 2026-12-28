@@ -2,7 +2,7 @@
 
 **The host ports, one package per place a page or a process can run.** A feature asks the host for what only
 the platform can do — open a link, pick a photo, copy an image, sign in with a provider, show a badge — as
-`runtime.<port>`, and never asks which host it is on. Each package here fills the same contract its own way, and
+`runtime.<port>`, or `runtime.ports().<port>` for a port added later, and never asks which host it is on. Each package here fills the same contract its own way, and
 the app's runtime declaration picks one
 ([ADR-0375](../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
 

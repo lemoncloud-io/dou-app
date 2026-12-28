@@ -96,12 +96,32 @@ export const describe${Name}Contract = (
     }));
 `;
 
-const contractSuiteTest = (Name, name) => `import { browser${Name} } from './hostPorts/${name}';
+const contractSuiteTest = (Name, name) => `import { browser${Name}, recording${Name}Port } from './hostPorts/${name}';
 import { describe${Name}Contract } from './${name}PortContract';
+
+import { fakeRuntime, publishTestHostPorts, resetTestHostPorts } from '.';
 
 describe('the ${name} port contract', () => {
     it.each(describe${Name}Contract(browser${Name}()))('the browser port: $name', ({ expected, actual }) => {
         expect(actual).toEqual(expected);
+    });
+});
+
+describe('runtime.ports().${name} on a fake runtime', () => {
+    afterEach(() => resetTestHostPorts());
+
+    it('is the port the test gives', () => {
+        const { port } = recording${Name}Port('shell');
+
+        expect(fakeRuntime({ ports: { ${name}: port } }).ports().${name}).toBe(port);
+    });
+
+    it('is the published port, or a browser one before a publish', () => {
+        const runtime = fakeRuntime();
+
+        expect(runtime.ports().${name}).toEqual(browser${Name}());
+        const published = publishTestHostPorts();
+        expect(runtime.ports().${name}).toBe(published.${name});
     });
 });
 `;
@@ -151,44 +171,7 @@ module.exports = async function portGenerator(tree, options) {
 
     createFile(tree, `${CORE}/api/host/${name}.ts`, `export type { ${Name}Port } from '@chatic/ports';\n`);
     insertBefore(tree, `${CORE}/api/host/ports.ts`, /\] as const satisfies/, `    '${name}',\n`, 'HOST_PORT_NAMES');
-    insertAfterLastLine(
-        tree,
-        `${CORE}/api/host/hostPorts.ts`,
-        /^import type .* from '\.\/\w+';$/m,
-        `import type { ${Name}Port } from './${name}';\n`,
-        'port type import'
-    );
-    insertAfterLastLine(
-        tree,
-        `${CORE}/api/host/hostPorts.ts`,
-        /^export let \w+Port: \w+Port = unpublished\('\w+'\);$/m,
-        `export let ${name}Port: ${Name}Port = unpublished('${name}');\n`,
-        'port binding'
-    );
-    insertAfterLastLine(
-        tree,
-        `${CORE}/api/host/hostPorts.ts`,
-        /^\s+\w+Port = ports\?\.\w+ \?\? unpublished\('\w+'\);$/m,
-        `    ${name}Port = ports?.${name} ?? unpublished('${name}');\n`,
-        'bindPorts'
-    );
-    insertBeforeAfter(
-        tree,
-        `${CORE}/api/host/index.ts`,
-        /diagnosticsPort,/,
-        /\} from '\.\/hostPorts';/,
-        `    ${name}Port,\n`,
-        'hostPorts export list'
-    );
     appendLine(tree, `${CORE}/api/host/index.ts`, `export type { ${Name}Port } from './${name}';`);
-    insertBeforeAfter(
-        tree,
-        `${CORE}/api/index.ts`,
-        /diagnosticsPort,/,
-        /\} from '\.\/host';/,
-        `    ${name}Port,\n`,
-        'api host value exports'
-    );
     insertBeforeAfter(
         tree,
         `${CORE}/api/index.ts`,
@@ -197,20 +180,13 @@ module.exports = async function portGenerator(tree, options) {
         `    ${Name}Port,\n`,
         'api host type exports'
     );
-    insertBeforeAfter(
-        tree,
-        `${CORE}/api/facade.ts`,
-        /diagnosticsPort as diagnostics,/,
-        /\} from '\.\/host';/,
-        `    ${name}Port as ${name},\n`,
-        'facade port re-exports'
-    );
     for (const file of HAND_BUILT_PORTS) {
         mirrorLines(
             tree,
             file,
             /^(\s+)diagnostics: (.*)$/m,
-            ([, indent, value]) => `${indent}${name}: ${mirrorValue(value, name)}\n`,
+            ([, indent, value]) =>
+                value.startsWith('() => bindings.') ? null : `${indent}${name}: ${mirrorValue(value, name)}\n`,
             'diagnostics port line'
         );
     }
@@ -234,14 +210,6 @@ module.exports = async function portGenerator(tree, options) {
         `$1 | '${name}'$2$3>(`,
         'fixed() port union'
     );
-    replaceIn(
-        tree,
-        'libs/runtime/react/src/facade.ts',
-        /(export \{[^}]*\bdiagnostics,)(\s+)/,
-        `$1$2${name},$2`,
-        'facade host re-exports'
-    );
-
     createFile(tree, `${CORE}/testing/hostPorts/${name}.ts`, testingFile(Name));
     createFile(tree, `${CORE}/testing/${name}PortContract.ts`, contractSuiteFile(Name, name));
     createFile(tree, `${CORE}/testing/${name}PortContract.test.ts`, contractSuiteTest(Name, name));

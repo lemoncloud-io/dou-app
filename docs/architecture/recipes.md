@@ -12,7 +12,7 @@ see the files first.
 npx nx g @chatic/tools:port <name>
 ```
 
-`<name>` is camelCase, as features read it (`runtime.<name>`). The port starts as `{ readonly kind }` with a stub on every host and a contract suite that checks only the kind.
+`<name>` is camelCase, as features read it (`runtime.ports().<name>`; only the older ports are also `runtime.<name>`). The port starts as `{ readonly kind }` with a stub on every host and a contract suite that checks only the kind.
 Then:
 
 - Give the port its methods in `libs/contracts/ports/src/host/<name>.ts`, and each stub a real body.
