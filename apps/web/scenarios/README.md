@@ -85,6 +85,24 @@ or `{ text }` for a push without a room, whose banner is not a button. A test pu
 room name, so a scenario that needs one is `blocked_by: tool`.
 A push from a real server does not reach the local backend: `blocked_by: env`.
 
+## Verification codes
+
+The local backend keeps every text message and email it would send in an outbox and delivers none of them. After the
+agent asks for a code on screen, it reads the newest code sent to that number or address, so a verification code alone
+does not make a scenario `blocked`.
+
+- Write the step in prose: `do` is "read the newest code sent to the number and type it", `target` is the code field.
+  The command that reads the outbox does not go in a scenario.
+- Use a new number or address on every run, except where an invite already fixes the number. An address ends in
+  `@example.test`; the server rewrites one that holds `@test`, and its code is then not found.
+- Run these on the local backend only, and say so in `given`. Another server may text a stranger.
+- Earlier steps make an owner with a verified number, a 1:1 invite, or a cloud entered without signing in. Their
+  absence from the seed does not make a scenario `blocked`.
+- A scenario with another reason left (an injected server failure, paste, native sign-in) stays `blocked`, and its
+  `blocked_by` and `note` name that reason. The server does not support linking an email to an account, so that flow
+  stays `blocked_by: env`.
+- A code that was read is not written into the run record.
+
 ## Steps and assertions
 
 - `path` opens a screen by address (`page_navigate`). The agent binds a `:param` in it from the address of the
