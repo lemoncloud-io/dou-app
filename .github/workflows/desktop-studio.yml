@@ -77,10 +77,6 @@ jobs:
                   path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
                   key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
 
-            - run: node --test scripts/check-bridge-contract.test.mjs
-
-            - run: node scripts/check-bridge-contract.mjs
-
             - run: cargo fmt --all --check
 
             - run: cargo clippy --locked --workspace --all-targets -- -D warnings

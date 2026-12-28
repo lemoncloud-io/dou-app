@@ -42,7 +42,7 @@ For a production bundle that sits beside the dev one, add `--config src-tauri/ta
 
 ## CI
 
-`.github/workflows/desktop-studio.yml` runs on `macos-latest` and `windows-latest`: the contract check, fmt, clippy, tests, a debug build, then the app is started against `scripts/smoke/page.html` served on `http://localhost:4173`. On a `develop` push it also runs `release-cache`, which builds the release binaries for the release workflow's Rust cache (see Releases and install). The page performs the bridge handshake and a vault save and read; the run passes when the page reports back. Run it by hand: `DOU_WEB_URL=http://localhost:4173 DOU_STAGE=dev DOU_VAULT_KEY_FILE=1 cargo build`, `node scripts/smoke/server.mjs`, then `target/debug/dou-studio`.
+`.github/workflows/desktop-studio.yml` runs on `macos-latest` and `windows-latest`: fmt, clippy, tests, a debug build, then the app is started against `scripts/smoke/page.html` served on `http://localhost:4173`. On a `develop` push it also runs `release-cache`, which builds the release binaries for the release workflow's Rust cache (see Releases and install). The page performs the bridge handshake and a vault save and read; the run passes when the page reports back. Run it by hand: `DOU_WEB_URL=http://localhost:4173 DOU_STAGE=dev DOU_VAULT_KEY_FILE=1 cargo build`, `node scripts/smoke/server.mjs`, then `target/debug/dou-studio`. The bridge contract check runs in `verify.yml` and `yarn gate`, not here.
 
 ## Updater, local run
 

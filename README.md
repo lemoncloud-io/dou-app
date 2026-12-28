@@ -467,7 +467,7 @@ Android `envConfigFiles`), not by the script. See
 
 | Workflow                | Trigger                                        | Description                                                                                                                                                                                                                                                    |
 | ----------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify.yml`            | Pull requests, push to `develop`               | Doc links, doc language, code comment language, script tests, ratchets (comments, escape hatches, useEffect, knip, jscpd), lint, typecheck & test — only the projects listed as covered; excluded projects are named at the bottom of the file with the reason |
+| `verify.yml`            | Pull requests, push to `develop`               | Docs, language and script checks and ratchets (the list in `scripts/gate-checks.js`, shared with the local `yarn gate`), lint, typecheck and test — only the projects listed as covered; excluded projects are named at the bottom of the file with the reason |
 | `deploy-dev.yml`        | Push to `develop`                              | Auto-detect changed `desktop-web` / `block-kit-builder`, build & deploy to dev (`web` deploys by tag)                                                                                                                                                          |
 | `web-cut.yml`           | Weekdays 10/14/17 KST (`web`), manual dispatch | Bump an app version on `develop` and push its `<app>-dev-v<version>` tag ([scripts/web-release](scripts/web-release/README.md))                                                                                                                                |
 | `web-release.yml`       | `<app>-dev-v*` / `<app>-prod-v*` tag push      | Deploy the tagged commit to dev, or to prod after the prod guard                                                                                                                                                                                               |
@@ -483,7 +483,8 @@ it, nothing in CI ran a type check or a test. Its lint, typecheck and test steps
 projects the change affects (`nx affected` against the PR's base, or on a push against the commit the
 last successful `develop` run checked), and fall back to every project when the change touches a file outside `apps/` and `libs/`
 that is not markdown — a root config Nx cannot map to a project. The gate runs as parallel jobs — `checks`
-(doc checks, script tests, ratchets), `lint`, `typecheck` and `test` in four shards — and the `verify` job, under the
+(doc checks, script tests, ratchets: the one list in `scripts/gate-checks.js`, which `yarn gate` runs under the
+same names), `lint`, `typecheck` and `test` in four shards — and the `verify` job, under the
 gate's old name, is green only when all of them are. Shards are dealt by `scripts/test-seconds.json`; refresh it from a
 run of every project with `node scripts/test-shards.js --record <log>`. The `e2e` jobs run the web app in a real browser
 inside a fake native shell ([apps/web-e2e](./apps/web-e2e/README.md)) when `web-e2e` is affected.
@@ -504,7 +505,7 @@ yarn ratchet:check         # Fail on more comments, escape hatches, useEffect, u
 yarn ratchet:update        # Lower the ratchet baselines to today's counts (never raises); see tools/eslint-rules/README.md
 yarn arch:metrics           # Print the architecture metrics (A1–A10) a structural PR quotes before and after; see scripts/architecture-metrics/README.md
 yarn arch:harness-eval      # Run agents on past changes and score placement (B1–B5); see tools/harness-eval/README.md
-yarn gate                   # What CI's verify job runs, for the projects changed since origin/develop: checks (instruction size and env files included), ratchets, lint, tsc -b, test; lowers and stages the source, test-typecheck, boundary-disable, platform-API and web ↔ desktop-web baselines that went down
+yarn gate                   # What CI's verify job runs, for the projects changed since origin/develop: checks (instruction size, env files and the desktop bridge contract included), ratchets, lint, tsc -b, test; lowers and stages the source, test-typecheck, boundary-disable, platform-API and web ↔ desktop-web baselines that went down
 yarn worktree:setup         # In a fresh git worktree: link/copy env and Firebase files like the main checkout, clone and sync node_modules, turn the nx daemon off, add .watchmanconfig, nx sync (--all: daemon and watchman settings for every worktree)
 yarn worktree:gc            # Preview the worktrees whose pull request merged or closed and that hold no unsaved work; --apply removes them
 yarn harness:footprint      # Disk, memory and CPU the worktrees, caches and dev daemons take on this machine; --json / --out for a before-after record

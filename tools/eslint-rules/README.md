@@ -139,8 +139,7 @@ The same mechanism holds six more baselines, kept beside the script:
   `scripts/ratchet/boundary-disable.js`, which architecture metric A1 uses too. Inline exceptions to a
   boundary the lint rule draws can only go down: fix the import, never add a disable. A project config
   that turns the rule `off` is outside this count. `yarn gate` checks the count and lowers it like the
-  source baseline; in CI, a script test holds the tree to the committed baseline and `verify-baseline`
-  holds the baseline down, until `verify.yml` runs `check --only boundaryDisable` as a step of its own.
+  source baseline, and CI's `checks` job checks it like the others.
 
 - `scripts/ratchet/platform-api-ratchet-baseline.json` — each file's direct platform API calls
   (`navigator.clipboard`, `navigator.share`, `window.open(`, …, once per line) and `@chatic/bridge-client`
@@ -157,8 +156,8 @@ The same mechanism holds six more baselines, kept beside the script:
   (architecture metric A9). New runtime-core state goes into the default `RuntimeInstance`, into an object the
   caller creates and holds, or behind a published host port (ADR-0454); a failure prints that rule.
 
-`yarn gate` checks these three and lowers their baselines like the source baseline, and `verify.yml` runs each as a
-step of its own. The duplication and runtime-core totals count across files, so a count below them is only reported.
+`yarn gate` checks these three and lowers their baselines like the source baseline, and CI's `checks` job
+checks them too. Every ratchet is listed once, in `scripts/gate-checks.js`, which the gate and CI both read. The duplication and runtime-core totals count across files, so a count below them is only reported.
 
 knip and jscpd count across files: removing a copy in one file lowers the other file's count, and while a file is
 unused knip does not report its exports, which all appear once something imports it. So for these two a
