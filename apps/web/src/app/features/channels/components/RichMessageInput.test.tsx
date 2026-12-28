@@ -250,15 +250,17 @@ describe('RichMessageInput', () => {
         const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15';
         const ANDROID = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131';
 
+        let clock = 0;
         const keyboard = (
             root: HTMLElement,
             type: 'beforeinput' | 'input',
             inputType: string,
             data?: string,
-            after = 0
+            after = 1
         ) => {
             const event = new InputEvent(type, { inputType, data, bubbles: true, cancelable: type === 'beforeinput' });
-            if (after) Object.defineProperty(event, 'timeStamp', { value: new Event('probe').timeStamp + after });
+            clock += after;
+            Object.defineProperty(event, 'timeStamp', { value: clock });
             act(() => {
                 root.dispatchEvent(event);
             });
