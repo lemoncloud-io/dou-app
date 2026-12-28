@@ -161,6 +161,12 @@ for (const { lang, locale } of LANGS) {
                 await phoneStep(page).getByRole('button', { name: c.confirm, exact: true }).click();
             };
 
+            const resendCode = async (page: Page) => {
+                await expect(codeField(page)).not.toHaveValue('');
+                await phoneStep(page).getByRole('button', { name: c.resend }).click();
+                await expect(codeField(page)).toHaveValue('');
+            };
+
             const expectDialog = async (page: Page, [title, description]: readonly [string, string]) => {
                 await expect(dialog(page).getByText(title, { exact: true })).toBeVisible();
                 await expect(dialog(page).getByText(description, { exact: true })).toBeVisible();
@@ -487,8 +493,8 @@ for (const { lang, locale } of LANGS) {
                 await enterCode(page);
 
                 await expect(phoneStep(page).getByText(c.otpExpired)).toBeVisible();
-                await phoneStep(page).getByRole('button', { name: c.resend }).click();
-                await expect.poll(() => access.codesSent.length).toBe(2);
+                await resendCode(page);
+                expect(access.codesSent).toHaveLength(2);
                 expect(access.codesSent[1]).toMatchObject({ phone: INVITED_PHONE });
                 await enterCode(page);
                 await expect.poll(() => currentPath(page)).toBe(ROOM_PATH);
@@ -547,8 +553,8 @@ for (const { lang, locale } of LANGS) {
                 await expect(phoneStep(page).getByText(c.tokenExpired)).toBeVisible();
                 await expect(phoneField(page)).not.toHaveValue('');
                 await expect(phoneStep(page).getByRole('button', { name: c.confirm, exact: true })).toBeDisabled();
-                await phoneStep(page).getByRole('button', { name: c.resend }).click();
-                await expect.poll(() => access.codesSent.length).toBe(2);
+                await resendCode(page);
+                expect(access.codesSent).toHaveLength(2);
                 await enterCode(page);
 
                 await expect.poll(() => currentPath(page)).toBe(ROOM_PATH);
