@@ -147,6 +147,34 @@ function checkCaseTypes(doc) {
     return errors;
 }
 
+function checkStudio(scenario) {
+    const errors = [];
+    const reject = (list, key, why) => {
+        if ((scenario[list] ?? []).some(entry => entry.studio?.[key])) {
+            errors.push(`${scenario.id}: ${list} ${why}`);
+        }
+    };
+    for (const list of ['steps', 'cleanup']) {
+        reject(list, 'checkout', "sets studio.checkout, which reloads the page; set it in the scenario's studio");
+    }
+    reject('cleanup', 'push', 'sends studio.push; only steps send a test push');
+    if (scenario.studio?.push) {
+        errors.push(`${scenario.id}: studio sends studio.push; only steps send a test push`);
+    }
+    const steps = scenario.steps ?? [];
+    if (steps.some(entry => entry.studio?.push) && scenario.studio?.notify !== 'inapp') {
+        errors.push(`${scenario.id}: a step sends studio.push, so the scenario's studio needs notify: inapp`);
+    }
+    let notify = 'inapp';
+    for (const entry of steps) {
+        notify = entry.studio?.notify ?? notify;
+        if (entry.studio?.push && notify !== 'inapp') {
+            errors.push(`${scenario.id}: a step sends studio.push after a step set notify: ${notify}`);
+        }
+    }
+    return errors;
+}
+
 function checkScenarios(doc) {
     const errors = [];
     const seen = new Set();
@@ -156,13 +184,7 @@ function checkScenarios(doc) {
         if (!scenario.id.startsWith(`${doc.screen.id}.`)) {
             errors.push(`scenario id "${scenario.id}" does not start with "${doc.screen.id}."`);
         }
-        for (const list of ['steps', 'cleanup']) {
-            if ((scenario[list] ?? []).some(entry => entry.studio?.checkout)) {
-                errors.push(
-                    `${scenario.id}: ${list} sets studio.checkout, which reloads the page; set it in the scenario's studio`
-                );
-            }
-        }
+        errors.push(...checkStudio(scenario));
         const actors = new Set(scenario.actors ?? []);
         for (const list of ['steps', 'expect', 'cleanup']) {
             for (const entry of scenario[list] ?? []) {
