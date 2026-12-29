@@ -84,7 +84,7 @@ Inside the app the camera, the album and the voice entry each go through the sha
 - **An app that cannot say** draws every chip as usual and lists the photos as before.
 
 While photos are off, the strip's place says so with a button that turns them on. With access to some
-photos it keeps the strip and adds the line that lets the person choose more. The camera's guide offers
+photos it keeps the strip and ends it with a tile that adds more. The camera's guide offers
 the album as the other way, or files while photos are off too; the album's guide offers files. The
 album opens beneath the guide, which slides away to show it; the camera and the voice sheet open once
 the guide is gone. An answer that lands after the composer unmounted or moved to another conversation
@@ -317,7 +317,10 @@ background the card does not show.
 
 In the grid (`usePhotoPicker`) picks keep their order across albums; one page loads at a time, and a
 page that lands after the album changed is dropped. Denied access opens a settings prompt instead of an
-empty grid; iOS limited access shows a "choose more" row that re-lists after the system sheet closes.
+empty grid. Limited access adds an "add photos" tile, right after the camera in the grid and last in the
+recent row; it opens the system selection sheet and the photos re-list after it closes, the open
+grid first; a recent row that cannot be read again keeps the photos it had. No line of text
+explains the limit: the tile sits where the missing photos would be.
 
 **The grid's footer.** It slides up from below when the first item is picked and back down when the
 last one is unpicked, on the panel's timing. Once something is picked, a row sits above the send button: "편집" on the left,
@@ -340,9 +343,9 @@ in `ui.photoSendGrouped` (local, `usePhotoSendGrouping`) and is how the grid ope
 a chat app's "send photos as one" setting is remembered rather than asked each time. Only the grid has
 the checkbox: the file inputs, the camera and the app's own picker always send one message.
 
-**The grid's layout.** The title row (album name, close) and the picked strip stay put; the limited-access
-row and the grid scroll beneath them, in a container of their own that `BottomSheet` is pointed at
-(`scrollRef`) so swipe-to-dismiss still arms only at the grid's top. The album list scrolls under the
+**The grid's layout.** The title row (album name, close) and the picked strip stay put; the grid,
+with the empty-library card above it when there is one, scrolls beneath them in a container of its own
+that `BottomSheet` is pointed at (`scrollRef`) so swipe-to-dismiss still arms only at the grid's top. The album list scrolls under the
 same title row.
 
 **A virtual grid, paged by position.** `PhotoGridSheet` renders only the rows on screen and four either

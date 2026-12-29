@@ -58,6 +58,31 @@ describe('RecentPhotoStrip', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
+    it('ends the row with an add tile only when an add handler is given', () => {
+        const onAdd = jest.fn();
+        const row = (add?: () => void) => (
+            <RecentPhotoStrip
+                title="t"
+                seeAllLabel="s"
+                onSeeAll={jest.fn()}
+                photos={photos(2)}
+                onAdd={add}
+                addLabel="사진 추가"
+            />
+        );
+        const { rerender } = render(row());
+        expect(screen.queryByRole('button', { name: '사진 추가' })).not.toBeInTheDocument();
+
+        rerender(<RecentPhotoStrip title="t" seeAllLabel="s" onSeeAll={jest.fn()} photos={[]} loading onAdd={onAdd} />);
+        expect(screen.queryByRole('button', { name: 'Add photos' })).not.toBeInTheDocument();
+
+        rerender(row(onAdd));
+        const buttons = screen.getAllByRole('button');
+        expect(buttons[buttons.length - 1]).toHaveAccessibleName('사진 추가');
+        fireEvent.click(buttons[buttons.length - 1]);
+        expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+
     describe('picking in place', () => {
         const strip = (overrides: Partial<RecentPhotoStripProps> = {}) => (
             <RecentPhotoStrip
@@ -1154,6 +1179,21 @@ describe('PhotoGridSheet', () => {
 
             await scrollTo(ROW * 100);
             expect(onVisibleRangeChange).toHaveBeenLastCalledWith({ start: 288, end: 327, thumbSize: 128 });
+        });
+
+        it('puts the add tile right after the camera and keeps it out of the reported range', () => {
+            const onAdd = jest.fn();
+            const onVisibleRangeChange = jest.fn();
+            render(<PhotoGridSheet {...base({ onCamera: jest.fn(), onAdd, onVisibleRangeChange })} />);
+
+            const names = within(screen.getByTestId('photo-grid'))
+                .getAllByRole('button')
+                .map(button => button.getAttribute('aria-label') ?? button.textContent);
+            expect(names).toEqual(['카메라', 'Add photos', '사진 1', '사진 2', '사진 3']);
+            expect(onVisibleRangeChange).toHaveBeenLastCalledWith({ start: 0, end: 3, thumbSize: 128 });
+
+            fireEvent.click(screen.getByRole('button', { name: 'Add photos' }));
+            expect(onAdd).toHaveBeenCalledTimes(1);
         });
 
         it('keeps the title and the picked strip out of the scrolling part, and the notice in it', () => {

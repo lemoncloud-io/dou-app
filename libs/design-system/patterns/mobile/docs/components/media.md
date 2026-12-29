@@ -17,6 +17,8 @@ The in-app photo picker, the photo editor, audio detail and the room file list's
       since a non-passive `touchmove` makes every scroll wait for the main thread. iOS WebKit's own gesture events
       are cancelled too, in case a WebView ignores the viewport's no-zoom.
     - `max` locks unpicked tiles once reached. `onCamera` omitted hides the camera tile.
+    - `onAdd` puts an add tile right after the camera, for a library the person shared only part of. It leads the
+      grid so it is reachable however many photos follow; it is not counted in `count` or the reported range.
     - `sending` is for a pick the host is still reading (a video copied out of iCloud can take minutes): the send
       button greys but keeps its label and takes no second tap, and the sheet stays so the screen is never empty.
     - The footer (send button, plus an Edit button and a "one message" checkbox when provided) lies over the grid's
@@ -39,7 +41,8 @@ The in-app photo picker, the photo editor, audio detail and the room file list's
   without it a tap hands the photo to the host to open the grid with it picked. With `loading` it draws skeleton
   tiles (`placeholderCount`, default 6) under the real title so the panel has its final layout from the first
   frame, and "See all" waits for the first photo. With nothing to draw it draws nothing, and moves between the two
-  on the slide's timing, still drawing what it last showed while it closes.
+  on the slide's timing, still drawing what it last showed while it closes. `onAdd` ends the row with an add tile
+  once a photo has loaded.
 - `SelectedPhotoStrip`: removing here is the same as un-picking in the grid. `size="compact"` is the row above a
   chat composer; it brings its own glass surface because a composer has none and thumbnails would run into a
   message passing underneath. With `onSelect` a thumbnail is its own button (the editor opens on it) and the remove

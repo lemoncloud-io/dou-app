@@ -253,7 +253,7 @@ scenarios:
             within_ms: 5000
 
     - id: web.channels.photo-grid-sheet.limited-choose-more
-      title: Under limited access the choose more row lists the photos again
+      title: Under limited access the add photos tile lists the photos again
       type: happy
       priority: P2
       status: blocked
@@ -271,11 +271,11 @@ scenarios:
             do: open the self chat, its attach panel and the full photo grid
             target: { role: button, name: 't:chat.attach.seeAll' }
           - actor: owner
-            do: press choose more and add a photo in the OS sheet
-            target: { role: button, name: 't:chat.attach.limitedMore' }
+            do: press the add photos tile and add a photo in the OS sheet
+            target: { role: button, name: 't:chat.attach.addPhotos' }
       expect:
           - actor: owner
-            target: { text: 't:chat.attach.limitedNotice' }
+            target: { role: button, name: 't:chat.attach.addPhotos' }
             assert: { visible: true }
             within_ms: 10000
 
