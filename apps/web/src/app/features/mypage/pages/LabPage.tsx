@@ -58,7 +58,9 @@ export const LabPage = () => {
                     <h2 className="text-heading font-semibold tracking-[-0.36px] text-foreground">
                         {t('mypage.lab.heading')}
                     </h2>
-                    <p className="mt-1 text-footnote leading-[1.5] text-description">{t('mypage.lab.description')}</p>
+                    <p className="mt-1 text-footnote leading-[1.5] text-muted-foreground">
+                        {t('mypage.lab.description')}
+                    </p>
                 </div>
 
                 <MenuCard title={t('mypage.lab.experiments')}>
@@ -114,12 +116,14 @@ export const LabPage = () => {
                                     title={t(page.titleKey)}
                                     wrapSubtitle
                                     subtitle={t(page.subtitleKey)}
-                                    trailing={<IconChevronRight className="size-[18px] text-description" />}
+                                    trailing={<IconChevronRight className="size-[18px] text-muted-foreground" />}
                                     onClick={() => void openPage(page.appId)}
                                 />
                             ))}
                         </MenuCard>
-                        <p className="px-1 text-caption leading-[1.5] text-description">{t('mypage.lab.inAppNote')}</p>
+                        <p className="px-1 text-caption leading-[1.5] text-muted-foreground">
+                            {t('mypage.lab.inAppNote')}
+                        </p>
                     </div>
                 )}
             </div>

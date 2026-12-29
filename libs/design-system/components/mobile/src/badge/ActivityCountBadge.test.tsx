@@ -12,10 +12,10 @@ describe('ActivityCountBadge', () => {
         const { rerender } = render(<ActivityCountBadge variant="thread" count={2} label="2 thread replies" />);
         const badge = screen.getByRole('status', { name: '2 thread replies' });
         expect(badge).toHaveTextContent('2');
-        expect(badge).toHaveClass('text-point-blue');
+        expect(badge).toHaveClass('text-link');
 
         rerender(<ActivityCountBadge variant="mention" count={150} />);
         expect(screen.getByRole('status')).toHaveTextContent('+99');
-        expect(screen.getByRole('status')).toHaveClass('text-point-orange');
+        expect(screen.getByRole('status')).toHaveClass('text-mention');
     });
 });

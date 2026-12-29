@@ -21,6 +21,8 @@ const themeColors = {
     },
     ring: hsl('ring'),
     'control-idle': hsl('control-idle'),
+    'main-accent': hsl('main-accent'),
+    'code-inline': hsl('code-inline'),
     brand: {
         DEFAULT: hsl('brand'),
         foreground: hsl('brand-foreground'),
@@ -68,7 +70,7 @@ const themeColors = {
     'glyph-files': hsl('glyph-files'),
 };
 
-const legacyColors = {
+const primitiveColors = {
     surface: hsl('surface'),
     popover: {
         DEFAULT: hsl('popover'),
@@ -82,42 +84,13 @@ const legacyColors = {
         DEFAULT: hsl('accent'),
         foreground: hsl('accent-foreground'),
     },
-    input: hsl('input'),
-    description: hsl('description'),
-    'dialog-subtitle': hsl('dialog-subtitle'),
-    'main-accent': hsl('main-accent'),
     'input-border': hsl('input-border'),
     'focus-border': hsl('focus-border'),
-    hairline: hsl('hairline'),
-    well: hsl('well'),
-    'code-inline': hsl('code-inline'),
-    verified: hsl('verified'),
-    'point-blue': hsl('point-blue'),
-    'point-pink': hsl('point-pink'),
-    'point-orange': hsl('point-orange'),
-    'alert-red': hsl('alert-red'),
-    'chip-ink': hsl('chip-ink'),
-    'chip-surface': hsl('chip-surface'),
-    'chip-border': hsl('chip-border'),
-    'tab-idle': hsl('tab-idle'),
-    'action-soft': hsl('action-soft'),
-    'notify-name': hsl('notify-name'),
-    'notify-ink': hsl('notify-ink'),
-    'notify-muted': hsl('notify-muted'),
-    'brand-ink': hsl('brand-ink'),
-    'avatar-ring': hsl('avatar-ring'),
-    'avatar-stroke': hsl('avatar-stroke'),
-    'control-surface': hsl('control-surface'),
-    'nav-ink': hsl('nav-ink'),
-    'glyph-green': hsl('glyph-green'),
-    'glyph-indigo': hsl('glyph-indigo'),
-    'glyph-cyan': hsl('glyph-cyan'),
-    'tile-ring': hsl('tile-ring'),
 };
 
 const mobileColors = {
     ...blockKitColors,
-    ...legacyColors,
+    ...primitiveColors,
     ...themeColors,
 };
 
@@ -155,7 +128,7 @@ const boxShadow = {
 module.exports = {
     mobileColors,
     themeColors,
-    legacyColors,
+    primitiveColors,
     fontSize,
     radius: mobileRadius,
     boxShadow,

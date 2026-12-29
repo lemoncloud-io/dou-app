@@ -31,8 +31,8 @@ export const FilterChip = ({
             'transition-[background-color,border-color,color,transform] duration-200 active:scale-95 motion-reduce:transition-none',
             check ? 'pl-2.5 pr-3' : 'px-3',
             selected
-                ? 'border-chip-ink bg-chip-ink text-brand-foreground'
-                : 'border-chip-border bg-transparent text-tab-idle',
+                ? 'border-brand bg-brand text-brand-foreground'
+                : 'border-border bg-transparent text-muted-foreground',
             disabled && 'opacity-50',
             className
         )}

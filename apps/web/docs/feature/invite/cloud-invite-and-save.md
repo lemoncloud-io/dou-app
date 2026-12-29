@@ -37,7 +37,7 @@ flowchart LR
   heading says who invited you to a chat room (or to a cloud, for an invite with no room). One card holds
   the room (or the room kind when it has no name) and, under it, the cloud name and the time left in its
   largest unit (`23시간 남음`), red in the last minutes. Above the buttons one line says the phone number
-  will be checked once, with no ⓘ. Signed in, Decline is filled grey (`bg-action-soft`) and Accept is
+  will be checked once, with no ⓘ. Signed in, Decline is filled grey (`bg-muted`) and Accept is
   filled green at twice its width;
   there is no "accept on this device only". With the flag off the older invite screen
   (`InviteAcceptScreen`) stays as it was.

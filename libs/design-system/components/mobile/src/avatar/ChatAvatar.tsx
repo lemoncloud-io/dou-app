@@ -11,11 +11,7 @@ export interface ChatAvatarProps {
 }
 
 export const ChatAvatar = ({ size = 'md', className }: ChatAvatarProps) => (
-    <AvatarFrame
-        px={SIZE[size]}
-        stroke="border-avatar-ring"
-        className={cn('bg-brand-ink/5 text-placeholder', className)}
-    >
+    <AvatarFrame px={SIZE[size]} stroke="border-muted" className={cn('bg-brand/5 text-placeholder', className)}>
         <IconChatBubble className="size-[36%]" />
     </AvatarFrame>
 );

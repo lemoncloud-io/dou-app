@@ -29,7 +29,7 @@ describe('StatusBanner', () => {
 
     it('colours the description by tone', () => {
         const { rerender } = render(<StatusBanner {...base} />);
-        expect(screen.getByText('Next payment on Oct 30')).toHaveClass('text-point-blue');
+        expect(screen.getByText('Next payment on Oct 30')).toHaveClass('text-link');
 
         rerender(<StatusBanner {...base} tone="danger" />);
         expect(screen.getByText('Next payment on Oct 30')).toHaveClass('text-destructive');

@@ -50,7 +50,7 @@ export const GuestCloudRowActions = ({ cloudId, cloudName }: GuestCloudRowAction
                     disabled={saving}
                     data-testid={`guest-cloud-save-${cloudId}`}
                     onClick={() => (accountId ? void saveNow() : setLoginOpen(true))}
-                    className="rounded-full border border-input-border px-3 py-1 text-caption font-medium text-foreground disabled:opacity-50"
+                    className="rounded-full border border-border px-3 py-1 text-caption font-medium text-foreground disabled:opacity-50"
                 >
                     {t('guestCloud.list.save')}
                 </button>

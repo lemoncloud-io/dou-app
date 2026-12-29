@@ -198,7 +198,7 @@ export const EmailVerifyDialog = ({ open, onOpenChange, onVerified, verifyEmail,
                                     <span
                                         className={cn(
                                             'text-tiny font-medium leading-[18px]',
-                                            timeLeft <= IMMINENT_SECONDS ? 'text-destructive' : 'text-point-blue'
+                                            timeLeft <= IMMINENT_SECONDS ? 'text-destructive' : 'text-link'
                                         )}
                                     >
                                         {formatCountdown(timeLeft)}

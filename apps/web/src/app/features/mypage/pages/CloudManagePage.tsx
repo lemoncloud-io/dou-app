@@ -45,7 +45,7 @@ export const CloudManagePage = () => {
                 <span className="text-center text-heading font-semibold text-foreground">
                     {t('mypage.cloudManage.emptyTitle')}
                 </span>
-                <span className="text-center text-footnote text-description">
+                <span className="text-center text-footnote text-muted-foreground">
                     {sellsInStore ? t('mypage.cloudManage.emptyDescription') : t('mypage.subscription.mobileOnly')}
                 </span>
             </div>

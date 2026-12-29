@@ -32,7 +32,7 @@ import { useGuestCloudSaveEnabled } from '../../../hooks/useCloudAccess';
 import { useDeviceOnlyCloudCount } from '../../invite/hooks/useJoinedCloudRows';
 import { useAccountScreensEnabled } from '../../../hooks/useAccountScreensEnabled';
 
-const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
+const Chevron = () => <IconChevronRight className="size-[18px] text-muted-foreground" />;
 
 const SCROLL_KEY = 'mypage-settings';
 
@@ -144,7 +144,7 @@ export const SettingsPage = () => {
                         title={t('mypage.languageSettings')}
                         trailing={
                             <span className="flex items-center gap-1">
-                                <span className="text-footnote text-description">{currentLanguageLabel}</span>
+                                <span className="text-footnote text-muted-foreground">{currentLanguageLabel}</span>
                                 <Chevron />
                             </span>
                         }
@@ -154,7 +154,7 @@ export const SettingsPage = () => {
                         title={t('mypage.fontSettings')}
                         trailing={
                             <span className="flex items-center gap-1">
-                                <span className="text-footnote text-description">{t(`mypage.font.${font}`)}</span>
+                                <span className="text-footnote text-muted-foreground">{t(`mypage.font.${font}`)}</span>
                                 <Chevron />
                             </span>
                         }
@@ -165,7 +165,7 @@ export const SettingsPage = () => {
                             title={t('mypage.appIconSettings')}
                             trailing={
                                 <span className="flex items-center gap-1">
-                                    <span className="text-footnote text-description">{currentIconLabel}</span>
+                                    <span className="text-footnote text-muted-foreground">{currentIconLabel}</span>
                                     <Chevron />
                                 </span>
                             }
@@ -176,7 +176,7 @@ export const SettingsPage = () => {
                         title={t('mypage.clearCache.title')}
                         trailing={
                             isClearing ? (
-                                <IconSpinner className="size-[18px] animate-spin text-description" />
+                                <IconSpinner className="size-[18px] animate-spin text-muted-foreground" />
                             ) : (
                                 <Chevron />
                             )
@@ -227,15 +227,15 @@ export const SettingsPage = () => {
                         title={t('mypage.appVersion')}
                         trailing={
                             <span className="flex items-center gap-1">
-                                <span className="text-footnote text-description">{versionText}</span>
+                                <span className="text-footnote text-muted-foreground">{versionText}</span>
                                 {showUpdateStatus && (
                                     <>
-                                        <span className="text-footnote text-description">·</span>
+                                        <span className="text-footnote text-muted-foreground">·</span>
                                         <span
                                             className={
                                                 updateAvailable
                                                     ? 'text-footnote font-medium text-primary'
-                                                    : 'text-footnote text-description'
+                                                    : 'text-footnote text-muted-foreground'
                                             }
                                         >
                                             {updateAvailable ? t('mypage.updateAvailable') : t('mypage.upToDate')}
@@ -243,7 +243,7 @@ export const SettingsPage = () => {
                                     </>
                                 )}
                                 <IconChevronRight
-                                    className={`size-[18px] ${versionRowGoesToStore ? 'text-primary' : 'text-description'}`}
+                                    className={`size-[18px] ${versionRowGoesToStore ? 'text-primary' : 'text-muted-foreground'}`}
                                 />
                             </span>
                         }

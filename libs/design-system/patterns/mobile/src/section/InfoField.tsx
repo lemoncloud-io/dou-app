@@ -13,7 +13,7 @@ export interface InfoFieldProps {
 export const InfoField = ({ label, children, className }: InfoFieldProps) => {
     return (
         <div className={cn('flex w-full flex-col gap-3 px-4', className)}>
-            <Text variant="label" className="text-description">
+            <Text variant="label" className="text-muted-foreground">
                 {label}
             </Text>
             {typeof children === 'string' ? (

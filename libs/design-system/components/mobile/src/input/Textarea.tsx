@@ -39,10 +39,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
                     <div
                         className={cn(
-                            'flex w-full rounded-3xl border bg-surface px-5 py-4 transition-colors',
+                            'flex w-full rounded-3xl border bg-background px-5 py-4 transition-colors',
                             error
                                 ? 'border-[1.5px] border-destructive'
-                                : 'border-input-border focus-within:border-[1.5px] focus-within:border-focus-border'
+                                : 'border-border focus-within:border-[1.5px] focus-within:border-ring'
                         )}
                         style={{ height }}
                     >
@@ -66,7 +66,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
                         id={helperId}
                         className={cn(
                             'pl-0.5 text-tiny leading-[18px]',
-                            error ? 'text-destructive' : 'text-description'
+                            error ? 'text-destructive' : 'text-muted-foreground'
                         )}
                     >
                         {helperText}

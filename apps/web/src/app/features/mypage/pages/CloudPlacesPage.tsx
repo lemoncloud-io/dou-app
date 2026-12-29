@@ -43,7 +43,7 @@ const PlacesBody = () => {
         <div className="flex flex-col gap-2">
             <SectionLabel title={t('mypage.cloudManage.places.section')} figure={`${places.length} / ${MAX_PLACES}`} />
             {places.length === 0 ? (
-                <p className="px-4 py-6 text-center text-footnote text-description">
+                <p className="px-4 py-6 text-center text-footnote text-muted-foreground">
                     {t('mypage.cloudManage.places.empty')}
                 </p>
             ) : (

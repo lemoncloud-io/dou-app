@@ -14,7 +14,7 @@ export const VerifiedBadge = ({ size = 18, label = 'Verified', className }: Veri
             role="img"
             aria-label={label}
             className={cn(
-                'inline-flex shrink-0 items-center justify-center rounded-full bg-verified text-background',
+                'inline-flex shrink-0 items-center justify-center rounded-full bg-link text-background',
                 className
             )}
             style={{ width: size, height: size }}

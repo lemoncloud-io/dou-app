@@ -22,7 +22,7 @@ describe('UnsendableFilesDialog', () => {
         expect(screen.getByText('A file can be up to 300MB.')).toBeInTheDocument();
         expect(screen.getAllByRole('listitem')).toHaveLength(2);
         expect(screen.getByText('Workshop full recording.wav')).toBeInTheDocument();
-        expect(screen.getByText('412MB')).toHaveClass('text-alert-red');
+        expect(screen.getByText('412MB')).toHaveClass('text-notice');
     });
 
     it('offers Cancel and "Send the other n" while some files can still go', () => {

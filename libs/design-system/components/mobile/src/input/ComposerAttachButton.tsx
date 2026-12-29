@@ -26,7 +26,7 @@ export const ComposerAttachButton = ({
             aria-label={label}
             aria-expanded={open}
             className={cn(
-                'flex size-8 shrink-0 items-center justify-center rounded-full border border-control-surface bg-control-surface transition-opacity disabled:cursor-not-allowed disabled:opacity-40',
+                'flex size-8 shrink-0 items-center justify-center rounded-full border border-muted bg-muted transition-opacity disabled:cursor-not-allowed disabled:opacity-40',
                 className
             )}
         >

@@ -13,15 +13,21 @@ export const RecentSearchList = ({ keywords, onSelect, onRemove, onClearAll }: R
 
     if (keywords.length === 0) {
         return (
-            <p className="px-4 py-10 text-center text-footnote leading-5 text-description">{t('search.noHistory')}</p>
+            <p className="px-4 py-10 text-center text-footnote leading-5 text-muted-foreground">
+                {t('search.noHistory')}
+            </p>
         );
     }
 
     return (
         <div>
             <div className="flex items-center justify-between px-4 py-2">
-                <span className="text-tiny leading-4 font-medium text-description">{t('search.recent')}</span>
-                <button type="button" onClick={onClearAll} className="text-tiny leading-4 text-description underline">
+                <span className="text-tiny leading-4 font-medium text-muted-foreground">{t('search.recent')}</span>
+                <button
+                    type="button"
+                    onClick={onClearAll}
+                    className="text-tiny leading-4 text-muted-foreground underline"
+                >
                     {t('search.clearAll')}
                 </button>
             </div>
@@ -39,7 +45,7 @@ export const RecentSearchList = ({ keywords, onSelect, onRemove, onClearAll }: R
                             type="button"
                             aria-label={t('search.removeRecent')}
                             onClick={() => onRemove(keyword)}
-                            className="shrink-0 p-1 text-description"
+                            className="shrink-0 p-1 text-muted-foreground"
                         >
                             <X className="size-4" />
                         </button>

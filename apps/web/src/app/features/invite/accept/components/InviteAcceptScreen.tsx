@@ -73,7 +73,7 @@ export const InviteAcceptScreen = ({
                     <div className="flex flex-col items-center gap-1 px-4 text-center">
                         <Text
                             as="h1"
-                            className="whitespace-pre-line break-keep [overflow-wrap:anywhere] text-title font-semibold leading-[1.35] tracking-[-0.1px] text-brand-ink dark:text-foreground"
+                            className="whitespace-pre-line break-keep [overflow-wrap:anywhere] text-title font-semibold leading-[1.35] tracking-[-0.1px] text-brand dark:text-foreground"
                         >
                             {heading}
                         </Text>

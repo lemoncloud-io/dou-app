@@ -14,7 +14,7 @@ export const ResultRow = ({ leading, title, subtitle, context, badge, trailing, 
     <button
         type="button"
         onClick={onClick}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/50"
+        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50"
     >
         <span className="flex shrink-0 items-center">{leading}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -22,8 +22,8 @@ export const ResultRow = ({ leading, title, subtitle, context, badge, trailing, 
                 <span className="truncate text-footnote leading-5 font-medium text-foreground">{title}</span>
                 {badge}
             </span>
-            {subtitle && <span className="block truncate text-tiny leading-4 text-description">{subtitle}</span>}
-            {context && <span className="block truncate text-micro leading-4 text-description/80">{context}</span>}
+            {subtitle && <span className="block truncate text-tiny leading-4 text-muted-foreground">{subtitle}</span>}
+            {context && <span className="block truncate text-micro leading-4 text-muted-foreground/80">{context}</span>}
         </span>
         {trailing && <span className="flex shrink-0 flex-col items-end gap-1">{trailing}</span>}
     </button>

@@ -42,7 +42,7 @@ describe('RoomFileMoreSheet', () => {
 
     it('draws a destructive row in the alert colour', () => {
         render(<RoomFileMoreSheet open onOpenChange={jest.fn()} name={NAME} actions={actions()} />);
-        expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('text-alert-red');
+        expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('text-notice');
         expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('text-foreground');
     });
 

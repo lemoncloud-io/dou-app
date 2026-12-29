@@ -19,8 +19,8 @@ describe('PlanBulletList', () => {
 
     it('emphasises paid benefit titles and mutes free limitation rows', () => {
         const { rerender, container } = render(<PlanBulletList items={[{ title: '그룹 대화 제한' }]} />);
-        expect(screen.getByText('그룹 대화 제한')).toHaveClass('text-description');
-        expect(container.querySelector('li > span')).toHaveClass('bg-input-border');
+        expect(screen.getByText('그룹 대화 제한')).toHaveClass('text-muted-foreground');
+        expect(container.querySelector('li > span')).toHaveClass('bg-border');
 
         rerender(<PlanBulletList tone="emphasis" items={[{ title: '나만의 클라우드' }]} />);
         expect(screen.getByText('나만의 클라우드')).toHaveClass('text-foreground');

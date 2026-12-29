@@ -31,12 +31,12 @@ export interface PickedFileStripProps {
 
 const KIND_GLYPH: Readonly<Record<MessageFileKind, { Icon: React.ComponentType<FileKindIconProps>; tint: string }>> = {
     pdf: { Icon: IconFilePdf, tint: 'text-destructive' },
-    doc: { Icon: IconFileDoc, tint: 'text-point-blue' },
-    sheet: { Icon: IconFileSheet, tint: 'text-glyph-green' },
-    slides: { Icon: IconFileSlides, tint: 'text-glyph-indigo' },
-    hangul: { Icon: IconFileHangul, tint: 'text-glyph-cyan' },
-    text: { Icon: IconFileText, tint: 'text-description' },
-    file: { Icon: IconFileGeneric, tint: 'text-description' },
+    doc: { Icon: IconFileDoc, tint: 'text-link' },
+    sheet: { Icon: IconFileSheet, tint: 'text-glyph-photos' },
+    slides: { Icon: IconFileSlides, tint: 'text-glyph-camera' },
+    hangul: { Icon: IconFileHangul, tint: 'text-glyph-files' },
+    text: { Icon: IconFileText, tint: 'text-muted-foreground' },
+    file: { Icon: IconFileGeneric, tint: 'text-muted-foreground' },
 };
 
 export const PickedFileStrip = ({
@@ -76,7 +76,7 @@ export const PickedFileStrip = ({
                                     {extension && <span className="shrink-0">{extension}</span>}
                                 </span>
                                 {size && (
-                                    <span className="text-micro leading-[1.4] text-description tabular-nums">
+                                    <span className="text-micro leading-[1.4] text-muted-foreground tabular-nums">
                                         {size}
                                     </span>
                                 )}
@@ -87,7 +87,7 @@ export const PickedFileStrip = ({
                                 onClick={() => onRemove(file.id)}
                                 className="flex size-9 shrink-0 items-center justify-center"
                             >
-                                <span className="flex items-center rounded-full bg-tile-ring/[0.76] p-[3px]">
+                                <span className="flex items-center rounded-full bg-border-strong/[0.76] p-[3px]">
                                     <IconClose className="size-3 text-foreground" />
                                 </span>
                             </button>

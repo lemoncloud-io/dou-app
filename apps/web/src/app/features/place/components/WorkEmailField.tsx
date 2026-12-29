@@ -74,7 +74,7 @@ export const WorkEmailField = ({ value, valid, disabled, autoFocus, onChange }: 
                             label={t('workEmail.clear')}
                             icon={<IconClose aria-hidden className="size-4" />}
                             size={36}
-                            className="-m-2 text-description"
+                            className="-m-2 text-muted-foreground"
                         />
                     ) : undefined
                 }
@@ -82,7 +82,7 @@ export const WorkEmailField = ({ value, valid, disabled, autoFocus, onChange }: 
             <span role="status" className="sr-only">
                 {showError ? t('workEmail.invalid') : ''}
             </span>
-            <p className="mx-4 break-keep rounded-xl bg-muted px-4 py-3.5 text-caption leading-[1.5] text-description">
+            <p className="mx-4 break-keep rounded-xl bg-muted px-4 py-3.5 text-caption leading-[1.5] text-muted-foreground">
                 {t('workEmail.scopeNote')}
             </p>
         </div>

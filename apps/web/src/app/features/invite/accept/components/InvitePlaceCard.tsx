@@ -14,7 +14,7 @@ export const InvitePlaceCard = ({ name, intro, thumbnail }: InvitePlaceCardProps
         {thumbnail ? (
             <img src={thumbnail} alt="" className="size-10 shrink-0 rounded-full object-cover" />
         ) : (
-            <IconImageSolid size={40} className="shrink-0 text-brand-ink dark:text-foreground/80" />
+            <IconImageSolid size={40} className="shrink-0 text-brand dark:text-foreground/80" />
         )}
         <div className="flex w-full flex-col items-center gap-1 text-center">
             {name && (

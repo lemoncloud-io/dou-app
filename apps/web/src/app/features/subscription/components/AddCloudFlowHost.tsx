@@ -220,11 +220,11 @@ const AddCloudFlow = () => {
         description: t('addCloud.confirmSubtitle'),
         primary: { label: t('addCloud.create'), onClick: () => void create(), disabled: !isSettled },
         body: (
-            <dl className="mx-[18px] flex flex-col gap-3 rounded-2xl border border-input-border px-4 py-4">
+            <dl className="mx-[18px] flex flex-col gap-3 rounded-2xl border border-border px-4 py-4">
                 {facts.map(fact => (
                     <div key={fact.label} className="flex items-start justify-between gap-4">
                         <dt>
-                            <Text variant="callout" className="text-description">
+                            <Text variant="callout" className="text-muted-foreground">
                                 {fact.label}
                             </Text>
                         </dt>

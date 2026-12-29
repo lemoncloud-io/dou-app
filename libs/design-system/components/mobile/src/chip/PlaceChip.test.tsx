@@ -27,7 +27,7 @@ describe('PlaceChip', () => {
 
         const chip = screen.getByRole('button');
         expect(chip).toHaveAttribute('aria-pressed', 'true');
-        expect(chip).toHaveClass('bg-chip-ink');
+        expect(chip).toHaveClass('bg-brand');
     });
 
     it('unfolds the name only on the current place, keeping it mounted on the others', () => {

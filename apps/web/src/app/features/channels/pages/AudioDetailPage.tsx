@@ -131,7 +131,7 @@ export const AudioDetailPage = () => {
     if (!file || !track) {
         return (
             <div className="flex h-full flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-                <p className="text-callout text-description">
+                <p className="text-callout text-muted-foreground">
                     {loading ? t('chat.attach.audio.detailLoading') : t('chat.attach.audio.detailMissing')}
                 </p>
                 {!loading && (

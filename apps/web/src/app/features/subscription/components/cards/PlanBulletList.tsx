@@ -22,7 +22,7 @@ export const PlanBulletList = ({ items, tone = 'muted', className }: PlanBulletL
                         aria-hidden
                         className={cn(
                             'mt-1.5 size-2 shrink-0 rounded-full',
-                            isEmphasis ? 'bg-foreground' : 'bg-input-border'
+                            isEmphasis ? 'bg-foreground' : 'bg-border'
                         )}
                     />
                     <div className="flex min-w-0 flex-col gap-0.5">
@@ -31,13 +31,13 @@ export const PlanBulletList = ({ items, tone = 'muted', className }: PlanBulletL
                                 'leading-[1.35]',
                                 isEmphasis
                                     ? 'text-body font-semibold tracking-[-0.08px] text-foreground'
-                                    : 'text-callout font-medium tracking-[-0.075px] text-description'
+                                    : 'text-callout font-medium tracking-[-0.075px] text-muted-foreground'
                             )}
                         >
                             {item.title}
                         </span>
                         {item.description && (
-                            <span className="text-footnote font-medium leading-[1.35] tracking-[-0.07px] text-description">
+                            <span className="text-footnote font-medium leading-[1.35] tracking-[-0.07px] text-muted-foreground">
                                 {item.description}
                             </span>
                         )}

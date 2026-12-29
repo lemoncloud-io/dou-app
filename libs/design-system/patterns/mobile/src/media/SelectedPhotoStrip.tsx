@@ -345,7 +345,7 @@ export const SelectedPhotoStrip = ({
                                             aria-label={removeLabel(at)}
                                             onClick={() => onRemove(photo.id)}
                                             className={cn(
-                                                'absolute flex items-center rounded-full bg-tile-ring/[0.76] backdrop-blur-[1px]',
+                                                'absolute flex items-center rounded-full bg-border-strong/[0.76] backdrop-blur-[1px]',
                                                 look.chip
                                             )}
                                         >

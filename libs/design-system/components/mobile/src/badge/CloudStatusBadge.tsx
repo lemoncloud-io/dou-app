@@ -11,10 +11,10 @@ export interface CloudStatusBadgeProps {
 }
 
 const VARIANT_CLASS: Record<CloudStatusVariant, string> = {
-    provisioning: 'bg-[hsl(var(--point-blue)/0.08)] text-point-blue',
+    provisioning: 'bg-[hsl(var(--link)/0.08)] text-link',
     failed: 'bg-[hsl(var(--destructive)/0.08)] text-destructive',
     ending: 'bg-[hsl(var(--warning,38_92%_50%)/0.08)] text-[hsl(var(--warning,38_92%_50%))]',
-    restricted: 'bg-secondary text-description',
+    restricted: 'bg-muted text-muted-foreground',
 };
 
 export const CloudStatusBadge = ({ label, variant, className }: CloudStatusBadgeProps) => {

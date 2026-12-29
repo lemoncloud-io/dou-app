@@ -10,7 +10,7 @@ export const CLOUD_KINDS: Readonly<Record<CloudKind, CloudKindDefinition>> = {
     owned: {
         labelKey: 'guestCloud.kind.mine',
         infoKey: 'guestCloud.kind.mineInfo',
-        tagClass: 'bg-secondary text-foreground',
+        tagClass: 'bg-muted text-foreground',
     },
     joined: {
         labelKey: 'guestCloud.kind.joined',
@@ -25,7 +25,7 @@ export const CLOUD_KINDS: Readonly<Record<CloudKind, CloudKindDefinition>> = {
     qrOpened: {
         labelKey: 'guestCloud.kind.pairedOnly',
         infoKey: 'guestCloud.kind.pairedOnlyInfo',
-        tagClass: 'bg-[hsl(var(--point-blue)/0.1)] text-point-blue',
+        tagClass: 'bg-[hsl(var(--link)/0.1)] text-link',
     },
     cannotMove: {
         labelKey: 'guestCloud.kind.blocked',

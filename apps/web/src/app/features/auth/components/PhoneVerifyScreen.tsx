@@ -51,7 +51,7 @@ export const PhoneVerifyScreen = (props: PhoneVerifyScreenProps) => {
                                     ? t('phoneVerify.descriptionInviteAccept')
                                     : t('phoneVerify.descriptionInviteCreate')}
                             </h2>
-                            <p className="whitespace-pre-line text-center text-footnote font-medium leading-[20px] text-description">
+                            <p className="whitespace-pre-line text-center text-footnote font-medium leading-[20px] text-muted-foreground">
                                 {t('phoneVerify.privacyNote')}
                             </p>
                         </div>

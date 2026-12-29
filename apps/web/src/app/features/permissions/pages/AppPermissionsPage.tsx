@@ -47,12 +47,14 @@ const PermissionRow = ({ kind }: { kind: PermissionKind }) => {
                 <span className="flex shrink-0 items-center gap-1">
                     <span
                         className={
-                            isOff ? 'text-footnote font-semibold text-foreground' : 'text-footnote text-description'
+                            isOff
+                                ? 'text-footnote font-semibold text-foreground'
+                                : 'text-footnote text-muted-foreground'
                         }
                     >
                         {label && t(label)}
                     </span>
-                    <IconChevronRight className="size-[18px] text-description" />
+                    <IconChevronRight className="size-[18px] text-muted-foreground" />
                 </span>
             }
         />

@@ -96,7 +96,7 @@ export const AudioMessageBubble = ({
     }, [player]);
 
     const clock = `${formatAudioClock(scrub ?? position)} / ${formatAudioClock(duration)}`;
-    const muted = mine ? 'text-bubble-mine-foreground/75' : 'text-description';
+    const muted = mine ? 'text-bubble-mine-foreground/75' : 'text-muted-foreground';
 
     const control = (() => {
         if (state === 'sending') {
@@ -119,7 +119,7 @@ export const AudioMessageBubble = ({
                             ratio={ratio ?? 0.25}
                             size={36}
                             trackClassName={mine ? 'stroke-bubble-mine-foreground/30' : 'stroke-control-idle'}
-                            fillClassName={mine ? 'stroke-bubble-mine-foreground' : 'stroke-brand-ink'}
+                            fillClassName={mine ? 'stroke-bubble-mine-foreground' : 'stroke-brand'}
                         />
                     </span>
                     <button
@@ -142,7 +142,7 @@ export const AudioMessageBubble = ({
                 <span
                     aria-hidden="true"
                     data-testid="audio-failed-mark"
-                    className="flex size-9 shrink-0 flex-col items-center justify-center gap-[2.5px] rounded-full bg-alert-red"
+                    className="flex size-9 shrink-0 flex-col items-center justify-center gap-[2.5px] rounded-full bg-notice"
                 >
                     <span className="h-[9px] w-[2.5px] rounded-full bg-bubble-mine-foreground" />
                     <span className="size-[2.5px] rounded-full bg-bubble-mine-foreground" />
@@ -158,7 +158,7 @@ export const AudioMessageBubble = ({
                         'flex size-9 shrink-0 items-center justify-center rounded-full',
                         mine
                             ? 'bg-bubble-mine-foreground/15 text-bubble-mine-foreground'
-                            : 'bg-control-idle text-tab-idle'
+                            : 'bg-control-idle text-muted-foreground'
                     )}
                 >
                     <IconAudioWave size={20} />
@@ -175,7 +175,7 @@ export const AudioMessageBubble = ({
                 aria-busy={state === 'loading' || undefined}
                 className={cn(
                     'pointer-events-auto flex size-9 shrink-0 items-center justify-center rounded-full transition-opacity active:opacity-70',
-                    mine ? 'bg-bubble-mine-foreground text-bubble-mine' : 'bg-brand-ink text-bubble-mine-foreground'
+                    mine ? 'bg-bubble-mine-foreground text-bubble-mine' : 'bg-brand text-bubble-mine-foreground'
                 )}
             >
                 {state === 'loading' ? (
@@ -233,7 +233,7 @@ export const AudioMessageBubble = ({
             <span
                 className={cn(
                     'w-full truncate text-tiny leading-[normal] tabular-nums',
-                    state === 'failed' ? 'text-alert-red' : muted
+                    state === 'failed' ? 'text-notice' : muted
                 )}
             >
                 {text}
@@ -285,7 +285,7 @@ export const AudioMessageBubble = ({
                             'pointer-events-auto flex size-7 shrink-0 items-center justify-center rounded-full transition-opacity active:opacity-70',
                             mine
                                 ? 'bg-bubble-mine-foreground/15 text-bubble-mine-foreground'
-                                : 'bg-surface text-foreground'
+                                : 'bg-background text-foreground'
                         )}
                     >
                         <IconDownload className="size-4" strokeWidth={2.25} />

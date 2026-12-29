@@ -24,7 +24,7 @@ export const AttachPhotosCard = ({ title, hint, action, className }: AttachPhoto
             <button
                 type="button"
                 onClick={action.run}
-                className="min-h-11 shrink-0 px-1 text-callout font-semibold text-point-blue"
+                className="min-h-11 shrink-0 px-1 text-callout font-semibold text-link"
             >
                 {action.label}
             </button>

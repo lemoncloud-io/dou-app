@@ -9,7 +9,7 @@ export interface AvatarFrameProps {
     children?: React.ReactNode;
 }
 
-export const AvatarFrame = ({ px, stroke = 'border-avatar-stroke', className, children }: AvatarFrameProps) => (
+export const AvatarFrame = ({ px, stroke = 'border-border', className, children }: AvatarFrameProps) => (
     <span
         className={cn(
             'inline-grid shrink-0 place-items-center overflow-hidden rounded-full [&>*]:col-start-1 [&>*]:row-start-1',

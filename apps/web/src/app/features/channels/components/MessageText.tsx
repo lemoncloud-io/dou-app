@@ -17,10 +17,10 @@ export interface MessageTextProps {
     onPage?: boolean;
 }
 
-const MENTION_CLASS = 'font-semibold text-brand-ink dark:text-primary';
+const MENTION_CLASS = 'font-semibold text-brand dark:text-primary';
 const OWN_MENTION_CLASS = 'font-semibold text-primary';
-const SELF_MENTION_CLASS = 'rounded bg-primary/40 px-1 font-semibold text-brand-ink dark:text-foreground';
-const PAGE_MENTION_CLASS = 'rounded bg-primary/20 px-1 font-semibold text-brand-ink dark:text-foreground';
+const SELF_MENTION_CLASS = 'rounded bg-primary/40 px-1 font-semibold text-brand dark:text-foreground';
+const PAGE_MENTION_CLASS = 'rounded bg-primary/20 px-1 font-semibold text-brand dark:text-foreground';
 
 interface PlainTextProps {
     value: string;

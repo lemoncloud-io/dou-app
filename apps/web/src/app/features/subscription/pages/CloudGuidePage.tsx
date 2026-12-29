@@ -88,9 +88,9 @@ export const CloudGuidePage = () => {
                 </PlanCompareCard>
 
                 <div aria-hidden className="flex flex-col items-center gap-2 py-4">
-                    <span className="size-2 rounded-full bg-input-border" />
-                    <span className="size-[11px] rounded-full bg-input-border" />
-                    <span className="size-[14px] rounded-full bg-input-border" />
+                    <span className="size-2 rounded-full bg-border" />
+                    <span className="size-[11px] rounded-full bg-border" />
+                    <span className="size-[14px] rounded-full bg-border" />
                 </div>
 
                 <PlanCompareCard
@@ -101,7 +101,7 @@ export const CloudGuidePage = () => {
                 >
                     <PlanBulletList items={proItems} tone="emphasis" />
                     <div className="flex justify-center pt-4">
-                        <div className="h-[229px] w-[196px] overflow-hidden rounded-t-3xl border-x-[6px] border-t-[6px] border-secondary">
+                        <div className="h-[229px] w-[196px] overflow-hidden rounded-t-3xl border-x-[6px] border-t-[6px] border-muted">
                             <img
                                 src={cloudGuidePreview}
                                 alt=""

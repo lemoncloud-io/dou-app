@@ -78,10 +78,10 @@ export const EmailInputPage = ({
                                     onBlur={() => setTouched(true)}
                                     placeholder={t(`${translationPrefix}.emailPlaceholder`)}
                                     className={cn(
-                                        'w-full rounded-md border bg-surface p-3 px-4 pr-10 text-body text-foreground outline-none transition-colors placeholder:text-placeholder',
+                                        'w-full rounded-md border bg-background p-3 px-4 pr-10 text-body text-foreground outline-none transition-colors placeholder:text-placeholder',
                                         hasError
                                             ? 'border-[1.5px] border-destructive'
-                                            : 'border-input-border focus:border-[1.5px] focus:border-focus-border'
+                                            : 'border-border focus:border-[1.5px] focus:border-ring'
                                     )}
                                 />
                                 {email.length > 0 && (
@@ -95,7 +95,12 @@ export const EmailInputPage = ({
                                     </button>
                                 )}
                             </div>
-                            <p className={cn('pl-[2px] text-tiny', hasError ? 'text-destructive' : 'text-description')}>
+                            <p
+                                className={cn(
+                                    'pl-[2px] text-tiny',
+                                    hasError ? 'text-destructive' : 'text-muted-foreground'
+                                )}
+                            >
                                 {t(`${translationPrefix}.emailDescription`)}
                             </p>
                         </div>

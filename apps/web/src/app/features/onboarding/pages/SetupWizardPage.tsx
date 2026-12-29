@@ -146,7 +146,7 @@ export const SetupWizardPage = () => {
                     <h1 className="whitespace-pre-line text-title font-bold leading-[1.35] tracking-[-0.02em] text-foreground">
                         {t(`setupWizard.${stepKey}.title`, { place: draft.placeName })}
                     </h1>
-                    <p className="whitespace-pre-line text-footnote leading-[1.5] text-description">
+                    <p className="whitespace-pre-line text-footnote leading-[1.5] text-muted-foreground">
                         {t(`setupWizard.${stepKey}.subtitle`)}
                     </p>
                 </div>

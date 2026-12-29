@@ -248,7 +248,7 @@ export const SubscriptionConfirmPage = () => {
                             <h1 className="whitespace-pre-line text-title font-semibold leading-[1.35] text-foreground">
                                 {t('mypage.subscription.confirm.downgradeHeadline')}
                             </h1>
-                            <p className="text-footnote font-medium leading-[1.45] text-point-blue">
+                            <p className="text-footnote font-medium leading-[1.45] text-link">
                                 {t('mypage.subscription.confirm.downgradeDescription', {
                                     date: validUntil,
                                     product: productName,

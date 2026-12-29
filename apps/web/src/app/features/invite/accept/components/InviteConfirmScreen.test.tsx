@@ -136,7 +136,7 @@ describe('InviteConfirmScreen — S4 layout', () => {
         setup();
 
         expect(screen.getByText('수락').closest('button')?.className).toContain('bg-primary');
-        expect(screen.getByText('거절').closest('button')?.className).toContain('bg-action-soft');
+        expect(screen.getByText('거절').closest('button')?.className).toContain('bg-muted');
 
         expect(screen.getByText('수락').closest('button')?.className).toContain('flex-[2]');
         expect(screen.getByText('거절').closest('button')?.className).toContain('flex-1');
@@ -183,7 +183,7 @@ describe('InviteConfirmScreen — sign in first (S7)', () => {
 
         const decline = screen.getByText('거절').closest('button') as HTMLElement;
         expect(decline.className).toContain('self-center');
-        expect(decline.className).not.toContain('bg-action-soft');
+        expect(decline.className).not.toContain('bg-muted');
         await userEvent.click(decline);
         expect(onDecline).toHaveBeenCalled();
     });

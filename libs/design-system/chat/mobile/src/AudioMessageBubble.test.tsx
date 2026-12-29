@@ -110,8 +110,8 @@ describe('AudioMessageBubble', () => {
 
     it('marks a failed send in red with an English default line', () => {
         render(<AudioMessageBubble side="mine" state="failed" name={NAME} />);
-        expect(screen.getByTestId('audio-failed-mark')).toHaveClass('bg-alert-red');
-        expect(screen.getByText('Failed to send')).toHaveClass('text-alert-red');
+        expect(screen.getByTestId('audio-failed-mark')).toHaveClass('bg-notice');
+        expect(screen.getByText('Failed to send')).toHaveClass('text-notice');
         expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
     });
 

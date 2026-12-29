@@ -9,7 +9,7 @@ export const Divider = ({ variant = 'line', className }: DividerProps) => {
     return (
         <div
             role="separator"
-            className={cn('w-full', variant === 'block' ? 'h-1 bg-secondary' : 'h-px bg-input-border', className)}
+            className={cn('w-full', variant === 'block' ? 'h-1 bg-muted' : 'h-px bg-border', className)}
         />
     );
 };

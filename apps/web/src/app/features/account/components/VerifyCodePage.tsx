@@ -103,7 +103,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                         <h1 className="text-[22px] font-bold leading-[1.35] tracking-[0.11px]">
                             {t(`${translationPrefix}.verificationTitle`)}
                         </h1>
-                        <p className="text-body font-medium leading-[1.45] tracking-[-0.24px] text-description">
+                        <p className="text-body font-medium leading-[1.45] tracking-[-0.24px] text-muted-foreground">
                             {t(`${translationPrefix}.verificationDescription`)}
                         </p>
                     </div>
@@ -121,7 +121,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                                     aria-label={t('common.help')}
                                     type="button"
                                     onClick={() => setShowTooltip(prev => !prev)}
-                                    className="text-description"
+                                    className="text-muted-foreground"
                                 >
                                     <HelpCircle size={18} />
                                 </button>
@@ -151,7 +151,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                             aria-label={t('common.close')}
                             type="button"
                             onClick={() => setShowTooltip(false)}
-                            className="absolute right-[6px] top-[7px] text-description"
+                            className="absolute right-[6px] top-[7px] text-muted-foreground"
                         >
                             <X size={16} />
                         </button>

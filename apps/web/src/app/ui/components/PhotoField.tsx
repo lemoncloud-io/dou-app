@@ -94,9 +94,9 @@ export const PhotoField = ({
                             />
                             {hasAvatar(shown) && (
                                 <SheetAction
-                                    icon={<IconTrash size={22} aria-hidden="true" className="text-alert-red" />}
+                                    icon={<IconTrash size={22} aria-hidden="true" className="text-notice" />}
                                     label={t('photoSheet.remove')}
-                                    className="[&>span:last-child]:text-alert-red"
+                                    className="[&>span:last-child]:text-notice"
                                     onClick={choose(() => onChange(removal))}
                                 />
                             )}

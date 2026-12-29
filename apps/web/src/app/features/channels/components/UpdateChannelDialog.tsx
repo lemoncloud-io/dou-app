@@ -139,7 +139,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                             aria-hidden={isTyping}
                         >
                             <div className="min-h-0 overflow-hidden">
-                                <Text variant="caption" className="text-description">
+                                <Text variant="caption" className="text-muted-foreground">
                                     {t('updateChannel.photoHint')}
                                 </Text>
                             </div>

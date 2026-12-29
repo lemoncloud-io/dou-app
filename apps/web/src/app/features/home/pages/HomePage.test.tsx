@@ -668,10 +668,10 @@ describe('HomePage — cloud mode', () => {
         expect(header).toHaveClass('border-transparent');
 
         scrollTo(30, 150);
-        expect(header).toHaveClass('border-input-border');
+        expect(header).toHaveClass('border-border');
 
         scrollTo(76, 96);
-        expect(header).toHaveClass('border-input-border');
+        expect(header).toHaveClass('border-border');
 
         scrollTo(84, 92);
         expect(header).toHaveClass('border-transparent');

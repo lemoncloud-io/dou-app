@@ -113,7 +113,7 @@ export const SignInMethodsSection = () => {
                 <p className="break-keep text-callout leading-[23px] text-foreground">
                     {t('mypage.accountScreens.signIns.intro')}
                 </p>
-                <p className="break-keep text-caption leading-[19px] text-description">
+                <p className="break-keep text-caption leading-[19px] text-muted-foreground">
                     {t('mypage.accountScreens.signIns.introHint')}
                 </p>
             </div>

@@ -139,7 +139,7 @@ export const NotificationsPage = () => {
                                 tick();
                                 selection.exit();
                             }}
-                            className="absolute left-0 text-callout font-semibold text-description"
+                            className="absolute left-0 text-callout font-semibold text-muted-foreground"
                         >
                             {t('notifications.inbox.cancel')}
                         </button>
@@ -155,7 +155,7 @@ export const NotificationsPage = () => {
                         <h1
                             data-compact={scrolled}
                             className={cn(
-                                'font-bold leading-[25px] tracking-[-0.5px] text-brand-ink transition-[font-size] duration-200 ease-out motion-reduce:transition-none dark:text-foreground',
+                                'font-bold leading-[25px] tracking-[-0.5px] text-brand transition-[font-size] duration-200 ease-out motion-reduce:transition-none dark:text-foreground',
                                 scrolled ? 'text-[20px]' : 'text-[28px]'
                             )}
                         >
@@ -168,7 +168,7 @@ export const NotificationsPage = () => {
                                     tick();
                                     selection.enter();
                                 }}
-                                className="text-callout font-semibold text-description"
+                                className="text-callout font-semibold text-muted-foreground"
                             >
                                 {t('notifications.inbox.select')}
                             </button>
@@ -228,7 +228,7 @@ export const NotificationsPage = () => {
                                 type="button"
                                 disabled={!tabUnread}
                                 onClick={() => actions.markRead(inTab.filter(item => !item.read).map(item => item.id))}
-                                className="text-caption font-semibold text-tab-idle disabled:opacity-40"
+                                className="text-caption font-semibold text-muted-foreground disabled:opacity-40"
                             >
                                 {t('notifications.inbox.markAllRead')}
                             </button>
@@ -241,7 +241,7 @@ export const NotificationsPage = () => {
                             key={group.dayStart}
                             className="duration-200 animate-in fade-in-0 motion-reduce:animate-none"
                         >
-                            <h2 className="px-4 pb-1.5 pt-3.5 text-tiny leading-[14px] text-description">
+                            <h2 className="px-4 pb-1.5 pt-3.5 text-tiny leading-[14px] text-muted-foreground">
                                 {formatDayHeading(group.day, group.dayStart, t, locale)}
                             </h2>
                             {group.items.map(item => (

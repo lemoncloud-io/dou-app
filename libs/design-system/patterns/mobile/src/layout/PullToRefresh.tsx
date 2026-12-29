@@ -285,7 +285,7 @@ const RefreshIndicator = ({ gauge, refreshing }: { gauge: number; refreshing: bo
     return (
         <span
             data-filled={refreshing || undefined}
-            className="relative mb-3 flex size-10 items-center justify-center overflow-hidden rounded-full border-[0.5px] border-input-border/70 bg-surface shadow-float"
+            className="relative mb-3 flex size-10 items-center justify-center overflow-hidden rounded-full border-[0.5px] border-border/70 bg-background shadow-float"
             style={{ opacity: level, transform: `scale(${0.6 + 0.4 * level})` }}
         >
             <span

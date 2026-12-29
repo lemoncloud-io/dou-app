@@ -38,7 +38,7 @@ export const MessageBubble = ({
                     onClick={onExpand}
                     className={cn(
                         'mt-2 flex items-center gap-0.5 text-footnote font-medium',
-                        mine ? 'text-bubble-mine-foreground/80' : 'text-description'
+                        mine ? 'text-bubble-mine-foreground/80' : 'text-muted-foreground'
                     )}
                 >
                     {expandLabel}

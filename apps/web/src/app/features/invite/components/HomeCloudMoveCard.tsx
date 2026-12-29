@@ -27,14 +27,14 @@ export const HomeCloudMoveCard = ({ cloud, ready = true, className }: HomeCloudM
             <div className={cn('px-4', className)}>
                 <section
                     data-testid="home-cloud-move-card"
-                    className="relative flex flex-col gap-3 rounded-2xl border border-input-border bg-background p-4 shadow-sm"
+                    className="relative flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-sm"
                 >
                     <IconButton
                         icon={<IconClose className="size-[18px]" />}
                         label={t('common.close')}
                         size={32}
                         onClick={dismiss}
-                        className="absolute right-2 top-2 text-description"
+                        className="absolute right-2 top-2 text-muted-foreground"
                     />
                     <p className="break-keep pr-8 text-callout font-semibold leading-[1.4] text-foreground">
                         {t('guestCloud.card.title')}

@@ -22,7 +22,7 @@ export const MiniAppGridPage = () => {
     return (
         <div className="flex h-screen flex-col overflow-hidden bg-background">
             <header className="flex min-h-[calc(var(--safe-top,0px)+4rem)] shrink-0 items-center justify-between px-4 pb-2 pt-[calc(var(--safe-top,0px)+0.5rem)]">
-                <h1 className="text-[28px] font-bold leading-[25px] tracking-[-0.5px] text-brand-ink dark:text-foreground">
+                <h1 className="text-[28px] font-bold leading-[25px] tracking-[-0.5px] text-brand dark:text-foreground">
                     {t('miniApps.title')}
                 </h1>
                 <div className="flex shrink-0 items-center gap-1">
@@ -65,11 +65,11 @@ export const MiniAppGridPage = () => {
                             <span className="text-body font-semibold text-foreground">
                                 {t('miniApps.banner.title')}
                             </span>
-                            <span className="truncate text-caption text-description">
+                            <span className="truncate text-caption text-muted-foreground">
                                 {t('miniApps.banner.description')}
                             </span>
                         </span>
-                        <IconChevronRight className="size-[18px] shrink-0 text-description transition-transform duration-200 ease-out group-active:translate-x-0.5 motion-reduce:transition-none" />
+                        <IconChevronRight className="size-[18px] shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-active:translate-x-0.5 motion-reduce:transition-none" />
                     </button>
                 )}
 

@@ -89,11 +89,11 @@ export const SignInAttachSheet = ({
             }
         >
             <div className="flex flex-col gap-3 px-4 pt-2" data-testid={`sign-in-attach-${phase}`}>
-                {body && <p className="break-keep text-footnote leading-[21px] text-description">{body}</p>}
+                {body && <p className="break-keep text-footnote leading-[21px] text-muted-foreground">{body}</p>}
                 <p
                     className={
                         phase === 'done'
-                            ? 'break-keep text-caption leading-[19px] text-description'
+                            ? 'break-keep text-caption leading-[19px] text-muted-foreground'
                             : 'break-keep text-caption font-medium leading-[19px] text-destructive'
                     }
                 >

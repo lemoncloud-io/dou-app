@@ -81,7 +81,7 @@ export const GuestSignInButtons = ({ phone, phoneNote, onStart, onSignedIn }: Gu
             {phoneNote ? (
                 <>
                     {phoneButton}
-                    <p className="break-keep pt-1 text-center text-caption leading-[1.45] text-description">
+                    <p className="break-keep pt-1 text-center text-caption leading-[1.45] text-muted-foreground">
                         {phoneNote}
                     </p>
                 </>

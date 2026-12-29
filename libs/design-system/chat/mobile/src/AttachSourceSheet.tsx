@@ -33,9 +33,7 @@ const SourceRow = ({ icon, label, onClick }: SourceRowProps) => (
             onClick={onClick}
             className="flex w-full items-center gap-3 py-2 pl-1 pr-1.5 text-left transition-opacity active:opacity-70"
         >
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-control-surface">
-                {icon}
-            </span>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted">{icon}</span>
             <span className="min-w-0 flex-1 truncate text-body font-medium leading-[1.294] tracking-[-0.08px] text-foreground">
                 {label}
             </span>
@@ -70,18 +68,18 @@ export const AttachSourceSheet = ({
                 </p>
                 <div className="flex flex-col gap-2">
                     <SourceRow
-                        icon={<IconFileCheck className="text-glyph-cyan" />}
+                        icon={<IconFileCheck className="text-glyph-files" />}
                         label={text.files}
                         onClick={onFiles}
                     />
                     <SourceRow
-                        icon={<IconGalleryWide className="text-glyph-green" />}
+                        icon={<IconGalleryWide className="text-glyph-photos" />}
                         label={text.album}
                         onClick={onAlbum}
                     />
                 </div>
                 {notice && (
-                    <p className="w-full truncate px-5 pt-3 text-center text-caption leading-[1.4] tracking-[-0.065px] text-description">
+                    <p className="w-full truncate px-5 pt-3 text-center text-caption leading-[1.4] tracking-[-0.065px] text-muted-foreground">
                         {notice}
                     </p>
                 )}

@@ -88,7 +88,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                             aria-current={isActive ? 'page' : undefined}
                             data-testid={item.testId}
                             className={cn(
-                                'relative flex h-full shrink-0 items-center justify-center rounded-full px-6 text-nav-ink',
+                                'relative flex h-full shrink-0 items-center justify-center rounded-full px-6 text-brand-glyph',
                                 crowded && !isActive && 'min-w-14 flex-1 px-4',
                                 'transition-colors duration-300 motion-reduce:transition-none',
                                 isActive && 'bg-foreground/[0.06] dark:bg-foreground/10'
@@ -124,7 +124,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                                         aria-hidden="true"
                                         data-dot
                                         className={cn(
-                                            'absolute -right-0.5 -top-0.5 size-[7px] rounded-full bg-alert-red',
+                                            'absolute -right-0.5 -top-0.5 size-[7px] rounded-full bg-notice',
                                             !quietMarks.has(markKey(item, 'dot')) && cn(MARK_IN, 'zoom-in-0')
                                         )}
                                     />

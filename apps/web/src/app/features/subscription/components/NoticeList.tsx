@@ -23,7 +23,7 @@ export const NoticeList = ({ items }: NoticeListProps) => {
                         <span aria-hidden className="text-body font-semibold leading-[1.3] text-placeholder">
                             •
                         </span>
-                        <span className="flex-1 whitespace-pre-line text-caption font-medium leading-[1.4] tracking-[-0.195px] text-description">
+                        <span className="flex-1 whitespace-pre-line text-caption font-medium leading-[1.4] tracking-[-0.195px] text-muted-foreground">
                             {text}
                         </span>
                     </li>

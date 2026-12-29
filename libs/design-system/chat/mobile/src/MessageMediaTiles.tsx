@@ -100,7 +100,7 @@ export const MessageMediaTiles = ({
                             <span className="block size-full bg-muted" />
                         ) : (
                             <span className="flex size-full items-center justify-center bg-muted">
-                                <IconImage className="size-6 text-description" />
+                                <IconImage className="size-6 text-muted-foreground" />
                             </span>
                         )}
                         {video && item.state === 'ready' && more === 0 && (

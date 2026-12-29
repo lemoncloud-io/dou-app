@@ -257,8 +257,8 @@ export const RisingSheet = ({
                             onClick={() => onOpenChange(false)}
                         />
                     )}
-                    <div className="min-h-full rounded-t-panel bg-surface pb-[max(24px,var(--safe-bottom,0px))]">
-                        <div ref={headerRef} className="sticky top-0 z-10 rounded-t-panel bg-surface">
+                    <div className="min-h-full rounded-t-panel bg-background pb-[max(24px,var(--safe-bottom,0px))]">
+                        <div ref={headerRef} className="sticky top-0 z-10 rounded-t-panel bg-background">
                             {!panel && (
                                 <span
                                     aria-hidden
@@ -272,7 +272,7 @@ export const RisingSheet = ({
                 </div>
                 <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-surface to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-background to-transparent"
                 />
                 <button type="button" onClick={() => onOpenChange(false)} className="sr-only">
                     {closeLabel}

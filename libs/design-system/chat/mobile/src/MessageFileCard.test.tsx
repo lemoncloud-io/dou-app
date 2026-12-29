@@ -32,11 +32,11 @@ describe('MessageFileCard', () => {
 
     it.each([
         ['a.pdf', 'PDF', 'text-destructive'],
-        ['a.docx', 'DOC', 'text-point-blue'],
-        ['a.xlsx', 'XLS', 'text-glyph-green'],
-        ['a.pptx', 'PPT', 'text-glyph-indigo'],
-        ['a.hwp', 'HWP', 'text-glyph-cyan'],
-        ['a.txt', 'TXT', 'text-description'],
+        ['a.docx', 'DOC', 'text-link'],
+        ['a.xlsx', 'XLS', 'text-glyph-photos'],
+        ['a.pptx', 'PPT', 'text-glyph-camera'],
+        ['a.hwp', 'HWP', 'text-glyph-files'],
+        ['a.txt', 'TXT', 'text-muted-foreground'],
     ])('leads %p with the %p glyph tinted %p', (name, tag, tint) => {
         const { container } = render(<MessageFileCard name={name} />);
         const glyph = container.querySelector('svg') as SVGSVGElement;

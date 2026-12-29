@@ -182,7 +182,10 @@ export const StepFlowDialog = ({
                                     {step.heading}
                                 </Text>
                                 {step.description && (
-                                    <Text variant="callout" className="whitespace-pre-line break-keep text-description">
+                                    <Text
+                                        variant="callout"
+                                        className="whitespace-pre-line break-keep text-muted-foreground"
+                                    >
                                         {step.description}
                                     </Text>
                                 )}

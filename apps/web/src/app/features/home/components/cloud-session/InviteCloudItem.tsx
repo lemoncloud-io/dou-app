@@ -54,7 +54,7 @@ export const InviteCloudItem = ({
                     {hasUnread && <CloudUnreadBadge />}
                 </div>
                 {subtitle && (
-                    <span className="truncate text-left text-footnote font-normal leading-[1.19] tracking-[-0.01em] text-description">
+                    <span className="truncate text-left text-footnote font-normal leading-[1.19] tracking-[-0.01em] text-muted-foreground">
                         {subtitle}
                     </span>
                 )}

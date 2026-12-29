@@ -38,12 +38,12 @@ export const CopyEmailRow = ({ label, email, hint }: CopyEmailRowProps) => {
     return (
         <div className="flex min-h-[68px] items-center gap-3 px-4 py-3" data-testid="work-email-row">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-caption leading-[1.4] text-description">{label}</span>
+                <span className="text-caption leading-[1.4] text-muted-foreground">{label}</span>
                 <span className="select-text break-all text-body font-medium leading-[1.4] tracking-[-0.08px] text-foreground">
                     {email}
                 </span>
                 <span className="grid text-caption leading-[1.4]">
-                    <span className={cn(swap, 'text-description', copied && 'opacity-0')} aria-hidden={copied}>
+                    <span className={cn(swap, 'text-muted-foreground', copied && 'opacity-0')} aria-hidden={copied}>
                         {hint ?? '\u00A0'}
                     </span>
                     <span

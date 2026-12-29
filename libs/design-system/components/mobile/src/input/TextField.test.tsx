@@ -93,7 +93,7 @@ describe('TextField', () => {
             <TextField label="휴대폰 번호" value="" onChange={jest.fn()} leading={<button type="button">+82</button>} />
         );
 
-        expect(container.querySelector('.rounded-md')?.className).toContain('focus-within:border-focus-border');
+        expect(container.querySelector('.rounded-md')?.className).toContain('focus-within:border-ring');
     });
 
     it('success state greens the description helper', () => {

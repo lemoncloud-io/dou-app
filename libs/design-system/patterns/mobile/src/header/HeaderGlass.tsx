@@ -58,7 +58,7 @@ export const HeaderGlass = ({ className }: { className?: string }) => {
                 data-testid="header-glass-warmup"
                 style={{ transitionDuration: `${FADE_MS}ms` }}
                 className={cn(
-                    'pointer-events-none absolute inset-0 bg-surface',
+                    'pointer-events-none absolute inset-0 bg-background',
                     fade,
                     frosted ? 'opacity-0' : 'opacity-100'
                 )}

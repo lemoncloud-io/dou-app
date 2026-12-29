@@ -119,7 +119,7 @@ export const SubscriptionPlansPage = () => {
                             <h2 className="text-body font-semibold text-foreground">
                                 {t('mypage.subscription.picker.productsTitle')}
                             </h2>
-                            <p className="whitespace-pre-line text-footnote leading-[1.45] text-description">
+                            <p className="whitespace-pre-line text-footnote leading-[1.45] text-muted-foreground">
                                 {t('mypage.subscription.picker.intro')}
                             </p>
                         </div>

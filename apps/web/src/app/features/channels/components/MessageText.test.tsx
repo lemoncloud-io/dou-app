@@ -113,8 +113,8 @@ describe('MessageText', () => {
         it('draws every mention word and leaves the rest as text', () => {
             const { container } = render(<MessageText text="hi @Minsu and @channel" mentions={marks()} />);
 
-            expect(mentionSpan(container, '@Minsu')).toHaveClass('text-brand-ink');
-            expect(mentionSpan(container, '@channel')).toHaveClass('text-brand-ink');
+            expect(mentionSpan(container, '@Minsu')).toHaveClass('text-brand');
+            expect(mentionSpan(container, '@channel')).toHaveClass('text-brand');
             expect(container).toHaveTextContent('hi @Minsu and @channel');
         });
 
@@ -124,7 +124,7 @@ describe('MessageText', () => {
             );
 
             expect(mentionSpan(container, '@레인')).toHaveClass('bg-primary/40');
-            expect(mentionSpan(container, '@Minsu')).toHaveClass('text-brand-ink');
+            expect(mentionSpan(container, '@Minsu')).toHaveClass('text-brand');
         });
 
         it('draws the mentions on my own message in a colour that reads on my bubble', () => {
@@ -139,7 +139,7 @@ describe('MessageText', () => {
             );
 
             expect(mentionSpan(container, '@레인')).toHaveClass('bg-primary/40');
-            expect(mentionSpan(container, '@Minsu')).toHaveClass('bg-primary/20', 'text-brand-ink');
+            expect(mentionSpan(container, '@Minsu')).toHaveClass('bg-primary/20', 'text-brand');
             expect(mentionSpan(container, '@Minsu')).not.toHaveClass('text-primary');
             expect(mentionSpan(container, '@channel')).toHaveClass('bg-primary/20');
         });

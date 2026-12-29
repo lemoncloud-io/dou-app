@@ -55,7 +55,7 @@ export const SubscriptionPage = () => {
         }
         return undefined;
     })();
-    const statusLineTone = summary.state === 'active' ? 'text-point-blue' : 'text-destructive';
+    const statusLineTone = summary.state === 'active' ? 'text-link' : 'text-destructive';
 
     const asksLogin = isGuest && sellsInStore;
     const handleStart = () => (asksLogin ? goToLogin() : navigate(ROUTES.subscription.guide));
@@ -121,7 +121,7 @@ export const SubscriptionPage = () => {
                             <span className="text-center text-heading font-semibold text-foreground">
                                 {t('mypage.subscription.list.emptyTitle')}
                             </span>
-                            <span className="text-center text-footnote text-description">
+                            <span className="text-center text-footnote text-muted-foreground">
                                 {asksLogin
                                     ? t('mypage.subscription.loginRequired')
                                     : t('mypage.subscription.list.emptyDescription')}
@@ -138,7 +138,7 @@ export const SubscriptionPage = () => {
                         type="button"
                         onClick={() => void restore()}
                         disabled={isRestoring}
-                        className="flex items-center justify-center gap-1 self-center py-2 text-footnote font-medium text-description underline underline-offset-2 disabled:opacity-50"
+                        className="flex items-center justify-center gap-1 self-center py-2 text-footnote font-medium text-muted-foreground underline underline-offset-2 disabled:opacity-50"
                     >
                         {isRestoring && <IconSpinner className="size-3.5 animate-spin" />}
                         {t('mypage.subscription.restore')}

@@ -61,7 +61,7 @@ export const CloudItem = ({
             className={cn(
                 'flex w-full items-center gap-3 rounded-xl px-2 py-2 transition-colors',
                 isSelected && SELECTED_HIGHLIGHT,
-                isRestricted && 'bg-secondary',
+                isRestricted && 'bg-muted',
                 disabled && !isSelected && 'cursor-not-allowed opacity-60'
             )}
         >
@@ -90,7 +90,7 @@ export const CloudItem = ({
                     <span
                         className={cn(
                             'truncate text-left text-caption leading-[1.4] tracking-[-0.065px]',
-                            isRestricted ? 'text-placeholder' : 'text-description'
+                            isRestricted ? 'text-placeholder' : 'text-muted-foreground'
                         )}
                     >
                         {t('cloudSessionSheet.checkInfo')}
@@ -98,12 +98,12 @@ export const CloudItem = ({
                 )}
             </div>
             <span className="flex shrink-0 items-center gap-1.5">
-                {state === 'provisioning' && <IconSpinner className="size-5 animate-spin text-point-blue" />}
+                {state === 'provisioning' && <IconSpinner className="size-5 animate-spin text-link" />}
                 {badge && <CloudStatusBadge variant={badge.variant} label={t(`cloudSessionSheet.${badge.key}`)} />}
                 {isSelected ? (
                     <IconCheckCircleSolid size={28} className="text-primary" />
                 ) : (
-                    !enterable && <IconChevronRight className="size-[18px] text-description" />
+                    !enterable && <IconChevronRight className="size-[18px] text-muted-foreground" />
                 )}
             </span>
         </button>

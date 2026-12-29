@@ -94,11 +94,11 @@ export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
                         className="flex max-w-full items-center gap-1 font-medium text-foreground disabled:opacity-60"
                     >
                         <span className="truncate">{scopeName}</span>
-                        <IconChevronDown className="size-4 shrink-0 text-description" />
+                        <IconChevronDown className="size-4 shrink-0 text-muted-foreground" />
                     </button>
                 }
                 trailing={
-                    <span className="shrink-0 text-footnote font-medium tabular-nums text-description">
+                    <span className="shrink-0 text-footnote font-medium tabular-nums text-muted-foreground">
                         {t('share.count', { count: selected.length, max: SHARE_DESTINATION_MAX })}
                     </span>
                 }
@@ -135,7 +135,7 @@ export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
                                             label={t('share.title')}
                                         />
                                         {notSent.length > 0 && (
-                                            <p className="text-caption text-description">
+                                            <p className="text-caption text-muted-foreground">
                                                 {t('share.notSent', { names: notSent.join(', ') })}
                                             </p>
                                         )}
@@ -143,7 +143,7 @@ export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
                                 ) : (
                                     <div
                                         role="status"
-                                        className="flex items-center gap-2 text-footnote text-description"
+                                        className="flex items-center gap-2 text-footnote text-muted-foreground"
                                     >
                                         <IconSpinner className="size-4 animate-spin" />
                                         {t('share.preparing')}
@@ -157,7 +157,7 @@ export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
                 {handoffNote && (
                     <p
                         role="status"
-                        className="mx-4 mb-1 mt-1 rounded-xl bg-secondary px-3 py-2 text-footnote leading-5 text-foreground"
+                        className="mx-4 mb-1 mt-1 rounded-xl bg-muted px-3 py-2 text-footnote leading-5 text-foreground"
                     >
                         {handoffNote}
                     </p>

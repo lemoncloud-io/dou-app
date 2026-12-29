@@ -141,7 +141,7 @@ export const PlaceChipRow = ({
                     label={t('placeList.addPlace')}
                     icon={<IconPlus className="size-3.5" />}
                     size={32}
-                    className="border border-avatar-stroke bg-background"
+                    className="border border-border bg-background"
                 />
             )}
         </div>

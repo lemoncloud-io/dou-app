@@ -13,6 +13,6 @@ describe('IconButton', () => {
 
     it('applies the outline variant border', () => {
         render(<IconButton icon={<span>ic</span>} label="검색" variant="outline" />);
-        expect(screen.getByRole('button', { name: '검색' }).className).toContain('border-input-border');
+        expect(screen.getByRole('button', { name: '검색' }).className).toContain('border-border');
     });
 });

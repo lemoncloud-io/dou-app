@@ -13,7 +13,7 @@ and the words are the screens'. They were a package of their own, and before tha
 - `StatusBanner`: the chevron is drawn only when `onClick` is passed, as the visual promise that the card goes
   somewhere. With an `action` the card is a section: the title row carries `onClick` and the pill its own handler,
   since a button cannot nest in a button. Spans are used throughout because the root may be a `<button>`. Dark mode
-  falls back to the theme foreground where the design's navy has no token (`brand-ink` stays navy in dark and would
+  falls back to the theme foreground where the design's navy has no token (`brand` stays navy in dark and would
   vanish on the dark card).
 - `ProductCard`: only the header row becomes a button with `onClick`, never the whole card, because `children` may carry
   a CTA. The status label is capped so a long one cannot squeeze the name to nothing at a 320px column.
@@ -25,7 +25,7 @@ and the words are the screens'. They were a package of their own, and before tha
   given; pass one when two rows share a label.
 - `PlanCompareCard`: the paid card is marked three ways from `--primary` (solid header, 24%-alpha hairline border,
   soft glow). Alpha comes from `hsl(var(--primary)/…)` so it tracks the token. `data-tier` lets tests and hosts key off
-  the tier without asserting utility classes. `brand-ink` is the same navy in both themes, so it is used only over the
+  the tier without asserting utility classes. `brand` is the same navy in both themes, so it is used only over the
   lime fill; the neutral header follows the theme.
 - `PlanBulletList`: `muted` for a free plan's limits, `emphasis` for a paid plan's selling points.
 - `SelectableCard` draws the radio exactly like the plan picker in `components/subscription-select/` (25px ring, 13px dot) so the two lists

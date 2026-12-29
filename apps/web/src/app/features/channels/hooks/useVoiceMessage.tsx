@@ -229,9 +229,11 @@ export const useVoiceMessage = ({
                     <span className="text-[32px] font-semibold text-foreground">
                         {formatVideoDuration(phase === 'recording' || phase === 'stopping' ? elapsedMs : 0)}
                     </span>
-                    <span className="text-callout text-description">/ {formatVideoDuration(VOICE_MESSAGE_MAX_MS)}</span>
+                    <span className="text-callout text-muted-foreground">
+                        / {formatVideoDuration(VOICE_MESSAGE_MAX_MS)}
+                    </span>
                 </div>
-                <p className="text-center text-footnote text-description">
+                <p className="text-center text-footnote text-muted-foreground">
                     {t(active ? 'chat.attach.voice.recordingHint' : 'chat.attach.voice.tapToRecord')}
                 </p>
                 {phase === 'recording' || phase === 'stopping' ? (
@@ -240,7 +242,7 @@ export const useVoiceMessage = ({
                             type="button"
                             onClick={close}
                             disabled={phase === 'stopping'}
-                            className="h-12 flex-1 rounded-full bg-secondary text-body font-semibold text-foreground disabled:opacity-40"
+                            className="h-12 flex-1 rounded-full bg-muted text-body font-semibold text-foreground disabled:opacity-40"
                         >
                             {t('chat.attach.voice.cancel')}
                         </button>
@@ -248,7 +250,7 @@ export const useVoiceMessage = ({
                             type="button"
                             onClick={() => void send()}
                             disabled={phase === 'stopping'}
-                            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-ink text-body font-semibold text-brand-foreground disabled:opacity-40"
+                            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand text-body font-semibold text-brand-foreground disabled:opacity-40"
                         >
                             <ArrowUp className="size-[18px]" strokeWidth={2.5} aria-hidden />
                             {t('chat.attach.voice.send')}

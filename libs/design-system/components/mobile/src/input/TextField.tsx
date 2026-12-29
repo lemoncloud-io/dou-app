@@ -49,7 +49,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
             ? 'border-[1.5px] border-destructive'
             : success
               ? 'border-[1.5px] border-main-accent'
-              : 'border-input-border focus-within:border-[1.5px] focus-within:border-focus-border';
+              : 'border-border focus-within:border-[1.5px] focus-within:border-ring';
 
         return (
             <div className={cn('flex w-full flex-col gap-2 px-4', className)}>
@@ -70,7 +70,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
 
                     <div
                         className={cn(
-                            'flex w-full items-center gap-1 rounded-md border bg-surface p-3 transition-colors',
+                            'flex w-full items-center gap-1 rounded-md border bg-background p-3 transition-colors',
                             stateBorder
                         )}
                     >
@@ -104,7 +104,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                             id={helperId}
                             className={cn(
                                 'pl-0.5 text-tiny leading-[18px]',
-                                error ? 'text-destructive' : success ? 'text-main-accent' : 'text-description'
+                                error ? 'text-destructive' : success ? 'text-main-accent' : 'text-muted-foreground'
                             )}
                         >
                             {helperText}

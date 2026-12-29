@@ -33,7 +33,7 @@ export const PermissionNotice = ({ kind, className, alternative }: PermissionNot
                 <button
                     type="button"
                     onClick={() => void turnOnPermission(kind, alternative)}
-                    className="mt-1 min-h-8 text-footnote font-semibold text-point-blue"
+                    className="mt-1 min-h-8 text-footnote font-semibold text-link"
                 >
                     {t(asks ? 'permissions.actions.allow' : 'permissions.actions.openSettings')}
                 </button>

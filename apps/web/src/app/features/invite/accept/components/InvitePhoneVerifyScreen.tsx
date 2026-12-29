@@ -45,7 +45,7 @@ export const InvitePhoneVerifyScreen = ({ last4, fields, submit, onBack }: Invit
                             label={t('common.back')}
                             icon={<ChevronLeft size={24} strokeWidth={2} />}
                         />
-                        <span className="text-caption text-description">
+                        <span className="text-caption text-muted-foreground">
                             {t('inviteAcceptVerify.progress', { step: STEP, total: STEPS })}
                         </span>
                     </div>
@@ -55,10 +55,10 @@ export const InvitePhoneVerifyScreen = ({ last4, fields, submit, onBack }: Invit
                         aria-valuemax={STEPS}
                         aria-valuenow={STEP}
                         aria-label={t('inviteAcceptVerify.progressLabel')}
-                        className="mx-5 h-1 shrink-0 overflow-hidden rounded-full bg-input-border"
+                        className="mx-5 h-1 shrink-0 overflow-hidden rounded-full bg-border"
                     >
                         <div
-                            className="h-full rounded-full bg-brand-ink dark:bg-foreground"
+                            className="h-full rounded-full bg-brand dark:bg-foreground"
                             style={{ width: `${(STEP / STEPS) * 100}%` }}
                         />
                     </div>
@@ -69,7 +69,7 @@ export const InvitePhoneVerifyScreen = ({ last4, fields, submit, onBack }: Invit
                                 {t('inviteAcceptVerify.title')}
                             </h2>
                             {last4 && (
-                                <p className="break-keep text-footnote leading-[21px] text-description">
+                                <p className="break-keep text-footnote leading-[21px] text-muted-foreground">
                                     <Trans
                                         i18nKey="inviteAcceptVerify.subtitleRich"
                                         values={{ last4 }}

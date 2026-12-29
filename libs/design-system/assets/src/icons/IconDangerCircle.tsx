@@ -18,7 +18,7 @@ export const IconDangerCircle = ({ size = 28, className, ...props }: IconDangerC
         <path
             transform="translate(2.3333 2.3333)"
             d="M23.3333 11.6667C23.3333 5.22334 18.11 0 11.6667 0C5.22334 0 0 5.22334 0 11.6667C0 18.11 5.22334 23.3333 11.6667 23.3333C18.11 23.3333 23.3333 18.11 23.3333 11.6667Z"
-            className="fill-input-border"
+            className="fill-border"
         />
         <g transform="translate(12.8352 7.2912)">
             <path

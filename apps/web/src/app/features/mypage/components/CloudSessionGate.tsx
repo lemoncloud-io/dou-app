@@ -18,7 +18,7 @@ export const CloudSessionGate = ({ session, children }: CloudSessionGateProps) =
     if (session.error) {
         return (
             <div className="flex flex-col items-center gap-4 px-4 py-10 text-center">
-                <span className="text-footnote leading-[1.5] text-description">
+                <span className="text-footnote leading-[1.5] text-muted-foreground">
                     {t('mypage.cloudManage.enterFailed')}
                 </span>
                 <Button variant="outline" size="sm" onClick={session.retry}>
@@ -31,7 +31,9 @@ export const CloudSessionGate = ({ session, children }: CloudSessionGateProps) =
     return (
         <div className="flex flex-col items-center gap-3 px-4 py-10">
             <IconSpinner className="size-6 animate-spin text-muted-foreground" />
-            <span className="text-footnote leading-[1.5] text-description">{t('mypage.cloudManage.entering')}</span>
+            <span className="text-footnote leading-[1.5] text-muted-foreground">
+                {t('mypage.cloudManage.entering')}
+            </span>
         </div>
     );
 };

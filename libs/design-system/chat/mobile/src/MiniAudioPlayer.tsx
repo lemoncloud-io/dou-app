@@ -61,7 +61,7 @@ export const MiniAudioPlayer = ({
     return (
         <div
             className={cn(
-                'flex h-12 w-[343px] max-w-full items-center gap-2.5 overflow-hidden rounded-lg bg-brand-ink px-3 py-2 text-bubble-mine-foreground',
+                'flex h-12 w-[343px] max-w-full items-center gap-2.5 overflow-hidden rounded-lg bg-brand px-3 py-2 text-bubble-mine-foreground',
                 className
             )}
         >
@@ -69,7 +69,7 @@ export const MiniAudioPlayer = ({
                 type="button"
                 onClick={onToggle}
                 aria-label={playing ? pauseLabel : playLabel}
-                className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-bubble-mine-foreground text-brand-ink transition-opacity active:opacity-70"
+                className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-bubble-mine-foreground text-brand transition-opacity active:opacity-70"
             >
                 {playing ? <IconPauseSolid size={16} /> : <IconPlaySolid size={16} />}
             </button>

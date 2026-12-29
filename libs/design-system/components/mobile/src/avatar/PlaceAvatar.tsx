@@ -17,11 +17,7 @@ export const PlaceAvatar = ({ name, size = 'lg', className }: PlaceAvatarProps) 
     const initial = trimmed ? [...trimmed][0].toUpperCase() : null;
 
     return (
-        <AvatarFrame
-            px={px}
-            stroke="border-avatar-ring"
-            className={cn('bg-avatar-ring font-semibold text-brand-ink', className)}
-        >
+        <AvatarFrame px={px} stroke="border-muted" className={cn('bg-muted font-semibold text-brand', className)}>
             {initial ? (
                 <span style={{ fontSize: Math.round(px * 0.42) }}>{initial}</span>
             ) : (

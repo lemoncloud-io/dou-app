@@ -39,7 +39,7 @@ describe('ThreadSummary', () => {
 
         const box = container.querySelector('[data-new-replies]') as HTMLElement;
         expect(box).toContainElement(screen.getByText('1 new reply'));
-        expect(screen.getByText('1 new reply')).toHaveClass('text-point-blue');
+        expect(screen.getByText('1 new reply')).toHaveClass('text-link');
         expect(box).toContainElement(screen.getByText('Sis: sure'));
         expect(screen.getByText('Sis: sure')).toHaveClass('truncate');
         expect(screen.getByText('12:06 PM').parentElement).toBe(box.parentElement);
@@ -50,7 +50,7 @@ describe('ThreadSummary', () => {
         expect(screen.queryByText('Mentions me')).toBeNull();
 
         rerender(<ThreadSummary replyLabel="3 replies" newReplyLabel="1 new reply" mentionLabel="Mentions me" />);
-        expect(screen.getByText('Mentions me').parentElement).toHaveClass('text-point-orange');
+        expect(screen.getByText('Mentions me').parentElement).toHaveClass('text-mention');
     });
 
     it('mirrors both lines for my own message', () => {

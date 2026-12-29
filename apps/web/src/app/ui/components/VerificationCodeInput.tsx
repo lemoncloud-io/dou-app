@@ -73,8 +73,8 @@ export const VerificationCodeInput = ({ value, onChange, hasError = false }: Ver
                             hasError
                                 ? 'border-0 bg-destructive/10 text-destructive'
                                 : isFilled
-                                  ? 'border-0 bg-secondary text-main-accent'
-                                  : 'border border-input-border bg-surface focus:border-[1.5px] focus:border-main-accent'
+                                  ? 'border-0 bg-muted text-main-accent'
+                                  : 'border border-border bg-background focus:border-[1.5px] focus:border-main-accent'
                         )}
                     />
                 );

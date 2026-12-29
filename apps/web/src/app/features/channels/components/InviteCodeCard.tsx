@@ -33,7 +33,7 @@ export const InviteCodeCard = ({ code, label }: InviteCodeCardProps) => {
                 >
                     {copied ? (
                         <>
-                            <Check size={14} className="text-accent" />
+                            <Check size={14} className="text-primary" />
                             {t('inviteCode.copied')}
                         </>
                     ) : (

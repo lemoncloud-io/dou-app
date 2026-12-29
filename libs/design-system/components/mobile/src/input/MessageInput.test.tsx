@@ -108,10 +108,10 @@ describe('MessageInput', () => {
 
         it('leaves the field’s border idle while nothing is typed', () => {
             const { container, rerender } = render(<MessageInput value="" onChange={jest.fn()} sendReady />);
-            expect(container.firstChild).toHaveClass('border-input-border');
+            expect(container.firstChild).toHaveClass('border-border');
 
             rerender(<MessageInput value="hi" onChange={jest.fn()} sendReady />);
-            expect(container.firstChild).toHaveClass('border-focus-border');
+            expect(container.firstChild).toHaveClass('border-ring');
         });
     });
 

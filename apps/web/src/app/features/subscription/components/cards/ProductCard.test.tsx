@@ -13,7 +13,7 @@ describe('ProductCard', () => {
 
         expect(screen.getByText('PRO')).toBeInTheDocument();
         expect(screen.getByText('DoU Pro')).toBeInTheDocument();
-        expect(screen.getByText('In use')).toHaveClass('text-point-blue');
+        expect(screen.getByText('In use')).toHaveClass('text-link');
         expect(screen.queryByRole('button')).toBeNull();
         expect(container.querySelector('.lucide-chevron-right')).toBeNull();
     });
@@ -33,7 +33,7 @@ describe('ProductCard', () => {
         expect(screen.getByText('s').className).toContain('--warning');
 
         rerender(<ProductCard name="p" statusLabel="s" statusTone="ended" />);
-        expect(screen.getByText('s')).toHaveClass('text-description');
+        expect(screen.getByText('s')).toHaveClass('text-muted-foreground');
 
         rerender(<ProductCard name="p" statusLabel="s" statusTone="danger" />);
         expect(screen.getByText('s')).toHaveClass('text-destructive');

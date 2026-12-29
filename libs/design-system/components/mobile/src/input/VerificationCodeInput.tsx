@@ -52,8 +52,8 @@ export const VerificationCodeInput = ({
                             error
                                 ? 'border-[1.5px] border-destructive'
                                 : isCurrent
-                                  ? 'border-[1.5px] border-focus-border'
-                                  : 'border-input-border'
+                                  ? 'border-[1.5px] border-ring'
+                                  : 'border-border'
                         )}
                     >
                         {value[i] ?? ''}

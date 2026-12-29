@@ -27,8 +27,8 @@ describe('StackedBars', () => {
                 label="Daily"
                 bars={[]}
                 legend={[
-                    { key: 'aws', label: 'Billed', className: 'bg-point-blue' },
-                    { key: 'est', label: 'Estimate', className: 'bg-point-blue/30' },
+                    { key: 'aws', label: 'Billed', className: 'bg-link' },
+                    { key: 'est', label: 'Estimate', className: 'bg-link/30' },
                 ]}
             />
         );

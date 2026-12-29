@@ -8,7 +8,7 @@ export interface DateDividerProps {
 export const DateDivider = ({ label, className }: DateDividerProps) => {
     return (
         <div className={cn('flex w-full items-center justify-center py-2', className)}>
-            <span className="text-caption leading-4 tracking-[-0.065px] text-description">{label}</span>
+            <span className="text-caption leading-4 tracking-[-0.065px] text-muted-foreground">{label}</span>
         </div>
     );
 };

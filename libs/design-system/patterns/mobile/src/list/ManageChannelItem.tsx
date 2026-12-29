@@ -58,7 +58,7 @@ export const ManageChannelItem = ({
         )}
 
         <div className="flex shrink-0 flex-col items-end gap-1">
-            <span className="text-tiny leading-4 text-description">{time}</span>
+            <span className="text-tiny leading-4 text-muted-foreground">{time}</span>
             <UnreadBadge count={unread} variant="pill" label={unreadLabel} />
         </div>
 
@@ -69,7 +69,7 @@ export const ManageChannelItem = ({
             onClick={() => onTogglePin?.(!pinned)}
             className={cn(
                 'flex size-6 shrink-0 items-center justify-center',
-                pinned ? 'text-foreground' : 'text-description'
+                pinned ? 'text-foreground' : 'text-muted-foreground'
             )}
         >
             <IconPin size={16} filled={pinned} />
@@ -89,7 +89,7 @@ const ManageChannelItemBody = ({
                 {title}
             </span>
             {subtitle && (
-                <span className="truncate text-caption font-medium leading-[1.4] tracking-[-0.13px] text-description">
+                <span className="truncate text-caption font-medium leading-[1.4] tracking-[-0.13px] text-muted-foreground">
                     {subtitle}
                 </span>
             )}

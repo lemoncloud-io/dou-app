@@ -14,7 +14,7 @@ import { ROUTES } from '../../../routes/paths';
 import { DeviceOnlyCloudsCard, DeviceOnlyMoveRow } from '../../invite/components/GuestCloudSaveRow';
 import { attachedMethods, currentSignInMethod } from '../lib/signInMethods';
 
-const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
+const Chevron = () => <IconChevronRight className="size-[18px] text-muted-foreground" />;
 
 export interface MyPageEntries {
     canOpenSubscription: boolean;
@@ -30,7 +30,7 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 const ProfileAvatar = ({ avatar }: { avatar: AvatarRef }) => (
-    <span className="flex size-[52px] items-center justify-center overflow-hidden rounded-full border border-avatar-ring bg-muted">
+    <span className="flex size-[52px] items-center justify-center overflow-hidden rounded-full border border-muted bg-muted">
         <runtime.avatar.AvatarSource avatar={avatar}>
             {src =>
                 src ? (
@@ -85,7 +85,7 @@ export const SignedOutSections = ({ entries, onSignIn }: { entries: MyPageEntrie
                             <span className="text-heading font-bold text-foreground">
                                 {t('mypage.accountScreens.profile.signedOut')}
                             </span>
-                            <span className="text-caption text-description">
+                            <span className="text-caption text-muted-foreground">
                                 {t(
                                     onPhone
                                         ? 'mypage.accountScreens.profile.onlyThisPhone'

@@ -45,6 +45,6 @@ describe('AudioSeekBar', () => {
         const { rerender } = render(<AudioSeekBar value={1} max={2} onSeek={jest.fn()} tone="onDark" />);
         expect(screen.getByTestId('seek-fill')).toHaveClass('bg-bubble-mine-foreground');
         rerender(<AudioSeekBar value={1} max={2} onSeek={jest.fn()} tone="onLight" />);
-        expect(screen.getByTestId('seek-fill')).toHaveClass('bg-brand-ink');
+        expect(screen.getByTestId('seek-fill')).toHaveClass('bg-brand');
     });
 });

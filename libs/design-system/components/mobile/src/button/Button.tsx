@@ -13,7 +13,7 @@ const SOLID_TONE = {
 const OUTLINE_TONE = {
     green: 'border-main-accent',
     black: 'border-foreground',
-    gray: 'border-input-border',
+    gray: 'border-border',
 } as const;
 
 const SIZE = {

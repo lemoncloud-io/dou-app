@@ -22,7 +22,7 @@ describe('Button', () => {
 
     it('outline defaults to the neutral (gray) border', () => {
         render(<Button variant="outline">취소</Button>);
-        expect(screen.getByRole('button').className).toContain('border-input-border');
+        expect(screen.getByRole('button').className).toContain('border-border');
     });
 
     it('outline tone=green uses the brand-green border', () => {

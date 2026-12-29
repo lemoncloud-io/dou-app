@@ -57,7 +57,9 @@ export const MiniAppManagePage = () => {
                     }
                 >
                     {miniApps.isError ? (
-                        <p className="px-4 py-3 text-footnote text-description">{t('miniApps.state.loadFailed')}</p>
+                        <p className="px-4 py-3 text-footnote text-muted-foreground">
+                            {t('miniApps.state.loadFailed')}
+                        </p>
                     ) : (
                         apps.map(app => (
                             <ManageRow
@@ -78,12 +80,12 @@ export const MiniAppManagePage = () => {
                             className="flex min-h-14 w-full items-center gap-2 px-4 text-left active:bg-muted/50"
                         >
                             <span className="flex-1 text-body text-foreground">{t('miniApps.add')}</span>
-                            <IconChevronRight className="size-[18px] text-description" />
+                            <IconChevronRight className="size-[18px] text-muted-foreground" />
                         </button>
                     </MenuCard>
                 )}
 
-                <p className="mx-1.5 text-caption leading-[1.5] text-description">{t('miniApps.manageNote')}</p>
+                <p className="mx-1.5 text-caption leading-[1.5] text-muted-foreground">{t('miniApps.manageNote')}</p>
             </div>
             <SafeAreaBottomSpacer />
 
@@ -138,7 +140,7 @@ const ManageRow = ({
                     <MiniAppStatusChip status={app.status} />
                     <span className="truncate text-body text-foreground">{app.name}</span>
                 </span>
-                <span className="truncate text-caption text-description">{hostOf(app.url)}</span>
+                <span className="truncate text-caption text-muted-foreground">{hostOf(app.url)}</span>
             </button>
             <Switch
                 checked={held ? false : (sending ?? app.enabled)}

@@ -43,7 +43,7 @@ export const SubscriptionRequiredDialog = ({ open, onClose }: SubscriptionRequir
                     >
                         {t('subscriptionRequired.title')}
                     </p>
-                    <p className="whitespace-pre-line text-center text-body font-medium leading-[1.45] tracking-[-0.01em] text-description">
+                    <p className="whitespace-pre-line text-center text-body font-medium leading-[1.45] tracking-[-0.01em] text-muted-foreground">
                         {t('subscriptionRequired.description')}
                     </p>
                 </div>
@@ -51,7 +51,7 @@ export const SubscriptionRequiredDialog = ({ open, onClose }: SubscriptionRequir
                 <div className="flex border-t border-border">
                     <button
                         onClick={onClose}
-                        className="flex flex-1 items-center justify-center border-r border-border py-[14px] text-body font-medium leading-[1.5] tracking-[-0.01em] text-description"
+                        className="flex flex-1 items-center justify-center border-r border-border py-[14px] text-body font-medium leading-[1.5] tracking-[-0.01em] text-muted-foreground"
                     >
                         {t('subscriptionRequired.cancel')}
                     </button>

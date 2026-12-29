@@ -21,7 +21,7 @@ export interface KeyValueRowsProps {
 const TONE_CLASS: Record<KeyValueTone, string> = {
     default: 'text-foreground',
     accent: 'text-main-accent',
-    info: 'text-point-blue',
+    info: 'text-link',
     danger: 'text-destructive',
     warning: 'text-[hsl(var(--warning,38_92%_50%))]',
 };
@@ -38,7 +38,7 @@ export const KeyValueRows = ({ rows, bare = false, className }: KeyValueRowsProp
         >
             {rows.map(row => (
                 <div key={row.key ?? row.label} className="flex items-start justify-between gap-4 px-4 py-3">
-                    <dt className="min-w-0 flex-1 text-callout font-medium leading-[1.4] tracking-[-0.075px] text-description">
+                    <dt className="min-w-0 flex-1 text-callout font-medium leading-[1.4] tracking-[-0.075px] text-muted-foreground">
                         {row.label}
                     </dt>
                     <dd className="flex min-w-0 max-w-[65%] shrink-0 flex-col items-end text-right">
@@ -51,7 +51,7 @@ export const KeyValueRows = ({ rows, bare = false, className }: KeyValueRowsProp
                             {row.value}
                         </span>
                         {row.hint && (
-                            <span className="text-caption font-medium leading-[1.4] tracking-[-0.065px] text-description">
+                            <span className="text-caption font-medium leading-[1.4] tracking-[-0.065px] text-muted-foreground">
                                 {row.hint}
                             </span>
                         )}

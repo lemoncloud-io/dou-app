@@ -38,7 +38,7 @@ export const PlaceDeleteDialog = ({
             isPending={isPending}
             closeOnConfirm={false}
         >
-            <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-input-border bg-background p-2.5">
+            <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-border bg-background p-2.5">
                 <p className="w-full text-center text-body font-semibold leading-[1.5] text-foreground">
                     {t('placeDelete.rooms.title')}
                 </p>
@@ -50,7 +50,7 @@ export const PlaceDeleteDialog = ({
                         </span>
                     </p>
                     {rooms.length > 0 && (
-                        <ul className="flex max-h-[180px] w-full flex-col gap-2 overflow-y-auto rounded-2xl bg-control-surface px-3.5 py-3">
+                        <ul className="flex max-h-[180px] w-full flex-col gap-2 overflow-y-auto rounded-2xl bg-muted px-3.5 py-3">
                             {rooms.map(room => (
                                 <li key={room.id} className="flex items-center gap-3">
                                     <span className="line-clamp-2 min-w-0 flex-1 text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground">

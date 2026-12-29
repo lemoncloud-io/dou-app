@@ -11,7 +11,7 @@ export const WizardProgress = ({ step, total, label }: WizardProgressProps) => (
         aria-valuemin={1}
         aria-valuenow={step}
         aria-valuemax={total}
-        className="h-1 w-full overflow-hidden rounded-full bg-input-border"
+        className="h-1 w-full overflow-hidden rounded-full bg-border"
     >
         <div
             className="h-full rounded-full bg-primary transition-[width] duration-base ease-standard motion-reduce:transition-none"

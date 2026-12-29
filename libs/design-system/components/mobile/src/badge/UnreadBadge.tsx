@@ -17,7 +17,7 @@ export const UnreadBadge = ({ count, max = 999, variant = 'accent', label, class
             aria-label={label}
             className={cn(
                 variant === 'pill'
-                    ? 'inline-flex items-center justify-center rounded-full bg-point-pink px-2 py-1.5 text-tiny font-semibold leading-[11px] tracking-[-0.12px] text-notice-foreground'
+                    ? 'inline-flex items-center justify-center rounded-full bg-notice px-2 py-1.5 text-tiny font-semibold leading-[11px] tracking-[-0.12px] text-notice-foreground'
                     : 'text-tiny font-semibold leading-4 tracking-[-0.18px] text-main-accent',
                 className
             )}

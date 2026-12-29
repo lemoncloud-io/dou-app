@@ -44,7 +44,7 @@ export const MiniAppsPage = () => {
     return (
         <div className="flex h-screen flex-col overflow-hidden bg-background">
             <header className="flex min-h-[calc(var(--safe-top,0px)+4rem)] shrink-0 items-center justify-between px-4 pb-2 pt-[calc(var(--safe-top,0px)+0.5rem)]">
-                <h1 className="text-[28px] font-bold leading-[25px] tracking-[-0.5px] text-brand-ink dark:text-foreground">
+                <h1 className="text-[28px] font-bold leading-[25px] tracking-[-0.5px] text-brand dark:text-foreground">
                     {t('miniApps.title')}
                 </h1>
                 {isOwner && (
@@ -64,14 +64,16 @@ export const MiniAppsPage = () => {
                     onClick={opener.openHub}
                     className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-muted/50"
                 >
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-ink text-brand-foreground">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground">
                         <IconNavMiniAppSolid size={22} />
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                         <span className="text-body text-foreground">{t('miniApps.hub.title')}</span>
-                        <span className="truncate text-caption text-description">{t('miniApps.hub.subtitle')}</span>
+                        <span className="truncate text-caption text-muted-foreground">
+                            {t('miniApps.hub.subtitle')}
+                        </span>
                     </span>
-                    <IconChevronRight className="size-[18px] text-description" />
+                    <IconChevronRight className="size-[18px] text-muted-foreground" />
                 </button>
 
                 <div aria-hidden="true" className="my-2 h-2 bg-muted" />
@@ -83,7 +85,7 @@ export const MiniAppsPage = () => {
                         <div className="flex h-12 items-center gap-1.5 px-4">
                             <h2 className="truncate text-heading font-bold text-foreground">{cloudName}</h2>
                             {!miniApps.isLoading && !miniApps.isError && (
-                                <span className="text-heading font-bold text-description">{visible.length}</span>
+                                <span className="text-heading font-bold text-muted-foreground">{visible.length}</span>
                             )}
                         </div>
 
@@ -103,7 +105,7 @@ export const MiniAppsPage = () => {
                                     ))}
                                 </ul>
                                 {isOwner && (
-                                    <p className="mx-4 mt-2 text-caption leading-[1.5] text-description">
+                                    <p className="mx-4 mt-2 text-caption leading-[1.5] text-muted-foreground">
                                         {t('miniApps.ownerNote')}
                                     </p>
                                 )}
@@ -146,7 +148,7 @@ const LoadFailed = ({ onRetry }: { onRetry: () => void }) => {
     const { t } = useTranslation();
     return (
         <div className="flex flex-col items-center gap-2.5 px-4 py-3 text-center">
-            <span className="text-callout text-description">{t('miniApps.state.loadFailed')}</span>
+            <span className="text-callout text-muted-foreground">{t('miniApps.state.loadFailed')}</span>
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>
                 {t('miniApps.state.retry')}
             </Button>
@@ -160,7 +162,7 @@ const EmptyState = ({ owner, onAdd }: { owner: boolean; onAdd?: () => void }) =>
     return (
         <div className="flex flex-col items-center gap-1.5 px-4 pb-6 pt-5 text-center">
             <span className="text-body text-foreground">{t(`miniApps.state.${kind}.title`)}</span>
-            <span className="text-footnote text-description">{t(`miniApps.state.${kind}.hint`)}</span>
+            <span className="text-footnote text-muted-foreground">{t(`miniApps.state.${kind}.hint`)}</span>
             {owner && onAdd && (
                 <Button type="button" size="sm" className="mt-2.5" onClick={onAdd}>
                     {t('miniApps.add')}

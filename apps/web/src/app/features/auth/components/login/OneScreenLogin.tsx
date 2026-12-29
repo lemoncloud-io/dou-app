@@ -51,7 +51,7 @@ export const OneScreenLogin = () => {
                     <h1 className="text-[26px] font-bold leading-[35px] text-foreground">
                         {t('oneScreenLogin.title')}
                     </h1>
-                    <p className="break-keep text-callout leading-[23px] text-description">
+                    <p className="break-keep text-callout leading-[23px] text-muted-foreground">
                         {t('oneScreenLogin.subtitle')}
                     </p>
                 </div>
@@ -117,7 +117,7 @@ export const OneScreenLogin = () => {
                     <div className="flex flex-col gap-2 pt-7">
                         <div className="flex items-center gap-3 pb-3">
                             <span className="h-px flex-1 bg-border" />
-                            <span className="text-caption text-description">{t('mypageLogin.or')}</span>
+                            <span className="text-caption text-muted-foreground">{t('mypageLogin.or')}</span>
                             <span className="h-px flex-1 bg-border" />
                         </div>
                         <Button
@@ -131,17 +131,17 @@ export const OneScreenLogin = () => {
                         >
                             {t('oneScreenLogin.qr')}
                         </Button>
-                        <p className="text-center text-caption leading-[19px] text-description">
+                        <p className="text-center text-caption leading-[19px] text-muted-foreground">
                             {t('oneScreenLogin.qrHint')}
                         </p>
                     </div>
                 )}
 
                 <div className="mt-auto flex flex-col items-center gap-3 pb-6 pt-10">
-                    <p className="break-keep text-center text-caption leading-[20px] text-description">
+                    <p className="break-keep text-center text-caption leading-[20px] text-muted-foreground">
                         {t('oneScreenLogin.newOrReturning')}
                     </p>
-                    <p className="text-center text-tiny leading-[1.5] text-description">
+                    <p className="text-center text-tiny leading-[1.5] text-muted-foreground">
                         <Trans
                             i18nKey="mypageLogin.termsAgreementLinks"
                             components={{

@@ -57,7 +57,7 @@ const PickedChips = ({
     return (
         <div
             ref={listRef}
-            className="mt-3 flex gap-2 overflow-x-auto rounded-sm bg-secondary px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-3 flex gap-2 overflow-x-auto rounded-sm bg-muted px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
             {items.map(item => (
                 <div
@@ -167,12 +167,12 @@ export const DestinationPicker = ({
                 {visible.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center py-10">
                         {isLoading ? (
-                            <div role="status" className="text-description">
+                            <div role="status" className="text-muted-foreground">
                                 <IconSpinner className="size-6 animate-spin" />
                                 <span className="sr-only">{t('share.loadingDestinations')}</span>
                             </div>
                         ) : (
-                            <p className="text-center text-body text-description">
+                            <p className="text-center text-body text-muted-foreground">
                                 {query.trim() ? t('share.noResults') : t('share.noDestinations')}
                             </p>
                         )}

@@ -138,7 +138,7 @@ export const AttachPanel = React.forwardRef<AttachPanelHandle, AttachPanelProps>
                 onTransitionEnd={onTransitionEnd}
                 style={{ height: `calc(${height}px + var(--safe-bottom, 0px))` }}
                 className={cn(
-                    'absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-panel bg-surface pb-[var(--safe-bottom,0px)] shadow-dock',
+                    'absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-panel bg-background pb-[var(--safe-bottom,0px)] shadow-dock',
                     instant || motion === 'external' ? 'transition-none' : SLIDE_MOTION,
                     shown ? 'translate-y-0' : 'translate-y-full',
                     className
@@ -154,20 +154,20 @@ export const AttachPanel = React.forwardRef<AttachPanelHandle, AttachPanelProps>
                         )}
                     >
                         <AttachActionTile
-                            icon={<IconGalleryWideSolid className="text-glyph-green" />}
+                            icon={<IconGalleryWideSolid className="text-glyph-photos" />}
                             label={text.photo}
                             offLabel={off.photo ? text.off : undefined}
                             onClick={onPhoto}
                         />
                         <AttachActionTile
-                            icon={<IconCameraSolid className="text-glyph-indigo" />}
+                            icon={<IconCameraSolid className="text-glyph-camera" />}
                             label={text.camera}
                             offLabel={off.camera ? text.off : undefined}
                             onClick={onCamera}
                         />
                         {onFile && (
                             <AttachActionTile
-                                icon={<IconFileSolid className="text-glyph-cyan" />}
+                                icon={<IconFileSolid className="text-glyph-files" />}
                                 label={text.file}
                                 onClick={onFile}
                             />

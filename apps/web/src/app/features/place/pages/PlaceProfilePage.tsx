@@ -51,7 +51,7 @@ export const PlaceProfilePage = () => {
                         {name}
                     </span>
                     {placeName && (
-                        <span className="max-w-full truncate rounded-full bg-muted px-3 py-1 text-caption leading-[1.4] text-description">
+                        <span className="max-w-full truncate rounded-full bg-muted px-3 py-1 text-caption leading-[1.4] text-muted-foreground">
                             {placeName}
                         </span>
                     )}
@@ -62,13 +62,13 @@ export const PlaceProfilePage = () => {
                 {account?.email && (
                     <MenuCard title={t('workEmail.sectionAccount')}>
                         <div className="flex flex-col gap-0.5 px-4 py-3">
-                            <span className="text-caption leading-[1.4] text-description">
+                            <span className="text-caption leading-[1.4] text-muted-foreground">
                                 {t('workEmail.signupLabel')}
                             </span>
                             <span className="select-text break-all text-body font-medium leading-[1.4] tracking-[-0.08px] text-foreground">
                                 {account.email}
                             </span>
-                            <span className="break-keep text-caption leading-[1.4] text-description">
+                            <span className="break-keep text-caption leading-[1.4] text-muted-foreground">
                                 {t('workEmail.signupHint')}
                             </span>
                         </div>

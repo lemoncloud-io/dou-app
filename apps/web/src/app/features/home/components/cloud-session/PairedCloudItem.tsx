@@ -44,7 +44,7 @@ export const PairedCloudItem = ({
                     {displayName}
                 </span>
                 {!hideLabel && (
-                    <span className="truncate text-footnote leading-[1.19] tracking-[-0.01em] text-description">
+                    <span className="truncate text-footnote leading-[1.19] tracking-[-0.01em] text-muted-foreground">
                         {t('pairing.cloud.pairedLabel')}
                     </span>
                 )}

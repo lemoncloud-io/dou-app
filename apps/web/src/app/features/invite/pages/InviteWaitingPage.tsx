@@ -179,7 +179,7 @@ export const InviteWaitingPage = () => {
             <p className={cn('text-heading font-bold leading-[1.4]', danger ? 'text-destructive' : 'text-foreground')}>
                 {title}
             </p>
-            <p className="whitespace-pre-line text-footnote font-medium leading-[20px] text-description">
+            <p className="whitespace-pre-line text-footnote font-medium leading-[20px] text-muted-foreground">
                 {description}
             </p>
         </div>
@@ -191,9 +191,9 @@ export const InviteWaitingPage = () => {
         const clock = formatCountdownClock(countdown, SPACED_CLOCK_SEPARATOR);
 
         return (
-            <div className="mx-4 flex items-center justify-center gap-2 rounded-tile border border-input-border bg-surface px-4 py-3">
-                <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-secondary">
-                    <IconClock size={14} className="text-description" />
+            <div className="mx-4 flex items-center justify-center gap-2 rounded-tile border border-border bg-background px-4 py-3">
+                <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-muted">
+                    <IconClock size={14} className="text-muted-foreground" />
                 </span>
                 <span className="text-footnote font-semibold leading-[1.4] text-foreground">
                     {t('inviteWaiting.validityLabel')}
@@ -201,7 +201,7 @@ export const InviteWaitingPage = () => {
                 <span
                     className={cn(
                         'text-footnote font-medium leading-[1.4]',
-                        spent ? 'text-destructive' : 'text-description'
+                        spent ? 'text-destructive' : 'text-muted-foreground'
                     )}
                 >
                     {countdown.isExpired ? clock : t('inviteAccept.expiry.remaining', { time: clock })}
@@ -216,7 +216,7 @@ export const InviteWaitingPage = () => {
                 type="button"
                 onClick={handleReissue}
                 disabled={isReissuing}
-                className="flex items-center gap-1 rounded-full border border-input-border py-2.5 pl-4 pr-3 text-footnote font-semibold text-foreground disabled:opacity-50"
+                className="flex items-center gap-1 rounded-full border border-border py-2.5 pl-4 pr-3 text-footnote font-semibold text-foreground disabled:opacity-50"
             >
                 {t('inviteWaiting.reissue')}
                 <ChevronRight size={16} strokeWidth={2} />

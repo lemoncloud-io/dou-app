@@ -142,7 +142,7 @@ export const PlaceProfileForm = ({
                     <Text
                         as="h1"
                         variant="callout"
-                        className="whitespace-pre-line break-keep px-4 text-center text-description"
+                        className="whitespace-pre-line break-keep px-4 text-center text-muted-foreground"
                     >
                         {title}
                     </Text>

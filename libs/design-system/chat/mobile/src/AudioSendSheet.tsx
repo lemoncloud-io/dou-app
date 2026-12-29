@@ -38,7 +38,7 @@ const AudioSendRow = ({
         <li className="flex items-center gap-3 py-2.5">
             <span
                 aria-hidden="true"
-                className="flex size-11 shrink-0 items-center justify-center rounded-md bg-brand-ink text-bubble-mine-foreground"
+                className="flex size-11 shrink-0 items-center justify-center rounded-md bg-brand text-bubble-mine-foreground"
             >
                 <IconAudioWave size={20} />
             </span>
@@ -52,7 +52,7 @@ const AudioSendRow = ({
                     {extension && <span className="shrink-0">{extension}</span>}
                 </span>
                 {item.meta && (
-                    <span className="truncate text-caption leading-[normal] text-description tabular-nums">
+                    <span className="truncate text-caption leading-[normal] text-muted-foreground tabular-nums">
                         {item.meta}
                     </span>
                 )}
@@ -63,8 +63,8 @@ const AudioSendRow = ({
                 aria-label={removeLabel(item.name)}
                 className="-mr-2.5 flex size-11 shrink-0 items-center justify-center transition-opacity active:opacity-70"
             >
-                <span className="flex size-6 items-center justify-center rounded-full bg-action-soft">
-                    <IconClose className="size-3 text-description" strokeWidth={2.5} />
+                <span className="flex size-6 items-center justify-center rounded-full bg-muted">
+                    <IconClose className="size-3 text-muted-foreground" strokeWidth={2.5} />
                 </span>
             </button>
         </li>
@@ -96,7 +96,7 @@ export const AudioSendSheet = ({
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="h-[50px] min-w-0 flex-1 truncate rounded-lg border border-input-border bg-surface px-3 text-callout font-semibold text-foreground transition-opacity active:opacity-70"
+                    className="h-[50px] min-w-0 flex-1 truncate rounded-lg border border-border bg-background px-3 text-callout font-semibold text-foreground transition-opacity active:opacity-70"
                 >
                     {cancelLabel}
                 </button>
@@ -104,7 +104,7 @@ export const AudioSendSheet = ({
                     type="button"
                     onClick={onSend}
                     disabled={items.length === 0}
-                    className="h-[50px] min-w-0 flex-1 truncate rounded-lg bg-brand-ink px-3 text-callout font-semibold text-bubble-mine-foreground transition-opacity active:opacity-70 disabled:bg-control-idle disabled:text-placeholder"
+                    className="h-[50px] min-w-0 flex-1 truncate rounded-lg bg-brand px-3 text-callout font-semibold text-bubble-mine-foreground transition-opacity active:opacity-70 disabled:bg-control-idle disabled:text-placeholder"
                 >
                     {sendLabel}
                 </button>

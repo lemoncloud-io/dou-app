@@ -1115,7 +1115,7 @@ export const ChannelRoomPage = () => {
                           avatar={recordAvatar(profile)}
                           alt={name}
                           size={20}
-                          className="ring-2 ring-surface"
+                          className="ring-2 ring-background"
                       />
                   );
               });

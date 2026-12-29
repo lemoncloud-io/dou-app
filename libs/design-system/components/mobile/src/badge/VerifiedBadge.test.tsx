@@ -10,6 +10,6 @@ describe('VerifiedBadge', () => {
 
     it('applies the blue verified fill', () => {
         render(<VerifiedBadge />);
-        expect(screen.getByRole('img').className).toContain('bg-verified');
+        expect(screen.getByRole('img').className).toContain('bg-link');
     });
 });

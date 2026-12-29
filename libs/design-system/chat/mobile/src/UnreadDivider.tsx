@@ -7,10 +7,10 @@ export interface UnreadDividerProps {
 
 export const UnreadDivider = ({ label, className }: UnreadDividerProps) => (
     <div role="separator" aria-label={label} className={cn('flex w-full items-center gap-2 px-4 py-2.5', className)}>
-        <span aria-hidden className="h-px min-w-0 flex-1 bg-alert-red/25" />
-        <span className="shrink-0 whitespace-nowrap text-micro font-semibold tracking-[-0.22px] text-alert-red">
+        <span aria-hidden className="h-px min-w-0 flex-1 bg-notice/25" />
+        <span className="shrink-0 whitespace-nowrap text-micro font-semibold tracking-[-0.22px] text-notice">
             {label}
         </span>
-        <span aria-hidden className="h-px min-w-0 flex-1 bg-alert-red/25" />
+        <span aria-hidden className="h-px min-w-0 flex-1 bg-notice/25" />
     </div>
 );

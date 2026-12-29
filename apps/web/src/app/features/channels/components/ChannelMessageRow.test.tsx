@@ -1087,7 +1087,7 @@ describe('ChannelMessageRow — opening the sender profile', () => {
         it("draws every member's mention, and mine louder by the text when there is no record", () => {
             render(<ChannelMessageRow {...baseProps} message={mentioning({})} mentionViewer={viewer} />);
 
-            expect(mark('@Minsu')).toHaveClass('text-brand-ink');
+            expect(mark('@Minsu')).toHaveClass('text-brand');
             expect(mark('@레인')).toHaveClass('bg-primary/40');
         });
 
@@ -1100,7 +1100,7 @@ describe('ChannelMessageRow — opening the sender profile', () => {
                 />
             );
             expect(mark('@레인')).toHaveClass('bg-primary/40');
-            expect(mark('@Minsu')).toHaveClass('text-brand-ink');
+            expect(mark('@Minsu')).toHaveClass('text-brand');
             unmount();
 
             render(

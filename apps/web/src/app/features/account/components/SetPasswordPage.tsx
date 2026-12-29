@@ -62,7 +62,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                     <h1 className="text-[22px] font-bold leading-[1.35] tracking-[0.11px]">
                         {t(`${translationPrefix}.passwordTitle`)}
                     </h1>
-                    <p className="mt-[6px] text-body font-medium leading-[1.45] tracking-[-0.24px] text-description">
+                    <p className="mt-[6px] text-body font-medium leading-[1.45] tracking-[-0.24px] text-muted-foreground">
                         {t(`${translationPrefix}.passwordDescription`)}
                     </p>
                 </div>
@@ -79,7 +79,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                                 value={password}
                                 onChange={e => setPassword(e.target.value)}
                                 placeholder={t(`${translationPrefix}.passwordPlaceholder`)}
-                                className="w-full rounded-md border border-input-border bg-surface p-3 px-4 pr-11 text-body text-foreground outline-none transition-colors placeholder:text-placeholder focus:border-[1.5px] focus:border-focus-border"
+                                className="w-full rounded-md border border-border bg-background p-3 px-4 pr-11 text-body text-foreground outline-none transition-colors placeholder:text-placeholder focus:border-[1.5px] focus:border-ring"
                             />
                             <button
                                 type="button"
@@ -105,10 +105,10 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                                 onBlur={() => setTouched(true)}
                                 placeholder={t(`${translationPrefix}.confirmPasswordPlaceholder`)}
                                 className={cn(
-                                    'w-full rounded-md border bg-surface p-3 px-4 pr-11 text-body text-foreground outline-none transition-colors placeholder:text-placeholder',
+                                    'w-full rounded-md border bg-background p-3 px-4 pr-11 text-body text-foreground outline-none transition-colors placeholder:text-placeholder',
                                     showMismatch
                                         ? 'border-[1.5px] border-destructive'
-                                        : 'border-input-border focus:border-[1.5px] focus:border-focus-border'
+                                        : 'border-border focus:border-[1.5px] focus:border-ring'
                                 )}
                             />
                             <button

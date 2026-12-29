@@ -57,7 +57,7 @@ import it from `@chatic/design-system-assets/icons`.
   stroke: the photo keeps the full diameter. Layers share a grid cell instead of absolute positioning so the
   frame stays unpositioned and does not paint over overlapping siblings such as a "+N" chip. A host `ring-*` still
   works.
-- `DefaultAvatar`: brand-ink disc with a white glyph, for a member with no photo. For a grey placeholder on a
+- `DefaultAvatar`: `brand` disc with a white glyph, for a member with no photo. For a grey placeholder on a
   light surface use `IconUserOutline`. There are exactly two images, `user` and `group`; no outline variant.
 - `CloudAvatar`: initials on a colour derived from the name, so a cloud keeps its tone. The eight-colour palette
   is a rotation, not a meaning, so it has no semantic token. `xl` is the identity head on cloud management screens.

@@ -129,7 +129,7 @@ const PairingDevicesScreen = () => {
                     </div>
                 )}
                 {empty && (
-                    <p className="px-1 text-footnote text-description" data-testid="pairing-devices-empty">
+                    <p className="px-1 text-footnote text-muted-foreground" data-testid="pairing-devices-empty">
                         {t('pairing.devices.noDevices')}
                     </p>
                 )}
@@ -191,7 +191,9 @@ const PairingDevicesScreen = () => {
                     </MenuCard>
                 )}
                 {!empty && !loading && (
-                    <p className="px-1 text-caption leading-[1.45] text-description">{t('pairing.devices.footer')}</p>
+                    <p className="px-1 text-caption leading-[1.45] text-muted-foreground">
+                        {t('pairing.devices.footer')}
+                    </p>
                 )}
                 <SafeAreaBottomSpacer />
             </div>

@@ -111,7 +111,7 @@ export const IssueGrantSheet = ({
                     ) : (
                         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
                             <section className="flex flex-col gap-2">
-                                <span className="text-footnote leading-5 text-description">
+                                <span className="text-footnote leading-5 text-muted-foreground">
                                     {t('mypage.cloudManage.keys.issue.user')}
                                 </span>
                                 <div className="flex flex-col gap-1">
@@ -124,7 +124,7 @@ export const IssueGrantSheet = ({
                                             }}
                                             className={cn(
                                                 'flex items-center justify-between rounded-lg px-3 py-3 text-left transition-colors',
-                                                userId === member.userId ? 'bg-accent/10' : 'active:bg-muted'
+                                                userId === member.userId ? 'bg-primary/10' : 'active:bg-muted'
                                             )}
                                         >
                                             <span className="flex flex-col">
@@ -141,13 +141,13 @@ export const IssueGrantSheet = ({
                                 </div>
                             </section>
                             <section className="flex flex-col gap-2">
-                                <span className="text-footnote leading-5 text-description">
+                                <span className="text-footnote leading-5 text-muted-foreground">
                                     {t('mypage.cloudManage.keys.access.title')}
                                 </span>
                                 <AppPermsEditor holderIsOwner={holderIsOwner} value={access} onChange={setAccess} />
                             </section>
                             <section className="flex flex-col gap-2">
-                                <span className="text-footnote leading-5 text-description">
+                                <span className="text-footnote leading-5 text-muted-foreground">
                                     {t('mypage.cloudManage.keys.issue.lifetime')}
                                 </span>
                                 <div className="grid grid-cols-3 gap-2">
@@ -158,7 +158,7 @@ export const IssueGrantSheet = ({
                                             className={cn(
                                                 'rounded-lg border px-2 py-3 text-footnote transition-colors',
                                                 days === option.value
-                                                    ? 'border-primary bg-accent/10 text-foreground'
+                                                    ? 'border-primary bg-primary/10 text-foreground'
                                                     : 'border-border text-muted-foreground active:bg-muted'
                                             )}
                                         >
@@ -173,7 +173,7 @@ export const IssueGrantSheet = ({
                                 )}
                             </section>
                             <section className="flex flex-col gap-2">
-                                <span className="text-footnote leading-5 text-description">
+                                <span className="text-footnote leading-5 text-muted-foreground">
                                     {t('mypage.cloudManage.keys.issue.name')}
                                 </span>
                                 <Input

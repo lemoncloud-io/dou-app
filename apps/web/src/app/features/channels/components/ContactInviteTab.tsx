@@ -224,7 +224,7 @@ export const ContactInviteTab = ({
                                     onClick={onRequestLink}
                                     label={t('inviteFriends.sendLink')}
                                     icon={<IconLink className="size-5" strokeWidth={2} />}
-                                    className="bg-secondary"
+                                    className="bg-muted"
                                 />
                             </div>
                         }
@@ -249,7 +249,7 @@ export const ContactInviteTab = ({
                     </div>
 
                     {hasSelection && (
-                        <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-sm bg-secondary">
+                        <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-sm bg-muted">
                             <SelectedAvatarRow
                                 items={selectedItems}
                                 onRemove={removeSelected}
@@ -264,7 +264,7 @@ export const ContactInviteTab = ({
             {showContactList && (
                 <div className="flex flex-1 flex-col overflow-y-auto overscroll-none px-2 pt-2">
                     {!isListEmpty && (
-                        <p className="px-4 pb-1 text-footnote leading-[1.4] text-description">
+                        <p className="px-4 pb-1 text-footnote leading-[1.4] text-muted-foreground">
                             {t(query ? 'inviteFriends.searchResultCount' : 'inviteFriends.contactCount', {
                                 count: listedCount,
                             })}
@@ -272,7 +272,7 @@ export const ContactInviteTab = ({
                     )}
                     {isListEmpty ? (
                         <div className="flex flex-1 items-center justify-center">
-                            <p className="text-center text-body text-description">
+                            <p className="text-center text-body text-muted-foreground">
                                 {t(query ? 'inviteFriends.noSearchResults' : 'inviteFriends.noInvitableContacts')}
                             </p>
                         </div>
@@ -305,7 +305,7 @@ export const ContactInviteTab = ({
                                 <button
                                     type="button"
                                     onClick={() => setReadCount(count => count + 1)}
-                                    className="min-h-11 shrink-0 text-callout font-semibold text-point-blue"
+                                    className="min-h-11 shrink-0 text-callout font-semibold text-link"
                                 >
                                     {t('inviteFriends.loadFailed.retry')}
                                 </button>
@@ -321,7 +321,7 @@ export const ContactInviteTab = ({
                                 <span className="text-heading font-medium tracking-[-0.34px] text-foreground">
                                     {t('inviteFriends.webGuide.title')}
                                 </span>
-                                <p className="text-footnote leading-[1.5] tracking-[-0.07px] text-description">
+                                <p className="text-footnote leading-[1.5] tracking-[-0.07px] text-muted-foreground">
                                     {webGuideDescription ?? t('inviteFriends.webGuide.description')}
                                 </p>
                             </div>

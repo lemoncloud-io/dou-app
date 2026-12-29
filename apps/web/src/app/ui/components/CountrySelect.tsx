@@ -31,7 +31,7 @@ export const CountrySelect = ({ value, onChange, disabled = false }: CountrySele
                 ) : (
                     <span className="text-placeholder">{t('phoneInput.countryPlaceholder')}</span>
                 )}
-                <IconChevronDown className="size-4 shrink-0 text-description" />
+                <IconChevronDown className="size-4 shrink-0 text-muted-foreground" />
             </button>
 
             <CountrySelectSheet

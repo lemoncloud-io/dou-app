@@ -17,7 +17,7 @@ import { GuestCloudSaveRow } from '../../invite/components/GuestCloudSaveRow';
 import { useAccountScreensEnabled } from '../../../hooks/useAccountScreensEnabled';
 import { PairedSections, SignedInSections, SignedOutSections } from '../components/MyPageAccountSections';
 
-const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
+const Chevron = () => <IconChevronRight className="size-[18px] text-muted-foreground" />;
 
 export const MyPage = () => {
     const navigate = useNavigateWithTransition();
@@ -38,7 +38,7 @@ export const MyPage = () => {
     const displayName = myUser?.name;
 
     const profileAvatar = (
-        <span className="flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full border border-avatar-ring bg-muted">
+        <span className="flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full border border-muted bg-muted">
             <runtime.avatar.AvatarSource avatar={accountAvatar(myUser)}>
                 {src =>
                     src ? (
@@ -63,7 +63,7 @@ export const MyPage = () => {
             <header
                 className={cn(
                     'sticky top-0 z-20 flex shrink-0 items-center justify-between border-b bg-background px-4 pb-3 pt-[calc(var(--safe-top,0px)+0.75rem)] transition-colors duration-200 motion-reduce:transition-none',
-                    scrolled ? 'border-input-border' : 'border-transparent'
+                    scrolled ? 'border-border' : 'border-transparent'
                 )}
             >
                 <h1
@@ -133,7 +133,7 @@ export const MyPage = () => {
 
                     {pairingEnabled && sessionScope === 'device' && isPairedSession && (
                         <p
-                            className="px-1 text-caption leading-[1.5] text-description"
+                            className="px-1 text-caption leading-[1.5] text-muted-foreground"
                             data-testid="mypage-secondary-device"
                         >
                             {t('pairing.secondary.notice')}

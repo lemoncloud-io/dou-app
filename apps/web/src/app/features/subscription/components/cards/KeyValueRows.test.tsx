@@ -50,7 +50,7 @@ describe('KeyValueRows', () => {
 
         expect(screen.getByText('default')).toHaveClass('text-foreground');
         expect(screen.getByText('accent')).toHaveClass('text-main-accent');
-        expect(screen.getByText('info')).toHaveClass('text-point-blue');
+        expect(screen.getByText('info')).toHaveClass('text-link');
         expect(screen.getByText('danger')).toHaveClass('text-destructive');
         expect(screen.getByText('warning').className).toContain('--warning');
     });

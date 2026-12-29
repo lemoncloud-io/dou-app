@@ -55,11 +55,11 @@ export const PhotoAttachField = ({
                         onClick={() => inputRef.current?.click()}
                         disabled={disabled}
                         className={cn(
-                            'flex h-[146px] w-full flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-border bg-surface px-2 py-6 transition-colors',
-                            disabled ? 'opacity-50' : 'hover:border-focus-border'
+                            'flex h-[146px] w-full flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-border bg-background px-2 py-6 transition-colors',
+                            disabled ? 'opacity-50' : 'hover:border-ring'
                         )}
                     >
-                        <IconGalleryAdd size={40} className="text-brand-ink" />
+                        <IconGalleryAdd size={40} className="text-brand" />
                         {hint && (
                             <span className="whitespace-pre-line text-center text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-label">
                                 {hint}
@@ -82,7 +82,7 @@ export const PhotoAttachField = ({
                                     onClick={() => onRemove(index)}
                                     disabled={disabled}
                                     aria-label={removeLabel(index + 1)}
-                                    className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-input-border"
+                                    className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-border"
                                 >
                                     <IconClose className="size-3 text-label" strokeWidth={2.5} />
                                 </button>
@@ -92,7 +92,7 @@ export const PhotoAttachField = ({
                 )}
             </div>
 
-            {description && <p className="pl-0.5 text-tiny leading-[18px] text-description">{description}</p>}
+            {description && <p className="pl-0.5 text-tiny leading-[18px] text-muted-foreground">{description}</p>}
 
             <input
                 aria-hidden="true"

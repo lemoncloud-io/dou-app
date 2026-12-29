@@ -21,7 +21,7 @@ describe('Checkbox', () => {
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });
 
-    it('fills with primary by default, main-accent for tone="accent" and chip-ink for tone="ink"', () => {
+    it('fills with primary by default, main-accent for tone="accent" and brand for tone="ink"', () => {
         const { rerender } = render(<Checkbox checked label="x" />);
         expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-primary', 'text-primary-foreground');
 
@@ -29,7 +29,7 @@ describe('Checkbox', () => {
         expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-main-accent', 'text-background');
 
         rerender(<Checkbox checked tone="ink" label="x" />);
-        expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-chip-ink', 'text-brand-foreground');
+        expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-brand', 'text-brand-foreground');
     });
 
     it('does not toggle when disabled', () => {

@@ -36,16 +36,16 @@ describe('AvatarFrame', () => {
         expect(root.lastElementChild).toBe(stroke);
         expect(stroke?.className).toContain('size-full');
         expect(stroke?.className).toContain('rounded-full');
-        expect(stroke?.className).toContain('border-avatar-stroke');
+        expect(stroke?.className).toContain('border-border');
         expect(stroke?.className).toContain('pointer-events-none');
         expect(stroke).toHaveAttribute('aria-hidden', 'true');
     });
 
     it('takes another stroke colour', () => {
-        const { container } = render(<AvatarFrame px={36} stroke="border-avatar-ring" />);
+        const { container } = render(<AvatarFrame px={36} stroke="border-muted" />);
 
-        expect(strokeOf(container)?.className).toContain('border-avatar-ring');
-        expect(strokeOf(container)?.className).not.toContain('border-avatar-stroke');
+        expect(strokeOf(container)?.className).toContain('border-muted');
+        expect(strokeOf(container)?.className).not.toContain('border-border');
     });
 
     it('draws no stroke when it is null', () => {

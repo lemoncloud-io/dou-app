@@ -113,15 +113,15 @@ export const MiniAppSearchPage = () => {
                         <p className="max-w-full break-words text-heading font-semibold text-foreground">
                             {t('miniApps.search.empty.title', { query: query.trim() })}
                         </p>
-                        <p className="mt-2 text-caption text-description">{t('miniApps.search.empty.hint')}</p>
-                        <Button type="button" className="mt-6 bg-secondary text-foreground" onClick={clear}>
+                        <p className="mt-2 text-caption text-muted-foreground">{t('miniApps.search.empty.hint')}</p>
+                        <Button type="button" className="mt-6 bg-muted text-foreground" onClick={clear}>
                             {t('miniApps.search.clear')}
                         </Button>
                     </div>
                 ) : (
                     <>
                         {isSettled && (
-                            <p role="status" className="px-4 pb-1 pt-3 text-caption text-description">
+                            <p role="status" className="px-4 pb-1 pt-3 text-caption text-muted-foreground">
                                 {t('miniApps.search.count', { count: found.length })}
                             </p>
                         )}

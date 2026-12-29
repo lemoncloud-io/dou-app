@@ -70,7 +70,7 @@ export const CloudKindInfo = ({ kind }: { kind: CloudKind }) => {
                     size={28}
                     data-testid={`cloud-kind-info-${kind}`}
                     onClick={event => event.stopPropagation()}
-                    className="text-description"
+                    className="text-muted-foreground"
                     icon={<IconInfo aria-hidden className="size-[15px]" />}
                 />
             }

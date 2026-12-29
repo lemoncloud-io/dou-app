@@ -59,7 +59,7 @@ describe('NotificationRow', () => {
         rerender(<NotificationRow {...base} selectable selected unread />);
         const row = screen.getByRole('button');
         expect(row).toHaveAttribute('aria-pressed', 'true');
-        expect(row).toHaveClass('bg-nav-ink/[0.06]');
+        expect(row).toHaveClass('bg-brand-glyph/[0.06]');
     });
 
     it('fires onPress on a tap and on Enter', () => {

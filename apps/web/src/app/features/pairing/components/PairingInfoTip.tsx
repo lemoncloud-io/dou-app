@@ -17,7 +17,7 @@ export const PairingInfoTip = ({ label, buttonLabel, tip, testId }: PairingInfoT
     return (
         <div className="flex flex-col gap-2" data-testid={testId}>
             <div className="flex items-center gap-1">
-                <span className="text-caption text-description">{label}</span>
+                <span className="text-caption text-muted-foreground">{label}</span>
                 <IconButton
                     icon={<Info size={16} aria-hidden />}
                     label={buttonLabel}

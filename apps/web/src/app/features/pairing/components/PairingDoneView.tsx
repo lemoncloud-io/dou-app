@@ -68,7 +68,7 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                     >
                         {title}
                     </h1>
-                    <p className="text-callout leading-[1.5] text-description">{body}</p>
+                    <p className="text-callout leading-[1.5] text-muted-foreground">{body}</p>
                 </div>
 
                 <MenuCard>
@@ -88,7 +88,7 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                                     title={nameOf(cloud)}
                                     trailing={
                                         labelled ? (
-                                            <span className="text-tiny text-description">
+                                            <span className="text-tiny text-muted-foreground">
                                                 {cloud.kind === 'owned'
                                                     ? t('pairing.done.owned')
                                                     : t('pairing.done.joined')}

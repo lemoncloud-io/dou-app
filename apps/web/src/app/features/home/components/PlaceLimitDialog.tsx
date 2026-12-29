@@ -18,7 +18,7 @@ interface PlaceLimitDialogProps {
 }
 
 const ACTION =
-    'flex h-[52px] flex-1 items-center justify-center border-t border-input-border px-2 text-body font-semibold leading-[1.5] tracking-[-0.08px] transition-colors disabled:opacity-40';
+    'flex h-[52px] flex-1 items-center justify-center border-t border-border px-2 text-body font-semibold leading-[1.5] tracking-[-0.08px] transition-colors disabled:opacity-40';
 
 export const PlaceLimitDialog = ({
     open,
@@ -43,7 +43,7 @@ export const PlaceLimitDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 closeLabel={t('common.close')}
-                className="gap-0 overflow-hidden rounded-lg border-0 bg-surface p-0 pt-[40px] shadow-soft [&>button]:right-3 [&>button]:top-3 sm:rounded-lg"
+                className="gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 pt-[40px] shadow-soft [&>button]:right-3 [&>button]:top-3 sm:rounded-lg"
             >
                 <div className="flex w-full flex-col gap-[22px]">
                     <div className="flex flex-col gap-2 px-[27.5px] text-center">

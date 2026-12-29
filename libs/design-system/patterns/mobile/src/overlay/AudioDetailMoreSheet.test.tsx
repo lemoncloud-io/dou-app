@@ -39,7 +39,7 @@ describe('AudioDetailMoreSheet', () => {
 
     it('draws delete in the destructive colour', () => {
         render(<AudioDetailMoreSheet open onOpenChange={jest.fn()} onDelete={jest.fn()} onViewInChat={jest.fn()} />);
-        expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('text-alert-red');
+        expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('text-notice');
         expect(screen.getByRole('button', { name: 'View in chat' })).toHaveClass('text-foreground');
     });
 

@@ -22,9 +22,9 @@ describe('InviteChannelRow', () => {
         const { container } = render(
             <InviteChannelRow invite={invite({ state: 'pending', name: '홍길동' })} onClick={jest.fn()} />
         );
-        const avatar = container.querySelector('.bg-brand-ink') as HTMLElement;
+        const avatar = container.querySelector('.bg-brand') as HTMLElement;
 
-        expect(avatar.querySelector('[data-avatar-stroke]')?.className).toContain('border-avatar-stroke');
+        expect(avatar.querySelector('[data-avatar-stroke]')?.className).toContain('border-border');
         expect(avatar.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 42 42');
     });
 

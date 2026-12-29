@@ -431,7 +431,7 @@ const MenuSurface = ({
             {canReact && (
                 <div
                     ref={reactionRef}
-                    className="absolute flex items-center gap-1 rounded-full bg-surface p-1.5 shadow-lg"
+                    className="absolute flex items-center gap-1 rounded-full bg-background p-1.5 shadow-lg"
                     style={{
                         top: layout?.reactionTop ?? 0,
                         ...(layout?.align === 'end'
@@ -454,7 +454,7 @@ const MenuSurface = ({
                                     'flex size-10 shrink-0 items-center justify-center rounded-full border text-title leading-7 transition-colors',
                                     mineReaction
                                         ? 'border-main-accent bg-main-accent/[0.06]'
-                                        : 'border-transparent active:bg-input-border/70'
+                                        : 'border-transparent active:bg-border/70'
                                 )}
                             >
                                 {emoji}
@@ -465,7 +465,7 @@ const MenuSurface = ({
                         type="button"
                         onClick={onMoreEmoji}
                         aria-label={t('chat.room.moreEmoji')}
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-input-border/[0.44] text-foreground transition-colors active:bg-input-border/70"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-border/[0.44] text-foreground transition-colors active:bg-border/70"
                     >
                         <IconEmojiAdd size={20} />
                     </button>
@@ -476,7 +476,7 @@ const MenuSurface = ({
                 role="menu"
                 data-state={open ? 'open' : 'closed'}
                 aria-label={t('chat.room.messageActions')}
-                className="absolute overflow-hidden rounded-2xl bg-surface py-1 shadow-xl"
+                className="absolute overflow-hidden rounded-2xl bg-background py-1 shadow-xl"
                 style={{
                     top: layout?.menuTop ?? 0,
                     left: layout?.menuLeft ?? MENU_EDGE_PX,

@@ -107,7 +107,7 @@ export const FeedbackPage = () => {
                     <p className="whitespace-pre-line text-center text-title font-semibold leading-[1.35] tracking-[-0.1px] text-foreground">
                         {t('feedback.heading')}
                     </p>
-                    <ul className="list-inside list-disc text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-description">
+                    <ul className="list-inside list-disc text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-muted-foreground">
                         <li>{t('feedback.noticePurpose')}</li>
                         <li>{t('feedback.noticeNoReply')}</li>
                     </ul>

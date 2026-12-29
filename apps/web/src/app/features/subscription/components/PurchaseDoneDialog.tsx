@@ -115,7 +115,7 @@ export const PurchaseDoneDialog = ({
                                 {title}
                             </h1>
                             {kind === 'downgrade' && (
-                                <p className="whitespace-pre-line text-footnote leading-[1.45] text-description">
+                                <p className="whitespace-pre-line text-footnote leading-[1.45] text-muted-foreground">
                                     {t('mypage.subscription.done.scheduledDescription', {
                                         date: validUntil,
                                         product: productName,

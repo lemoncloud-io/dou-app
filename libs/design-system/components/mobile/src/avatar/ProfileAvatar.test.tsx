@@ -33,20 +33,20 @@ describe('ProfileAvatar', () => {
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
-    it('renders the solid single-person silhouette on a brand-ink circle by default', () => {
+    it('renders the solid single-person silhouette on a brand circle by default', () => {
         const { container } = render(<ProfileAvatar size={86} />);
 
         const glyph = container.querySelector('svg');
         expect(glyph).toHaveAttribute('viewBox', '0 0 42 42');
         expect(glyph).toHaveAttribute('width', '86');
-        expect(container.querySelector('.bg-brand-ink')).toBeInTheDocument();
+        expect(container.querySelector('.bg-brand')).toBeInTheDocument();
         expect(container.querySelector('.lucide-user')).not.toBeInTheDocument();
     });
 
-    it('renders the group glyph inset on the same brand-ink circle when glyph="group"', () => {
+    it('renders the group glyph inset on the same brand circle when glyph="group"', () => {
         const { container } = render(<ProfileAvatar size={86} glyph="group" />);
 
-        expect(container.querySelector('.bg-brand-ink')).toBeInTheDocument();
+        expect(container.querySelector('.bg-brand')).toBeInTheDocument();
         expect(container.querySelector('svg')).toHaveAttribute('width', '48');
         expect(container.querySelector('.lucide-user')).not.toBeInTheDocument();
     });
@@ -64,8 +64,8 @@ describe('ProfileAvatar', () => {
         const illustration = container.querySelector('img');
         expect(illustration).toBeInTheDocument();
         expect(illustration).toHaveStyle({ width: '58px', height: '58px' });
-        expect(container.querySelector('.bg-avatar-ring')).toBeInTheDocument();
-        expect(container.querySelector('.bg-brand-ink')).not.toBeInTheDocument();
+        expect(container.querySelector('.bg-muted')).toBeInTheDocument();
+        expect(container.querySelector('.bg-brand')).not.toBeInTheDocument();
     });
 
     it('scales the DoU character with the avatar size', () => {
@@ -77,8 +77,8 @@ describe('ProfileAvatar', () => {
     it('falls back to the dark shell when glyph="home" but a photo is set', () => {
         const { container } = render(<ProfileAvatar glyph="home" src="http://example.com/turtle.png" />);
 
-        expect(container.querySelector('.bg-avatar-ring')).not.toBeInTheDocument();
-        expect(container.querySelector('.bg-brand-ink')).toBeInTheDocument();
+        expect(container.querySelector('.bg-muted')).not.toBeInTheDocument();
+        expect(container.querySelector('.bg-brand')).toBeInTheDocument();
     });
 
     it('a real photo wins over every placeholder', () => {
@@ -96,7 +96,7 @@ describe('ProfileAvatar', () => {
     it('flips the select badge dark on the light home disc', () => {
         const { container } = render(<ProfileAvatar glyph="home" onSelect={jest.fn()} />);
 
-        expect(container.querySelector('.bg-brand-ink')).toBeInTheDocument();
+        expect(container.querySelector('.bg-brand')).toBeInTheDocument();
         expect(container.querySelector('.bg-muted')).not.toBeInTheDocument();
     });
 
@@ -109,7 +109,7 @@ describe('ProfileAvatar', () => {
         ]) {
             const { container, unmount } = render(<ProfileAvatar {...props} />);
 
-            expect(container.querySelector('[data-avatar-stroke]')?.className).toContain('border-avatar-stroke');
+            expect(container.querySelector('[data-avatar-stroke]')?.className).toContain('border-border');
             unmount();
         }
     });
