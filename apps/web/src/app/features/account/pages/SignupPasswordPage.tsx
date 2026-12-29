@@ -14,7 +14,7 @@ export const SignupPasswordPage = () => {
     const { toast } = useToast();
     const { t } = useTranslation();
     const { state } = useLocation();
-    const { email = '', userId = '' } = (state as { email?: string; userId?: string }) ?? {};
+    const { email = '', userId = '', code = '' } = (state as { email?: string; userId?: string; code?: string }) ?? {};
     const verifyAlias = runtime.session.useVerifyAlias();
 
     useEffect(() => {
@@ -29,6 +29,7 @@ export const SignupPasswordPage = () => {
                 step: 'confirm',
                 alias: email,
                 userId,
+                code,
                 password,
             });
             toast({ title: t('signup.signupSuccess') });

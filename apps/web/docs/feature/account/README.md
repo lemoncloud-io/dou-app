@@ -62,8 +62,8 @@ share all three of them (`EmailInputPage`, `VerifyCodePage`, `SetPasswordPage`),
 supplying `translationPrefix` and an `onSubmit`.
 
 Both journeys are the same three steps. Sign-up sends, checks and confirms; reset sends, checks and
-changes — and differs in two places: `ResetPasswordEmailPage` asks `useFindAlias` whether the address
-has a user **before** sending a code, and its last step carries the code forward from step two.
+changes. The last step of both carries the code forward from step two. They differ in one place:
+`ResetPasswordEmailPage` asks `useFindAlias` whether the address has a user **before** sending a code.
 
 There is no `hooks/`, no `types/` and no `utils/` to open, and `constants/` holds one value
 (`MIN_PASSWORD_LENGTH`). The mutations are the runtime's, the bodies are typed in `libs/foundation/http`, and
@@ -78,7 +78,7 @@ subscription feature's `EmailVerifyDialog` is that second consumer.
 | ------------------------- | -------------------------------------- | -------------------------------------------- |
 | `SignupEmailPage`         | `/account/signup`                      | Email in, `step: 'send'` out                 |
 | `SignupVerifyPage`        | `/account/signup/verify`               | 6 digits, 3-minute countdown, resend         |
-| `SignupPasswordPage`      | `/account/signup/password`             | Password + confirmation, `step: 'confirm'`   |
+| `SignupPasswordPage`      | `/account/signup/password`             | Password, `step: 'confirm'` with the code    |
 | `ResetPasswordEmailPage`  | `/account/reset-password`              | `useFindAlias` first, then `step: 'send'`    |
 | `ResetPasswordVerifyPage` | `/account/reset-password/verify`       | Same code screen, `mode: 'find'`             |
 | `ResetPasswordNewPage`    | `/account/reset-password/new-password` | New password, `step: 'change'` with the code |
@@ -142,14 +142,15 @@ group because the subject is the user's account credentials; the screen it descr
 
 ```bash
 npx tsc -b apps/web/tsconfig.app.json
-npx jest --config apps/web/jest.config.js --runInBand --watchman=false --testPathPatterns "verification"
+npx jest --config apps/web/jest.config.js --runInBand --watchman=false --testPathPatterns "verification|features/account"
 ```
 
 - Type checking must be `tsc -b`. A `--noEmit -p` run reads whatever `.d.ts` files the libraries
   last emitted, so a stale `dist` produces errors that do not exist in the source.
-- This feature ships no test of its own. The behaviour that is covered lives one level out, in
-  `apps/web/src/app/utils/verification.test.ts` and
-  `apps/web/src/app/ui/components/VerificationCodeInput.test.tsx`. The six pages are verified in a
+- `SignupVerifyPage` and `SignupPasswordPage` have a test beside them, and
+  `apps/web-e2e/src/specs/email-signup.spec.ts` walks the whole sign-up. The shared pieces are covered one
+  level out, in `apps/web/src/app/utils/verification.test.ts` and
+  `apps/web/src/app/ui/components/VerificationCodeInput.test.tsx`. The other four pages are verified in a
   preview, per the convention in [mypage](../mypage/README.md).
 - The i18n resources load remotely; there is no `translation.json` in the repo to grep for a missing
   key. A wrong `translationPrefix` shows up as a raw key on screen, not as a build failure.

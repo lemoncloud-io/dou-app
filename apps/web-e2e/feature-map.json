@@ -1,7 +1,7 @@
 {
     "$comment": "Each folder under apps/web/src/app/features and the scenarios (paths under src/specs) that exercise it. An empty list is a feature with no scenario yet. A spec that belongs to no single feature goes under crossCutting. `npx nx run web-e2e:feature-coverage` checks this file against both trees.",
     "features": {
-        "account": [],
+        "account": ["email-signup.spec.ts"],
         "appUpdate": ["app-version-floor.spec.ts", "visual/screens.spec.ts"],
         "auth": ["login-entry.spec.ts"],
         "channels": [
