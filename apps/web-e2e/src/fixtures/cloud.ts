@@ -266,6 +266,14 @@ export const ownedCloudRow = () => ({
     updatedAt: GUEST.createdAt,
 });
 
+export const cloudDelegationView = () => ({
+    delegationToken: 'e2e-delegation-token',
+    cloudId: CLOUD.id,
+    expiredAt: 4_102_444_800_000,
+    backend: CLOUD.backend,
+    wss: CLOUD.wss,
+});
+
 export interface OwnedCloudState {
     delegations: number;
     issue: boolean;
@@ -286,13 +294,7 @@ export const ownCloud = (backend: FakeBackend, { issue = true }: { issue?: boole
         'POST /users/0/delegate-cloud': () => {
             owned.delegations += 1;
             if (!owned.issue) throw new Error('503 SERVICE UNAVAILABLE - cloud is not reachable');
-            return {
-                delegationToken: 'e2e-delegation-token',
-                cloudId: CLOUD.id,
-                expiredAt: 4_102_444_800_000,
-                backend: CLOUD.backend,
-                wss: CLOUD.wss,
-            };
+            return cloudDelegationView();
         },
         [`POST ${CLOUD.backend}/oauth/exchange-token`]: () => cloudTokenView(CLOUD.defaultSite),
     });
