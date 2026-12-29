@@ -10,6 +10,38 @@ for how apps/web wires into that mechanism generally.
 Colour values are not here: `ui/theme/buildTheme.ts` turns a theme's knobs into every mobile colour token and merges
 custom theme layers (ADR-0421); the defaults it produces are the CSS in `libs/design-system/tokens/mobile/src/`.
 
+## Skins
+
+A skin is a file of base colours that repaints every screen
+([ADR-0474](../../../../docs/adr/0474-a-skin-is-knob-colours-the-shell-hands-over.md)):
+
+```json
+{
+    "format": "dou-skin",
+    "version": 1,
+    "name": "blackbean",
+    "label": "Black bean",
+    "light": { "background": "268 30% 98%", "brand": "268 36% 30%" },
+    "dark": { "background": "265 18% 9%", "brand": "268 34% 40%" }
+}
+```
+
+`light` and `dark` hold any of the eighteen knobs of `buildTheme.ts` as `H S% L%`; one colour in one mode is enough,
+and a missing knob keeps the app's default. The shell sets `window.CHATIC_APP_SKIN` and dispatches `dou:skin` on the
+window; `hooks/useShellSkin.ts` reads it, `ui/theme/skin.ts` checks it and computes the tokens of the active mode, and
+`ThemeApplier` writes them as `<style id="dou-skin">` under `html:root`, above the app's own colours and below the
+token edits of DoU Studio. A skin that fails the check leaves the default colours and logs a warning.
+
+Block Kit cards keep their own link, mention and code colours, so a skin does not change those.
+
+A skin reaches a screen only through tokens, so two tests hold the screens to them:
+
+- `ui/theme/rawColors.test.ts` counts colours written straight into a source file. The files that may keep one are
+  listed there with the reason: photos and video, other companies' sign-in buttons, a QR code's ground, colours that
+  tell items apart, the switch's white thumb. The numbers must match, so a removed colour also leaves the list.
+- `skin-colors.spec.ts` in `apps/web-e2e` opens the screens, swaps every token a skin writes between two values and fails on
+  any drawn colour that stays the same, in light and dark.
+
 Theme is the `ui.theme` registry key of `@chatic/config` (moved 2026-09-09, retiring the old
 `usePreferenceStore`). The shared `@chatic/design-system-theme` package (its `ThemeProvider`) is no longer used
 by web — it stays in use by desktop-web and block-kit-builder only.
@@ -31,11 +63,11 @@ type Theme = 'dark' | 'light' | 'system';
 
 ## Components
 
-| Role                | Location                      | Responsibility                                                                                 |
-| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| State + persistence | `@chatic/config`'s `ui.theme` | Lane resolution + `shell` persist (bridge sync + local mirror). Canon at the link above.       |
-| Consumer API        | `hooks/useTheme`              | `{ theme, setTheme, isDarkTheme }` — same shape as `@chatic/design-system-theme`'s `useTheme`. |
-| DOM application     | `runtime/ThemeApplier`        | The `light`/`dark` class on `<html>` and `meta[theme-color]`. Renders nothing.                 |
+| Role                | Location                      | Responsibility                                                                                     |
+| ------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| State + persistence | `@chatic/config`'s `ui.theme` | Lane resolution + `shell` persist (bridge sync + local mirror). Canon at the link above.           |
+| Consumer API        | `hooks/useTheme`              | `{ theme, setTheme, isDarkTheme }` — same shape as `@chatic/design-system-theme`'s `useTheme`.     |
+| DOM application     | `runtime/ThemeApplier`        | The `light`/`dark` class on `<html>`, the skin's colours and `meta[theme-color]`. Renders nothing. |
 
 `ThemeApplier` mounts in `app.tsx` **outside** `AppRuntime`, because the theme has to be correct
 before a session exists (the login screen, for instance). `useTheme` subscribes through
