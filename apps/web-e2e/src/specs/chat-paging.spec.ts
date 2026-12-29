@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { SocketRefusal, type SentFrame } from '../fixtures/backend';
 import { cutFeedPage, DM_CHANNEL, feedPage, historyLine, longDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { composer, roomRow, turnOffMessageBackfill } from '../support/app';
+import { composer, messageInRoom, roomRow, turnOffMessageBackfill } from '../support/app';
 import { expect, test } from '../support/test';
 
 const HISTORY = 200;
@@ -55,7 +55,7 @@ const openRoom = async (page: Page): Promise<number> => {
     await page.goto('/');
     await roomRow(page, MINA.nick).click();
     await expect(composer(page)).toBeVisible();
-    await expect(page.getByText(historyLine(HISTORY), { exact: true })).toBeVisible();
+    await expect(messageInRoom(page, historyLine(HISTORY), { exact: true })).toBeVisible();
     const shown = await shownSorted(page);
     expect(shown).toEqual(range(shown[0] as number, HISTORY));
     expect(await screensFromTop(page)).toBeGreaterThan(2);
@@ -177,16 +177,16 @@ test('messages sent while the app was closed all arrive when the relay cuts its 
     });
     await page.goto('/');
     await roomRow(page, MINA.nick).click();
-    await expect(page.getByText(historyLine(seenUpTo), { exact: true })).toBeVisible();
+    await expect(messageInRoom(page, historyLine(seenUpTo), { exact: true })).toBeVisible();
 
     const later = longDmRoom(seenUpTo + missed);
     room.chats = later.chats;
-    Object.assign(room.channel, later.channel);
+    room.channel.chatNo = later.channel.chatNo;
     await page.goto('/');
     await expect.poll(() => Math.min(...olderPageCursors(backend).filter(no => no > seenUpTo))).toBe(seenUpTo + 6);
 
     await roomRow(page, MINA.nick).click();
-    await expect(page.getByText(historyLine(seenUpTo + missed), { exact: true })).toBeVisible();
+    await expect(messageInRoom(page, historyLine(seenUpTo + missed), { exact: true })).toBeVisible();
     await expect
         .poll(async () => (await shownSorted(page)).filter(no => no > seenUpTo))
         .toEqual(range(seenUpTo + 1, seenUpTo + missed));

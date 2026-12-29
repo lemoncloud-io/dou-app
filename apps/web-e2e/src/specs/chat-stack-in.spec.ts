@@ -1,5 +1,5 @@
 import { chatSendSocket, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { composer, roomRow } from '../support/app';
+import { composer, messageInRoom, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
 type Sample = { label: string; progress: number; box: number; natural: number; overflowX: number };
@@ -38,7 +38,7 @@ test('five messages sent back to back stack in without being cut, widened or sna
     });
     await page.goto('/');
     await roomRow(page, MINA.nick).click();
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
 
     await page.evaluate(() => {
         const probe: Probe = { samples: [], stop: false };

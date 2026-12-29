@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { historyLine, longDmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
-import { composer, roomRow } from '../../support/app';
+import { composer, messageInRoom, roomRow } from '../../support/app';
 import { LOAD_TRACE, msUntilVisible } from '../../support/load';
 import { expect, test } from '../../support/test';
 
@@ -33,7 +33,7 @@ test(
         backend.useSocket(roomsSocket(backend, [longDmRoom(HISTORY)]));
         await page.goto('/');
         await roomRow(page, MINA.nick).click();
-        await msUntilVisible(page.getByText(historyLine(HISTORY), { exact: true }));
+        await msUntilVisible(messageInRoom(page, historyLine(HISTORY), { exact: true }));
         for (let i = 0; i < PAGES; i += 1) {
             const before = await oldestShown(page);
             await messageList(page).evaluate(list => {

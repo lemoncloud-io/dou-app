@@ -1,5 +1,5 @@
 import { chatView, DM_CHANNEL, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
-import { composer, roomRow } from '../../support/app';
+import { composer, messageInRoom, roomRow } from '../../support/app';
 import { HEAP_NOTE, LOAD_TRACE, heapMB, msOf } from '../../support/load';
 import { expect, test } from '../../support/test';
 
@@ -17,7 +17,7 @@ test(
         backend.useSocket(roomsSocket(backend, [room]));
         await page.goto('/');
         await roomRow(page, MINA.nick).click();
-        await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+        await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
         await page.waitForTimeout(1_500);
 
         evidence.metric(

@@ -1,9 +1,7 @@
 import type { Page } from '@playwright/test';
 
-import type { FakeBackend, SocketHandler } from '../../fixtures/backend';
-import type { FixtureRoom } from '../../fixtures/rooms';
 import { chatSendSocket, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
-import { composer } from '../../support/app';
+import { composer, messageInRoom } from '../../support/app';
 import { expect, test } from '../../support/test';
 
 const TEXT = 'Sent once, stored badly';
@@ -19,21 +17,10 @@ const CASES = [
     { name: 'every confirmed write fails', failures: Number.MAX_SAFE_INTEGER, expected: { refused: TRIES, stored: 0 } },
 ];
 
-const socketFor = (backend: FakeBackend, room: FixtureRoom): Record<string, SocketHandler> => {
-    const handlers = roomsSocket(backend, [room]);
-    return {
-        ...handlers,
-        'join.get': (data, frame) => {
-            const { id = '', channelId } = (data ?? {}) as { id?: string; channelId?: string };
-            return handlers['join.get']({ channelId: channelId ?? id.split('@')[0] }, frame);
-        },
-    };
-};
-
 const openRoom = async (page: Page) => {
     await page.goto('/');
     await page.getByText(MINA.nick).first().click();
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
 };
 
 const send = async (page: Page) => {
@@ -54,7 +41,7 @@ for (const { name, failures, expected } of CASES) {
             test.setTimeout(SCENARIO_TIMEOUT_MS);
             const room = dmRoom();
             const relay = chatSendSocket([room]);
-            backend.useSocket({ ...socketFor(backend, room), ...relay.handlers });
+            backend.useSocket({ ...roomsSocket(backend, [room]), ...relay.handlers });
             const save = shell.cache.handlers().SaveCacheData;
             if (!save) throw new Error('the fake shell answers no SaveCacheData');
             const probe: StoreProbe = { refused: 0, stored: 0 };
@@ -97,7 +84,7 @@ test.describe('in a browser tab', () => {
             async ({ page, backend, chaos, evidence }) => {
                 const room = dmRoom();
                 const relay = chatSendSocket([room]);
-                backend.useSocket({ ...socketFor(backend, room), ...relay.handlers });
+                backend.useSocket({ ...roomsSocket(backend, [room]), ...relay.handlers });
                 await page.addInitScript(
                     ([text, limit]) => {
                         const probe = { refused: 0, stored: 0 };

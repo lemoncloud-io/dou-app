@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { GUEST_NICK, SELF_CHANNEL } from '../fixtures/guest';
 import { DM_CHANNEL, DM_FIRST_MESSAGE, dmRoom, leftDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { composer, currentPath, goBack, historyIndex, home } from '../support/app';
+import { composer, currentPath, goBack, historyIndex, home, messageInRoom } from '../support/app';
 import type { FakeShell } from '../support/fake-shell/fakeShell';
 import { expect, test } from '../support/test';
 
@@ -37,7 +37,7 @@ test('a tap that launched the app opens its room, with home underneath', async (
 
     await page.goto('/');
 
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible({ timeout: 15_000 });
+    await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible({ timeout: 15_000 });
     expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
     const screenAtLift = await page.evaluate(
         () => (window as unknown as Record<string, string>)['__e2eScreenAtFirstScreenReady']
@@ -61,7 +61,7 @@ test('a tap while the app is open leaves the room on screen for the tapped one',
 
     shell.push('OnNavigate', { path: relayPushPath(DM_CHANNEL.id), replace: false });
 
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
     expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
     expect(await historyIndex(page)).toBe(depthInSelfChat);
 
@@ -92,12 +92,12 @@ test('a tap the page never acknowledged is sent again to the reloaded page, and 
     shell.push('OnNavigate', { path: relayPushPath(DM_CHANNEL.id), replace: false });
     await page.reload();
 
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
     expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
     await expect.poll(() => shell.received('AckAppEvent').length).toBe(1);
 
     await page.reload();
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
     expect(shell.received('AckAppEvent')).toHaveLength(1);
 });
 
@@ -110,7 +110,7 @@ test('a tap pushed while the page reloads opens its room once', async ({ page, s
     await expect.poll(() => shell.received('SendLog').length).toBeGreaterThan(logsBefore);
     shell.push('OnNavigate', { path: relayPushPath(DM_CHANNEL.id), replace: false });
 
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible({ timeout: 15_000 });
+    await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible({ timeout: 15_000 });
     expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
     await expect.poll(() => shell.received('AckAppEvent').length).toBe(1);
 });

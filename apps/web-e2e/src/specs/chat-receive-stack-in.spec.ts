@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { chatView, DM_CHANNEL, historyLine, longDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
-import { roomRow } from '../support/app';
+import { messageInRoom, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
 const HISTORY = 40;
@@ -82,7 +82,7 @@ test('a message from someone else stacks in while the room is pinned to the bott
     await watchEntrances(page);
     await page.goto('/');
     await roomRow(page, MINA.nick).click();
-    await expect(page.getByText(historyLine(HISTORY), { exact: true })).toBeVisible();
+    await expect(messageInRoom(page, historyLine(HISTORY), { exact: true })).toBeVisible();
     expect(await entrancesOf(page, 'History line')).toBe(0);
 
     let warmUps = 0;

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { DM_FIRST_MESSAGE, dmRoom, historyLine, JUNO, longDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
 import { PNG, slowSends, wait } from '../fixtures/slowSends';
-import { composer, roomRow } from '../support/app';
+import { composer, messageInRoom, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
 interface Frame {
@@ -15,7 +15,7 @@ interface Frame {
 const openRoom = async (page: Page, line: string) => {
     await page.goto('/');
     await roomRow(page, MINA.nick).click();
-    await expect(page.getByText(line, { exact: true })).toBeVisible();
+    await expect(messageInRoom(page, line, { exact: true })).toBeVisible();
 };
 
 const record = (page: Page, anchorLine: string) =>

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { FakeBackend } from '../../fixtures/backend';
 import { CLOUD, CLOUD_ROOM, installCloud, ownCloud } from '../../fixtures/cloud';
 import { GUEST, GUEST_NICK } from '../../fixtures/guest';
-import { DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
+import { alreadyRead, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
 import { installSubscriptions, signedInMember } from '../../fixtures/subscription';
 import { composer, home, myTab, roomRow } from '../../support/app';
 import type { FakeShell } from '../../support/fake-shell/fakeShell';
@@ -55,7 +55,7 @@ test('home on the relay', { tag: '@visual' }, async ({ page, backend }) => {
 });
 
 test('a 1:1 with history', { tag: '@visual' }, async ({ page, shell, backend }) => {
-    backend.useSocket(roomsSocket(backend, [dmRoom()]));
+    backend.useSocket(roomsSocket(backend, [alreadyRead(dmRoom())]));
     await page.goto('/');
     await roomRow(page, MINA.nick).click();
     await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
