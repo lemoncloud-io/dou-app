@@ -1,7 +1,10 @@
 import { LOAD_HOUR_MS, loadRoomTitle, pushRoomMessage, staggeredRooms } from '../../fixtures/load';
 import { roomsSocket } from '../../fixtures/rooms';
 import { roomRow } from '../../support/app';
+import { LOAD_TRACE } from '../../support/load';
 import { expect, test } from '../../support/test';
+
+test.use({ trace: LOAD_TRACE });
 
 const ROOMS = 300;
 const MESSAGES = 50;

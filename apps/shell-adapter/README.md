@@ -132,9 +132,6 @@ Details that are easy to get wrong:
   refusal comes first and in its words, so a link the device would not open does not open here either.
 - **A failed Apple sign-in** is answered with the shape the app fails with (`OAUTH_LOGIN_ERROR`), not
   `NOT_FOUND`: a `NOT_FOUND` would never reach the sign-in listener and would leave the button waiting.
-- **The per-channel chat preview** is answered `NOT_FOUND`, as the app's memory cache does, which sends
-  the web to a window per channel as an older app does; without it the home list waits on the panel's
-  card.
 - **The shell draws the badge the app sets but keeps no count to read back.**
 
 Every request the shell does not answer is logged as `unsupported` and shown as a notice beside the

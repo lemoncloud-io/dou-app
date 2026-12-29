@@ -336,6 +336,11 @@ once and in order — never on a time. A CI runner and a laptop differ by more t
 budget here could catch; the numbers are for comparing a change against its base on the same machine.
 That is also why they are left out of `e2e`, and so out of CI.
 
+Their failure trace (`LOAD_TRACE`) keeps the actions, console and network but no DOM snapshots and no
+screenshots. The fake shell answers every bridge message through `page.evaluate`, which a snapshotting trace
+records together with a copy of the page: on a 300-room home (about 15,000 nodes) that turned a 5-second
+burst into minutes, so the scenario measured the recorder and ran into its limit.
+
 What home does after its first paint is the number to watch: it asks `channel.get`, `join.get` and
 `profile.get` for the rooms it lists, so the count grows with the list; `room-list.spec.ts` records
 the first ten seconds of it.

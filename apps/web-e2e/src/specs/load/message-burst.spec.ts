@@ -1,7 +1,9 @@
 import { chatView, DM_CHANNEL, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
 import { composer, roomRow } from '../../support/app';
-import { HEAP_NOTE, heapMB, msOf } from '../../support/load';
+import { HEAP_NOTE, LOAD_TRACE, heapMB, msOf } from '../../support/load';
 import { expect, test } from '../../support/test';
+
+test.use({ trace: LOAD_TRACE });
 
 const BURST = 300;
 const burstLine = (n: number) => `Burst message ${n}`;
