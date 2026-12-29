@@ -13,6 +13,7 @@ open the one that applies and follow it. Where a task runs, on which model and e
 | `dou-plan`         | a feature, refactor or multi-file change is asked for, before writing code        |
 | `dou-verify`       | code changed and is about to be called done                                       |
 | `dou-e2e`          | a web screen or flow changed, or a feature has no scenario                        |
+| `dou-scenario-run` | scenarios of `apps/web/scenarios` are to be run in DoU Studio                     |
 | `dou-chaos`        | session, transport, sync or retry code changed                                    |
 | `dou-load`         | lists, caches, paging or performance changed                                      |
 | `dou-property`     | state transitions, merging or ordering logic changed                              |

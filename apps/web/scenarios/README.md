@@ -7,13 +7,18 @@ A scenario is not a script — `do` says what to achieve, `target` is a hint for
 ```sh
 npx nx run web:scenario-check      # schema, ids, case types, i18n keys, paths (its tests run in web:test)
 npx nx run web:scenario-coverage   # every route and page of the code has a screen file
+node apps/web/scenarios/runs.js list channels --priority P0   # what a run of that scope holds, in running order
+node apps/web/scenarios/runs.js check <run id>                # a run record is valid; its counts
 ```
+
+How an agent runs them, call by call: the [`dou-scenario-run`](../../../docs/config/skills/dou-scenario-run/SKILL.md) skill.
 
 ## Layout
 
 - `<feature>/<screen>.yml` — one screen. `<feature>` is a folder of `src/app/features/`, or `shared` for a screen
   that no single feature owns.
 - `schema/screen.schema.json` — the format. `check.js` adds the rules a schema cannot hold.
+- `schema/run.schema.json` — the format of a run record, which `runs.js` checks.
 - `screen.id` is `web.<feature>.<screen>` and must match the path. A scenario id is `<screen.id>.<case>`; once
   given it never changes, because run records are joined by id.
 
@@ -178,4 +183,5 @@ the agent reads the screen for the text that matches the rest of the message, an
 
 A run gives each scenario one of `pass`, `fail`, `blocked` (`unnamed`, `tool`, `seed`, `env`), `undefined` or
 `skipped`. A failed scenario is not rerun until it passes: one more run to confirm, and a split result is `fail`
-with `flaky: true`. Run records are not committed.
+with `flaky: true`. Run records are not committed; their format is in
+[`record.md`](../../../docs/config/skills/dou-scenario-run/references/record.md).
