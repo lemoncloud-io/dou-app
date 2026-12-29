@@ -4,9 +4,11 @@ screen:
     route: /miniapps
     sources:
         - apps/web/src/app/features/miniapps/pages/MiniAppGridPage.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppGrid.tsx
         - apps/web/src/app/features/miniapps/components/MiniAppGridTile.tsx
         - apps/web/src/app/features/miniapps/components/MiniAppEditSheet.tsx
         - apps/web/src/app/features/miniapps/hooks/useCloudMiniApps.ts
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppLauncher.ts
         - apps/web/src/app/features/miniapps/hooks/useMiniAppOpener.ts
         - apps/web/src/app/bridge/inAppPages.ts
         - apps/web/src/app/features/miniapps/pages/MiniAppsPage.tsx

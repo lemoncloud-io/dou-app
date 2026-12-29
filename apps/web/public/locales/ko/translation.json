@@ -3196,6 +3196,21 @@
                 "body": "삭제하면 되돌릴 수 없어요.",
                 "confirm": "삭제하기"
             }
+        },
+        "search": {
+            "entry": "미니앱 검색",
+            "placeholder": "DoU 미니앱 검색",
+            "clear": "검색어 지우기",
+            "recent": "최근 검색어",
+            "clearAll": "전체 삭제",
+            "remove": "최근 검색어 {{keyword}} 지우기",
+            "results": "검색 결과",
+            "count_one": "검색 결과 {{count}}개",
+            "count_other": "검색 결과 {{count}}개",
+            "empty": {
+                "title": "‘{{query}}’에 맞는 DoU 미니앱이 없어요",
+                "hint": "다른 검색어로 찾아 보세요"
+            }
         }
     },
     "inviteAcceptVerify": {

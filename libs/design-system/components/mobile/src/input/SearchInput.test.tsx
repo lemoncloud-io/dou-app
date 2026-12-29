@@ -18,4 +18,17 @@ describe('SearchInput', () => {
 
         expect(screen.getByRole('button', { name: 'link' })).toBeInTheDocument();
     });
+
+    it('offers to clear only while there is something typed', () => {
+        const onClear = jest.fn();
+        const field = (value: string) => (
+            <SearchInput value={value} onChange={jest.fn()} onClear={onClear} clearLabel="Clear" />
+        );
+        const { rerender } = render(field(''));
+        expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+
+        rerender(field('sun'));
+        fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+        expect(onClear).toHaveBeenCalledTimes(1);
+    });
 });

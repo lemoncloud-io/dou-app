@@ -66,7 +66,7 @@ export interface PendingConsent {
     url: string;
 }
 
-interface Launch extends PendingConsent {
+export interface Launch extends PendingConsent {
     id: string | null;
     miniApp?: SubWebViewMiniApp;
 }

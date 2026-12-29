@@ -30,6 +30,7 @@ export const ROUTES = {
         root: '/miniapps',
         manage: '/miniapps/manage',
         register: '/miniapps/register',
+        search: '/miniapps/search',
     },
 
     channels: {
