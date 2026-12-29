@@ -24,6 +24,7 @@ export const useChannel = (channelId: string | null, options?: { seed?: DomainCh
     const [channel, setChannel] = useState<DomainChannel | null>(null);
     const [isLoading, setIsLoading] = useState(!!channelId);
     const [isError, setIsError] = useState(false);
+    const [isMissing, setIsMissing] = useState(false);
     const [stateFor, setStateFor] = useState(channelId);
     const isStale = stateFor !== channelId;
     const hasResolvedRef = useRef(false);
@@ -36,6 +37,7 @@ export const useChannel = (channelId: string | null, options?: { seed?: DomainCh
         hasResolvedRef.current = false;
         setStateFor(channelId);
         setIsError(false);
+        setIsMissing(false);
         if (!channelId) {
             setChannel(null);
             setIsLoading(false);
@@ -51,6 +53,7 @@ export const useChannel = (channelId: string | null, options?: { seed?: DomainCh
         }, CHANNEL_RESOLVE_TIMEOUT_MS);
 
         const unsubscribe = channelRepository.observeItem(channelId, item => {
+            setIsMissing(!item);
             if (item) {
                 hasResolvedRef.current = true;
                 setChannel(item);
@@ -80,7 +83,8 @@ export const useChannel = (channelId: string | null, options?: { seed?: DomainCh
     const effective = (isStale ? null : channel) ?? (!hasResolved ? seed : null);
     const clientChannel = useMemo(() => (effective ? toClientChannel(effective, myUid) : null), [effective, myUid]);
 
-    const isForbidden = isRefused && !effective;
+    const isSeedUnbacked = !isStale && isMissing;
+    const isForbidden = isRefused && (!effective || isSeedUnbacked);
     const loading = isStale ? !!channelId : isLoading;
 
     return {
@@ -88,5 +92,6 @@ export const useChannel = (channelId: string | null, options?: { seed?: DomainCh
         isLoading: loading && !seed && !isForbidden,
         isError: !isStale && isError,
         isForbidden,
+        isRefused,
     };
 };

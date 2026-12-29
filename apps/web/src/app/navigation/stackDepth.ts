@@ -54,3 +54,11 @@ export const noteAppRewindStarted = (steps: number): void => {
     window.addEventListener('popstate', onAppRewindPop);
     forgetAppRewind = setTimeout(clearAppRewind, REWIND_LANDING_LIMIT_MS);
 };
+
+let evictionLanding = false;
+
+export const isEvictionLanding = (): boolean => evictionLanding;
+
+export const noteEvictionLanding = (landing: boolean): void => {
+    evictionLanding = landing;
+};

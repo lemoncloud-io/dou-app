@@ -2635,6 +2635,51 @@ scenarios:
       e2e:
           - apps/web-e2e/src/specs/push-navigation.spec.ts
 
+    - id: web.channels.room.back-onto-left-room
+      title: Back onto a room that was left after a reload shows the notice and goes home
+      type: permission
+      priority: P1
+      status: ready
+      note: The reload makes the app forget which screens are underneath, so the room stays in the history and has to send its reader home itself. The steps remove member from the seeded room, so the seed has to be loaded again afterwards.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in and does not own the seeded group room
+      steps:
+          - actor: member
+            do: go to the home screen
+            path: /
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: member
+            do: open the room settings from the header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: member
+            do: reload the page
+          - actor: member
+            do: choose to leave the room
+            target: { text: 't:chat.settings.leaveRoom' }
+          - actor: member
+            do: confirm leaving
+            target: { role: button, name: 't:chat.settings.leaveDialog.confirm' }
+          - actor: member
+            do: wait for home, then go back once in the browser history
+      expect:
+          - actor: member
+            target: { text: 't:chat.notAMember' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: member
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: member
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/room-leave-back.spec.ts
+
     - id: web.channels.room.forbidden-cold-room
       title: A refused room that this device never cached leaves for home with the same notice
       type: permission

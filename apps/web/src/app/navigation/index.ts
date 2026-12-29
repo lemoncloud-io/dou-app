@@ -4,7 +4,7 @@ export type { EntryAction, EntryContext, EntryKind } from './stackPolicy';
 export { countGraphRun, isSiblingGraphEntry, readFeatureGraph } from './featureGraph';
 export type { FeatureGraphNode } from './featureGraph';
 
-export { canGoBackInApp, readHistoryIndex } from './stackDepth';
+export { canGoBackInApp, isEvictionLanding, readHistoryIndex } from './stackDepth';
 
 export { backIsTheAppsToSpend, useStackBack } from './useStackBack';
 export { useScreenBack } from './useScreenBack';

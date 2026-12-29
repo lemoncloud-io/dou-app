@@ -2081,11 +2081,11 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.channels.settings.leave-replaces-root
-      title: Leaving or deleting replaces the address with home, so back does not show the room again
+      title: After leaving a room from its settings, back from home does not show the room again
       type: navigation
       priority: P0
       status: ready
-      note: The steps run the leaving case and remove member from the seeded room, so the seed has to be loaded again afterwards.
+      note: The steps remove member from the seeded room, so the seed has to be loaded again afterwards.
       actors: [member]
       seed: chatting
       given:
@@ -2121,6 +2121,52 @@ scenarios:
             target: { testid: bottom-tab-chat }
             assert: { visible: true }
             within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/room-leave-back.spec.ts
+
+    - id: web.channels.settings.delete-back-stays-home
+      title: After deleting a room from its settings, back from home does not show the room again
+      type: navigation
+      priority: P0
+      status: ready
+      note: The step deletes the seeded room, so the seed has to be loaded again afterwards.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is in the seeded group room and owns it
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: tap the settings button of the room header
+            target: { role: button, name: 't:chat.room.openSettings' }
+          - actor: owner
+            do: tap the delete row
+            target: { role: button, name: 't:chat.settings.deleteRoom' }
+          - actor: owner
+            do: confirm in the dialog
+            target: { role: button, name: 't:chat.settings.deleteDialog.confirm' }
+          - actor: owner
+            do: wait for home, then go back once in the browser history
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/room-leave-back.spec.ts
 
     - id: web.channels.settings.notify-level-from-join
       title: The stored notification level shows after a reload
