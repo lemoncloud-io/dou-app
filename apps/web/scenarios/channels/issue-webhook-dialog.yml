@@ -38,7 +38,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: choose the seven day expiry
@@ -271,7 +271,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook
@@ -283,6 +283,10 @@ scenarios:
             do: open the row of the webhook made in this run and check no token is shown
             target: { text: 'hook ${run}' }
       expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.webhooks.delete' }
+            assert: { visible: true }
+            within_ms: 5000
           - actor: owner
             target: { text: 't:chat.settings.webhooks.shownOnce' }
             assert: { count: 0 }
@@ -319,7 +323,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook
@@ -339,7 +343,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             assert: { value: '' }
           - actor: owner
             target: { text: 't:chat.settings.webhooks.shownOnce' }

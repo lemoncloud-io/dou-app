@@ -68,6 +68,10 @@ scenarios:
             target: { role: button, name: 't:notifications.inbox.deleteConfirm.confirm' }
       expect:
           - actor: owner
+            target: { role: heading, name: 't:notifications.inbox.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
             target: { role: alertdialog }
             assert: { count: 0 }
             within_ms: 5000
