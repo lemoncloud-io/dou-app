@@ -782,9 +782,10 @@ export const usePhotoPicker = ({
         } catch {
             // Falls through to the list.
         }
+        void probe();
         resetList();
         pumpRef.current();
-    }, [library]);
+    }, [library, probe]);
 
     return {
         supported,

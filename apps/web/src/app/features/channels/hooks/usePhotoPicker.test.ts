@@ -704,9 +704,23 @@ describe('usePhotoPicker', () => {
         await act(() => result.current.manageSelection());
 
         expect(library.manageSelection).toHaveBeenCalledTimes(1);
-        expect(library.photos).toHaveBeenCalledTimes(2);
+        expect(library.photos).toHaveBeenCalledTimes(3);
         expect(library.photos).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 0, limit: FIRST_PAGE_SIZE }));
         await waitFor(() => expect(result.current.access).toBe('granted'));
+    });
+
+    it('refreshes the recent photos after the limited-access sheet closes with the grid closed', async () => {
+        const photos = jest
+            .fn()
+            .mockResolvedValueOnce(page(['a']))
+            .mockResolvedValue(page(['b', 'a']));
+        const { result } = setup(fakeLibrary({ photos }));
+        await act(async () => void (await result.current.probe()));
+        expect(result.current.recent.map(item => item.id)).toEqual(['a']);
+
+        await act(() => result.current.manageSelection());
+
+        await waitFor(() => expect(result.current.recent.map(item => item.id)).toEqual(['b', 'a']));
     });
 
     it('still lists again when the limited-access sheet call fails', async () => {
@@ -716,7 +730,7 @@ describe('usePhotoPicker', () => {
 
         await act(() => result.current.manageSelection());
 
-        expect(library.photos).toHaveBeenCalledTimes(2);
+        expect(library.photos).toHaveBeenCalledTimes(3);
         await waitFor(() => expect(result.current.access).toBe('granted'));
     });
 });

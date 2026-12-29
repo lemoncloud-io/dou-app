@@ -729,38 +729,25 @@ export const useChatImageAttach = ({
                 }
               : { title: t('chat.attach.photosEmpty.title'), hint: t('chat.attach.photosEmpty.hint') };
 
-    const limitedNotice =
-        picker.access === 'limited' && !isLibraryEmpty ? (
-            <div className="flex items-center justify-between gap-3 px-4 pb-2 text-[14px] leading-[1.4]">
-                <span className="text-description">{t('chat.attach.limitedNotice')}</span>
-                <button
-                    type="button"
-                    onClick={() => void picker.manageSelection()}
-                    className="shrink-0 text-point-blue"
-                >
-                    {t('chat.attach.limitedMore')}
-                </button>
-            </div>
-        ) : undefined;
+    const addPhotos = picker.access === 'limited' && !isLibraryEmpty ? () => void picker.manageSelection() : undefined;
 
     const recent = photosCard ? (
         <AttachPhotosCard {...photosCard} className="mt-4" />
     ) : runtime.media.photoLibrary !== null || inGrid ? (
-        <>
-            <RecentPhotoStrip
-                title={t('chat.attach.recentTitle')}
-                seeAllLabel={t('chat.attach.seeAll')}
-                onSeeAll={openGrid}
-                photos={recentItems}
-                loading={recentPending}
-                picked={picker.picked.map(item => item.id)}
-                onToggle={toggleRecent}
-                max={photoMax}
-                photoLabel={position => t('chat.attach.recentPhoto', { position })}
-                videoLabel={position => t('chat.attach.recentVideo', { position })}
-            />
-            {limitedNotice}
-        </>
+        <RecentPhotoStrip
+            title={t('chat.attach.recentTitle')}
+            seeAllLabel={t('chat.attach.seeAll')}
+            onSeeAll={openGrid}
+            photos={recentItems}
+            loading={recentPending}
+            picked={picker.picked.map(item => item.id)}
+            onToggle={toggleRecent}
+            max={photoMax}
+            photoLabel={position => t('chat.attach.recentPhoto', { position })}
+            videoLabel={position => t('chat.attach.recentVideo', { position })}
+            onAdd={addPhotos}
+            addLabel={t('chat.attach.addPhotos')}
+        />
     ) : undefined;
 
     const removePicked = (id: string) => {
@@ -935,6 +922,7 @@ export const useChatImageAttach = ({
                     onToggle={picker.toggle}
                     max={photoMax}
                     onCamera={openCamera}
+                    onAdd={addPhotos}
                     cameraOffLabel={camera.isOff ? t('chat.attach.off') : undefined}
                     sendLabel={sendLabel}
                     sending={picker.preparing}
@@ -944,14 +932,11 @@ export const useChatImageAttach = ({
                     grouped={grouping.grouped}
                     onGroupedChange={grouping.setGrouped}
                     notice={
-                        isLibraryEmpty && photosCard ? (
-                            <AttachPhotosCard {...photosCard} className="mb-3" />
-                        ) : (
-                            limitedNotice
-                        )
+                        isLibraryEmpty && photosCard ? <AttachPhotosCard {...photosCard} className="mb-3" /> : undefined
                     }
                     labels={{
                         camera: t('chat.attach.camera'),
+                        add: t('chat.attach.addPhotos'),
                         close: t('chat.attach.viewerClose'),
                         photo: position => t('chat.attach.gridPhoto', { position }),
                         video: position => t('chat.attach.gridVideo', { position }),
