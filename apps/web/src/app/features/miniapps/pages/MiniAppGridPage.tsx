@@ -14,12 +14,10 @@ import { ROUTES } from '../../../routes/paths';
 import { BottomNavSpacer } from '../../../ui/components/BottomNavSpacer';
 import { MiniAppConsentDialog } from '../components/MiniAppConsentDialog';
 import { MiniAppEditSheet } from '../components/MiniAppEditSheet';
-import { MiniAppGridTile, MiniAppIconTile, type MiniAppShownCard } from '../components/MiniAppIconTile';
+import { MiniAppGridTile } from '../components/MiniAppGridTile';
 import { ENTER, enterDelay, PRESS } from '../components/motion';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppOpener, type MiniAppOpenOutcome } from '../hooks/useMiniAppOpener';
-
-const ICON_URL_MAX = 2048;
 
 export const MiniAppGridPage = () => {
     const { t } = useTranslation();
@@ -62,14 +60,9 @@ export const MiniAppGridPage = () => {
         },
     });
 
-    const press = (app: DomainMiniApp, { name, icon }: MiniAppShownCard) => {
-        const shownIcon = icon && icon.startsWith('https://') && icon.length <= ICON_URL_MAX ? icon : undefined;
+    const press = (app: DomainMiniApp) => {
         if (app.status === 'active') {
-            opener.open(app, {
-                name,
-                ...(shownIcon ? { icon: shownIcon } : {}),
-                ...(isMine(app) ? { mine: true } : {}),
-            });
+            opener.open(app, { name: app.name, ...(isMine(app) ? { mine: true } : {}) });
         } else if (isMine(app)) navigate(ROUTES.miniApps.manage);
     };
 
@@ -145,12 +138,13 @@ export const MiniAppGridPage = () => {
                                 className={cn('min-w-0', ENTER)}
                                 style={enterDelay(DOU_MINI_APPS.length + index)}
                             >
-                                <MiniAppIconTile
-                                    cloudId={cloudId}
-                                    app={app}
-                                    mine={isMine(app)}
+                                <MiniAppGridTile
+                                    tileId={app.id}
+                                    name={app.name}
+                                    badge={isMine(app) ? 'mine' : undefined}
+                                    status={app.status}
                                     disabled={app.status !== 'active' && !isMine(app)}
-                                    onPress={card => press(app, card)}
+                                    onPress={() => press(app)}
                                 />
                             </li>
                         ))}

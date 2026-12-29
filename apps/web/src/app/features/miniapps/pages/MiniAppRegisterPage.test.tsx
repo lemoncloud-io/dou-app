@@ -6,7 +6,6 @@ import { miniApp, renderAt } from '../testing/setup';
 import { makeV2Mocks } from '../testing/v2Mocks';
 import { MiniAppRegisterPage } from './MiniAppRegisterPage';
 
-import { MiniAppMetaUnreachable } from '@chatic/mini-app-host';
 const mockV2 = makeV2Mocks(() => jest.fn());
 
 jest.mock('react-i18next', () => ({
@@ -34,18 +33,12 @@ jest.mock('../../../hooks', () => ({ useInvitedClouds: () => ({ invitedClouds: m
 jest.mock('../../../hooks/useCloudCatalog', () => ({
     useCloudSessionCatalog: () => ({ clouds: mockV2.owned, hasCloudCatalog: true }),
 }));
-jest.mock('../utils/miniAppMeta', () => ({
-    ...jest.requireActual('../utils/miniAppMeta'),
-    readMiniAppMeta: (...args: unknown[]) => mockV2.readMeta(...args),
-    readMiniAppIcon: (...args: unknown[]) => mockV2.readIcon(...args),
-}));
 
 const LINK = 'https://lunch.example/';
 const urlField = () => screen.getByLabelText('miniApps.register.urlLabel') as HTMLInputElement;
 const nameField = () => screen.getByLabelText('miniApps.register.nameLabel') as HTMLInputElement;
 const refused = (code: string) => Object.assign(new Error('save refused'), { name: 'MiniAppSaveRefused', code });
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
-const step = () => screen.getByText('miniApps.register.step').textContent;
 
 const open = () => {
     mockV2.repo.listMiniApps.mockResolvedValue([]);
@@ -54,12 +47,11 @@ const open = () => {
 
 const typeLink = (value: string) => fireEvent.change(urlField(), { target: { value } });
 
-const reachDetails = async (meta: object | null = { name: 'Lunch', description: 'Pick a place', permissions: [] }) => {
-    mockV2.readMeta.mockResolvedValue(meta);
+const reachDetails = (name = 'Lunch') => {
     open();
     typeLink(LINK);
     fireEvent.click(button('miniApps.register.next'));
-    await waitFor(() => expect(nameField()).toBeTruthy());
+    fireEvent.change(nameField(), { target: { value: name } });
 };
 
 beforeEach(() => {
@@ -80,82 +72,40 @@ describe('MiniAppRegisterPage — the link step', () => {
     it.each([
         ['http://lunch.example/', 'miniApps.register.urlInvalid'],
         ['https://apps.chatic.io/', 'miniApps.error.hubUrl'],
-    ])('refuses %s under the field without reading it, until the link changes', (link, message) => {
+    ])('refuses %s under the field until the link changes', (link, message) => {
         open();
         typeLink(link);
         fireEvent.click(button('miniApps.register.next'));
 
         expect(screen.getByText(message)).toBeTruthy();
         expect(button('miniApps.register.next')).toBeDisabled();
-        expect(mockV2.readMeta).not.toHaveBeenCalled();
+        expect(screen.queryByLabelText('miniApps.register.nameLabel')).toBeNull();
 
         typeLink(LINK);
         expect(screen.queryByText(message)).toBeNull();
         expect(button('miniApps.register.next')).toBeEnabled();
     });
 
-    it('says it is reading and holds Next while the link is read', async () => {
-        let finish: (meta: object | null) => void = () => undefined;
-        mockV2.readMeta.mockReturnValue(new Promise(resolve => (finish = resolve)));
+    it('goes straight to an empty name and asks the site for nothing', () => {
+        const fetched = jest.fn();
+        const original = globalThis.fetch;
+        globalThis.fetch = fetched as unknown as typeof fetch;
         open();
         typeLink(LINK);
         fireEvent.click(button('miniApps.register.next'));
 
-        expect(screen.getByText('miniApps.register.reading')).toBeTruthy();
-        expect(button('miniApps.register.next')).toBeDisabled();
-
-        finish({ name: 'Lunch', permissions: [] });
-        await waitFor(() => expect(nameField().value).toBe('Lunch'));
-        expect(mockV2.readMeta).toHaveBeenCalledWith(LINK);
-    });
-
-    it.each([
-        ['the page declares nothing', () => mockV2.readMeta.mockResolvedValue(null)],
-        ['the page cannot be reached', () => mockV2.readMeta.mockRejectedValue(new MiniAppMetaUnreachable('x'))],
-    ])('offers entering by hand when %s, and opens empty details', async (_case, arrange) => {
-        arrange();
-        open();
-        typeLink(LINK);
-        fireEvent.click(button('miniApps.register.next'));
-
-        await waitFor(() => expect(screen.getByText('miniApps.register.readFailed')).toBeTruthy());
-        fireEvent.click(button('miniApps.register.manual'));
-
-        expect(step()).toBe('miniApps.register.step');
         expect(nameField().value).toBe('');
         expect(urlField().value).toBe(LINK);
-        expect(screen.queryByTestId('mini-app-preview')).toBeNull();
-    });
-
-    it('drops a read that finishes after the link was changed', async () => {
-        let finish: (meta: object | null) => void = () => undefined;
-        mockV2.readMeta.mockReturnValue(new Promise(resolve => (finish = resolve)));
-        open();
-        typeLink(LINK);
-        fireEvent.click(button('miniApps.register.next'));
-        typeLink('https://other.example/');
-
-        finish({ name: 'Lunch', permissions: [] });
-        await Promise.resolve();
-
-        expect(screen.queryByLabelText('miniApps.register.nameLabel')).toBeNull();
-        expect(button('miniApps.register.next')).toBeEnabled();
+        expect(urlField().readOnly).toBe(true);
+        expect(button('miniApps.register.submit')).toBeDisabled();
+        expect(fetched).not.toHaveBeenCalled();
+        globalThis.fetch = original;
     });
 });
 
 describe('MiniAppRegisterPage — the details step', () => {
-    it('fills the name from the link and shows its icon and description as a preview', async () => {
-        await reachDetails({ name: 'Lunch', description: 'Pick a place', icon: '/icon.png', permissions: [] });
-
-        expect(nameField().value).toBe('Lunch');
-        expect(urlField().readOnly).toBe(true);
-        expect(screen.getByText('Pick a place')).toBeTruthy();
-        expect(screen.getByTestId('mini-app-preview').querySelector('img')).toBeTruthy();
-        expect(mockV2.readIcon).toHaveBeenCalledWith('/icon.png', LINK);
-    });
-
     it('registers the name and the link only, then goes back to the tab and says so', async () => {
-        await reachDetails();
+        reachDetails();
         fireEvent.change(nameField(), { target: { value: '  Lunch picker ' } });
         fireEvent.click(button('miniApps.register.submit'));
 
@@ -166,9 +116,9 @@ describe('MiniAppRegisterPage — the details step', () => {
         expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps', { replace: true });
     });
 
-    it('keeps a name that is too long as read, and refuses it instead of cutting it', async () => {
+    it('keeps a name that is too long, and refuses it instead of cutting it', async () => {
         const long = 'L'.repeat(31);
-        await reachDetails({ name: long, permissions: [] });
+        reachDetails(long);
 
         expect(nameField().value).toBe(long);
         fireEvent.click(button('miniApps.register.submit'));
@@ -179,7 +129,7 @@ describe('MiniAppRegisterPage — the details step', () => {
 
     it('shows the server’s refusal under its field and stays on the step', async () => {
         mockV2.repo.addMiniApp.mockRejectedValue(refused('tooMany'));
-        await reachDetails();
+        reachDetails();
         fireEvent.click(button('miniApps.register.submit'));
 
         await waitFor(() => expect(screen.getByText('miniApps.error.tooMany')).toBeTruthy());
@@ -208,12 +158,14 @@ describe('MiniAppRegisterPage — leaving', () => {
         expect(mockV2.navigate).toHaveBeenCalledWith(-1);
     });
 
-    it('goes from the details back to the link, keeping it', async () => {
-        await reachDetails();
+    it('goes from the details back to the link, keeping it and the name', () => {
+        reachDetails();
         fireEvent.click(screen.getByRole('button', { name: 'common.back' }));
 
         expect(urlField().readOnly).toBe(false);
         expect(urlField().value).toBe(LINK);
+        fireEvent.click(button('miniApps.register.next'));
+        expect(nameField().value).toBe('Lunch');
         expect(mockV2.navigate).not.toHaveBeenCalled();
     });
 

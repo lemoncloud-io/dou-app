@@ -6,7 +6,6 @@ import { miniApp, renderAt } from '../testing/setup';
 import { makeV2Mocks, ME } from '../testing/v2Mocks';
 import { MiniAppGridPage } from './MiniAppGridPage';
 
-import { MiniAppMetaUnreachable } from '@chatic/mini-app-host';
 import type { DomainMiniApp } from '@chatic/runtime-react';
 
 const mockV2 = makeV2Mocks(() => jest.fn());
@@ -55,11 +54,6 @@ jest.mock('../../../bridge/subWebView', () => ({
     openSubWebView: (...args: unknown[]) => mockV2.openSubWebView(...args),
 }));
 jest.mock('../../../utils/buildEnv', () => ({ isDevBuild: () => false }));
-jest.mock('../utils/miniAppMeta', () => ({
-    ...jest.requireActual('../utils/miniAppMeta'),
-    readMiniAppMeta: (...args: unknown[]) => mockV2.readMeta(...args),
-    readMiniAppIcon: (...args: unknown[]) => mockV2.readIcon(...args),
-}));
 
 const DOU = ['dou-raise', 'dou-closer-word', 'dou-sky'];
 const OLD = miniApp('shop', { url: 'https://raise.apps.chatic.io/', addedBy: 'someone' });
@@ -83,7 +77,6 @@ const show = async (apps: DomainMiniApp[]) => {
 beforeEach(() => {
     jest.clearAllMocks();
     mockV2.reset();
-    mockV2.readMeta.mockRejectedValue(new MiniAppMetaUnreachable('Failed to fetch'));
 });
 
 describe('MiniAppGridPage — what is in the grid', () => {
@@ -134,6 +127,20 @@ describe('MiniAppGridPage — what is in the grid', () => {
         expect(screen.queryByText('miniApps.banner.title')).toBeNull();
         expect(screen.queryByRole('button', { name: 'miniApps.mine.entry' })).toBeNull();
         expect(mockV2.repo.listMiniApps).not.toHaveBeenCalled();
+    });
+});
+
+describe('MiniAppGridPage — a tile', () => {
+    it('draws the registered name and its initial, and asks the mini app’s site for nothing', async () => {
+        const fetched = jest.fn();
+        const original = globalThis.fetch;
+        globalThis.fetch = fetched as unknown as typeof fetch;
+        await show([NEW]);
+
+        expect(tile('lunch').textContent).toContain(NEW.name);
+        expect(tile('lunch').querySelector('img')).toBeNull();
+        expect(fetched).not.toHaveBeenCalled();
+        globalThis.fetch = original;
     });
 });
 
