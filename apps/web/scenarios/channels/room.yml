@@ -2680,6 +2680,37 @@ scenarios:
       e2e:
           - apps/web-e2e/src/specs/room-leave-back.spec.ts
 
+    - id: web.channels.room.left-on-another-device
+      title: A group room left on another device shows the notice and goes home when it is opened
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: The second device has to leave while this one still lists the room, before its next list sync. The end-to-end test also puts the server's two answers in the order that used to keep the room open.
+      actors: [member]
+      seed: chatting
+      given:
+          - member is signed in on two devices and does not own the seeded group room
+          - member left the room on the other device and this one still lists it
+      steps:
+          - actor: member
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+      expect:
+          - actor: member
+            target: { text: 't:chat.notAMember' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: member
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: member
+            target: { testid: composer-input }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/room-leave-back.spec.ts
+
     - id: web.channels.room.forbidden-cold-room
       title: A refused room that this device never cached leaves for home with the same notice
       type: permission

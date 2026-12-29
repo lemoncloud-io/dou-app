@@ -58,6 +58,8 @@ so that the room, settings, the home list and place channel management cannot di
 ### Observe from the cache, register sync separately
 
 The read path is always `repository.observe*` — a subscription to the local cache, never a fetch.
+The one exception is a refusal: when the server refuses a room `useChannel` holds, it calls
+`channel.refreshOne` once, and the answer still reaches the screen through the cache.
 Keeping the cache fresh is a second, separate act:
 
 | Hook                 | Observes                                             | Registers                                                                          |

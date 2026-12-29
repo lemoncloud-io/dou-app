@@ -21,6 +21,7 @@ jest.mock('@chatic/runtime-react', () =>
 );
 
 const observeItem = jest.fn();
+const refreshOne = jest.fn();
 const unsubscribe = jest.fn();
 
 let emit: (item: DomainChannel | null) => void = () => undefined;
@@ -30,11 +31,12 @@ const channelRow = (fields: Partial<DomainChannel> = {}): DomainChannel =>
 
 beforeEach(() => {
     jest.clearAllMocks();
-    (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({ channel: { observeItem } });
+    (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({ channel: { observeItem, refreshOne } });
     (runtime.session.useSessionIdentity as jest.Mock).mockReturnValue({ userId: 'me' });
     (runtime.sync.useChannelSync as jest.Mock).mockReturnValue(undefined);
     (runtime.sync.isChannelRefused as jest.Mock).mockReturnValue(false);
     (runtime.sync.subscribeRefusedChannels as jest.Mock).mockImplementation(() => () => undefined);
+    refreshOne.mockResolvedValue(undefined);
     observeItem.mockImplementation((_id, cb) => {
         emit = cb;
         return unsubscribe;
@@ -285,6 +287,53 @@ describe('useChannel', () => {
 
             await waitFor(() => expect(result.current.channel?.id).toBe('ch-1'));
             expect(result.current.isForbidden).toBe(false);
+        });
+
+        describe('asks for the roster a refusal has to be read with', () => {
+            let refuse: () => void = () => undefined;
+            beforeEach(() => {
+                (runtime.sync.subscribeRefusedChannels as jest.Mock).mockImplementation(listener => {
+                    const hear = refuse;
+                    refuse = () => {
+                        hear();
+                        (runtime.sync.isChannelRefused as jest.Mock).mockReturnValue(true);
+                        listener();
+                    };
+                    return () => undefined;
+                });
+            });
+            afterEach(() => (refuse = () => undefined));
+
+            it('once, when a room it holds is refused', () => {
+                renderHook(() => useChannel('ch-1'));
+                act(() => emit(channelRow({ sid: 'site-1' })));
+                expect(refreshOne).not.toHaveBeenCalled();
+
+                act(() => refuse());
+                act(() => emit(channelRow({ sid: 'site-1', memberIds: ['you'] })));
+
+                expect(refreshOne.mock.calls).toEqual([['ch-1', 'site-1']]);
+            });
+
+            it('keeps the room when that read fails', async () => {
+                refreshOne.mockRejectedValue(new Error('offline'));
+                const { result } = renderHook(() => useChannel('ch-1'));
+                act(() => emit(channelRow({ sid: 'site-1' })));
+
+                await act(async () => refuse());
+
+                expect(result.current.channel?.id).toBe('ch-1');
+                expect(result.current.isForbidden).toBe(false);
+            });
+
+            it('not for a room it does not hold', () => {
+                renderHook(() => useChannel('ch-1'));
+                act(() => emit(null));
+
+                act(() => refuse());
+
+                expect(refreshOne).not.toHaveBeenCalled();
+            });
         });
 
         it('does not call a seeded room refused before the cache answers', () => {

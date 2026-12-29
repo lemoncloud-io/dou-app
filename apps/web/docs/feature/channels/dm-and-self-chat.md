@@ -576,7 +576,9 @@ from it, with a feed that failed to load. The refusal waits only until the cache
 that holds no such room and a server that refused it together send the reader home. The channel read
 still answers for a room I left (below), so the row can come back before the refusal does; then the
 refusal together with a roster that no longer lists me sends the reader home, in a group too
-(`isRefusedNonMember`). A group roster alone never does, because it can be cut short. Without a refusal,
+(`isRefusedNonMember`). The roster on this device can be old, because a room that has been quiet is
+polled only every few minutes, so `useChannel` reads the channel once as soon as a room it holds is
+refused. If that read fails the room stays. A group roster alone never does, because it can be cut short. Without a refusal,
 offline included, the row stays on screen.
 
 **The refusal does not come from the channel read, because that one succeeds.** Measured 2026-09-21
@@ -603,7 +605,12 @@ comes back into their list simply because the read succeeded.
 Three properties to keep in mind before touching it. The record is made on the **first** refusal,
 from the failure policy rather than `onStopped`, which needs two and arrives a poll later. A
 successful view of the same channel **clears** it, so a re-invite that restores the join is not
-fought by a stale "no", and an account change clears all of them. And it is **not** `isError`: a
+fought by a stale "no", and an account change clears all of them. A view whose roster leaves me out
+is no such success and keeps the record: a group I left on another device still answers the channel
+read, and it used to stay open until the next list sync when that answer came after the refusal. (A roster of
+100, the server's cap, may be cut short and still clears it.) The record also goes about 30 seconds
+after the last screen watching the room is gone, its home row included, so somebody invited back later is
+asked about afresh, not turned away. And it is **not** `isError`: a
 device that is merely offline gets `transient`, records nothing, and keeps the load-error screen —
 telling that person they are not in the conversation would be a lie.
 

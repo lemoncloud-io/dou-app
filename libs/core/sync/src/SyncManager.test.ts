@@ -543,6 +543,56 @@ describe('SyncManager', () => {
         expect(isChannelRefused('ch-1')).toBe(false);
     });
 
+    describe('a refusal lasts as long as the watch that could correct it', () => {
+        const refusedAndLeft = () => {
+            const syncManager = createManager('channel');
+            bindSlot(RELAY, makeClient('relay'));
+            const dispose = syncManager.registerChannel('ch-1');
+            recordRefusedChannel('ch-1');
+            recordRefusedChannel('ch-2');
+            dispose();
+            return syncManager;
+        };
+
+        it('forgets it when the grace ends, so a re-invited member is not turned away on the next visit', () => {
+            refusedAndLeft();
+
+            jest.advanceTimersByTime(UNREGISTER_GRACE_MS - 1);
+            expect(isChannelRefused('ch-1')).toBe(true);
+
+            jest.advanceTimersByTime(1);
+            expect(isChannelRefused('ch-1')).toBe(false);
+            expect(isChannelRefused('ch-2')).toBe(true);
+        });
+
+        it('keeps it while the room is open again', () => {
+            refusedAndLeft().registerChannel('ch-1');
+
+            jest.advanceTimersByTime(UNREGISTER_GRACE_MS * 2);
+
+            expect(isChannelRefused('ch-1')).toBe(true);
+        });
+
+        it('forgets it when a rebound slot drops the grace entry early', () => {
+            refusedAndLeft();
+
+            bindSlot(RELAY, makeClient('relay-2'));
+
+            expect(isChannelRefused('ch-1')).toBe(false);
+        });
+
+        it('keeps it when a chat target of the same id is retired', () => {
+            const syncManager = createManager('chat');
+            bindSlot(RELAY, makeClient('relay'));
+            recordRefusedChannel('ch-1');
+
+            syncManager.registerChat('ch-1')();
+            jest.advanceTimersByTime(UNREGISTER_GRACE_MS);
+
+            expect(isChannelRefused('ch-1')).toBe(true);
+        });
+    });
+
     describe('updateLocalSnapshot', () => {
         it("hands the snapshot to the runtime of the selected cloud's slot by default", () => {
             const syncManager = createManager('chat');

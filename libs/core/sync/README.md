@@ -107,7 +107,8 @@ Each entry is tagged with the `cid` and `uid` it was registered under:
 - **cid** — the cloud the target belongs to: the partition its plan writes into and the slot whose runtime runs it. A caller may name it; the default is the cloud the **session has selected** at registration, because that is the cloud whose rows the registering screen renders. It is fixed for the entry's life. A switch pre-applies the selection before the incoming slot is bound, so the home screen registers the incoming cloud's targets while the outgoing slot is still the active one — those targets simply wait for their own slot (or start at once, when that cloud already holds a background slot). That default is only right if a screen never renders one cloud's rows under another's selection, so the apps' list hooks hand out only the selected cloud's rows, filtered at render: the observer reset that swaps the list runs in an effect, one render after the selection moves, and in that render a row would register its id under the incoming cloud — whose background slot is already up to receive it. (Tagged with the active socket's cid instead, a cloud place once ran `place.get` on the relay, which answers `404 not found @doGet(sites/…)` since the relay has no such site.) A word that is not a cloud id (`'relay'`, `'cloud'`, empty) throws before anything is recorded.
 - **uid** — when the caller names the cloud, the uid this account has **in that cloud** (`getUidInCloud(cid)`: the relay token's for the relay, otherwise the token that cloud's socket signs with, falling back to the identity recorded when it was issued), because every cloud gives the account its own uid. When the caller names none, the **session's** uid: such a caller built the target from the session — `join` ids used to be `<channel>@<session uid>` in the apps, which now name the cloud instead — and the two agree whenever the selected cloud is the committed one. In a switch window they do not (the session still has the outgoing cloud's uid), and the session tag is what retires that registration at the commit instead of letting its stale id outlive it. An account change **retires** the targets whose cloud no longer knows the account by that uid, rather than merely refusing to restart them. Guest-to-social promotion re-authenticates the _same_ socket, so no slot notification fires and nothing else notices; the running targets keep polling ids built from the guest's uid and the server answers each with `403 not allowed to read join`. Waiting for the hook to unmount is not enough either, because the grace below holds for 30 seconds. The retirement is immediate and bypasses the grace on purpose — the grace exists to survive a screen transition re-registering the _same_ target, and after an account change the ids are different ones. A target with a null uid is never started, and the mismatch warning is logged once per instance, because a poll-rate log is a flood.
 
-Remembered channel refusals (`refusedChannels`) are cleared when the **session's** uid changes. A
+Remembered channel refusals (`refusedChannels`) are cleared when the **session's** uid changes; what clears a single one is in
+[Constraints](#constraints-worth-knowing). A
 refusal is keyed by channel id alone, and ids repeat across clouds and accounts; the session uid
 changes with both, so it is the one signal that covers them.
 
@@ -414,7 +415,14 @@ that finished before it began; it sends its own.
   beside `stopAfter`. A plan-level policy also wins over a scheduler-level one: if a scheduler-level
   failure policy is ever added, the channel plan would silently ignore it. Only `gone` is recorded; a
   dead socket says nothing about membership. A refusal is cleared when the channel answers (a re-invite
-  makes the room readable again) and on a session uid change, and the snapshot array it publishes is
+  makes the room readable again) and on a session uid change. An answer whose roster leaves this account
+  out does not clear it: the server still answers `channel.get` for a group somebody left, and clearing
+  there would undo the `403` of `channel.sync-users` whenever the channel answered second. No roster, an
+  empty one, or one at the server's cap of 100, which may be cut short, says nothing about membership, so
+  it clears; a poll that answers first can therefore keep a full group left elsewhere open until the next list sync. A refusal also
+  goes when a cloud's last watch of the channel is retired, after its grace or at a slot rebind: nobody is asking about the room any
+  more, so a re-invite could not correct it, and the next visit would be turned away before it could ask.
+  The snapshot array it publishes is
   the same instance until the set changes so it can serve as a `useSyncExternalStore` snapshot.
 - **An incoming delete is a write, not a removal.** `hidden: true` is what a delete is, matching what
   the user's own delete does: removing the row would let it return on the next sync and the screen

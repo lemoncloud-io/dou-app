@@ -81,6 +81,36 @@ const useRemovableRoom = (backend: FakeBackend, removal: Removal): void => {
     });
 };
 
+const useRoomLeftElsewhere = (backend: FakeBackend): { leaveElsewhere: () => void; roomReads: () => number } => {
+    const room = groupRoom('leave');
+    const handlers = roomsSocket(backend, [room]);
+    let left = false;
+    let roomReads = 0;
+    let membershipRefused: () => void = () => undefined;
+    const membershipRefusal = new Promise<void>(resolve => (membershipRefused = resolve));
+    const isLeftRoom = (data: unknown): boolean => left && joinTargetOf(data).channelId === ROOM_ID;
+    backend.useSocket({
+        ...handlers,
+        'channel.sync-users': (data, frame) => {
+            if (!isLeftRoom(data)) return handlers['channel.sync-users'](data, frame);
+            setTimeout(membershipRefused, 300);
+            throw new SocketRefusal(`403 FORBIDDEN - not a member of channel[${ROOM_ID}]`);
+        },
+        'channel.get': async (data, frame) => {
+            if (joinTargetOf(data).channelId === ROOM_ID) roomReads += 1;
+            if (!isLeftRoom(data)) return handlers['channel.get'](data, frame);
+            await membershipRefusal;
+            return { ...room.channel, memberIds: [MINA.uid], memberNo: 1, updatedAt: GUEST.createdAt + 1 };
+        },
+    });
+    return {
+        leaveElsewhere: () => {
+            left = true;
+        },
+        roomReads: () => roomReads,
+    };
+};
+
 const openSettings = async (page: Page): Promise<void> => {
     await expect(messageInRoom(page, FIRST_MESSAGE)).toBeVisible();
     await page.getByRole('button', { name: 'Room settings' }).click();
@@ -167,3 +197,40 @@ for (const removal of ['leave', 'delete'] as const) {
         await evidence.shot(`Back onto the room after the ${removal}: one line, then home`);
     });
 }
+
+test('a room left on another device sends its reader home, whichever answer comes last', async ({
+    page,
+    backend,
+    evidence,
+}) => {
+    const { leaveElsewhere } = useRoomLeftElsewhere(backend);
+    await page.goto('/');
+    await expect(roomRow(page, ROOM_NAME)).toBeVisible();
+
+    leaveElsewhere();
+    await roomRow(page, ROOM_NAME).click();
+
+    await expect(page.getByText("You're not in this conversation.", { exact: true })).toBeVisible();
+    await expect(home(page)).toBeVisible();
+    await expect.poll(() => currentPath(page)).toBe('/');
+    await expect(composer(page)).toHaveCount(0);
+    await evidence.shot('Opening a room left on another device: one line, then home');
+});
+
+test('a room left on another device closes at once, though its row has long stopped polling often', async ({
+    page,
+    backend,
+}) => {
+    test.slow();
+    const { leaveElsewhere, roomReads } = useRoomLeftElsewhere(backend);
+    await page.goto('/');
+    await expect(roomRow(page, ROOM_NAME)).toBeVisible();
+    await expect.poll(roomReads, { timeout: 25_000 }).toBeGreaterThanOrEqual(4);
+
+    leaveElsewhere();
+    await roomRow(page, ROOM_NAME).click();
+
+    await expect(page.getByText("You're not in this conversation.", { exact: true })).toBeVisible();
+    await expect(home(page)).toBeVisible();
+    await expect(composer(page)).toHaveCount(0);
+});
