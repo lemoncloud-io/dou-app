@@ -7,10 +7,16 @@ import type {
 import type { MyInviteView, UserProfile$ } from '@lemoncloud/chatic-backend-api';
 import type { UserListDeviceView, UserUnlinkDeviceView } from '@lemoncloud/chatic-sockets-lib';
 import type { DomainListResult, DomainPlaceMember, DomainUser } from '@chatic/data-model';
-import type { IJoinLocalDataSource, IPlaceLocalDataSource, IUserLocalDataSource } from '@chatic/data-local';
+import type {
+    IChannelLocalDataSource,
+    IJoinLocalDataSource,
+    IPlaceLocalDataSource,
+    IUserLocalDataSource,
+} from '@chatic/data-local';
 import type { IUserSocketDataSource, UserInviteBatchPayload } from '@chatic/data-api';
 import type { AdminEndpointOptions, IUserHttpDataSource } from '@chatic/data-api';
 import type { IProfileRepository } from './ProfileRepository';
+import { dropsDepartedMembers, JOIN_ANSWER_MARGIN_MS, roomRevisionOf } from './roomMembership';
 import { isForeignContext } from './scopeGuards';
 import type { DataContext, DataContextProvider } from './types';
 import { BaseRepository, type DisposableRepository } from './types';
@@ -45,6 +51,7 @@ export interface IUserRepository extends DisposableRepository {
     requestInvite(payload: UserInviteInput): Promise<MyInviteView>;
     requestInviteBatch(payload: UserInviteBatchPayload): Promise<MyInviteView[]>;
     syncChannelUsers(payload: ChannelSyncUsersInput): Promise<number>;
+    forgetChannelMember(channelId: string, userId: string): Promise<void>;
     refreshList(query: ChatUsersInput): Promise<void>;
     listPlaceMembers(query: PlaceMembersQuery): Promise<PlaceMembersResult>;
     listDevices(): Promise<UserListDeviceView>;
@@ -81,7 +88,8 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         contextProvider: DataContextProvider,
         private readonly options?: UserRepositoryOptions,
         private readonly userHttpDataSource?: IUserHttpDataSource,
-        private readonly profileRepository?: Pick<IProfileRepository, 'syncProfilesOf'>
+        private readonly profileRepository?: Pick<IProfileRepository, 'syncProfilesOf'>,
+        private readonly channelLocalDataSource?: Pick<IChannelLocalDataSource, 'cacheRead'>
     ) {
         super(contextProvider);
     }
@@ -232,14 +240,61 @@ export class UserRepository extends BaseRepository implements IUserRepository {
     public async syncChannelUsers(payload: ChannelSyncUsersInput): Promise<number> {
         const requestContext = this.getRequestContext();
         const normalizedContext = this.getNormalizedContext(requestContext);
-        const remote = await this.userSocketDataSource.syncChannelUsers(payload, normalizedContext);
+        const channelId = payload.channelId ?? '';
+        const ask = async () => {
+            const revision = roomRevisionOf(requestContext, channelId);
+            const remote = await this.userSocketDataSource.syncChannelUsers(payload, normalizedContext);
+            return { remote, isCurrent: revision === roomRevisionOf(requestContext, channelId) };
+        };
+        let answer = await ask();
+        if (!answer.isCurrent) answer = await ask();
+        const { remote, isCurrent } = answer;
 
         await this.userLocalDataSource.cacheWriteMany(remote.users.map(withAnsweredWorkEmail), requestContext);
         if (remote.joins.length > 0) {
             await this.joinLocalDataSource.cacheWriteMany(remote.joins, requestContext);
         }
+        const namesCaller = !requestContext.uid || remote.ids.includes(requestContext.uid);
+        if (channelId && isCurrent && remote.ids.length > 0 && namesCaller) {
+            await this.settleChannelMembers(channelId, remote.ids, remote.syncedAt, requestContext);
+        }
 
         return remote.syncedAt;
+    }
+
+    public async forgetChannelMember(channelId: string, userId: string): Promise<void> {
+        const requestContext = this.getRepositoryContext();
+        const channel = await this.channelLocalDataSource?.cacheRead(channelId, requestContext);
+        if (!dropsDepartedMembers(channel)) return;
+        await this.userLocalDataSource.cacheLeaveChannel(userId, channelId, requestContext);
+    }
+
+    private async settleChannelMembers(
+        channelId: string,
+        memberIds: string[],
+        answeredAt: number,
+        context: DataContext
+    ): Promise<void> {
+        const channel = await this.channelLocalDataSource?.cacheRead(channelId, context);
+        const keepDeparted = !dropsDepartedMembers(channel);
+        await this.userLocalDataSource.cacheSetChannelMembers(channelId, memberIds, { keepDeparted }, context);
+        if (keepDeparted) return;
+
+        const members = new Set(memberIds);
+        const joins = (await this.joinLocalDataSource.cacheReadList({ channelId }, context))?.list ?? [];
+        const departed = joins.filter(
+            join =>
+                join.userId &&
+                join.joined !== 0 &&
+                !members.has(join.userId) &&
+                (join.updatedAt ?? 0) + JOIN_ANSWER_MARGIN_MS <= answeredAt
+        );
+        if (departed.length > 0) {
+            await this.joinLocalDataSource.cacheDeleteMany(
+                departed.map(join => join.id),
+                context
+            );
+        }
     }
 
     public async listPlaceMembers({

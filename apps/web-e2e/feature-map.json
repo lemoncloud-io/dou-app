@@ -16,6 +16,7 @@
             "emoji-sheet.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
+            "room-reinvite-left-member.spec.ts",
             "room-search.spec.ts",
             "send-feedback.spec.ts",
             "chaos/offline-send.spec.ts",

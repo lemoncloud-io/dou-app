@@ -83,7 +83,8 @@ const buildRepositories = (
         socketDataSources.channel,
         localDataSources.channel,
         localDataSources.chat,
-        context
+        context,
+        localDataSources.user
     );
     const outbox =
         options?.outbox ?? createStateOutbox({ specs: STATE_SPECS, transport: createImmediateTransport(graph) });
@@ -114,7 +115,8 @@ const buildRepositories = (
             context,
             options?.user,
             httpDataSources?.user,
-            profile
+            profile,
+            localDataSources.channel
         ),
         webhook: new WebhookRepository(socketDataSources.webhook, context),
         syncMeta: new SyncMetaRepository(localDataSources.syncMeta, context),

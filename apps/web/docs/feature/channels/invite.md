@@ -115,9 +115,10 @@ holds — one sync target per candidate on the **list** cadence (`LIST_PROFILE_S
 not the room's 20s, with a one-shot read for each candidate the cache is missing.
 
 The list is held until the channel rows are in: the target's `memberIds` arrive with them, and a list
-that showed first would offer people already in the room. The target's roster, the second exclusion,
-is read from the user cache only — unlike desktop, which refreshes it alongside the list; the web
-issues no roster requests on either path.
+that showed first would offer people already in the room. Those `memberIds` decide who is left out. The
+target's roster in the user cache is used only when the row names nobody: it may still hold somebody who
+left while the room was not open on this device, and leaving them out would make them impossible to
+invite again. The web issues no roster requests on either path.
 
 Confirming calls `inviteChannel({ channelId, userIds })` once. The repository owns the optimistic
 membership write and its rollback, so the screen only reports the outcome, and the settings list

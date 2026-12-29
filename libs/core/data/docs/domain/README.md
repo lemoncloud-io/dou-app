@@ -11,7 +11,7 @@ because the local data source, the repositories and both apps ask the same quest
 - **View → domain happens once**, in `mappers.ts`; repositories and local data sources consume domain models without mapping again. A mapper's input may already carry domain-only fields (re-read cache rows), so those are optional reads.
 - **A channel's `lastChat$` is not read.** The last message, and so when a room last moved, belongs to the chat cache; folding a server summary into the channel would give one channel two answers.
 - **A join's read cursor falls back to the view's `chatNo`**, because `JoinView` carries no `readNo`; without it every server-mapped join reported 0.
-- **A user record's embedded `$join` is read, not carried.** A user is global (one row per user, `channelIds` unioned across channels), so a per-channel cursor on it would be wrong for every other channel; the cursor goes to the join cache.
+- **A user record's embedded `$join` is read, not carried.** A user is global (one row per user; `channelIds` unioned across channels by a write, and narrowed only by `cacheSetChannelMembers` and `cacheLeaveChannel`), so a per-channel cursor on it would be wrong for every other channel; the cursor goes to the join cache.
 - **A place member's picture arrives as `photo` and is moved to `thumbnail`**, the field every surface reads; the place profile, when there is one, lives in the profile cache and wins over these.
 - **A channel's place** is its top-level `sid`, then `$.sid`, then the context's. A cloud 1:1 never takes the context's: it belongs to the place the server stamped on it, which its id names when the answer carries no field (`isCloudDm`, [domains.md](../repositories/domains.md#channel)). `#` is the server's "no place" and reads as empty.
 

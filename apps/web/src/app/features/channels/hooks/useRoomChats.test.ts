@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 
 import { runtime, type DomainChat } from '@chatic/runtime-react';
 
@@ -41,6 +41,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({
         user: {
+            cacheRead: async (id: string) => (id === 'u-left' ? { id, name: 'Bob' } : null),
             observeList: (_query: unknown, cb: (result: unknown) => void) => {
                 cb({ list: [{ id: 'u1', name: 'Alice' }] });
                 return () => undefined;
@@ -73,6 +74,16 @@ describe('useChats — the web room over the feed core', () => {
         expect(second.chatNo).toBe(2);
         expect(second.isOwner).toBe(true);
         expect(second.isSystem).toBe(false);
+    });
+
+    it('names an author who has left the room by their own record', async () => {
+        useChatFeed.mockReturnValue(
+            feed({ chats: [chat({ id: 'a', chatNo: 1, ownerId: 'u-left', stereo: 'user', createdAtMs: 100 })] })
+        );
+
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        await waitFor(() => expect(result.current.messages[0].ownerName).toBe('Bob'));
     });
 
     it("hides my own system rows and keeps other people's", () => {

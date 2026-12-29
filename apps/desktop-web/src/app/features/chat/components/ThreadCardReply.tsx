@@ -28,7 +28,7 @@ export const ThreadCardReply = ({ channel, root, rootNo, onSettled }: ThreadCard
     const channelId = channel.id ?? '';
     const cid = channel.cid || RELAY_CLOUD_ID;
     const viewer = useMessageViewer(channel);
-    const { members } = useChannelMembers(channelId, channel.ownerId);
+    const { members } = useChannelMembers(channelId, channel.ownerId, channel.memberIds);
     const mentionables = useMentionables(members, viewer, channel);
     const record = useMyThreadsStore(s => s.record);
     const { sendMessage } = useChatMutations();

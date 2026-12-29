@@ -178,19 +178,24 @@ export const createSyncPlans = (slot: SlotKey): DomainSyncPlan[] => {
             new JoinSyncPlan({
                 ...KEEP_SNAPSHOT_ON_RECONNECT,
                 onUpdate: (_target, view) => {
-                    const { join } = getRepositories();
-                    persist('join update', () => join.cacheWrite(toDomainJoin(view, getContext())));
+                    const { join, user } = getRepositories();
+                    const row = toDomainJoin(view, getContext());
+                    persist('join update', () => join.cacheWrite(row));
+                    if (row.joined === 0 && (row.joinedNo || row.reason) && row.channelId && row.userId) {
+                        persist('member drop', () => user.forgetChannelMember(row.channelId, row.userId));
+                    }
                 },
                 onRemove: target => {
                     const { id } = target;
                     if (!id) return;
-                    const { join, chat } = getRepositories();
+                    const { join, chat, user } = getRepositories();
                     persist('join remove', () => join.cacheDelete(id));
 
                     const separator = id.lastIndexOf('@');
                     if (separator <= 0) return;
                     const channelId = id.slice(0, separator);
                     const userId = id.slice(separator + 1);
+                    if (userId) persist('member drop', () => user.forgetChannelMember(channelId, userId));
                     if (userId && userId === getContext().uid) {
                         persist('chat clear on leave', () => chat.cacheClearByChannelId(channelId));
                     }

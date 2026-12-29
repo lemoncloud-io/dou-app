@@ -14,9 +14,15 @@ import {
     type DomainChannelListPayload,
     type DomainListResult,
 } from '@chatic/data-model';
-import type { IChannelLocalDataSource, IChatLocalDataSource, LocalDataSourceContextOverride } from '@chatic/data-local';
+import type {
+    IChannelLocalDataSource,
+    IChatLocalDataSource,
+    IUserLocalDataSource,
+    LocalDataSourceContextOverride,
+} from '@chatic/data-local';
 import type { IChannelSocketDataSource } from '@chatic/data-api';
 import { forgetChannelCoverage } from './feedCoverage';
+import { dropsDepartedMembers, noteRoomChange } from './roomMembership';
 import type { DataContext, DataContextProvider } from './types';
 import { BaseRepository, type DisposableRepository } from './types';
 
@@ -82,7 +88,8 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
         private readonly channelSocketDataSource: IChannelSocketDataSource,
         private readonly channelLocalDataSource: IChannelLocalDataSource,
         private readonly chatLocalDataSource: IChatLocalDataSource,
-        contextProvider: DataContextProvider
+        contextProvider: DataContextProvider,
+        private readonly userLocalDataSource?: Pick<IUserLocalDataSource, 'cacheLeaveChannel'>
     ) {
         super(contextProvider);
     }
@@ -305,6 +312,7 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
 
         try {
             const domain = await this.channelSocketDataSource.inviteChannel(payload, normalizedContext);
+            noteRoomChange(requestContext, channelId);
             const memberIds = unionIds(domain.memberIds ?? existing?.memberIds, invitedIds);
             await this.channelLocalDataSource.cacheWrite({ ...domain, memberIds }, requestContext);
             return { ...domain, memberIds };
@@ -329,11 +337,13 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
         try {
             const domain = await this.channelSocketDataSource.leaveChannel(payload, normalizedContext);
             if (!isSelfLeave && channelId) {
+                noteRoomChange(requestContext, channelId);
                 const memberIds = ChannelRepository.withoutMember(
                     domain.memberIds ?? existing?.memberIds,
                     payload.userId as string
                 );
                 await this.channelLocalDataSource.cacheWrite({ ...domain, memberIds }, requestContext);
+                await this.dropCachedMember({ ...existing, ...domain }, payload.userId as string, requestContext);
             }
             if (isSelfLeave && channelId) await this.purgeChatHistory(channelId, requestContext);
             return domain;
@@ -369,16 +379,30 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
     ): Promise<void> {
         for (const channelId of new Set(channelIds.filter(Boolean))) {
             try {
+                noteRoomChange(requestContext, channelId);
                 const existing = await this.channelLocalDataSource.cacheRead(channelId, requestContext);
                 if (!existing) continue;
                 const memberIds = ChannelRepository.withoutMember(existing.memberIds, userId);
                 await this.channelLocalDataSource.cacheWrite({ id: channelId, memberIds }, requestContext);
+                await this.dropCachedMember(existing, userId, requestContext);
             } catch (error) {
                 logger.warn('CACHE', '[ChannelRepository] a removed member could not be dropped from a roster', {
                     error,
                     data: { channelId, userId },
                 });
             }
+        }
+    }
+
+    private async dropCachedMember(channel: DomainChannel, userId: string, context: DataContext): Promise<void> {
+        if (!dropsDepartedMembers(channel)) return;
+        try {
+            await this.userLocalDataSource?.cacheLeaveChannel(userId, channel.id, context);
+        } catch (error) {
+            logger.warn('CACHE', '[ChannelRepository] a removed member is still cached in a room', {
+                error,
+                data: { channelId: channel.id, userId },
+            });
         }
     }
 

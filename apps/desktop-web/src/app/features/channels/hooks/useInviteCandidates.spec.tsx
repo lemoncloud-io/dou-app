@@ -103,16 +103,27 @@ describe('useInviteCandidates', () => {
             expect(refreshList.mock.calls.map(([query]) => query.channelId)).toEqual(['ch-target']);
         });
 
-        it("leaves out the target's members from both the record and its roster, and me under either id", async () => {
+        it("leaves out the target's members by the record, though the roster still holds one who left", async () => {
             channels = [{ id: 'ch-target', name: 'lemoncloud', memberIds: ['u-record'] }];
-            rostersByChannel = { 'ch-target': [{ id: 'u-roster' }] };
+            rostersByChannel = { 'ch-target': [{ id: 'u-record' }, { id: 'u-left' }] };
             placeList([
                 { id: 'me' },
                 { id: 'me-in-cloud' },
                 { id: 'u-record' },
-                { id: 'u-roster' },
+                { id: 'u-left' },
                 { id: 'u-free', name: 'Free' },
             ]);
+
+            const { result } = renderHook(() => useInviteCandidates('ch-target'));
+
+            await waitFor(() => expect(result.current.isLoading).toBe(false));
+            expect(result.current.candidates.map(c => c.id)).toEqual(['u-left', 'u-free']);
+        });
+
+        it("leaves out the target's roster when the record names no members", async () => {
+            channels = [{ id: 'ch-target', name: 'lemoncloud' }];
+            rostersByChannel = { 'ch-target': [{ id: 'u-roster' }] };
+            placeList([{ id: 'u-roster' }, { id: 'u-free' }]);
 
             const { result } = renderHook(() => useInviteCandidates('ch-target'));
 
