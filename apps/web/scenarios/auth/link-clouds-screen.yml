@@ -87,7 +87,7 @@ scenarios:
             path: /mypage
       expect:
           - actor: second-device
-            target: { testid: mypage-secondary-device }
+            target: { testid: mypage-paired }
             assert: { visible: true }
           - actor: second-device
             target: { testid: device-only-move-row }

@@ -257,6 +257,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
+      note: The mark as read button of the action bar stands for selection mode. The cancel button cannot, because its name is also part of the undo button on the toast.
       actors: [owner, member]
       seed: chatting
       given:
@@ -306,7 +307,7 @@ scenarios:
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
-            target: { role: button, name: 't:notifications.inbox.cancel' }
+            target: { role: button, name: 't:notifications.inbox.markReadNone' }
             assert: { count: 0 }
           - actor: owner
             target: { role: heading, name: 't:notifications.inbox.title' }

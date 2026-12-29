@@ -614,7 +614,7 @@ scenarios:
             target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
       expect:
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { visible: true }
             within_ms: 5000
           - actor: invitee
@@ -1067,7 +1067,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: member
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { count: 0 }
           - actor: member
             target: { testid: composer-input }
@@ -1652,7 +1652,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 15000
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { count: 0 }
 
     - id: web.invite.accept.reopen-declined-link

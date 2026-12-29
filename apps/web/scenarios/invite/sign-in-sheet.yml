@@ -45,7 +45,7 @@ scenarios:
             assert: { count: 0 }
             within_ms: 15000
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { visible: true }
             within_ms: 15000
       e2e:
@@ -79,7 +79,7 @@ scenarios:
             assert: { count: 0 }
             within_ms: 15000
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { visible: true }
             within_ms: 15000
       e2e:
@@ -123,7 +123,7 @@ scenarios:
             assert: { count: 0 }
             within_ms: 15000
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { visible: true }
             within_ms: 15000
           - actor: invitee
@@ -166,7 +166,7 @@ scenarios:
             target: { role: button, name: 't:inviteAccept.acceptWithoutSignIn' }
             assert: { visible: true }
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { count: 0 }
 
     - id: web.invite.sign-in-sheet.already-joined-account
@@ -197,7 +197,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 15000
           - actor: member
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { count: 0 }
           - actor: member
             target: { testid: composer-input }
@@ -293,7 +293,7 @@ scenarios:
             target: { role: button, name: 't:inviteAccept.signInSheet.google' }
       expect:
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { visible: true }
             within_ms: 15000
           - actor: invitee
