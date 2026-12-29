@@ -829,7 +829,7 @@ scenarios:
           - actor: owner
             do: type a message
             target: { testid: composer-input }
-            input: 'visit${run}'
+            input: 'visit${run} message'
           - actor: owner
             do: send it
             target: { testid: composer-send }
@@ -845,7 +845,7 @@ scenarios:
             target: { role: button, name: 't:chat.search.otherRooms' }
           - actor: owner
             do: open the message result of the self chat in the search results
-            target: { text: 'visit${run}' }
+            target: { text: 'visit${run} message' }
       expect:
           - actor: owner
             target: { testid: composer-input }

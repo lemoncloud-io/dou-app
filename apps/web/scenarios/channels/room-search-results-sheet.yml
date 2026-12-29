@@ -40,7 +40,7 @@ scenarios:
           - actor: owner
             do: type a message
             target: { testid: composer-input }
-            input: 'pick${run}'
+            input: 'pick${run} message'
           - actor: owner
             do: send it
             target: { testid: composer-send }
@@ -62,7 +62,7 @@ scenarios:
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
-            target: { text: 'pick${run}' }
+            target: { text: 'pick${run} message' }
             assert: { visible: true }
           - actor: owner
             target: { testid: room-search-nav }
