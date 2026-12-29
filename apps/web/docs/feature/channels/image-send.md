@@ -318,7 +318,8 @@ background the card does not show.
 In the grid (`usePhotoPicker`) picks keep their order across albums; one page loads at a time, and a
 page that lands after the album changed is dropped. Denied access opens a settings prompt instead of an
 empty grid. Limited access adds an "add photos" tile, right after the camera in the grid and last in the
-recent row; it opens the system selection sheet and the photos re-list after it closes. No line of text
+recent row; it opens the system selection sheet and the photos re-list after it closes, the open
+grid first; a recent row that cannot be read again keeps the photos it had. No line of text
 explains the limit: the tile sits where the missing photos would be.
 
 **The grid's footer.** It slides up from below when the first item is picked and back down when the
