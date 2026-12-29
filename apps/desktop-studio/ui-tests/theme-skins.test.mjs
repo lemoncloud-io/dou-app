@@ -116,3 +116,9 @@ test('a preset or an edited token over the skin is pointed out', async () => {
     assert.ok((await mount({ ...chosen, tokens: { '--primary': '0 0% 0%' } })).text().includes('covers the skin'));
     assert.equal((await mount()).button('Export'), undefined);
 });
+
+test('the token list says it holds the colours of the app, not of the skin', async () => {
+    const chosen = { skin: 'blackbean', skins: { blackbean: skin } };
+    assert.ok((await mount(chosen)).text().includes('without the skin'));
+    assert.ok(!(await mount()).text().includes('without the skin'));
+});

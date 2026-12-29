@@ -56,6 +56,7 @@ const TEXT = {
         replaceYes: '바꿔 쓰기',
         replaceNo: '취소',
         covered: '아래 프리셋이나 바꾼 토큰이 스킨 위에 덮여 있다. 스킨만 보려면 초기화한다.',
+        underSkin: '아래 값은 스킨을 뺀 앱의 기본 색이다. 여기서 바꾼 값은 스킨 위에 덮인다.',
     },
     en: {
         title: 'Theme',
@@ -113,6 +114,8 @@ const TEXT = {
         replaceYes: 'Replace',
         replaceNo: 'Cancel',
         covered: 'A preset or changed token below covers the skin. Reset to see the skin alone.',
+        underSkin:
+            'The values below are the app’s own colours, without the skin. A value you change goes on top of the skin.',
     },
 };
 
@@ -164,7 +167,7 @@ const skinSection = ({ k, T, context, theme, tokens, swatchOf }) => {
     const swatches = skin => {
         const colors = skin.dark && !skin.light ? { ...tokens.dark, ...named(skin.dark) } : named(skin.light);
         return swatchOf({
-            '--primary': colors['--brand'] ?? tokens.light['--brand'],
+            '--primary': colors['--primary'] ?? tokens.light['--primary'],
             '--background': colors['--background'] ?? tokens.light['--background'],
         });
     };
@@ -359,6 +362,7 @@ export const render = async (container, context) => {
         ...skinSection({ k, T, context, theme, tokens, swatchOf }),
         el('h2', {}, T.presets),
         presets,
+        (theme.skins || {})[theme.skin] ? el('p', { class: 'note muted' }, T.underSkin) : '',
         ...T.groups.flatMap(([title, names]) => [
             el('h2', {}, title),
             el('div', { class: 'card tokens' }, names.map(tokenRow)),
