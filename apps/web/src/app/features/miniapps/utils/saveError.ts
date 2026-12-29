@@ -1,5 +1,5 @@
 import { miniAppSaveProblemOf, type MiniAppSaveProblem } from '@chatic/runtime-react';
-import { MINI_APP_LINK_LIMIT, MINI_APP_LINK_NAME_MAX } from '@chatic/mini-app-protocol';
+import { MINI_APP_LINK_NAME_MAX } from '@chatic/mini-app-protocol';
 
 export interface MiniAppSaveError {
     field: 'name' | 'url';
@@ -18,7 +18,7 @@ const BY_PROBLEM: Record<MiniAppSaveProblem, Omit<MiniAppSaveError, 'values'>> =
 
 const errorFor = (problem: MiniAppSaveProblem): MiniAppSaveError => {
     const { field, key } = BY_PROBLEM[problem];
-    return { field, key, values: { max: field === 'name' ? MINI_APP_LINK_NAME_MAX : MINI_APP_LINK_LIMIT } };
+    return { field, key, values: field === 'name' ? { max: MINI_APP_LINK_NAME_MAX } : {} };
 };
 
 export const saveErrorOfProblem = (problem: MiniAppSaveProblem): MiniAppSaveError => errorFor(problem);

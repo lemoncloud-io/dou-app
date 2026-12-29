@@ -234,18 +234,19 @@ Nothing is sent to the server, which keeps only the registered name, address and
 - **Who may be here.** The cloud's owner, read from positive evidence only: the cloud is in the
   account's owned catalog. Until the catalog has answered the screen waits, so an owner is not
   bounced; once it has, anyone else is sent back to `/miniapps`.
-- **The list card** is headed "<cloud>'s mini apps" and "n / 10". Each row is the name (with its chip),
+- **The list card** is headed "<cloud>'s mini apps" and the number of mini apps. Each row is the name (with its chip),
   the host, and a switch for whether members see it. The switch sends `updateMiniApp(id, { enabled })`;
   it shows the asked-for state and takes no other press while the change is out — it stays
   focusable, and the row says it is busy (`aria-busy`), so focus is not dropped mid-toggle — and a
   refused change falls back and says "Couldn't change it". A held mini app's switch is locked off and says why. Pressing
   the row opens its edit sheet.
-- **Add a mini app** ("Up to 10") is drawn while the cloud has fewer than 10.
+- **Add a mini app** is drawn once the list has loaded, however many there are. The web keeps no cap:
+  a server that has one refuses the save, and the sheet shows that under the address (`tooMany`).
 - **Every write that succeeds is written into the list query from its answer** — added to the end,
   replaced by id, or dropped — rather than reading the list again. A write first cancels a read of the
   list still in flight, which would otherwise land after it with the list as it was.
 - **The hub's "add a mini app"** arrives as location state `{ add: true }`: the add sheet opens once
-  the owner is known and the list has room, and the state is taken off the history entry as it is
+  the owner is known and the list has loaded, and the state is taken off the history entry as it is
   used, so going back to that entry does not open it again.
 
 ## The sheet
@@ -266,7 +267,7 @@ helper reads the `name` and `code` that survive that. The message goes under its
 | `nameTooLong` | name    | Names can be up to 30 characters.                              |
 | `invalidUrl`  | address | Enter an https address without a port or sign-in details.      |
 | `hubUrl`      | address | The mini app home opens on its own. Enter a different address. |
-| `tooMany`     | address | Each cloud can have up to 10 mini apps.                        |
+| `tooMany`     | address | This cloud can't take any more mini apps.                      |
 | `notAllowed`  | address | Only the person who added this mini app can change it.         |
 | anything else | address | Couldn't save. Please try again.                               |
 
@@ -285,6 +286,6 @@ The copy says the list is seen by everyone in the cloud.
   moves or removes them.
 - Reordering and search.
 - What the icon grid's design also draws and the server cannot keep yet: a detail screen, favourites,
-  uploaded images and descriptions, a private mini app, and paging past the cap of 10.
+  uploaded images and descriptions, and a private mini app.
 - Drawing the bar and menu over a running mini app, or its loading and failure screens: the native
   shell does ([sub-webview.md](../../../../mobile/docs/webview/sub-webview.md)).

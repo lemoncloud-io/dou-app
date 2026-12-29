@@ -1,5 +1,5 @@
 import { buildMiniAppLaunchParams, MINI_APP_NAME_LIMIT } from './miniAppLaunchParams';
-import { MINI_APP_LINK_LIMIT, MINI_APP_LINK_NAME_MAX } from './miniAppLinks';
+import { MINI_APP_LINK_NAME_MAX } from './miniAppLinks';
 import type { MiniAppLaunchInput } from './miniAppLaunchParams';
 
 const input = (overrides: Partial<MiniAppLaunchInput> = {}): MiniAppLaunchInput => ({
@@ -83,7 +83,7 @@ describe('buildMiniAppLaunchParams', () => {
                 place: { id: 'place-1', name: long },
                 user: { id: 'uid-1', placeNick: long },
                 isOwner: true,
-                miniApps: Array.from({ length: MINI_APP_LINK_LIMIT }, (_, i) => ({
+                miniApps: Array.from({ length: 10 }, (_, i) => ({
                     id: `00000000-0000-4000-8000-00000000000${i}`,
                     name: '\u0001'.repeat(MINI_APP_LINK_NAME_MAX),
                     url: `https://${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(57)}/`,
@@ -93,6 +93,22 @@ describe('buildMiniAppLaunchParams', () => {
         );
         expect(JSON.stringify(params).length).toBeLessThanOrEqual(16 * 1024);
         expect(params.cloud.name).toHaveLength(MINI_APP_NAME_LIMIT);
+        expect(params.miniApps).toHaveLength(10);
+    });
+
+    it('drops mini apps from the end when a long list would pass 16 KiB', () => {
+        const miniApps = Array.from({ length: 400 }, (_, i) => ({
+            id: `app-${i}`,
+            name: 'n'.repeat(MINI_APP_LINK_NAME_MAX),
+            url: `https://shop-${i}.example/`,
+        }));
+
+        const params = buildMiniAppLaunchParams({ ...input(), miniApps }, 'firstParty');
+
+        const kept = params.miniApps ?? [];
+        expect(JSON.stringify(params).length).toBeLessThanOrEqual(16 * 1024);
+        expect(kept.length).toBeGreaterThan(100);
+        expect(kept.map(app => app.id)).toEqual(miniApps.slice(0, kept.length).map(app => app.id));
     });
 
     it('cuts a long name on a character, not inside a surrogate pair', () => {

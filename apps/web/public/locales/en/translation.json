@@ -3114,9 +3114,8 @@
             }
         },
         "add": "Add a mini app",
-        "addHint": "Up to {{max}}",
         "listTitle": "{{cloud}}'s mini apps",
-        "count": "{{count}} / {{max}}",
+        "count": "{{count}}",
         "manageNote": "Turning one off removes it from members' list. A mini app an admin put on hold can't be turned on until the hold is lifted.",
         "switchLabel": "Show {{name}} to members",
         "switchLabelHeld": "{{name}} — on hold, can't be turned on",
@@ -3145,7 +3144,7 @@
             "nameTooLong": "Names can be up to {{max}} characters.",
             "invalidUrl": "Enter an https address without a port or sign-in details.",
             "hubUrl": "The mini app home opens on its own. Enter a different address.",
-            "tooMany": "Each cloud can have up to {{max}} mini apps.",
+            "tooMany": "This cloud can't take any more mini apps.",
             "notAllowed": "Only the person who added this mini app can change it.",
             "failed": "Couldn't save. Please try again."
         },

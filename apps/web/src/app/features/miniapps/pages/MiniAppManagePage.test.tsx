@@ -146,26 +146,19 @@ describe('MiniAppManagePage — the switch', () => {
 });
 
 describe('MiniAppManagePage — adding', () => {
-    it('offers the add row while the cloud has room', async () => {
-        await show(Array.from({ length: 9 }, (_, i) => miniApp(`app${i}`)));
+    it('offers the add row however many mini apps there are', async () => {
+        await show(Array.from({ length: 11 }, (_, i) => miniApp(`app${i}`)));
 
         expect(screen.getByRole('button', { name: /miniApps\.add/ })).toBeTruthy();
     });
 
-    it('offers no add row at ten', async () => {
-        await show(Array.from({ length: 10 }, (_, i) => miniApp(`app${i}`)));
-
-        expect(screen.queryByRole('button', { name: /miniApps\.add/ })).toBeNull();
-    });
-
-    it('opens no add sheet at ten, even when the hub asked', async () => {
+    it('opens the add sheet past ten when the hub asked', async () => {
         await show(
             Array.from({ length: 10 }, (_, i) => miniApp(`app${i}`)),
             { add: true }
         );
 
-        await waitFor(() => expect(mockRepo.listMiniApps).toHaveBeenCalled());
-        expect(screen.queryByText('miniApps.sheet.addTitle')).toBeNull();
+        expect(await screen.findByText('miniApps.sheet.addTitle')).toBeTruthy();
     });
 
     it('adds a mini app and lists what the relay stored, without reading the list again', async () => {
@@ -198,16 +191,16 @@ describe('MiniAppManagePage — adding', () => {
 
         await fillAndSubmit({ name: 'Hub', url: 'https://apps.chatic.io/tools' });
 
-        expect(await screen.findByText('miniApps.error.hubUrl:10')).toBeTruthy();
+        expect(await screen.findByText('miniApps.error.hubUrl')).toBeTruthy();
         expect(mockRepo.addMiniApp).not.toHaveBeenCalled();
     });
 
     it.each([
         ['nameMissing', 'miniApps.sheet.nameLabel', 'miniApps.error.nameMissing:30'],
         ['nameTooLong', 'miniApps.sheet.nameLabel', 'miniApps.error.nameTooLong:30'],
-        ['invalidUrl', 'miniApps.sheet.urlLabel', 'miniApps.error.invalidUrl:10'],
-        ['hubUrl', 'miniApps.sheet.urlLabel', 'miniApps.error.hubUrl:10'],
-        ['tooMany', 'miniApps.sheet.urlLabel', 'miniApps.error.tooMany:10'],
+        ['invalidUrl', 'miniApps.sheet.urlLabel', 'miniApps.error.invalidUrl'],
+        ['hubUrl', 'miniApps.sheet.urlLabel', 'miniApps.error.hubUrl'],
+        ['tooMany', 'miniApps.sheet.urlLabel', 'miniApps.error.tooMany'],
     ])('shows the %s refusal under its field', async (code, field, message) => {
         mockRepo.addMiniApp.mockRejectedValue(bridged(code));
         await show([ON]);

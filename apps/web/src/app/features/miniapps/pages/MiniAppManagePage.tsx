@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import type { DomainMiniApp } from '@chatic/runtime-react';
-import { MINI_APP_LINK_LIMIT } from '@chatic/mini-app-protocol';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Switch } from '@chatic/design-system-components-mobile';
 import { MenuCard } from '@chatic/design-system-patterns-mobile';
@@ -29,7 +28,7 @@ export const MiniAppManagePage = () => {
     const { edit } = editor;
     const location = useLocation();
     const navigate = useNavigate();
-    const canAdd = !miniApps.isLoading && !miniApps.isError && apps.length < MINI_APP_LINK_LIMIT;
+    const canAdd = !miniApps.isLoading && !miniApps.isError;
 
     const addAsked = useRef((location.state as MiniAppManageState | null)?.add === true);
     useEffect(() => {
@@ -53,7 +52,7 @@ export const MiniAppManagePage = () => {
                     title={
                         <span className="flex justify-between">
                             <span>{t('miniApps.listTitle', { cloud: cloudName })}</span>
-                            <span>{t('miniApps.count', { count: apps.length, max: MINI_APP_LINK_LIMIT })}</span>
+                            <span>{t('miniApps.count', { count: apps.length })}</span>
                         </span>
                     }
                 >
@@ -79,9 +78,6 @@ export const MiniAppManagePage = () => {
                             className="flex min-h-14 w-full items-center gap-2 px-4 text-left active:bg-muted/50"
                         >
                             <span className="flex-1 text-[16px] text-foreground">{t('miniApps.add')}</span>
-                            <span className="text-[14px] text-description">
-                                {t('miniApps.addHint', { max: MINI_APP_LINK_LIMIT })}
-                            </span>
                             <IconChevronRight className="size-[18px] text-description" />
                         </button>
                     </MenuCard>

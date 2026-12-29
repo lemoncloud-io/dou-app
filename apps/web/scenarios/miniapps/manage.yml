@@ -387,8 +387,8 @@ scenarios:
           - actor: owner
             do: press the Escape key to close the sheet
 
-    - id: web.miniapps.manage.no-add-at-ten
-      title: With ten mini apps the add row is not shown
+    - id: web.miniapps.manage.add-row-at-ten
+      title: With ten mini apps the add row is still shown
       type: boundary
       priority: P1
       status: blocked
@@ -406,12 +406,12 @@ scenarios:
             do: 'add ten mini apps one after another through the add row, named Ten 1 ${run} to Ten 10 ${run}, each with the same https address'
       expect:
           - actor: owner
-            target: { text: { t: miniApps.count, vars: { count: 10, max: 10 } } }
+            target: { text: { t: miniApps.count, vars: { count: 10 } } }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
             target: { text: 't:miniApps.add' }
-            assert: { count: 0 }
+            assert: { visible: true }
       cleanup:
           - actor: owner
             do: open the management screen
@@ -470,13 +470,13 @@ scenarios:
             assert: { visible: true }
             within_ms: 10000
 
-    - id: web.miniapps.manage.count-of-ten
-      title: The header shows n / 10
+    - id: web.miniapps.manage.count
+      title: The header shows how many mini apps there are
       type: boundary
       priority: P2
       status: blocked
       blocked_by: env
-      note: The n / 10 count exists only in the list version of the screen. Local and dev builds draw the icon grid (feature.miniApp.tabV2), so it needs a run with that flag off.
+      note: The count exists only in the list version of the screen. Local and dev builds draw the icon grid (feature.miniApp.tabV2), so it needs a run with that flag off.
       actors: [owner]
       seed: base
       given:
@@ -501,7 +501,7 @@ scenarios:
             target: { role: button, name: 't:miniApps.sheet.submitAdd' }
       expect:
           - actor: owner
-            target: { text: { t: miniApps.count, vars: { count: 1, max: 10 } } }
+            target: { text: { t: miniApps.count, vars: { count: 1 } } }
             assert: { visible: true }
             within_ms: 5000
       cleanup:
@@ -515,8 +515,8 @@ scenarios:
             do: delete it
             target: { role: button, name: 't:miniApps.sheet.remove' }
 
-    - id: web.miniapps.manage.hub-add-ignored-at-ten
-      title: "With ten mini apps the hub's add request opens no sheet"
+    - id: web.miniapps.manage.hub-add-at-ten
+      title: "With ten mini apps the hub's add request still opens the sheet"
       type: boundary
       priority: P2
       status: blocked
@@ -542,7 +542,7 @@ scenarios:
             within_ms: 5000
           - actor: owner
             target: { role: dialog, name: 't:miniApps.sheet.addTitle' }
-            assert: { count: 0 }
+            assert: { visible: true }
 
     - id: web.miniapps.manage.no-second-press-while-sending
       title: Save takes no second press while a change is being sent

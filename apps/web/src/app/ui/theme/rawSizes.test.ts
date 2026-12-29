@@ -25,7 +25,7 @@ const LEFT: Record<string, Counts> = {
     'apps/web/src/app/features/help': [8, 0, 0],
     'apps/web/src/app/features/home': [37, 8, 3],
     'apps/web/src/app/features/invite': [49, 3, 1],
-    'apps/web/src/app/features/miniapps': [49, 14, 0],
+    'apps/web/src/app/features/miniapps': [48, 14, 0],
     'apps/web/src/app/features/mypage': [117, 13, 6],
     'apps/web/src/app/features/notifications': [10, 0, 0],
     'apps/web/src/app/features/onboarding': [7, 0, 0],
