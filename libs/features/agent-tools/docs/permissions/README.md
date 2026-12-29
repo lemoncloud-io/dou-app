@@ -29,4 +29,6 @@ before the first post, and the person's "don't ask again" keeps the approval.
   session's place (`apps/cli` does, from `readSession`).
 - Writes spend the rate budget (`rate_limited` past `perMinute` or `perHour`); a write refused for its tier or room
   spends nothing. Reads have a fixed higher budget.
-- `message_send`, `thread_reply` and `mention_send` send the text exactly as given; they add no marker.
+- `message_send`, `thread_reply` and `mention_send` send the text exactly as given; they add no marker. `image_send`
+  adds none either, but the chat trims the spaces around the text of an image message.
+- `image_send` opens a file only after the gate allowed the write.
