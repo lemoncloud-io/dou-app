@@ -346,7 +346,7 @@ export const usePhoneVerify = ({
         if (isExpired || awaitingSwitch || submittedOtpRef.current === otp) return;
         submittedOtpRef.current = otp;
         void (mode === 'link' ? handleVerifyStep() : handleConfirm());
-    }, [otp]);
+    }, [otp, isExpired]);
 
     const handleDevBypass = async () => {
         if (!isDevBuild() || !sentWith || isBusy) return;

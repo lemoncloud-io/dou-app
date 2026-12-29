@@ -882,3 +882,112 @@ describe('PhoneVerifyScreen — a code typed while a resend is in flight', () =>
         expect(onVerified).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('PhoneVerifyScreen — a code typed after expiry while a resend is in flight', () => {
+    beforeEach(() => {
+        jest.resetAllMocks();
+        jest.useFakeTimers();
+        seedCountry();
+        mockLinkedSocial = 'unknown';
+        (isDevBuild as jest.Mock).mockReturnValue(false);
+    });
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    const codeField = () => screen.getByPlaceholderText('phoneVerify.codePlaceholder');
+    const proveOf = (mode: 'login' | 'link') => (mode === 'link' ? mockVerify : mockConfirmPhoneLogin);
+
+    const expire = async (mode: 'login' | 'link', { submitted, left }: { submitted?: string; left?: string } = {}) => {
+        mockSend.mockResolvedValueOnce({ sent: true, expiredAt: Date.now() + 2_000 });
+        const props = renderScreen({ mode });
+        typePhone();
+        await submitSend();
+        if (submitted) {
+            proveOf(mode).mockRejectedValueOnce(new Error('403 FORBIDDEN - wrong code'));
+            await pasteOtp(submitted);
+        }
+        await act(async () => {
+            jest.advanceTimersByTime(3_000);
+        });
+        if (left) await pasteOtp(left);
+        proveOf(mode).mockClear();
+        return props;
+    };
+
+    const pressResend = async () => {
+        let resolve: (value: unknown) => void = () => undefined;
+        let reject: (error: Error) => void = () => undefined;
+        mockSend.mockImplementationOnce(
+            () =>
+                new Promise((yes, no) => {
+                    resolve = yes;
+                    reject = no;
+                })
+        );
+        await act(async () => {
+            fireEvent.click(screen.getByText('phoneVerify.resend'));
+        });
+        return {
+            answer: () => act(async () => resolve({ sent: true, expiredAt: FUTURE_EXPIRY() })),
+            refuse: () => act(async () => reject(new Error('500 INTERNAL'))),
+        };
+    };
+
+    const settle = () =>
+        act(async () => {
+            jest.advanceTimersByTime(3_000);
+        });
+
+    it.each(['login', 'link'] as const)('%s: checks the new code once when the answer lifts the expiry', async mode => {
+        await expire(mode, { submitted: '111111' });
+        const { answer } = await pressResend();
+        let finish: (value: unknown) => void = () => undefined;
+        proveOf(mode).mockImplementationOnce(() => new Promise(resolve => (finish = resolve)));
+        await pasteOtp('222222');
+        expect(proveOf(mode)).not.toHaveBeenCalled();
+        await answer();
+        await settle();
+
+        expect(proveOf(mode)).toHaveBeenCalledTimes(1);
+        expect(proveOf(mode).mock.calls[0][1]).toBe('222222');
+        expect(codeField()).toHaveValue('222222');
+        expect(screen.getByRole('button', { name: 'phoneVerify.resend' })).toBeDisabled();
+
+        await act(async () => finish(mode === 'link' ? { linkable: true } : { isNew: false }));
+        expect(proveOf(mode)).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['login', 'link'] as const)('%s: does not send a code that was already submitted', async mode => {
+        await expire(mode, { submitted: '111111' });
+        const { answer } = await pressResend();
+        await pasteOtp('11');
+        await pasteOtp('111111');
+        await answer();
+        await settle();
+
+        expect(codeField()).toHaveValue('111111');
+        expect(proveOf(mode)).not.toHaveBeenCalled();
+    });
+
+    it.each(['login', 'link'] as const)('%s: empties a full code left from before, without sending it', async mode => {
+        await expire(mode, { left: '333333' });
+        const { answer } = await pressResend();
+        await answer();
+        await settle();
+
+        expect(codeField()).toHaveValue('');
+        expect(proveOf(mode)).not.toHaveBeenCalled();
+    });
+
+    it.each(['login', 'link'] as const)('%s: sends nothing when the resend fails', async mode => {
+        await expire(mode);
+        const { refuse } = await pressResend();
+        await pasteOtp('222222');
+        await refuse();
+        await settle();
+
+        expect(codeField()).toHaveValue('222222');
+        expect(proveOf(mode)).not.toHaveBeenCalled();
+    });
+});

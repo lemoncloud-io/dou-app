@@ -109,7 +109,8 @@ the answer reaches the app. The answer empties the field only if nobody typed in
 was pressed. That is judged by the change event, not by the value: a new code may have the same digits.
 When the typed code is kept, its error line and the record that it was already submitted are kept too,
 so the answer neither hides a refusal nor sends the code twice. A check that started meanwhile keeps
-running, and both resend controls stay disabled until the answer, even when that check ends first. A
+running. A code typed after the timer ran out waits for the answer: once that lifts the expiry it is
+proved once, unless it is the code already submitted. Both resend controls stay disabled until the answer, even when that check ends first. A
 failed resend leaves the field alone.
 
 A client-side cap of five stops the call before the server is asked, and raises a dialog whose copy
