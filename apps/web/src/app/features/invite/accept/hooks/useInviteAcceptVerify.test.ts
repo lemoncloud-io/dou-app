@@ -228,3 +228,69 @@ describe('useInviteAcceptVerify — going back after a failure', () => {
         expect(result.current.fields.phoneError).toBe('');
     });
 });
+
+describe('useInviteAcceptVerify — a code typed while a resend is in flight', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        seedPhoneCountry('KR');
+        (isDevBuild as jest.Mock).mockReturnValue(false);
+        mockSendInviteAcceptCode.mockResolvedValue({ expiredAt: Date.now() + 180_000 });
+    });
+
+    const resendHeld = async (origin: 'resend' | 'extend' = 'resend') => {
+        const { result } = renderVerify();
+        await sendCode(result);
+        act(() => result.current.fields.onOtpChange('111111'));
+        const reply = { resolve: (_: unknown) => undefined as void, reject: (_: Error) => undefined as void };
+        mockSendInviteAcceptCode.mockImplementationOnce(
+            () => new Promise((resolve, reject) => Object.assign(reply, { resolve, reject }))
+        );
+        act(() => result.current.fields.onResend(origin));
+        expect(result.current.fields.isBusy).toBe(true);
+        const answer = () => act(async () => reply.resolve({ expiredAt: Date.now() + 180_000 }));
+        const refuse = () => act(async () => reply.reject(new Error('Network Error')));
+        return { result, answer, refuse };
+    };
+
+    it('empties the field when it was left alone', async () => {
+        const { result, answer } = await resendHeld();
+        await answer();
+
+        expect(result.current.fields.otp).toBe('');
+        expect(result.current.fields.isBusy).toBe(false);
+    });
+
+    it.each([
+        ['a new code', 'resend', '222222'],
+        ['part of a new code', 'resend', '22'],
+        ['a new code with the same digits', 'resend', '111111'],
+        ['a new code after Extend', 'extend', '222222'],
+    ] as const)('keeps %s', async (_, origin, typed) => {
+        const { result, answer } = await resendHeld(origin);
+        act(() => result.current.fields.onOtpChange(typed));
+        await answer();
+
+        expect(result.current.fields.otp).toBe(typed);
+        expect(result.current.submit.disabled).toBe(typed.length !== 6);
+    });
+
+    it('starts over with each resend', async () => {
+        const { result, answer } = await resendHeld();
+        act(() => result.current.fields.onOtpChange('222222'));
+        await answer();
+        await act(async () => result.current.fields.onResend('resend'));
+
+        expect(result.current.fields.otp).toBe('');
+    });
+
+    it('leaves the field as it is when the resend fails, typed in or not', async () => {
+        const untouched = await resendHeld();
+        await untouched.refuse();
+        expect(untouched.result.current.fields.otp).toBe('111111');
+
+        const typed = await resendHeld();
+        act(() => typed.result.current.fields.onOtpChange('222222'));
+        await typed.refuse();
+        expect(typed.result.current.fields.otp).toBe('222222');
+    });
+});
