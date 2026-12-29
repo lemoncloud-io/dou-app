@@ -140,7 +140,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                                 )}
                             >
                                 <span className="min-w-0 overflow-hidden">
-                                    <span className="block whitespace-nowrap pl-2 text-[13px] font-medium leading-[14px] tracking-[-0.39px] text-foreground">
+                                    <span className="block whitespace-nowrap pl-2 text-caption font-medium leading-[14px] tracking-[-0.39px] text-foreground">
                                         {item.label}
                                     </span>
                                 </span>
@@ -150,7 +150,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                                     aria-hidden="true"
                                     data-badge-at={isActive ? 'capsule' : 'icon'}
                                     className={cn(
-                                        'absolute flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-notice px-1 text-[10px] font-semibold leading-none text-notice-foreground',
+                                        'absolute flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-notice px-1 text-micro font-semibold leading-none text-notice-foreground',
                                         !quietMarks.has(markKey(item, 'badge')) && cn(MARK_IN, 'zoom-in-50'),
                                         isActive ? 'right-0 top-0' : 'left-[42px] top-[calc(50%-18px)]'
                                     )}

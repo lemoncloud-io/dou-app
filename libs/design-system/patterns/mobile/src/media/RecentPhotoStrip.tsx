@@ -102,7 +102,7 @@ export const RecentPhotoStrip = ({
                     aria-busy={view.skeletons > 0 || undefined}
                     className={cn('flex w-full flex-col gap-1', className)}
                 >
-                    <div className="flex items-center gap-3 px-4 py-3.5 text-[16px] font-semibold leading-[1.5] tracking-[-0.08px]">
+                    <div className="flex items-center gap-3 px-4 py-3.5 text-body font-semibold leading-[1.5] tracking-[-0.08px]">
                         <span className="min-w-0 flex-1 truncate text-foreground">{title}</span>
                         <button
                             type="button"
@@ -125,7 +125,7 @@ export const RecentPhotoStrip = ({
                                     aria-pressed={pickable ? isPicked : undefined}
                                     onClick={() => (onToggle ? onToggle(photo.id) : onSelect?.(photo.id))}
                                     disabled={pickable && full && !isPicked}
-                                    className="relative size-[90px] shrink-0 overflow-hidden rounded-[12px] bg-muted disabled:cursor-not-allowed"
+                                    className="relative size-[90px] shrink-0 overflow-hidden rounded-lg bg-muted disabled:cursor-not-allowed"
                                 >
                                     <PreviewImage src={photo.src} />
                                     {photo.kind === 'video' && <VideoMark durationMs={photo.durationMs} />}
@@ -136,7 +136,7 @@ export const RecentPhotoStrip = ({
                                                 aria-hidden
                                                 className="absolute right-1 top-[3px] flex size-6 items-center justify-center rounded-full border border-primary bg-primary"
                                             >
-                                                <span className="w-[18px] text-center text-[13px] font-semibold leading-[15px] tracking-[-0.455px] text-black">
+                                                <span className="w-[18px] text-center text-caption font-semibold leading-[15px] tracking-[-0.455px] text-black">
                                                     {order}
                                                 </span>
                                             </span>
@@ -155,17 +155,17 @@ export const RecentPhotoStrip = ({
                                 key={`place-${view.photos.length + i}`}
                                 aria-hidden
                                 data-recent-placeholder=""
-                                className="size-[90px] shrink-0 rounded-[12px] bg-muted motion-safe:animate-pulse"
+                                className="size-[90px] shrink-0 rounded-lg bg-muted motion-safe:animate-pulse"
                             />
                         ))}
                         {onAdd && !waiting && (
                             <button
                                 type="button"
                                 onClick={onAdd}
-                                className="flex size-[90px] shrink-0 flex-col items-center justify-center gap-1 rounded-[12px] bg-muted px-2 text-description"
+                                className="flex size-[90px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg bg-muted px-2 text-description"
                             >
                                 <IconPlus className="size-6" aria-hidden />
-                                <span className="text-[13px] font-medium leading-[1.4]">{addLabel}</span>
+                                <span className="text-caption font-medium leading-[1.4]">{addLabel}</span>
                             </button>
                         )}
                     </div>

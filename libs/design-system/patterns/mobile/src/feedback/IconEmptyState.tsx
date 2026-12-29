@@ -25,8 +25,10 @@ export const IconEmptyState = ({ icon, title, description, actionLabel, onAction
             {icon}
         </span>
         <span aria-hidden className="h-2" />
-        <p className="text-[17px] font-bold text-brand-ink dark:text-foreground">{title}</p>
-        {description && <p className="whitespace-pre-line text-[14px] leading-[1.5] text-description">{description}</p>}
+        <p className="text-heading font-bold text-brand-ink dark:text-foreground">{title}</p>
+        {description && (
+            <p className="whitespace-pre-line text-footnote leading-[1.5] text-description">{description}</p>
+        )}
         {actionLabel && onAction && (
             <OutlineButton size="md" onClick={onAction} className="mt-3">
                 {actionLabel}

@@ -285,7 +285,7 @@ export const DocumentViewer = ({ open, name, status, pages, onClose, renderFoote
                             >
                                 <IconFileSolid size={32} className="text-white/60" />
                             </span>
-                            <p className="whitespace-pre-line text-[14px] leading-normal text-white/70">
+                            <p className="whitespace-pre-line text-footnote leading-normal text-white/70">
                                 {text.failed}
                             </p>
                         </div>
@@ -293,7 +293,7 @@ export const DocumentViewer = ({ open, name, status, pages, onClose, renderFoote
                     {ready && pages.pageCount > 1 && (
                         <span
                             aria-live="polite"
-                            className="absolute left-1/2 top-[calc(var(--safe-top,0px)+20px)] -translate-x-1/2 text-[15px] font-medium text-white"
+                            className="absolute left-1/2 top-[calc(var(--safe-top,0px)+20px)] -translate-x-1/2 text-callout font-medium text-white"
                         >
                             {current} / {pages.pageCount}
                         </span>

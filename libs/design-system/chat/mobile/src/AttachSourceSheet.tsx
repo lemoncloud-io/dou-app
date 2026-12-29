@@ -36,7 +36,7 @@ const SourceRow = ({ icon, label, onClick }: SourceRowProps) => (
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-control-surface">
                 {icon}
             </span>
-            <span className="min-w-0 flex-1 truncate text-[16px] font-medium leading-[1.294] tracking-[-0.08px] text-foreground">
+            <span className="min-w-0 flex-1 truncate text-body font-medium leading-[1.294] tracking-[-0.08px] text-foreground">
                 {label}
             </span>
         </button>
@@ -59,12 +59,12 @@ export const AttachSourceSheet = ({
             onOpenChange={onOpenChange}
             title={title}
             hideHeader
-            className="rounded-t-[20px] shadow-[0_-2px_6px_rgba(0,0,0,0.12)]"
+            className="rounded-t-panel shadow-dock"
         >
             <div className="flex flex-col pb-8">
                 <p
                     aria-hidden
-                    className="truncate px-4 py-3.5 text-[16px] font-semibold leading-[1.5] tracking-[-0.08px] text-foreground"
+                    className="truncate px-4 py-3.5 text-body font-semibold leading-[1.5] tracking-[-0.08px] text-foreground"
                 >
                     {title}
                 </p>
@@ -81,7 +81,7 @@ export const AttachSourceSheet = ({
                     />
                 </div>
                 {notice && (
-                    <p className="w-full truncate px-5 pt-3 text-center text-[13px] leading-[1.4] tracking-[-0.065px] text-description">
+                    <p className="w-full truncate px-5 pt-3 text-center text-caption leading-[1.4] tracking-[-0.065px] text-description">
                         {notice}
                     </p>
                 )}

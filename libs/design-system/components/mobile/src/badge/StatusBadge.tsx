@@ -17,7 +17,7 @@ const TONE: Record<NonNullable<StatusBadgeProps['variant']>, BadgeProps['tone']>
 
 export const StatusBadge = ({ label, variant = 'owner', className }: StatusBadgeProps) => {
     return (
-        <Badge variant="solid" tone={TONE[variant]} className={cn('px-2 py-0.5 text-[11px] leading-none', className)}>
+        <Badge variant="solid" tone={TONE[variant]} className={cn('px-2 py-0.5 text-micro leading-none', className)}>
             {label}
         </Badge>
     );

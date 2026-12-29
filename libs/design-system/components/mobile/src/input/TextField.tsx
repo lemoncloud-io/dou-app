@@ -57,7 +57,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                     {label && (
                         <label
                             htmlFor={inputId}
-                            className="text-[14px] font-semibold leading-[18px] tracking-[0.07px] text-label"
+                            className="text-footnote font-semibold leading-[18px] tracking-[0.07px] text-label"
                         >
                             {required && (
                                 <span className="text-destructive" aria-hidden>
@@ -70,7 +70,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
 
                     <div
                         className={cn(
-                            'flex w-full items-center gap-1 rounded-[10px] border bg-surface p-3 transition-colors',
+                            'flex w-full items-center gap-1 rounded-md border bg-surface p-3 transition-colors',
                             stateBorder
                         )}
                     >
@@ -86,10 +86,10 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                             aria-invalid={error ? true : undefined}
                             aria-describedby={helperText ? helperId : undefined}
                             onChange={event => onChange(event.target.value)}
-                            className="min-w-0 flex-1 bg-transparent px-1 text-[16px] font-medium leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
+                            className="min-w-0 flex-1 bg-transparent px-1 text-body font-medium leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
                         />
                         {maxLength != null && (
-                            <span className="shrink-0 px-1 text-[13px] font-medium leading-[1.385] tracking-[0.25px] text-label/[0.74]">
+                            <span className="shrink-0 px-1 text-caption font-medium leading-[1.385] tracking-[0.25px] text-label/[0.74]">
                                 {value.length}/{maxLength}
                             </span>
                         )}
@@ -103,7 +103,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                         <p
                             id={helperId}
                             className={cn(
-                                'pl-0.5 text-[12px] leading-[18px]',
+                                'pl-0.5 text-tiny leading-[18px]',
                                 error ? 'text-destructive' : success ? 'text-main-accent' : 'text-description'
                             )}
                         >

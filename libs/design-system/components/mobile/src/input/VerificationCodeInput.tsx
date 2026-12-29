@@ -48,7 +48,7 @@ export const VerificationCodeInput = ({
                     <span
                         key={i}
                         className={cn(
-                            'flex h-14 flex-1 items-center justify-center rounded-[10px] border text-[20px] font-semibold text-foreground',
+                            'flex h-14 flex-1 items-center justify-center rounded-md border text-title font-semibold text-foreground',
                             error
                                 ? 'border-[1.5px] border-destructive'
                                 : isCurrent

@@ -49,7 +49,7 @@ export const PhotoGridTile = ({
                 )}
             >
                 {picked && (
-                    <span className="w-[18px] text-center text-[13px] font-semibold leading-[15px] tracking-[-0.455px] text-black">
+                    <span className="w-[18px] text-center text-caption font-semibold leading-[15px] tracking-[-0.455px] text-black">
                         {order}
                     </span>
                 )}

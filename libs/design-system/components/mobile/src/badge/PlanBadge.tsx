@@ -20,7 +20,7 @@ export const PlanBadge = ({ label, icon, accent = false, className }: PlanBadgeP
             icon={icon ?? <IconPlan className="size-4 text-foreground" />}
             className={cn('py-2.5 pl-2.5 pr-3', className)}
         >
-            <span className="text-[13px] leading-3 tracking-[-0.13px]">{label}</span>
+            <span className="text-caption leading-3 tracking-[-0.13px]">{label}</span>
         </Badge>
     );
 };

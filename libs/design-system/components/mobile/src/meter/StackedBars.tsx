@@ -42,7 +42,7 @@ export const StackedBars = ({
     const max = Math.max(...bars.map(sumOf), 0);
     return (
         <div className={cn('flex flex-col gap-1', className)}>
-            {maxLabel && <span className="text-[11px] leading-4 text-placeholder">{maxLabel}</span>}
+            {maxLabel && <span className="text-micro leading-4 text-placeholder">{maxLabel}</span>}
             <div role="group" aria-label={label} className="flex h-28 items-end gap-[2px] border-b border-control-idle">
                 {bars.map(bar => {
                     const total = sumOf(bar);
@@ -73,7 +73,7 @@ export const StackedBars = ({
                 })}
             </div>
             {barLabels && (
-                <div className="flex gap-[2px] text-[11px] leading-4 text-placeholder">
+                <div className="flex gap-[2px] text-micro leading-4 text-placeholder">
                     {barLabels.map((text, i) => (
                         <span
                             key={i}
@@ -88,7 +88,7 @@ export const StackedBars = ({
                 </div>
             )}
             {axis && (
-                <div className="flex justify-between text-[11px] leading-4 text-placeholder">
+                <div className="flex justify-between text-micro leading-4 text-placeholder">
                     {axis.map((a, i) => (
                         <span key={i}>{a}</span>
                     ))}

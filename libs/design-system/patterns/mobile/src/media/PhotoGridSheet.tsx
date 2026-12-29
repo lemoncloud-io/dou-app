@@ -127,7 +127,7 @@ const PickFooter = ({
                         type="button"
                         onClick={() => onEdit()}
                         disabled={editDisabled || sending}
-                        className="flex h-9 items-center gap-1 text-[15px] font-semibold text-foreground disabled:text-placeholder"
+                        className="flex h-9 items-center gap-1 text-callout font-semibold text-foreground disabled:text-placeholder"
                     >
                         <IconEdit className="size-[18px]" aria-hidden />
                         {editLabel}
@@ -142,7 +142,7 @@ const PickFooter = ({
                         aria-checked={grouped}
                         onClick={() => onGroupedChange(!grouped)}
                         disabled={sending}
-                        className="flex h-9 items-center gap-2 text-[14px] font-medium text-foreground disabled:opacity-50"
+                        className="flex h-9 items-center gap-2 text-footnote font-medium text-foreground disabled:opacity-50"
                     >
                         <Checkbox checked={grouped} interactive={false} size={22} />
                         {groupedLabel}
@@ -431,12 +431,12 @@ export const PhotoGridSheet = ({
                     <span className="relative flex">
                         <IconCameraSolid className={cn(cameraOffLabel && 'opacity-40')} />
                         {cameraOffLabel && (
-                            <span className="absolute -right-7 -top-2 whitespace-nowrap rounded-full bg-media-tile-foreground px-1.5 text-[11px] font-semibold leading-[18px] text-media-tile">
+                            <span className="absolute -right-7 -top-2 whitespace-nowrap rounded-full bg-media-tile-foreground px-1.5 text-micro font-semibold leading-[18px] text-media-tile">
                                 {cameraOffLabel}
                             </span>
                         )}
                     </span>
-                    <span className="text-[14px] font-medium leading-[1.4] tracking-[-0.07px]">{text.camera}</span>
+                    <span className="text-footnote font-medium leading-[1.4] tracking-[-0.07px]">{text.camera}</span>
                 </button>
             );
             continue;
@@ -451,7 +451,7 @@ export const PhotoGridSheet = ({
                     className="absolute flex flex-col items-center justify-center gap-1 bg-muted px-2 text-description"
                 >
                     <IconPlus className="size-7" aria-hidden />
-                    <span className="text-center text-[14px] font-medium leading-tight tracking-[-0.07px]">
+                    <span className="text-center text-footnote font-medium leading-tight tracking-[-0.07px]">
                         {text.add}
                     </span>
                 </button>
@@ -494,7 +494,7 @@ export const PhotoGridSheet = ({
             hideHeader
             liftsSnackbar={false}
             scrollRef={scrollRef}
-            className="h-[calc(90vh-var(--keyboard-height,0px))] rounded-t-[20px] shadow-[0_-2px_6px_rgba(0,0,0,0.12)]"
+            className="h-[calc(90vh-var(--keyboard-height,0px))] rounded-t-panel shadow-dock"
             footer={
                 <SlidingFooter onInsetChange={setFooterInset}>
                     {picked.length > 0 && !albumsOpen ? (
@@ -523,7 +523,7 @@ export const PhotoGridSheet = ({
                         type="button"
                         onClick={onToggleAlbums}
                         aria-expanded={albumsOpen}
-                        className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 text-[16px] font-semibold leading-[1.5] tracking-[-0.08px] text-foreground"
+                        className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 text-body font-semibold leading-[1.5] tracking-[-0.08px] text-foreground"
                     >
                         {albumTitle}
                         <IconChevronDown

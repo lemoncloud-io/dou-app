@@ -36,7 +36,7 @@ export const NotFoundPage = (): JSX.Element => {
                 <h1 className="text-8xl font-bold text-primary">404</h1>
 
                 <div className="space-y-3">
-                    <h2 id="notfound-title" className="text-2xl font-bold text-foreground">
+                    <h2 id="notfound-title" className="text-display leading-8 font-bold text-foreground">
                         {messages.title}
                     </h2>
                     <p className="text-muted-foreground leading-relaxed">{messages.description}</p>
