@@ -144,7 +144,7 @@ export const SettingsPage = () => {
                         title={t('mypage.languageSettings')}
                         trailing={
                             <span className="flex items-center gap-1">
-                                <span className="text-[14px] text-description">{currentLanguageLabel}</span>
+                                <span className="text-footnote text-description">{currentLanguageLabel}</span>
                                 <Chevron />
                             </span>
                         }
@@ -154,7 +154,7 @@ export const SettingsPage = () => {
                         title={t('mypage.fontSettings')}
                         trailing={
                             <span className="flex items-center gap-1">
-                                <span className="text-[14px] text-description">{t(`mypage.font.${font}`)}</span>
+                                <span className="text-footnote text-description">{t(`mypage.font.${font}`)}</span>
                                 <Chevron />
                             </span>
                         }
@@ -165,7 +165,7 @@ export const SettingsPage = () => {
                             title={t('mypage.appIconSettings')}
                             trailing={
                                 <span className="flex items-center gap-1">
-                                    <span className="text-[14px] text-description">{currentIconLabel}</span>
+                                    <span className="text-footnote text-description">{currentIconLabel}</span>
                                     <Chevron />
                                 </span>
                             }
@@ -227,15 +227,15 @@ export const SettingsPage = () => {
                         title={t('mypage.appVersion')}
                         trailing={
                             <span className="flex items-center gap-1">
-                                <span className="text-[14px] text-description">{versionText}</span>
+                                <span className="text-footnote text-description">{versionText}</span>
                                 {showUpdateStatus && (
                                     <>
-                                        <span className="text-[14px] text-description">·</span>
+                                        <span className="text-footnote text-description">·</span>
                                         <span
                                             className={
                                                 updateAvailable
-                                                    ? 'text-[14px] font-medium text-primary'
-                                                    : 'text-[14px] text-description'
+                                                    ? 'text-footnote font-medium text-primary'
+                                                    : 'text-footnote text-description'
                                             }
                                         >
                                             {updateAvailable ? t('mypage.updateAvailable') : t('mypage.upToDate')}

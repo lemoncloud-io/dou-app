@@ -161,30 +161,30 @@ export const InAppCheckoutPage = () => {
             {sandbox && (
                 <p
                     role="status"
-                    className="bg-warning px-4 py-1 text-center text-[13px] font-medium text-warning-foreground"
+                    className="bg-warning px-4 py-1 text-center text-caption font-medium text-warning-foreground"
                 >
                     {t('mypage.subscription.inAppCheckout.sandboxBand')}
                 </p>
             )}
             {IS_DEV && (
-                <p className="px-4 pt-2 text-center text-[12px] text-muted-foreground">
+                <p className="px-4 pt-2 text-center text-tiny text-muted-foreground">
                     {t('mypage.subscription.inAppCheckout.changeInSettings')}
                 </p>
             )}
             <div className="flex flex-col gap-4 px-4 py-5">
                 {signedOut && (
-                    <p role="alert" className="text-[15px] text-muted-foreground">
+                    <p role="alert" className="text-callout text-muted-foreground">
                         {t('mypage.subscription.inAppCheckout.signInRequired')}
                     </p>
                 )}
                 {failure && !signedOut && (
-                    <p role="alert" className="text-[15px] text-destructive">
+                    <p role="alert" className="text-callout text-destructive">
                         {t('mypage.subscription.inAppCheckout.failed')}
                     </p>
                 )}
                 {done ? (
                     <>
-                        <p role="status" className="text-[17px] font-semibold text-foreground">
+                        <p role="status" className="text-heading font-semibold text-foreground">
                             {t('mypage.subscription.inAppCheckout.done')}
                         </p>
                         <Button tone="green" fullWidth onClick={() => navigate(-1)}>
@@ -195,7 +195,7 @@ export const InAppCheckoutPage = () => {
                     session.data && (
                         <>
                             {outcome && (
-                                <p role="alert" className="text-[15px] text-destructive">
+                                <p role="alert" className="text-callout text-destructive">
                                     {t('mypage.subscription.inAppCheckout.notRegistered')}
                                 </p>
                             )}

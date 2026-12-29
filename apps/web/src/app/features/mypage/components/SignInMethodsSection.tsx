@@ -18,7 +18,7 @@ const ICON: Record<SignInMethod, ReactNode> = {
     google: <GoogleIcon />,
     apple: <AppleIcon />,
     phone: (
-        <span aria-hidden className="text-[13px] font-bold text-foreground">
+        <span aria-hidden className="text-caption font-bold text-foreground">
             #
         </span>
     ),
@@ -75,7 +75,7 @@ export const SignInMethodsSection = () => {
                     : t('mypage.accountScreens.signIns.notAttached');
         const trailing =
             state.kind === 'attached' ? (
-                <span className="text-[13px] font-medium text-foreground">
+                <span className="text-caption font-medium text-foreground">
                     {t('mypage.accountScreens.signIns.attached')}
                 </span>
             ) : state.kind === 'attachable' ? (
@@ -110,10 +110,10 @@ export const SignInMethodsSection = () => {
     return (
         <div className="flex flex-col gap-3.5">
             <div className="flex flex-col gap-1 px-1">
-                <p className="break-keep text-[15px] leading-[23px] text-foreground">
+                <p className="break-keep text-callout leading-[23px] text-foreground">
                     {t('mypage.accountScreens.signIns.intro')}
                 </p>
-                <p className="break-keep text-[13px] leading-[19px] text-description">
+                <p className="break-keep text-caption leading-[19px] text-description">
                     {t('mypage.accountScreens.signIns.introHint')}
                 </p>
             </div>

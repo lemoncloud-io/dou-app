@@ -36,7 +36,7 @@ export const PlaceProfilePage = () => {
                     <button
                         type="button"
                         onClick={() => openEdit()}
-                        className="p-2 text-[15px] font-semibold text-foreground"
+                        className="p-2 text-callout font-semibold text-foreground"
                     >
                         {t('workEmail.edit')}
                     </button>
@@ -47,11 +47,11 @@ export const PlaceProfilePage = () => {
                     <runtime.avatar.AvatarSource avatar={avatar}>
                         {src => <ProfileAvatar src={src} alt={name} size={86} />}
                     </runtime.avatar.AvatarSource>
-                    <span className="min-h-[25px] max-w-full truncate text-[18px] font-semibold leading-[1.4] tracking-[-0.18px] text-foreground">
+                    <span className="min-h-[25px] max-w-full truncate text-heading font-semibold leading-[1.4] tracking-[-0.18px] text-foreground">
                         {name}
                     </span>
                     {placeName && (
-                        <span className="max-w-full truncate rounded-full bg-muted px-3 py-1 text-[13px] leading-[1.4] text-description">
+                        <span className="max-w-full truncate rounded-full bg-muted px-3 py-1 text-caption leading-[1.4] text-description">
                             {placeName}
                         </span>
                     )}
@@ -62,13 +62,13 @@ export const PlaceProfilePage = () => {
                 {account?.email && (
                     <MenuCard title={t('workEmail.sectionAccount')}>
                         <div className="flex flex-col gap-0.5 px-4 py-3">
-                            <span className="text-[13px] leading-[1.4] text-description">
+                            <span className="text-caption leading-[1.4] text-description">
                                 {t('workEmail.signupLabel')}
                             </span>
-                            <span className="select-text break-all text-[16px] font-medium leading-[1.4] tracking-[-0.08px] text-foreground">
+                            <span className="select-text break-all text-body font-medium leading-[1.4] tracking-[-0.08px] text-foreground">
                                 {account.email}
                             </span>
-                            <span className="break-keep text-[13px] leading-[1.4] text-description">
+                            <span className="break-keep text-caption leading-[1.4] text-description">
                                 {t('workEmail.signupHint')}
                             </span>
                         </div>

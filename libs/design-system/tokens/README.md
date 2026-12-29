@@ -87,9 +87,9 @@ steps is in [`DESIGN.md`](../../../DESIGN.md). A step added here is also registe
 `libs/design-system/primitives/src/utils/index.ts`, or `cn()` reads `text-footnote` as a colour and keeps two corners.
 
 Two tests in `apps/web/src/app/ui/theme/` hold it: `scale.test.ts` checks the steps, their variables and their
-registration, and `rawSizes.test.ts` counts the sizes still written by hand in each folder. Lower the number there when
-a folder moves to the scale; never raise it. The shared components (`components`, `patterns`, `chat`) have moved: what
-they still write by hand is listed there by file with the reason, such as the round end of a three pixel bar.
+registration, and `rawSizes.test.ts` counts the sizes still written by hand. The screens and the shared components have
+moved. What stays on purpose is listed there by file with the reason, such as the round end of a three pixel bar. The
+few headings of 22px and up and the two 32px corners still to be decided are counted by folder; never raise a number.
 
 ## Motion
 

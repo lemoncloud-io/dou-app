@@ -377,12 +377,12 @@ const Field = ({
                             aria-placeholder={placeholder}
                             aria-multiline
                             placeholder={
-                                <div className="pointer-events-none absolute left-1.5 top-0 text-[16px] leading-[1.45] tracking-[-0.08px] text-description">
+                                <div className="pointer-events-none absolute left-1.5 top-0 text-body leading-[1.45] tracking-[-0.08px] text-description">
                                     {placeholder}
                                 </div>
                             }
                             className={cn(
-                                'min-h-[23px] break-words pl-1.5 text-[16px] leading-[1.45] tracking-[-0.08px] text-foreground outline-none',
+                                'min-h-[23px] break-words pl-1.5 text-body leading-[1.45] tracking-[-0.08px] text-foreground outline-none',
                                 disabled && 'cursor-not-allowed'
                             )}
                         />

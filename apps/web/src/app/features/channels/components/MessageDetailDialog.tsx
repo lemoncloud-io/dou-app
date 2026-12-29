@@ -24,7 +24,7 @@ export const MessageDetailDialog = ({ message, onClose }: MessageDetailDialogPro
             <DialogContent variant="slide-up" hideClose className="flex flex-col gap-0 bg-background">
                 <DialogDescription className="sr-only">View full message content</DialogDescription>
                 <header className="relative flex min-h-[48px] items-center justify-center border-b border-border px-4 py-3">
-                    <DialogTitle className="text-[15px] font-semibold text-foreground">
+                    <DialogTitle className="text-callout font-semibold text-foreground">
                         {t('chat.room.messageDetail')}
                     </DialogTitle>
                     <IconButton
@@ -36,7 +36,7 @@ export const MessageDetailDialog = ({ message, onClose }: MessageDetailDialogPro
                     />
                 </header>
                 <div className="flex-1 overflow-y-auto px-4 py-3">
-                    <p className="whitespace-pre-wrap break-all text-[15px] leading-[1.55] text-foreground">
+                    <p className="whitespace-pre-wrap break-all text-callout leading-[1.55] text-foreground">
                         {message &&
                             (message.hidden ? (
                                 <span className="italic text-muted-foreground">{t('chat.room.deletedMessage')}</span>

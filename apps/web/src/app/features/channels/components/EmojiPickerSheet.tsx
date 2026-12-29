@@ -190,7 +190,7 @@ const EmojiGrid = ({ title, emojis, nameOf, mineKeys, press, sectionKey }: Emoji
                 : undefined
         }
     >
-        <h3 className="flex h-10 items-end px-1 pb-1.5 text-[13px] font-semibold leading-[18px] text-muted-foreground">
+        <h3 className="flex h-10 items-end px-1 pb-1.5 text-caption font-semibold leading-[18px] text-muted-foreground">
             {title}
         </h3>
         <div className="grid grid-cols-7 gap-0.5">
@@ -241,7 +241,7 @@ const EmojiList = memo(({ query, recent, mineKeys, press }: EmojiListProps) => {
                         press={press}
                     />
                 ) : (
-                    <p role="status" className="py-10 text-center text-[15px] text-muted-foreground">
+                    <p role="status" className="py-10 text-center text-callout text-muted-foreground">
                         {t('emoji.noResults')}
                     </p>
                 )}
@@ -407,14 +407,14 @@ const EmojiPickerSheetBody = ({ open, onOpenChange, onPick, tallies }: EmojiPick
                                 onFocus={() => sheetRef.current?.rise()}
                                 aria-label={t('emoji.search')}
                                 placeholder={t('emoji.search')}
-                                className="min-w-0 flex-1 bg-transparent text-[16px] font-medium text-foreground outline-none placeholder:text-muted-foreground"
+                                className="min-w-0 flex-1 bg-transparent text-body font-medium text-foreground outline-none placeholder:text-muted-foreground"
                             />
                         </label>
                         {searching && (
                             <button
                                 type="button"
                                 onClick={() => search('')}
-                                className="h-11 shrink-0 text-[16px] font-medium text-foreground"
+                                className="h-11 shrink-0 text-body font-medium text-foreground"
                             >
                                 {t('common.cancel')}
                             </button>
@@ -462,9 +462,9 @@ const EmojiNameBubble = ({ held }: { held: HeldEmoji }) => {
             aria-hidden
             data-testid="emoji-name-bubble"
             style={{ left: left ?? 0, top: held.y - 6, visibility: left === null ? 'hidden' : 'visible' }}
-            className="pointer-events-none fixed z-[60] flex max-w-[calc(100vw-16px)] -translate-y-full items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 text-sm text-background shadow-lg"
+            className="pointer-events-none fixed z-[60] flex max-w-[calc(100vw-16px)] -translate-y-full items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 text-footnote leading-5 text-background shadow-lg"
         >
-            <span className="text-lg">{held.emoji}</span>
+            <span className="text-heading leading-7">{held.emoji}</span>
             <span className="truncate">{held.name}</span>
         </div>,
         document.body

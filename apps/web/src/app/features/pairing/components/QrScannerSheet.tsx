@@ -100,7 +100,7 @@ export const QrScannerSheet = ({ onCode, onClose, onUnavailable }: QrScannerShee
                 )}
             </div>
             <p
-                className="px-6 py-5 text-center text-[15px] leading-[1.5]"
+                className="px-6 py-5 text-center text-callout leading-[1.5]"
                 role="status"
                 data-testid="pairing-qr-scanner-note"
             >

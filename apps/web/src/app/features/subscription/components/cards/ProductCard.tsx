@@ -39,13 +39,13 @@ export const ProductCard = ({
     const headerContent = (
         <>
             {badge && <span className="flex shrink-0 items-center">{badge}</span>}
-            <span className="min-w-0 flex-1 truncate text-[16px] font-semibold leading-[1.3] tracking-[-0.08px] text-foreground">
+            <span className="min-w-0 flex-1 truncate text-body font-semibold leading-[1.3] tracking-[-0.08px] text-foreground">
                 {name}
             </span>
             {statusLabel && (
                 <span
                     className={cn(
-                        'max-w-[45%] shrink-0 truncate text-right text-[16px] font-semibold leading-[1.3] tracking-[-0.08px]',
+                        'max-w-[45%] shrink-0 truncate text-right text-body font-semibold leading-[1.3] tracking-[-0.08px]',
                         STATUS_TONE_CLASS[statusTone]
                     )}
                 >
@@ -61,8 +61,8 @@ export const ProductCard = ({
     return (
         <div
             className={cn(
-                'flex w-full flex-col rounded-[18px] bg-card px-0.5 py-2',
-                'shadow-[0_2px_6px_rgba(0,0,0,0.08)] dark:border dark:border-border dark:shadow-none',
+                'flex w-full flex-col rounded-bubble bg-card px-0.5 py-2',
+                'shadow-raised dark:border dark:border-border dark:shadow-none',
                 className
             )}
         >
@@ -77,7 +77,7 @@ export const ProductCard = ({
                 {caption && (
                     <div className="flex items-start gap-1">
                         <IconAlert aria-hidden className="mt-px size-[18px] shrink-0 text-description" />
-                        <span className="min-w-0 text-[14px] font-medium leading-[1.4] tracking-[-0.07px] text-description">
+                        <span className="min-w-0 text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-description">
                             {caption}
                         </span>
                     </div>

@@ -98,13 +98,13 @@ export const ThreadFooter = ({
                     end && 'flex-row-reverse'
                 )}
             >
-                <span className="shrink-0 rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold leading-[14px] text-primary-foreground">
+                <span className="shrink-0 rounded-full bg-primary px-1.5 py-px text-micro font-semibold leading-[14px] text-primary-foreground">
                     {t('chat.search.matchInThread')}
                 </span>
                 <HighlightText
                     text={searchMatch.text}
                     query={searchMatch.query}
-                    className="min-w-0 truncate text-[11px] leading-[14px] text-description"
+                    className="min-w-0 truncate text-micro leading-[14px] text-description"
                 />
             </button>
         </div>

@@ -100,7 +100,7 @@ export const InviteConfirmScreen = ({
                     {t(headingKey, { name: inviterName })}
                 </Text>
                 <div
-                    className="flex w-full items-center gap-3 rounded-[16px] border border-card/60 bg-card/45 px-4 py-3.5 dark:border-foreground/10 dark:bg-foreground/10"
+                    className="flex w-full items-center gap-3 rounded-2xl border border-card/60 bg-card/45 px-4 py-3.5 dark:border-foreground/10 dark:bg-foreground/10"
                     data-testid="invite-summary-card"
                 >
                     {toCloud ? (
@@ -109,11 +109,11 @@ export const InviteConfirmScreen = ({
                         <DefaultAvatar size={44} variant={targetKind === 'oneToOne' ? 'user' : 'group'} />
                     )}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <Text as="p" className="truncate text-[15px] font-bold leading-[1.4] text-foreground">
+                        <Text as="p" className="truncate text-callout font-bold leading-[1.4] text-foreground">
                             {cardTitle}
                         </Text>
                         {(cardSubline || timeLeft) && (
-                            <Text as="p" className="truncate text-[13px] leading-[1.4] text-description">
+                            <Text as="p" className="truncate text-caption leading-[1.4] text-description">
                                 {cardSubline}
                                 {cardSubline && timeLeft && ' · '}
                                 {timeLeft && (
@@ -130,7 +130,7 @@ export const InviteConfirmScreen = ({
             <div className="relative z-10 flex shrink-0 flex-col px-5 pb-[calc(var(--safe-bottom,0px)+1.75rem)] pt-3">
                 {onPairedLogout && (
                     <Text
-                        className="mb-4 break-keep text-center text-[14px] font-semibold leading-[1.45] text-foreground"
+                        className="mb-4 break-keep text-center text-footnote font-semibold leading-[1.45] text-foreground"
                         data-testid="invite-paired-session"
                     >
                         {t('inviteAccept.pairedSession.title')}
@@ -138,7 +138,7 @@ export const InviteConfirmScreen = ({
                 )}
                 {showSignIn ? (
                     <div className="flex flex-col gap-2" data-testid="invite-sign-in-first">
-                        <Text className="mb-2 break-keep text-center text-[14px] font-semibold leading-[1.45] text-foreground">
+                        <Text className="mb-2 break-keep text-center text-footnote font-semibold leading-[1.45] text-foreground">
                             {t('inviteAccept.signInFirst.title')}
                         </Text>
                         <Button size="lg" fullWidth disabled={isAccepting} onClick={onSignInAccept}>
@@ -156,7 +156,7 @@ export const InviteConfirmScreen = ({
                         </Button>
                         {phoneCheckNote && (
                             <Text
-                                className="break-keep text-center text-[13px] leading-[1.45] text-description"
+                                className="break-keep text-center text-caption leading-[1.45] text-description"
                                 data-testid="invite-phone-note"
                             >
                                 {t('inviteAcceptVerify.note')}
@@ -176,7 +176,7 @@ export const InviteConfirmScreen = ({
                     <>
                         {phoneCheckNote && !onPairedLogout && (
                             <Text
-                                className="mb-3 break-keep text-center text-[13px] leading-[1.45] text-description"
+                                className="mb-3 break-keep text-center text-caption leading-[1.45] text-description"
                                 data-testid="invite-phone-note"
                             >
                                 {t('inviteAcceptVerify.note')}

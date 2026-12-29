@@ -111,11 +111,11 @@ export const PurchaseDoneDialog = ({
                 >
                     <div className="flex flex-col gap-6 pb-6 pt-4">
                         <div className="flex flex-col items-center gap-2 px-4 text-center">
-                            <h1 className="whitespace-pre-line text-[20px] font-semibold leading-[1.35] text-foreground">
+                            <h1 className="whitespace-pre-line text-title font-semibold leading-[1.35] text-foreground">
                                 {title}
                             </h1>
                             {kind === 'downgrade' && (
-                                <p className="whitespace-pre-line text-[14px] leading-[1.45] text-description">
+                                <p className="whitespace-pre-line text-footnote leading-[1.45] text-description">
                                     {t('mypage.subscription.done.scheduledDescription', {
                                         date: validUntil,
                                         product: productName,
@@ -124,7 +124,7 @@ export const PurchaseDoneDialog = ({
                             )}
                         </div>
                         <section className="flex flex-col gap-2">
-                            <h2 className="px-4 py-2 text-[16px] font-semibold text-foreground">
+                            <h2 className="px-4 py-2 text-body font-semibold text-foreground">
                                 {t('mypage.subscription.detail.infoTitle')}
                             </h2>
                             <div className="px-4">

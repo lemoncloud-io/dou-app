@@ -118,7 +118,7 @@ export const PlaceChipRow = ({
                     {[96, 52, 32].map((width, index) => (
                         <div
                             key={width}
-                            className="h-8 animate-pulse rounded-[20px] bg-muted"
+                            className="h-8 animate-pulse rounded-panel bg-muted"
                             style={{ width, animationDelay: `${index * 150}ms` }}
                         />
                     ))}

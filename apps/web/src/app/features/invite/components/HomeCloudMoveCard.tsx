@@ -36,7 +36,7 @@ export const HomeCloudMoveCard = ({ cloud, ready = true, className }: HomeCloudM
                         onClick={dismiss}
                         className="absolute right-2 top-2 text-description"
                     />
-                    <p className="break-keep pr-8 text-[15px] font-semibold leading-[1.4] text-foreground">
+                    <p className="break-keep pr-8 text-callout font-semibold leading-[1.4] text-foreground">
                         {t('guestCloud.card.title')}
                     </p>
                     <Button fullWidth onClick={() => cloudId && navigate(ROUTES.invite.moveCloud(cloudId))}>

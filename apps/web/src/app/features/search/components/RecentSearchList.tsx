@@ -12,14 +12,16 @@ export const RecentSearchList = ({ keywords, onSelect, onRemove, onClearAll }: R
     const { t } = useTranslation();
 
     if (keywords.length === 0) {
-        return <p className="px-4 py-10 text-center text-sm text-description">{t('search.noHistory')}</p>;
+        return (
+            <p className="px-4 py-10 text-center text-footnote leading-5 text-description">{t('search.noHistory')}</p>
+        );
     }
 
     return (
         <div>
             <div className="flex items-center justify-between px-4 py-2">
-                <span className="text-xs font-medium text-description">{t('search.recent')}</span>
-                <button type="button" onClick={onClearAll} className="text-xs text-description underline">
+                <span className="text-tiny leading-4 font-medium text-description">{t('search.recent')}</span>
+                <button type="button" onClick={onClearAll} className="text-tiny leading-4 text-description underline">
                     {t('search.clearAll')}
                 </button>
             </div>
@@ -29,7 +31,7 @@ export const RecentSearchList = ({ keywords, onSelect, onRemove, onClearAll }: R
                         <button
                             type="button"
                             onClick={() => onSelect(keyword)}
-                            className="min-w-0 flex-1 truncate text-left text-sm text-foreground"
+                            className="min-w-0 flex-1 truncate text-left text-footnote leading-5 text-foreground"
                         >
                             {keyword}
                         </button>

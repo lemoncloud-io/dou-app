@@ -9,10 +9,10 @@ export const StandInCardDialog = ({ onAnswer }: { onAnswer: (outcome: Registrati
     return (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end bg-overlay/40">
             <div className="flex w-full flex-col gap-3 rounded-t-2xl bg-background p-5">
-                <p className="text-[17px] font-semibold text-foreground">
+                <p className="text-heading font-semibold text-foreground">
                     {t('mypage.subscription.inAppCheckout.standIn.title')}
                 </p>
-                <p className="text-[14px] text-muted-foreground">
+                <p className="text-footnote text-muted-foreground">
                     {t('mypage.subscription.inAppCheckout.standIn.description')}
                 </p>
                 <Button tone="green" fullWidth onClick={() => onAnswer('registered')}>

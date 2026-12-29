@@ -163,7 +163,7 @@ export const JoinNickDialog = ({
                 <DialogDescription className="sr-only">Edit my name for this room</DialogDescription>
                 <div className="flex items-center justify-between bg-background px-1.5 py-3">
                     <div className="h-11 w-11" />
-                    <DialogTitle className="text-[16px] font-semibold leading-[1.625] tracking-[0.005em] text-foreground">
+                    <DialogTitle className="text-body font-semibold leading-[1.625] tracking-[0.005em] text-foreground">
                         {t(`${copy}.title`)}
                     </DialogTitle>
                     <IconButton
@@ -183,13 +183,13 @@ export const JoinNickDialog = ({
                     <div className="flex flex-col gap-6 pt-6">
                         {isDm && (
                             <div className="flex flex-col gap-5">
-                                <p className="px-4 text-[14px] leading-[1.45] tracking-[-0.07px] text-description">
+                                <p className="px-4 text-footnote leading-[1.45] tracking-[-0.07px] text-description">
                                     {t(`${copy}.privateNote`)}
                                 </p>
                                 <div className="flex flex-col items-center gap-2">
                                     <RecordAvatar avatar={peerAvatar} alt={placeholderName ?? ''} size={86} />
                                     {peerHasLeft && (
-                                        <p className="text-[14px] leading-[1.45] tracking-[-0.07px] text-description">
+                                        <p className="text-footnote leading-[1.45] tracking-[-0.07px] text-description">
                                             {t('chat.settings.leftRoom')}
                                         </p>
                                     )}
@@ -209,7 +209,7 @@ export const JoinNickDialog = ({
                                     )}
                                 </runtime.avatar.AvatarSource>
                                 {imageError && (
-                                    <Text className="text-[12px] text-destructive">
+                                    <Text className="text-tiny text-destructive">
                                         {t(pickImageErrorKey(imageError, 'placeEdit.imageSizeError'))}
                                     </Text>
                                 )}

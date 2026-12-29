@@ -82,7 +82,7 @@ export const WorkEmailField = ({ value, valid, disabled, autoFocus, onChange }: 
             <span role="status" className="sr-only">
                 {showError ? t('workEmail.invalid') : ''}
             </span>
-            <p className="mx-4 break-keep rounded-xl bg-muted px-4 py-3.5 text-[13px] leading-[1.5] text-description">
+            <p className="mx-4 break-keep rounded-xl bg-muted px-4 py-3.5 text-caption leading-[1.5] text-description">
                 {t('workEmail.scopeNote')}
             </p>
         </div>

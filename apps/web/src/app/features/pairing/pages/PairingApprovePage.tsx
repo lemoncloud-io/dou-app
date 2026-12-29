@@ -151,7 +151,7 @@ const PairingApproveScreen = () => {
 
     const check = state.step === 'confirm' || state.step === 'deciding' ? state.check : null;
     const errorLine = error && (
-        <p className="text-[14px] text-destructive" role="alert" data-testid="pairing-approve-error">
+        <p className="text-footnote text-destructive" role="alert" data-testid="pairing-approve-error">
             {t(`pairing.approve.errors.${error}`)}
         </p>
     );
@@ -178,7 +178,7 @@ const PairingApproveScreen = () => {
         <div className="flex h-full flex-col bg-background">
             <PageHeader title={t('pairing.approve.title')} onBack={() => navigate(-1)} />
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pt-6 pb-10">
-                <p className="text-[15px] leading-[1.5] text-foreground">{t('pairing.approve.instruction')}</p>
+                <p className="text-callout leading-[1.5] text-foreground">{t('pairing.approve.instruction')}</p>
                 <input
                     ref={inputRef}
                     value={formatPairingCode(code, '-')}
@@ -203,7 +203,7 @@ const PairingApproveScreen = () => {
                     {t('pairing.approve.scan')}
                 </Button>
                 {state.step === 'checking' && <Loader2 className="mx-auto animate-spin" size={24} aria-hidden />}
-                {scanNote && <p className="text-[13px] text-description">{scanNote}</p>}
+                {scanNote && <p className="text-caption text-description">{scanNote}</p>}
                 {errorLine}
                 {error === 'unknown' && (
                     <Button
@@ -293,7 +293,7 @@ const ConfirmStep = ({
         <div className="flex h-full flex-col bg-background" data-testid="pairing-approve-confirm">
             <ModalTopBar onClose={onClose} closeLabel={t('common.close')} />
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-4">
-                <h1 className="px-2 text-[24px] font-bold leading-[1.375] text-foreground">
+                <h1 className="px-2 text-display font-bold leading-[1.375] text-foreground">
                     {t('pairing.approve.question')}
                 </h1>
 
@@ -303,13 +303,13 @@ const ConfirmStep = ({
                     </span>
                     <span className="flex min-w-0 flex-col gap-0.5">
                         <span
-                            className="truncate text-[16px] font-bold text-foreground"
+                            className="truncate text-body font-bold text-foreground"
                             data-testid="pairing-approve-client"
                         >
                             {t(deviceKindKey({ ...check.client, purpose: check.purpose }))}
                         </span>
-                        <span className="text-[13px] text-description">{t('pairing.approve.justShown')}</span>
-                        <span className="text-[13px] text-description" data-testid="pairing-approve-remaining">
+                        <span className="text-caption text-description">{t('pairing.approve.justShown')}</span>
+                        <span className="text-caption text-description" data-testid="pairing-approve-remaining">
                             {expired
                                 ? t('pairing.approve.errors.expired')
                                 : t('pairing.approve.remaining', { time: formatRemaining(remaining) })}
@@ -318,11 +318,11 @@ const ConfirmStep = ({
                 </div>
 
                 <section className="flex flex-col gap-2" aria-labelledby="pairing-can-use">
-                    <h2 id="pairing-can-use" className="px-1 text-[13px] font-normal text-description">
+                    <h2 id="pairing-can-use" className="px-1 text-caption font-normal text-description">
                         {t('pairing.approve.canUse')}
                     </h2>
                     <ul
-                        className="flex flex-col gap-2 rounded-2xl border border-input-border px-4 py-3.5 text-[14px] leading-5 text-foreground"
+                        className="flex flex-col gap-2 rounded-2xl border border-input-border px-4 py-3.5 text-footnote leading-5 text-foreground"
                         data-testid="pairing-approve-scope"
                     >
                         <li className="flex gap-2">
@@ -352,12 +352,12 @@ const ConfirmStep = ({
                         )}
                     </ul>
                     {cloudsReady && left > 0 && (
-                        <p className="px-1 text-[13px] text-description" data-testid="pairing-approve-clouds-left">
+                        <p className="px-1 text-caption text-description" data-testid="pairing-approve-clouds-left">
                             {t('pairing.approve.cloudsLeft', { count: left })}
                         </p>
                     )}
                     {cloudsReady && joinedFailed && (
-                        <p className="px-1 text-[13px] text-description" data-testid="pairing-approve-joined-failed">
+                        <p className="px-1 text-caption text-description" data-testid="pairing-approve-joined-failed">
                             {t('pairing.approve.joinedFailed')}
                         </p>
                     )}
@@ -379,8 +379,8 @@ const ConfirmStep = ({
                         className="flex flex-col gap-3 rounded-2xl bg-destructive/10 px-4 py-3"
                         data-testid="pairing-approve-debug"
                     >
-                        <p className="text-[14px] text-destructive">{t('pairing.approve.debugWarning')}</p>
-                        <label className="flex items-center gap-2 text-[14px] text-foreground">
+                        <p className="text-footnote text-destructive">{t('pairing.approve.debugWarning')}</p>
+                        <label className="flex items-center gap-2 text-footnote text-foreground">
                             <Checkbox
                                 checked={debugConfirmed}
                                 onCheckedChange={setDebugConfirmed}
@@ -394,7 +394,7 @@ const ConfirmStep = ({
 
             <div className="flex flex-col gap-2 px-4 pb-4">
                 {error}
-                <p className="px-1 text-[13px] leading-[1.45] text-destructive">{t('pairing.approve.onlyYours')}</p>
+                <p className="px-1 text-caption leading-[1.45] text-destructive">{t('pairing.approve.onlyYours')}</p>
                 <Button
                     size="lg"
                     fullWidth
@@ -449,12 +449,12 @@ const ConfirmStep = ({
                     </div>
                 }
             >
-                <p aria-hidden className="px-5 pb-2 text-[14px] leading-[1.5] text-description">
+                <p aria-hidden className="px-5 pb-2 text-footnote leading-[1.5] text-description">
                     {t('pairing.approve.pickBody')}
                 </p>
                 {refusedIds.length > 0 && (
                     <p
-                        className="px-5 pb-2 text-[14px] leading-[1.5] text-destructive"
+                        className="px-5 pb-2 text-footnote leading-[1.5] text-destructive"
                         role="alert"
                         data-testid="pairing-approve-pick-refused"
                     >
@@ -462,7 +462,7 @@ const ConfirmStep = ({
                     </p>
                 )}
                 <div className="flex items-center justify-between px-5 pb-1">
-                    <span className="text-[13px] text-description" data-testid="pairing-approve-pick-count">
+                    <span className="text-caption text-description" data-testid="pairing-approve-pick-count">
                         {t('pairing.approve.pickCount', { count: chosen.length, max: MAX_PAIRING_TARGETS })}
                     </span>
                     <TextLink

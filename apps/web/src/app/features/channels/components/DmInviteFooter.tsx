@@ -24,22 +24,22 @@ export const DmInviteFooter = ({ state, countdown, onReinvite }: DmInviteFooterP
     return (
         <div className="flex flex-col items-stretch gap-2 px-4 pb-1 pt-2">
             <div className="flex flex-col items-center gap-1">
-                <p className="text-center text-[13px] leading-[1.45] tracking-[-0.065px] text-description">
+                <p className="text-center text-caption leading-[1.45] tracking-[-0.065px] text-description">
                     {t('chat.dm.footer.leftHint')}
                 </p>
 
                 {(state.kind === 'pending' || state.kind === 'expired') && (
-                    <p className="text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
+                    <p className="text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
                         {t('chat.dm.footer.inviteSent')}
                     </p>
                 )}
 
                 {state.kind === 'rejected' && (
                     <>
-                        <p className="text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
+                        <p className="text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
                             {t('chat.dm.footer.rejected')}
                         </p>
-                        <p className="text-center text-[13px] leading-[1.45] tracking-[-0.065px] text-description">
+                        <p className="text-center text-caption leading-[1.45] tracking-[-0.065px] text-description">
                             {t('chat.dm.footer.rejectedHint')}
                         </p>
                     </>
@@ -47,10 +47,10 @@ export const DmInviteFooter = ({ state, countdown, onReinvite }: DmInviteFooterP
 
                 {state.kind === 'expired' && (
                     <>
-                        <p className="text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
+                        <p className="text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
                             {t('chat.dm.footer.expired')}
                         </p>
-                        <p className="text-center text-[13px] leading-[1.45] tracking-[-0.065px] text-description">
+                        <p className="text-center text-caption leading-[1.45] tracking-[-0.065px] text-description">
                             {t('chat.dm.footer.expiredHint')}
                         </p>
                     </>
@@ -58,7 +58,7 @@ export const DmInviteFooter = ({ state, countdown, onReinvite }: DmInviteFooterP
 
                 {countdown && (
                     <p
-                        className={`text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] ${
+                        className={`text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] ${
                             isSpent ? 'text-destructive' : 'text-point-blue'
                         }`}
                     >

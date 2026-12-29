@@ -68,8 +68,8 @@ const SignOutOfCloudFirst = ({ onSignedOut }: { onSignedOut: () => void }) => {
     return (
         <CodeScreenFrame onBack={() => navigate(-1)}>
             <div className="flex flex-col gap-6 px-6 pt-4" data-testid="pairing-in-cloud">
-                <h1 className="text-[24px] font-bold leading-[1.375] text-foreground">{t('pairing.code.title')}</h1>
-                <p className="text-[15px] leading-[1.5] text-description">{t('pairing.code.inCloud')}</p>
+                <h1 className="text-display font-bold leading-[1.375] text-foreground">{t('pairing.code.title')}</h1>
+                <p className="text-callout leading-[1.5] text-description">{t('pairing.code.inCloud')}</p>
                 <Button
                     size="lg"
                     fullWidth
@@ -126,15 +126,15 @@ const PairingCodeScreen = () => {
     return (
         <CodeScreenFrame onBack={() => navigate(-1)}>
             <div className="flex flex-col gap-2 px-6 pt-4">
-                <h1 className="text-[24px] font-bold leading-[1.375] text-foreground">{t('pairing.code.title')}</h1>
-                <p className="text-[15px] leading-[1.5] text-description">{t('pairing.code.instruction')}</p>
+                <h1 className="text-display font-bold leading-[1.375] text-foreground">{t('pairing.code.title')}</h1>
+                <p className="text-callout leading-[1.5] text-description">{t('pairing.code.instruction')}</p>
             </div>
 
             <div className="flex flex-col items-center gap-4 px-6 pt-7" data-testid="pairing-code-screen">
                 {(state.phase === 'requesting' || state.phase === 'applying') && (
                     <div className="flex h-[220px] flex-col items-center justify-center gap-3 text-description">
                         <Loader2 className="animate-spin" size={28} aria-hidden />
-                        <p className="text-[14px]">
+                        <p className="text-footnote">
                             {state.phase === 'requesting' ? t('pairing.code.requesting') : t('pairing.code.applying')}
                         </p>
                     </div>
@@ -153,7 +153,7 @@ const PairingCodeScreen = () => {
                             <QRCodeSVG value={state.code} size={184} level="M" data-testid="pairing-qr" />
                         </div>
                         <div className="flex flex-col items-center gap-1">
-                            <span className="text-[13px] text-description">{t('pairing.code.codeLabel')}</span>
+                            <span className="text-caption text-description">{t('pairing.code.codeLabel')}</span>
                             <span
                                 className={cn(
                                     'text-[26px] font-bold tracking-[0.15em] text-foreground',
@@ -164,7 +164,7 @@ const PairingCodeScreen = () => {
                                 {formatPairingCode(state.code, ' ')}
                             </span>
                             {state.phase === 'waiting' && (
-                                <span className="text-[13px] text-description" data-testid="pairing-remaining">
+                                <span className="text-caption text-description" data-testid="pairing-remaining">
                                     {t('pairing.code.renewsIn', { time: formatRemaining(state.expiredAt - now) })}
                                 </span>
                             )}
@@ -192,8 +192,8 @@ const PairingCodeScreen = () => {
 
             <div className="flex-1" />
             <div className="mx-5 mt-8 mb-8 flex flex-col gap-1.5 rounded-xl bg-muted px-4 py-3.5">
-                <span className="text-[14px] font-bold text-foreground">{t('pairing.code.decideTitle')}</span>
-                <span className="text-[13px] leading-[1.55] text-description">{t('pairing.code.decideBody')}</span>
+                <span className="text-footnote font-bold text-foreground">{t('pairing.code.decideTitle')}</span>
+                <span className="text-caption leading-[1.55] text-description">{t('pairing.code.decideBody')}</span>
             </div>
         </CodeScreenFrame>
     );
@@ -201,7 +201,7 @@ const PairingCodeScreen = () => {
 
 const Outcome = ({ message, action, onAction }: { message: string; action: string; onAction: () => void }) => (
     <div className="flex flex-col items-center gap-4 pt-2 text-center" data-testid="pairing-outcome">
-        <p className="text-[15px] leading-[1.5] text-foreground">{message}</p>
+        <p className="text-callout leading-[1.5] text-foreground">{message}</p>
         <Button onClick={onAction}>{action}</Button>
     </div>
 );

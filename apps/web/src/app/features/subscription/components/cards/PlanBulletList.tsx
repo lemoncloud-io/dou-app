@@ -30,14 +30,14 @@ export const PlanBulletList = ({ items, tone = 'muted', className }: PlanBulletL
                             className={cn(
                                 'leading-[1.35]',
                                 isEmphasis
-                                    ? 'text-[16px] font-semibold tracking-[-0.08px] text-foreground'
-                                    : 'text-[15px] font-medium tracking-[-0.075px] text-description'
+                                    ? 'text-body font-semibold tracking-[-0.08px] text-foreground'
+                                    : 'text-callout font-medium tracking-[-0.075px] text-description'
                             )}
                         >
                             {item.title}
                         </span>
                         {item.description && (
-                            <span className="text-[14px] font-medium leading-[1.35] tracking-[-0.07px] text-description">
+                            <span className="text-footnote font-medium leading-[1.35] tracking-[-0.07px] text-description">
                                 {item.description}
                             </span>
                         )}

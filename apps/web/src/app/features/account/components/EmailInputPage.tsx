@@ -66,7 +66,7 @@ export const EmailInputPage = ({
 
                     <div className="flex w-full flex-col gap-6">
                         <div className="flex flex-col gap-2">
-                            <label className="text-[14px] font-semibold text-label">
+                            <label className="text-footnote font-semibold text-label">
                                 {t(`${translationPrefix}.emailLabel`)}
                             </label>
                             <div className="relative">
@@ -78,7 +78,7 @@ export const EmailInputPage = ({
                                     onBlur={() => setTouched(true)}
                                     placeholder={t(`${translationPrefix}.emailPlaceholder`)}
                                     className={cn(
-                                        'w-full rounded-[10px] border bg-surface p-3 px-4 pr-10 text-[16px] text-foreground outline-none transition-colors placeholder:text-placeholder',
+                                        'w-full rounded-md border bg-surface p-3 px-4 pr-10 text-body text-foreground outline-none transition-colors placeholder:text-placeholder',
                                         hasError
                                             ? 'border-[1.5px] border-destructive'
                                             : 'border-input-border focus:border-[1.5px] focus:border-focus-border'
@@ -95,12 +95,7 @@ export const EmailInputPage = ({
                                     </button>
                                 )}
                             </div>
-                            <p
-                                className={cn(
-                                    'pl-[2px] text-[12px]',
-                                    hasError ? 'text-destructive' : 'text-description'
-                                )}
-                            >
+                            <p className={cn('pl-[2px] text-tiny', hasError ? 'text-destructive' : 'text-description')}>
                                 {t(`${translationPrefix}.emailDescription`)}
                             </p>
                         </div>

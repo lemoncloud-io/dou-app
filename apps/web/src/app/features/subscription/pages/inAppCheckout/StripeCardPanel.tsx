@@ -29,7 +29,7 @@ export const StripeCardPanel = ({ channel, request }: { channel: CardEntryChanne
             <div className="flex w-full flex-col gap-3 rounded-t-2xl bg-background p-5">
                 <div ref={mountInto} />
                 {failed && (
-                    <p role="alert" className="text-[14px] text-destructive">
+                    <p role="alert" className="text-footnote text-destructive">
                         {t('mypage.subscription.inAppCheckout.cardFieldFailed')}
                     </p>
                 )}

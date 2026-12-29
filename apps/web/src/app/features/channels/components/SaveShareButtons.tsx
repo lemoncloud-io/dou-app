@@ -40,7 +40,7 @@ export const SaveShareButtons = ({ item, busy, onAction, saveAll, canShare = tru
                 <span aria-hidden="true" />
             )}
             {busy?.step && (
-                <span role="status" className="text-sm tabular-nums text-white">
+                <span role="status" className="text-footnote leading-5 tabular-nums text-white">
                     {t('chat.attach.export.saveAllProgress', busy.step)}
                 </span>
             )}

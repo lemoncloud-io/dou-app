@@ -70,7 +70,7 @@ export const RemoveMemberScopeSheet = ({
             }
         >
             <div className="flex flex-col gap-2 pt-2">
-                <p aria-hidden className="px-4 text-[15px] leading-[22px] text-description">
+                <p aria-hidden className="px-4 text-callout leading-[22px] text-description">
                     {description}
                 </p>
                 <div role="radiogroup" aria-label={title}>

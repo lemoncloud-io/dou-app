@@ -146,7 +146,7 @@ export const AccountLogoutDialog = ({ open, onClose }: AccountLogoutDialogProps)
     };
 
     const description: ReactNode = (
-        <span className="flex flex-col gap-2.5 text-left text-[14px] leading-[21px] text-foreground">
+        <span className="flex flex-col gap-2.5 text-left text-footnote leading-[21px] text-foreground">
             {lines.map(line => (
                 <span key={line.key} className="flex gap-2.5" data-testid={`logout-line-${line.key}`}>
                     {line.tone === 'keep' ? (

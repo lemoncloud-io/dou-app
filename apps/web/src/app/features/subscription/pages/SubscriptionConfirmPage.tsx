@@ -245,10 +245,10 @@ export const SubscriptionConfirmPage = () => {
                 <div className="flex flex-col gap-6 pb-6 pt-2">
                     {kind === 'downgrade' && (
                         <div className="flex flex-col gap-2 px-4 pt-4">
-                            <h1 className="whitespace-pre-line text-[20px] font-semibold leading-[1.35] text-foreground">
+                            <h1 className="whitespace-pre-line text-title font-semibold leading-[1.35] text-foreground">
                                 {t('mypage.subscription.confirm.downgradeHeadline')}
                             </h1>
-                            <p className="text-[14px] font-medium leading-[1.45] text-point-blue">
+                            <p className="text-footnote font-medium leading-[1.45] text-point-blue">
                                 {t('mypage.subscription.confirm.downgradeDescription', {
                                     date: validUntil,
                                     product: productName,
@@ -258,7 +258,7 @@ export const SubscriptionConfirmPage = () => {
                     )}
 
                     <section className="flex flex-col gap-2">
-                        <h2 className="px-4 py-2 text-[16px] font-semibold text-foreground">
+                        <h2 className="px-4 py-2 text-body font-semibold text-foreground">
                             {t('mypage.subscription.confirm.selected')}
                         </h2>
                         <div className="px-4">
@@ -267,14 +267,14 @@ export const SubscriptionConfirmPage = () => {
                     </section>
 
                     <section className="flex flex-col gap-2">
-                        <h2 className="px-4 py-2 text-[16px] font-semibold text-foreground">
+                        <h2 className="px-4 py-2 text-body font-semibold text-foreground">
                             {t('mypage.subscription.detail.infoTitle')}
                         </h2>
                         <div className="px-4">
                             <KeyValueRows rows={rows.filter((row): row is KeyValueRow => !!row)} />
                         </div>
                         {!price && (
-                            <p className="px-4 text-[13px] text-destructive">
+                            <p className="px-4 text-caption text-destructive">
                                 {t('mypage.subscription.confirm.unavailable')}
                             </p>
                         )}
@@ -295,7 +295,7 @@ export const SubscriptionConfirmPage = () => {
                     className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/50"
                 >
                     <IconSpinner className="size-9 animate-spin text-white" />
-                    <span className="text-[16px] font-semibold text-white">
+                    <span className="text-body font-semibold text-white">
                         {t('mypage.subscription.confirm.processing')}
                     </span>
                 </div>

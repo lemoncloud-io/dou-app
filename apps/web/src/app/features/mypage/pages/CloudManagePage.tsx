@@ -35,17 +35,17 @@ export const CloudManagePage = () => {
     ) : !hasSubscription ? (
         <div className="flex flex-col gap-6 px-4 pt-2">
             <SectionLabel title={t('mypage.cloudManage.sectionMine')} />
-            <div className="flex flex-col items-center gap-3 rounded-[18px] bg-card px-4 py-8 shadow-[0_2px_6px_rgba(0,0,0,0.08)] dark:border dark:border-border dark:shadow-none">
+            <div className="flex flex-col items-center gap-3 rounded-bubble bg-card px-4 py-8 shadow-raised dark:border dark:border-border dark:shadow-none">
                 <span
                     aria-hidden
-                    className="flex size-8 items-center justify-center rounded-full bg-primary/20 text-[18px] font-bold text-main-accent"
+                    className="flex size-8 items-center justify-center rounded-full bg-primary/20 text-heading font-bold text-main-accent"
                 >
                     !
                 </span>
-                <span className="text-center text-[17px] font-semibold text-foreground">
+                <span className="text-center text-heading font-semibold text-foreground">
                     {t('mypage.cloudManage.emptyTitle')}
                 </span>
-                <span className="text-center text-[14px] text-description">
+                <span className="text-center text-footnote text-description">
                     {sellsInStore ? t('mypage.cloudManage.emptyDescription') : t('mypage.subscription.mobileOnly')}
                 </span>
             </div>

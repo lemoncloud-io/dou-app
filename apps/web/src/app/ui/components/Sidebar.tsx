@@ -58,7 +58,7 @@ export const Sidebar = (): JSX.Element => {
                     <NavLink
                         key={item.path}
                         to={item.path}
-                        className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        className={`flex items-center gap-3 px-3 py-2 rounded-lg text-footnote leading-5 font-medium transition-colors ${
                             isActive(item.path)
                                 ? 'bg-primary text-primary-foreground'
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -126,7 +126,7 @@ export const Sidebar = (): JSX.Element => {
                     </div>
                 </TooltipProvider>
 
-                <div className="text-xs text-muted-foreground text-center">
+                <div className="text-tiny leading-4 text-muted-foreground text-center">
                     v{import.meta.env.VITE_APP_VERSION || '0.0.0'}
                 </div>
             </div>

@@ -91,7 +91,7 @@ export const IssueGrantSheet = ({
                     hideClose
                 >
                     <div className="flex min-h-[48px] items-center justify-between border-b border-border px-4 py-3">
-                        <SheetTitle className="text-lg font-semibold text-foreground">
+                        <SheetTitle className="text-heading leading-7 font-semibold text-foreground">
                             {step === 'done'
                                 ? t('mypage.cloudManage.keys.issue.done')
                                 : t('mypage.cloudManage.keys.create')}
@@ -103,7 +103,7 @@ export const IssueGrantSheet = ({
                     <SheetDescription className="sr-only">{t('mypage.cloudManage.keys.create')}</SheetDescription>
                     {step === 'done' ? (
                         <div className="flex flex-col gap-4 px-5 py-5">
-                            <p className="whitespace-pre-line text-[15px] text-foreground">
+                            <p className="whitespace-pre-line text-callout text-foreground">
                                 {t('mypage.cloudManage.keys.issue.connectHint', { user: userLabel })}
                             </p>
                             <Button onClick={close}>{t('common.confirm')}</Button>
@@ -111,7 +111,7 @@ export const IssueGrantSheet = ({
                     ) : (
                         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
                             <section className="flex flex-col gap-2">
-                                <span className="text-sm text-description">
+                                <span className="text-footnote leading-5 text-description">
                                     {t('mypage.cloudManage.keys.issue.user')}
                                 </span>
                                 <div className="flex flex-col gap-1">
@@ -128,10 +128,10 @@ export const IssueGrantSheet = ({
                                             )}
                                         >
                                             <span className="flex flex-col">
-                                                <span className="text-[15px] text-foreground">
+                                                <span className="text-callout text-foreground">
                                                     {memberLabel(member)}
                                                 </span>
-                                                <span className="text-xs text-muted-foreground">
+                                                <span className="text-tiny leading-4 text-muted-foreground">
                                                     {t(`mypage.cloudManage.keys.role.${member.role}`)}
                                                 </span>
                                             </span>
@@ -141,13 +141,13 @@ export const IssueGrantSheet = ({
                                 </div>
                             </section>
                             <section className="flex flex-col gap-2">
-                                <span className="text-sm text-description">
+                                <span className="text-footnote leading-5 text-description">
                                     {t('mypage.cloudManage.keys.access.title')}
                                 </span>
                                 <AppPermsEditor holderIsOwner={holderIsOwner} value={access} onChange={setAccess} />
                             </section>
                             <section className="flex flex-col gap-2">
-                                <span className="text-sm text-description">
+                                <span className="text-footnote leading-5 text-description">
                                     {t('mypage.cloudManage.keys.issue.lifetime')}
                                 </span>
                                 <div className="grid grid-cols-3 gap-2">
@@ -156,7 +156,7 @@ export const IssueGrantSheet = ({
                                             key={String(option.value)}
                                             onClick={() => setDays(option.value)}
                                             className={cn(
-                                                'rounded-lg border px-2 py-3 text-[14px] transition-colors',
+                                                'rounded-lg border px-2 py-3 text-footnote transition-colors',
                                                 days === option.value
                                                     ? 'border-primary bg-accent/10 text-foreground'
                                                     : 'border-border text-muted-foreground active:bg-muted'
@@ -167,13 +167,13 @@ export const IssueGrantSheet = ({
                                     ))}
                                 </div>
                                 {days === null && (
-                                    <p className="text-sm text-destructive">
+                                    <p className="text-footnote leading-5 text-destructive">
                                         {t('mypage.cloudManage.keys.issue.noExpiryNote')}
                                     </p>
                                 )}
                             </section>
                             <section className="flex flex-col gap-2">
-                                <span className="text-sm text-description">
+                                <span className="text-footnote leading-5 text-description">
                                     {t('mypage.cloudManage.keys.issue.name')}
                                 </span>
                                 <Input

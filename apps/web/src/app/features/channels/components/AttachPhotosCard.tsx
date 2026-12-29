@@ -12,19 +12,19 @@ export const AttachPhotosCard = ({ title, hint, action, className }: AttachPhoto
         role="note"
         data-testid="attach-photos-card"
         className={cn(
-            'mx-4 flex min-h-[68px] shrink-0 items-center gap-3 rounded-[14px] bg-muted px-3.5 py-3',
+            'mx-4 flex min-h-[68px] shrink-0 items-center gap-3 rounded-tile bg-muted px-3.5 py-3',
             className
         )}
     >
         <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold text-foreground">{title}</p>
-            <p className="text-[13px] text-label">{hint}</p>
+            <p className="text-callout font-semibold text-foreground">{title}</p>
+            <p className="text-caption text-label">{hint}</p>
         </div>
         {action && (
             <button
                 type="button"
                 onClick={action.run}
-                className="min-h-11 shrink-0 px-1 text-[15px] font-semibold text-point-blue"
+                className="min-h-11 shrink-0 px-1 text-callout font-semibold text-point-blue"
             >
                 {action.label}
             </button>

@@ -45,20 +45,20 @@ export const LabPage = () => {
             </div>
 
             <div className="flex flex-col gap-[18px] px-4 pb-8 pt-4">
-                <div className="rounded-[18px] bg-primary/10 px-5 py-6">
+                <div className="rounded-bubble bg-primary/10 px-5 py-6">
                     <button
                         type="button"
                         aria-hidden="true"
                         tabIndex={-1}
                         onClick={registerTap}
-                        className="mb-4 flex size-11 cursor-default items-center justify-center rounded-[14px] bg-primary/15 text-primary"
+                        className="mb-4 flex size-11 cursor-default items-center justify-center rounded-tile bg-primary/15 text-primary"
                     >
                         <FlaskConical className="size-6" aria-hidden="true" />
                     </button>
-                    <h2 className="text-[18px] font-semibold tracking-[-0.36px] text-foreground">
+                    <h2 className="text-heading font-semibold tracking-[-0.36px] text-foreground">
                         {t('mypage.lab.heading')}
                     </h2>
-                    <p className="mt-1 text-[14px] leading-[1.5] text-description">{t('mypage.lab.description')}</p>
+                    <p className="mt-1 text-footnote leading-[1.5] text-description">{t('mypage.lab.description')}</p>
                 </div>
 
                 <MenuCard title={t('mypage.lab.experiments')}>
@@ -119,7 +119,7 @@ export const LabPage = () => {
                                 />
                             ))}
                         </MenuCard>
-                        <p className="px-1 text-[13px] leading-[1.5] text-description">{t('mypage.lab.inAppNote')}</p>
+                        <p className="px-1 text-caption leading-[1.5] text-description">{t('mypage.lab.inAppNote')}</p>
                     </div>
                 )}
             </div>

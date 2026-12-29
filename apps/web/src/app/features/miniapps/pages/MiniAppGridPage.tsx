@@ -39,7 +39,7 @@ export const MiniAppGridPage = () => {
                             type="button"
                             onClick={() => navigate(ROUTES.miniApps.manage)}
                             className={cn(
-                                'flex h-9 items-center rounded-full border border-border px-3 text-[14px] text-foreground',
+                                'flex h-9 items-center rounded-full border border-border px-3 text-footnote text-foreground',
                                 PRESS
                             )}
                         >
@@ -55,17 +55,17 @@ export const MiniAppGridPage = () => {
                         type="button"
                         onClick={() => navigate(ROUTES.miniApps.register)}
                         className={cn(
-                            'group mx-4 mb-2 mt-1 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[16px] bg-primary/10 px-4 py-3.5 text-left active:bg-primary/15',
+                            'group mx-4 mb-2 mt-1 flex w-[calc(100%-2rem)] items-center gap-3 rounded-2xl bg-primary/10 px-4 py-3.5 text-left active:bg-primary/15',
                             PRESS,
                             ENTER,
                             'active:scale-[0.98]'
                         )}
                     >
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="text-[16px] font-semibold text-foreground">
+                            <span className="text-body font-semibold text-foreground">
                                 {t('miniApps.banner.title')}
                             </span>
-                            <span className="truncate text-[13px] text-description">
+                            <span className="truncate text-caption text-description">
                                 {t('miniApps.banner.description')}
                             </span>
                         </span>
@@ -73,7 +73,7 @@ export const MiniAppGridPage = () => {
                     </button>
                 )}
 
-                <h2 className="flex h-12 items-center px-4 text-[18px] font-bold text-foreground">
+                <h2 className="flex h-12 items-center px-4 text-heading font-bold text-foreground">
                     {t('miniApps.all')}
                 </h2>
 

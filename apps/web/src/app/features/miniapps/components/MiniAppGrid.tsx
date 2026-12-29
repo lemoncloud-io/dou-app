@@ -29,7 +29,7 @@ export const MiniAppGrid = ({ tiles, label, isLoading }: GridProps) => {
             {isLoading &&
                 [0, 1, 2].map(slot => (
                     <li key={slot} aria-hidden="true" className="flex flex-col items-center gap-2 py-2">
-                        <span className="size-16 animate-pulse rounded-[18px] bg-muted" />
+                        <span className="size-16 animate-pulse rounded-bubble bg-muted" />
                         <span className="h-3 w-14 animate-pulse rounded-full bg-muted" />
                     </li>
                 ))}
@@ -41,7 +41,7 @@ export const MiniAppLoadFailed = ({ onRetry }: { onRetry: () => void }) => {
     const { t } = useTranslation();
     return (
         <div className={cn('flex flex-col items-center gap-2.5 px-4 py-5 text-center', ENTER)}>
-            <span className="text-[15px] text-description">{t('miniApps.state.loadFailed')}</span>
+            <span className="text-callout text-description">{t('miniApps.state.loadFailed')}</span>
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>
                 {t('miniApps.state.retry')}
             </Button>
