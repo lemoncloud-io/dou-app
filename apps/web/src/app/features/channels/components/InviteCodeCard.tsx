@@ -22,12 +22,14 @@ export const InviteCodeCard = ({ code, label }: InviteCodeCardProps) => {
 
     return (
         <div className="rounded-xl bg-muted p-4">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">{displayLabel}</p>
+            <p className="mb-2 text-tiny leading-4 font-medium text-muted-foreground">{displayLabel}</p>
             <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-lg font-bold tracking-widest text-foreground">{code}</span>
+                <span className="font-mono text-heading leading-7 font-bold tracking-widest text-foreground">
+                    {code}
+                </span>
                 <button
                     onClick={handleCopy}
-                    className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground transition-all active:scale-95"
+                    className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-footnote leading-5 font-medium text-foreground transition-all active:scale-95"
                 >
                     {copied ? (
                         <>

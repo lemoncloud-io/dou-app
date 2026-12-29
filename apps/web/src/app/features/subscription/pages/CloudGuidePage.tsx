@@ -5,8 +5,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
 import { PlanBulletList, PlanCompareCard, type PlanBullet } from '../components/cards';
-import { IconBack } from '@chatic/design-system-assets/icons';
-import { myCloudIllustration } from '@chatic/design-system-assets/images';
+import { IconBack, IconMyCloud } from '@chatic/design-system-assets/icons';
 
 import { ROUTES } from '../../../routes/paths';
 import { usePlanCatalog } from '../hooks';
@@ -63,7 +62,7 @@ export const CloudGuidePage = () => {
                     onClick={() => navigate(ROUTES.subscription.plans)}
                     wrapperClassName="flex-col-reverse"
                     link={
-                        <p className="text-center text-[15px] font-medium leading-[normal] tracking-[-0.075px] text-foreground">
+                        <p className="text-center text-callout font-medium leading-[normal] tracking-[-0.075px] text-foreground">
                             {t('mypage.subscription.cloudGuide.ctaCaption')}
                         </p>
                     }
@@ -71,11 +70,11 @@ export const CloudGuidePage = () => {
             }
         >
             <section className="flex items-end justify-between gap-4 px-4 pb-6 pt-6">
-                <h1 className="flex-1 whitespace-pre-line text-[20px] font-bold leading-[1.35] tracking-[-0.1px] text-foreground">
+                <h1 className="flex-1 whitespace-pre-line text-title font-bold leading-[1.35] tracking-[-0.1px] text-foreground">
                     <span className="text-main-accent">{t('mypage.subscription.cloudGuide.heroAccent')}</span>
                     {t('mypage.subscription.cloudGuide.heroRest')}
                 </h1>
-                <img src={myCloudIllustration} alt="" className="size-[102px] shrink-0" />
+                <IconMyCloud size={102} className="shrink-0" />
             </section>
 
             <div className="flex flex-col items-center px-4 pb-2">

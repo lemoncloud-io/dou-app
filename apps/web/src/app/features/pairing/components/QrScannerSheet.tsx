@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
+import { IconButton } from '@chatic/design-system-components-mobile';
 
 import { LiveQrOpenError, LiveQrScanner, type LiveQrOpenFailure } from '../lib/liveQrScanner';
 
@@ -69,15 +70,14 @@ export const QrScannerSheet = ({ onCode, onClose, onUnavailable }: QrScannerShee
             data-testid="pairing-qr-scanner"
         >
             <div className="flex justify-end px-3 py-2">
-                <button
-                    type="button"
+                <IconButton
                     onClick={() => callbacks.current.onClose()}
-                    aria-label={t('common.close')}
-                    className="rounded-full p-2"
                     data-testid="pairing-qr-scanner-close"
-                >
-                    <X size={24} aria-hidden />
-                </button>
+                    label={t('common.close')}
+                    icon={<X size={24} aria-hidden />}
+                    size={40}
+                    className="text-current"
+                />
             </div>
             <div className="relative flex-1 overflow-hidden">
                 <video
@@ -100,7 +100,7 @@ export const QrScannerSheet = ({ onCode, onClose, onUnavailable }: QrScannerShee
                 )}
             </div>
             <p
-                className="px-6 py-5 text-center text-[15px] leading-[1.5]"
+                className="px-6 py-5 text-center text-callout leading-[1.5]"
                 role="status"
                 data-testid="pairing-qr-scanner-note"
             >

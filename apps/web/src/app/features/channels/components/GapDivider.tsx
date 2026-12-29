@@ -55,7 +55,7 @@ export const GapDivider = ({ status, canFill, autoFill = true, onFill }: GapDivi
             data-chat-gap
             onClick={handleClick}
             disabled={status === 'loading'}
-            className="mx-auto flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-[13px] text-muted-foreground"
+            className="mx-auto flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-caption text-muted-foreground"
         >
             {status === 'loading' && <Loader2 size={14} className="animate-spin" />}
             {status === 'loading'

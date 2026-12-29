@@ -57,7 +57,7 @@ describe('AppHeader — cloud kind (Type 2)', () => {
 
         const switcher = screen.getByRole('button', { name: '클라우드 선택' });
         const dot = screen.getByRole('img', { name: '읽지 않음' });
-        expect(dot).toHaveClass('bg-red-500');
+        expect(dot).toHaveClass('bg-notice');
         expect(switcher).toHaveAttribute('aria-describedby', dot.id);
     });
 });

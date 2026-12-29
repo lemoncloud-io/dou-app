@@ -25,15 +25,15 @@ export const PermissionNotice = ({ kind, className, alternative }: PermissionNot
         <div
             role="note"
             data-testid="permission-notice"
-            className={cn('flex flex-col items-start gap-0.5 rounded-[14px] bg-muted p-3.5', className)}
+            className={cn('flex flex-col items-start gap-0.5 rounded-tile bg-muted p-3.5', className)}
         >
-            <p className="text-[15px] font-semibold text-foreground">{t(permissionCopyKey(kind, 'offTitle'))}</p>
-            <p className="text-[14px] leading-[1.5] text-label">{t(permissionCopyKey(kind, 'reason'))}</p>
+            <p className="text-callout font-semibold text-foreground">{t(permissionCopyKey(kind, 'offTitle'))}</p>
+            <p className="text-footnote leading-[1.5] text-label">{t(permissionCopyKey(kind, 'reason'))}</p>
             {canAct && (
                 <button
                     type="button"
                     onClick={() => void turnOnPermission(kind, alternative)}
-                    className="mt-1 min-h-8 text-[14px] font-semibold text-point-blue"
+                    className="mt-1 min-h-8 text-footnote font-semibold text-point-blue"
                 >
                     {t(asks ? 'permissions.actions.allow' : 'permissions.actions.openSettings')}
                 </button>

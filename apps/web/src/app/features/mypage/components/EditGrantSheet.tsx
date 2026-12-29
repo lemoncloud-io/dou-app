@@ -57,7 +57,7 @@ export const EditGrantSheet = ({
                 hideClose
             >
                 <div className="flex min-h-[48px] items-center justify-between border-b border-border px-4 py-3">
-                    <SheetTitle className="text-lg font-semibold text-foreground">
+                    <SheetTitle className="text-heading leading-7 font-semibold text-foreground">
                         {t('mypage.cloudManage.keys.edit.title')}
                     </SheetTitle>
                     <button onClick={onClose} className="p-1" aria-label={t('common.close')}>
@@ -66,7 +66,7 @@ export const EditGrantSheet = ({
                 </div>
                 <SheetDescription className="sr-only">{t('mypage.cloudManage.keys.edit.title')}</SheetDescription>
                 <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
-                    <p className="text-[15px] text-foreground">
+                    <p className="text-callout text-foreground">
                         {grant?.name ?? t('mypage.cloudManage.keys.unnamed')} · {holderName}
                     </p>
                     <AppPermsEditor
@@ -75,7 +75,9 @@ export const EditGrantSheet = ({
                         onChange={setAccess}
                         savedAccess={saved}
                     />
-                    <p className="text-sm text-muted-foreground">{t('mypage.cloudManage.keys.edit.note')}</p>
+                    <p className="text-footnote leading-5 text-muted-foreground">
+                        {t('mypage.cloudManage.keys.edit.note')}
+                    </p>
                     <Button onClick={() => void save()} disabled={isPending || holderIsOwner || !hasAccess(access)}>
                         {t('mypage.cloudManage.keys.edit.save')}
                     </Button>

@@ -12,7 +12,7 @@ export const SystemNotice = ({ children, tone = 'default', className }: SystemNo
     <div className="flex w-full justify-center px-4 py-1">
         <span
             className={cn(
-                'rounded-full px-2.5 py-1.5 text-center text-[14px] tracking-[-0.21px]',
+                'rounded-full px-2.5 py-1.5 text-center text-footnote tracking-[-0.21px]',
                 tone === 'alert' ? 'text-destructive' : 'bg-muted text-label',
                 className
             )}

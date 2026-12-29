@@ -54,8 +54,8 @@ describe('ProfileAvatar', () => {
     it('renders the place illustration when glyph="place"', () => {
         const { container } = render(<ProfileAvatar glyph="place" />);
 
-        expect(container.querySelector('img')).toBeInTheDocument();
-        expect(container.querySelector('svg')).not.toBeInTheDocument();
+        expect(container.querySelector('svg .fill-brand')).toBeInTheDocument();
+        expect(container.querySelector('img')).not.toBeInTheDocument();
     });
 
     it('renders the DoU character inset on a light disc when glyph="home"', () => {

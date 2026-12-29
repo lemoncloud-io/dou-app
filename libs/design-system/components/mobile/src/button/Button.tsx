@@ -17,10 +17,10 @@ const OUTLINE_TONE = {
 } as const;
 
 const SIZE = {
-    xs: 'gap-1 py-1.5 pl-2 pr-[9px] text-[13px] leading-3 tracking-[-0.13px]',
-    sm: 'gap-1 py-2 pl-2.5 pr-3 text-[13px]',
-    md: 'h-[50px] gap-1.5 px-5 text-[14px]',
-    lg: 'h-[50px] gap-1.5 px-6 text-[16px]',
+    xs: 'gap-1 py-1.5 pl-2 pr-[9px] text-caption leading-3 tracking-[-0.13px]',
+    sm: 'gap-1 py-2 pl-2.5 pr-3 text-caption',
+    md: 'h-[50px] gap-1.5 px-5 text-footnote',
+    lg: 'h-[50px] gap-1.5 px-6 text-body',
 } as const;
 
 export interface ButtonSurfaceOptions {

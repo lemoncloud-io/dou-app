@@ -1,8 +1,8 @@
-import { RELAY_CLOUD_ID, runtime } from '@chatic/runtime';
+import { RELAY_CLOUD_ID, runtime, type PutPort } from '@chatic/runtime';
 
 import { runtimeBackend } from './runtimeBackend';
-import type { RuntimeChat, RuntimeChannel, RuntimeLastChat, RuntimeSurface } from './runtimeBackend';
-import type { AgentCoverageGap } from './backend';
+import type { RuntimeChat, RuntimeChannel, RuntimeImageChat, RuntimeLastChat, RuntimeSurface } from './runtimeBackend';
+import type { AgentCoverageGap, AgentImage, AgentImagesRequest } from './backend';
 
 const chat = (overrides: Partial<RuntimeChat> = {}): RuntimeChat => ({
     id: 'r1:5',
@@ -177,6 +177,13 @@ describe('runtimeBackend', () => {
         expect(calls.refreshed).toHaveLength(1);
         expect(messages.map(message => message.id)).toEqual(['r1:4', 'r1:5']);
         expect(messages[1]).toEqual(expect.objectContaining({ ownerName: 'Mina', content: 'hi', createdAt: 500 }));
+    });
+
+    it('leaves a message that is still being sent, or was left unsent, out of reads and searches', async () => {
+        const { backend } = build({ chats: [chat(), chat({ id: 'optimistic-chat-images-1', chatNo: 0 })] });
+        expect((await backend.messages('r1', { limit: 10 })).map(message => message.id)).toEqual(['r1:5']);
+        const { hits } = await backend.search({ channelId: 'r1', keyword: 'hi', limit: 10 });
+        expect(hits.map(hit => hit.message.id)).toEqual(['r1:5']);
     });
 
     it('sends through sendChatInCloud with parent and mention', async () => {
@@ -607,6 +614,141 @@ describe('runtimeBackend', () => {
         stop();
         expect(released).toEqual(['r1', 'r1', 'r2']);
         jest.useRealTimers();
+    });
+});
+
+describe('runtimeBackend sending images', () => {
+    type Chat = RuntimeImageChat;
+    const image = (name: string, width = 0, height = 0): AgentImage => ({
+        file: new File([name], name, { type: 'image/png' }),
+        width,
+        height,
+    });
+    const tickets: Chat['startUploads'] = async ({ list }) => ({
+        list: list.map((_, index) => ({
+            upload: { id: `up${index}`, status: 'pending' as const },
+            transfer: {
+                kind: 'presigned-put' as const,
+                method: 'PUT' as const,
+                url: `https://storage.test/up${index}`,
+                headers: {},
+                maxBytes: 100,
+            },
+        })),
+    });
+    const setup = (overrides: Partial<Chat> = {}, put?: PutPort) => {
+        const rows = new Map<string, Parameters<Chat['createPendingImageChat']>[0]>();
+        const starts: Array<Parameters<Chat['startUploads']>[0]> = [];
+        const holds: string[] = [];
+        const imageChat: Chat = {
+            createPendingImageChat: async input => {
+                rows.set('pending1', input);
+                return 'pending1';
+            },
+            startUploads: async input => {
+                starts.push(input);
+                return tickets(input);
+            },
+            completeUploads: async ({ list }) => ({
+                list: list.map(item => ({ id: item.id, status: item.failure ? 'failed' : 'stored' })),
+            }),
+            sendPendingImageChat: async (id, { uploadIds }) => {
+                const row = rows.get(id);
+                rows.delete(id);
+                return chat({
+                    id: 'r1:6',
+                    chatNo: 6,
+                    content: `${row?.content ?? ''}|${uploadIds.join(',')}`,
+                    parentId: row?.parentId,
+                    mention$: row?.mention,
+                });
+            },
+            cacheDelete: async id => void rows.delete(id),
+            ...overrides,
+        };
+        const surface: RuntimeSurface = {
+            session: {
+                getActiveServerContext: () => ({ kind: 'cloud', cloudId: 'c2', siteId: 's1' }),
+                getIdentityContext: () => ({ userId: 'u1' }),
+            },
+            data: {
+                getCloudRepositories: () => {
+                    throw new Error('not used');
+                },
+                sendChatInCloud: async () => chat(),
+            },
+        };
+        const backend = runtimeBackend(surface, {
+            put: put ?? (async () => ({ kind: 'responded', httpStatus: 200 })),
+            hold: (cid, work) => {
+                holds.push(cid);
+                return work(imageChat);
+            },
+        });
+        const send = (images: AgentImage[], extra: Partial<AgentImagesRequest> = {}) => {
+            if (!backend.sendImages) throw new Error('no sendImages');
+            return backend.sendImages({ cloudId: 'c1', channelId: 'r1', images, ...extra });
+        };
+        return { send, rows, starts, holds };
+    };
+
+    it('has no sendImages without a way to upload', () => {
+        expect(runtimeBackend(runtime).sendImages).toBeUndefined();
+        expect(runtimeBackend(runtime, { put: jest.fn() }).sendImages).toBeDefined();
+    });
+
+    it('sends text, parent and mention with the stored images, in order, to the cloud it was asked for', async () => {
+        const { send, rows, holds, starts } = setup();
+        const sending = send([image('a.png', 4, 3), image('b.png')], {
+            text: 'look',
+            parentId: 'r1:2',
+            mentionUserIds: ['u2'],
+        });
+        await expect(sending).resolves.toMatchObject({
+            failedIndexes: [],
+            message: { id: 'r1:6', content: 'look|up0,up1', parentId: 'r1:2', mention: { userIds: ['u2'] } },
+        });
+        expect(holds).toEqual(['c1']);
+        expect(starts[0].list).toEqual([
+            { name: 'a.png', contentType: 'image/png', contentSize: 5, width: 4, height: 3 },
+            { name: 'b.png', contentType: 'image/png', contentSize: 5 },
+        ]);
+        expect(rows.size).toBe(0);
+    });
+
+    it('reports the images that were not stored and sends the rest', async () => {
+        const { send } = setup({}, async (_target, file) => ({
+            kind: 'responded',
+            httpStatus: file.name === 'b.png' ? 415 : 200,
+        }));
+        await expect(send([image('a.png'), image('b.png'), image('c.png')])).resolves.toMatchObject({
+            failedIndexes: [1],
+            message: { content: '|up0,up2' },
+        });
+    });
+
+    const refused = async () => {
+        throw new Error('https://storage.test/secret');
+    };
+
+    const rejecting: PutPort = async () => ({ kind: 'responded', httpStatus: 415 });
+
+    it.each<{ code: string; when: string; overrides?: Partial<Chat>; put?: PutPort }>([
+        { code: 'upload_failed', when: 'nothing is stored', put: rejecting },
+        { code: 'upload_failed', when: 'the upload cannot start', overrides: { startUploads: refused } },
+        { code: 'upload_failed', when: 'the upload cannot complete', overrides: { completeUploads: refused } },
+        {
+            code: 'upload_failed',
+            when: 'the pending row cannot be written',
+            overrides: { createPendingImageChat: refused },
+        },
+        { code: 'send_unknown', when: 'the send itself fails', overrides: { sendPendingImageChat: refused } },
+    ])('answers $code when $when, and leaves no pending row', async ({ code, overrides, put }) => {
+        const { send, rows } = setup(overrides, put);
+        const error = await send([image('a.png')]).catch((raw: unknown) => raw);
+        expect(error).toMatchObject({ code });
+        expect((error as Error).message).not.toContain('storage.test');
+        expect(rows.size).toBe(0);
     });
 });
 

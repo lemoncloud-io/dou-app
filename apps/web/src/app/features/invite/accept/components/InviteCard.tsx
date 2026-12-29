@@ -9,7 +9,7 @@ interface InviteCardProps extends HTMLAttributes<HTMLDivElement> {
 export const InviteCard = ({ children, className, ...props }: InviteCardProps) => (
     <div
         className={cn(
-            'flex flex-col items-center gap-4 rounded-[24px] border border-white/60 bg-white/45 px-4 py-6 dark:border-white/10 dark:bg-white/10',
+            'flex flex-col items-center gap-4 rounded-3xl border border-card/60 bg-card/45 px-4 py-6 dark:border-foreground/10 dark:bg-foreground/10',
             className
         )}
         {...props}

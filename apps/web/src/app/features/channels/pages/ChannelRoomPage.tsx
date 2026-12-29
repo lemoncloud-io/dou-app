@@ -1065,8 +1065,11 @@ export const ChannelRoomPage = () => {
         return (
             <div className="flex h-full items-center justify-center bg-background">
                 <div className="text-center">
-                    <div className="text-sm text-destructive">{t('chat.room.error')}</div>
-                    <button onClick={() => navigate(-1)} className="mt-2 text-sm text-primary underline">
+                    <div className="text-footnote leading-5 text-destructive">{t('chat.room.error')}</div>
+                    <button
+                        onClick={() => navigate(-1)}
+                        className="mt-2 text-footnote leading-5 text-primary underline"
+                    >
                         {t('chat.room.goBack')}
                     </button>
                 </div>
@@ -1584,7 +1587,9 @@ export const ChannelRoomPage = () => {
                     data-testid="chat-drop-hint"
                     className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center border-2 border-dashed border-primary bg-background/80"
                 >
-                    <span className="text-sm font-medium text-foreground">{t('chat.attach.dropHint')}</span>
+                    <span className="text-footnote leading-5 font-medium text-foreground">
+                        {t('chat.attach.dropHint')}
+                    </span>
                 </div>
             )}
 

@@ -15,7 +15,7 @@ export interface ThreadSummaryProps extends Omit<React.ComponentPropsWithoutRef<
     align?: 'start' | 'end';
 }
 
-const TEXT = 'whitespace-nowrap text-[10px] leading-[14px] tracking-[-0.2px]';
+const TEXT = 'whitespace-nowrap text-micro leading-[14px] tracking-[-0.2px]';
 
 export const ThreadSummary = React.forwardRef<HTMLButtonElement, ThreadSummaryProps>(
     (
@@ -43,7 +43,7 @@ export const ThreadSummary = React.forwardRef<HTMLButtonElement, ThreadSummaryPr
                         </span>
                     ))}
                     {overflowCount > 0 && (
-                        <span className="flex shrink-0 items-center justify-center rounded-3xl border border-background bg-input-border px-1 py-[3px] text-[10px] leading-none text-foreground">
+                        <span className="flex shrink-0 items-center justify-center rounded-3xl border border-background bg-input-border px-1 py-[3px] text-micro leading-none text-foreground">
                             +{overflowCount}
                         </span>
                     )}

@@ -74,8 +74,8 @@ const SectionFrame = ({
                             <Inbox size={28} className="text-muted-foreground" />
                         </span>
                         <div className="flex flex-col gap-1">
-                            <span className="text-[15px] font-medium leading-[1.4] text-foreground">{emptyTitle}</span>
-                            <span className="text-[13px] leading-[1.4] text-muted-foreground">{emptyDescription}</span>
+                            <span className="text-callout font-medium leading-[1.4] text-foreground">{emptyTitle}</span>
+                            <span className="text-caption leading-[1.4] text-muted-foreground">{emptyDescription}</span>
                         </div>
                     </div>
                 ) : (
@@ -156,7 +156,7 @@ export const JoinedCloudSection = ({
                         {hiddenMovedCount > 0 && (
                             <p
                                 data-testid="cloud-list-hidden-moved"
-                                className="break-keep px-4 py-2 text-[13px] leading-[1.4] text-description"
+                                className="break-keep px-4 py-2 text-caption leading-[1.4] text-description"
                             >
                                 {t('guestCloud.list.hiddenSaved', { count: hiddenMovedCount })}
                             </p>
@@ -189,7 +189,7 @@ export const JoinedCloudSection = ({
                             <p
                                 role="alert"
                                 data-testid={`cloud-move-failure-${cloud.id}`}
-                                className="mx-4 mb-2 break-keep rounded-[10px] bg-[hsl(var(--destructive)/0.08)] px-2.5 py-1.5 text-[13px] leading-[1.4] text-destructive"
+                                className="mx-4 mb-2 break-keep rounded-md bg-[hsl(var(--destructive)/0.08)] px-2.5 py-1.5 text-caption leading-[1.4] text-destructive"
                             >
                                 {t(`guestCloud.list.failure.${failure}`)}
                             </p>
@@ -253,7 +253,7 @@ export const MergedJoinedCloudSection = ({
     );
     const pairedIds = useMemo(() => new Set(pairedRows.map(row => row.cloudId)), [pairedRows]);
     const placeholder = !accountId ? undefined : joinedList.isError ? (
-        <div className="flex items-center justify-center gap-2 px-3 py-4 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 px-3 py-4 text-footnote leading-5 text-muted-foreground">
             <span>{t('cloudSessionSheet.errorLoading')}</span>
             <Button variant="ghost" size="sm" onClick={() => void joinedList.refetch()}>
                 {t('cloudSessionSheet.retry')}

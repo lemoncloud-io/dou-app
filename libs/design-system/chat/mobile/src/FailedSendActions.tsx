@@ -12,7 +12,7 @@ export interface FailedSendActionsProps {
 }
 
 const CHIP =
-    'inline-flex shrink-0 items-center gap-1 rounded-full bg-action-soft py-1.5 pl-2.5 pr-3 text-[12px] font-semibold leading-[normal] transition-opacity active:opacity-70';
+    'inline-flex shrink-0 items-center gap-1 rounded-full bg-action-soft py-1.5 pl-2.5 pr-3 text-tiny font-semibold leading-[normal] transition-opacity active:opacity-70';
 
 export const FailedSendActions = ({
     onRetry,

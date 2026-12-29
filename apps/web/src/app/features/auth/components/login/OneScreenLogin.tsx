@@ -51,7 +51,7 @@ export const OneScreenLogin = () => {
                     <h1 className="text-[26px] font-bold leading-[35px] text-foreground">
                         {t('oneScreenLogin.title')}
                     </h1>
-                    <p className="break-keep text-[15px] leading-[23px] text-description">
+                    <p className="break-keep text-callout leading-[23px] text-description">
                         {t('oneScreenLogin.subtitle')}
                     </p>
                 </div>
@@ -117,7 +117,7 @@ export const OneScreenLogin = () => {
                     <div className="flex flex-col gap-2 pt-7">
                         <div className="flex items-center gap-3 pb-3">
                             <span className="h-px flex-1 bg-border" />
-                            <span className="text-[13px] text-description">{t('mypageLogin.or')}</span>
+                            <span className="text-caption text-description">{t('mypageLogin.or')}</span>
                             <span className="h-px flex-1 bg-border" />
                         </div>
                         <Button
@@ -131,17 +131,17 @@ export const OneScreenLogin = () => {
                         >
                             {t('oneScreenLogin.qr')}
                         </Button>
-                        <p className="text-center text-[13px] leading-[19px] text-description">
+                        <p className="text-center text-caption leading-[19px] text-description">
                             {t('oneScreenLogin.qrHint')}
                         </p>
                     </div>
                 )}
 
                 <div className="mt-auto flex flex-col items-center gap-3 pb-6 pt-10">
-                    <p className="break-keep text-center text-[13px] leading-[20px] text-description">
+                    <p className="break-keep text-center text-caption leading-[20px] text-description">
                         {t('oneScreenLogin.newOrReturning')}
                     </p>
-                    <p className="text-center text-[12px] leading-[1.5] text-description">
+                    <p className="text-center text-tiny leading-[1.5] text-description">
                         <Trans
                             i18nKey="mypageLogin.termsAgreementLinks"
                             components={{
@@ -170,7 +170,7 @@ export const OneScreenLogin = () => {
                     </p>
                     <TextLink
                         data-testid="login-help"
-                        className="text-[13px]"
+                        className="text-caption"
                         withChevron
                         onClick={() => navigate(ROUTES.help.root)}
                     >

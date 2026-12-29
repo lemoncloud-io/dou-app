@@ -204,7 +204,7 @@ export const PlaceDetailPage = () => {
                             <ListRow
                                 destructive
                                 title={
-                                    <span className="text-[15px] tracking-[-0.075px]">
+                                    <span className="text-callout tracking-[-0.075px]">
                                         {t(exitAction === 'delete' ? 'placeDetail.delete' : 'placeDetail.leave')}
                                     </span>
                                 }

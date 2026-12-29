@@ -91,8 +91,8 @@ export const RoomFileRow = ({
 
     const texts = (
         <>
-            <span className="block truncate text-[15px] font-semibold leading-normal text-foreground">{title}</span>
-            {subtitle && <span className="block truncate text-[12px] leading-normal text-description">{subtitle}</span>}
+            <span className="block truncate text-callout font-semibold leading-normal text-foreground">{title}</span>
+            {subtitle && <span className="block truncate text-tiny leading-normal text-description">{subtitle}</span>}
         </>
     );
 
@@ -175,7 +175,7 @@ export const RoomFileRow = ({
                             valueText={clock}
                             className="flex-1"
                         />
-                        <span className="shrink-0 whitespace-nowrap text-[11px] leading-normal tabular-nums text-description">
+                        <span className="shrink-0 whitespace-nowrap text-micro leading-normal tabular-nums text-description">
                             {clock}
                         </span>
                     </div>

@@ -26,13 +26,13 @@ export const FileSelectionHeader = ({
             <button
                 type="button"
                 onClick={onCancel}
-                className="min-w-[72px] shrink-0 whitespace-nowrap text-left text-[15px] font-semibold leading-normal text-foreground transition-opacity active:opacity-60"
+                className="min-w-[72px] shrink-0 whitespace-nowrap text-left text-callout font-semibold leading-normal text-foreground transition-opacity active:opacity-60"
             >
                 {cancelLabel}
             </button>
             <p
                 aria-live="polite"
-                className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold leading-normal text-foreground"
+                className="min-w-0 flex-1 truncate text-center text-heading font-semibold leading-normal text-foreground"
             >
                 {title}
             </p>
@@ -40,7 +40,7 @@ export const FileSelectionHeader = ({
                 type="button"
                 onClick={onToggleAll}
                 disabled={toggleAllDisabled}
-                className="min-w-[72px] shrink-0 whitespace-nowrap text-right text-[15px] font-semibold leading-normal text-brand-ink transition-opacity active:opacity-60 disabled:opacity-40 dark:text-foreground"
+                className="min-w-[72px] shrink-0 whitespace-nowrap text-right text-callout font-semibold leading-normal text-brand-ink transition-opacity active:opacity-60 disabled:opacity-40 dark:text-foreground"
             >
                 {toggleAllLabel}
             </button>

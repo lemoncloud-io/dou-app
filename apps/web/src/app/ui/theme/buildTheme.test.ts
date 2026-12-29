@@ -79,6 +79,16 @@ describe('mobile theme tokens in CSS', () => {
         expect(built.warnings).toEqual([]);
     });
 
+    it('builds every colour the mobile files write as a value', () => {
+        const written = [rootOf(files.light), darkOf(files.dark), rootOf(files.legacy)].flatMap(tokens =>
+            Object.entries(tokens)
+                .filter(([, value]) => /^[\d.]+ [\d.]+% [\d.]+%$/.test(value))
+                .map(([name]) => name)
+        );
+        expect(written.length).toBeGreaterThan(60);
+        expect(written.filter(name => !(ALL_TOKENS as string[]).includes(name))).toEqual([]);
+    });
+
     it.each(MODES)('resolves every legacy alias and every Tailwind colour (%s)', mode => {
         const legacy = Object.keys(rootOf(files.legacy));
         const tailwind = [...tailwindMap.matchAll(/hsl\('([\w-]+)'\)/g)].map(([, name]) => name ?? '');

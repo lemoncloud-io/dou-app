@@ -29,7 +29,7 @@ export const PlanCompareCard = ({ name, tier, tierLabel, headline, children, cla
             <div className={cn('flex items-center rounded-t-2xl px-5 py-3.5', isPaid ? 'bg-primary' : 'bg-secondary')}>
                 <span
                     className={cn(
-                        'flex-1 text-[18px] font-bold leading-[1.35] tracking-[-0.09px]',
+                        'flex-1 text-heading font-bold leading-[1.35] tracking-[-0.09px]',
                         isPaid ? 'text-brand-ink' : 'text-foreground'
                     )}
                 >
@@ -48,7 +48,7 @@ export const PlanCompareCard = ({ name, tier, tierLabel, headline, children, cla
                         accent={isPaid}
                         icon={isPaid ? <IconBolt className="size-4 text-foreground" /> : undefined}
                     />
-                    <p className="text-[18px] font-bold leading-[1.35] tracking-[-0.09px] text-foreground">
+                    <p className="text-heading font-bold leading-[1.35] tracking-[-0.09px] text-foreground">
                         {headline}
                     </p>
                 </div>

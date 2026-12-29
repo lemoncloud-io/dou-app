@@ -411,7 +411,7 @@ const MenuSurface = ({
             <div
                 ref={scrimRef}
                 aria-hidden
-                className="absolute inset-0 bg-black/40"
+                className="absolute inset-0 bg-overlay/40"
                 onClick={() => onOpenChange(false)}
             />
             <div
@@ -451,7 +451,7 @@ const MenuSurface = ({
                                 aria-pressed={mineReaction}
                                 aria-label={t('chat.room.reactWith', { emoji })}
                                 className={cn(
-                                    'flex size-10 shrink-0 items-center justify-center rounded-full border text-xl transition-colors',
+                                    'flex size-10 shrink-0 items-center justify-center rounded-full border text-title leading-7 transition-colors',
                                     mineReaction
                                         ? 'border-main-accent bg-main-accent/[0.06]'
                                         : 'border-transparent active:bg-input-border/70'
@@ -493,7 +493,7 @@ const MenuSurface = ({
                         disabled={item.disabled}
                         onClick={run(item.onSelect)}
                         className={cn(
-                            'flex h-11 w-full items-center justify-between gap-3 px-4 text-left text-[16px] active:bg-muted disabled:opacity-50',
+                            'flex h-11 w-full items-center justify-between gap-3 px-4 text-left text-body active:bg-muted disabled:opacity-50',
                             item.destructive ? 'text-destructive' : 'text-foreground'
                         )}
                     >

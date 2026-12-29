@@ -20,7 +20,7 @@ export const VideoMark = ({ durationMs, className }: VideoMarkProps) => (
         aria-hidden
         data-video-mark
         className={cn(
-            'pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-0.5 rounded-full bg-black/50 py-0.5 pl-1 pr-1.5 text-[11px] font-semibold leading-[14px] text-white',
+            'pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-0.5 rounded-full bg-black/50 py-0.5 pl-1 pr-1.5 text-micro font-semibold leading-[14px] text-white',
             className
         )}
     >

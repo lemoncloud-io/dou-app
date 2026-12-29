@@ -1,6 +1,6 @@
 # @chatic/agent-tools
 
-**The MCP tool list and its permission gate, in TypeScript.** Fifteen tools let an AI agent read and write chat
+**The MCP tool list and its permission gate, in TypeScript.** Sixteen tools let an AI agent read and write chat
 through the headless runtime, and see what happens on its chat socket. The package is transport-free: it exports a registry of `{ name, description,
 inputSchema, handler }` that an MCP server (`apps/cli`) mounts, and it holds the gate every tool passes.
 
@@ -20,6 +20,12 @@ const { tools, dispose } = createAgentTools({
 - `runtimeBackend(runtime)` is the only place that touches `@chatic/runtime`: rooms through the channel repository,
   messages and reactions through the chat repository, sends through `runtime.data.sendChatInCloud`. Tools never
   call HTTP. A compile-time check in `runtimeBackend.test.ts` keeps the adapter assignable from the real runtime facade.
+- Images go through `runtimeBackend(runtime, { put })`: the pending row, the uploads and the send are the app's own
+  `sendImageMessage`, held on the cloud that was active at the start. `put` uploads the bytes and comes from the host.
+  The files come from the `images` port of `createAgentTools`, because this package reads no files. Without either,
+  `image_send` is not listed. A failed send removes its pending row: this engine has no screen to retry it from.
+  `messages` and `search` leave out rows without a message number, so a send in flight, or one an engine stop left
+  behind, does not read as a sent message.
 - `getSettings` is injected and read on every call, so a changed `settings.json` takes effect without a restart.
 - Tests use `@chatic/agent-tools/testing` (`fakeBackend`), not the network.
 

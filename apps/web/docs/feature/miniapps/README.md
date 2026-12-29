@@ -11,29 +11,34 @@ connected cloud (`@chatic/data-*`'s [mini app](../../../../../libs/core/data/doc
 ```text
 features/miniapps/
 ├── index.ts                   MiniAppRoutes, for PrivateRoutes
-├── routes/index.tsx           /miniapps, /miniapps/manage and /miniapps/register, behind the toggles
+├── routes/index.tsx           /miniapps and the addresses under it, behind the toggles
 ├── pages/
 │   ├── MiniAppsPage.tsx       the tab as a list — /miniapps
 │   ├── MiniAppManagePage.tsx  the owner's list — /miniapps/manage
 │   ├── MiniAppGridPage.tsx    the tab as an icon grid — /miniapps
+│   ├── MiniAppSearchPage.tsx  finding a mini app by name — /miniapps/search
 │   ├── MiniAppRegisterPage.tsx  two-step registration — /miniapps/register
 │   └── MyMiniAppsPage.tsx     the mini apps I registered — /miniapps/manage
 ├── components/
-│   ├── MiniAppIconTile.tsx    one tile of the grid: icon, name, the DoU or Mine badge
+│   ├── MiniAppGrid.tsx        the three-column tiles, their placeholders, the failed-read line
+│   ├── MiniAppLauncherDialogs.tsx  what a press or the running menu may raise: consent, the edit sheet
+│   ├── RecentMiniAppSearches.tsx   the kept keywords under an empty search box
+│   ├── MiniAppGridTile.tsx    one tile of the grid: the initial, name, the DoU or Mine badge
 │   ├── MiniAppEditSheet.tsx   editing one I registered: the link locked, delete after a question
 │   ├── MiniAppSheet.tsx       add / edit / remove, with the save errors under their fields
 │   ├── MiniAppConsentDialog.tsx  the first-open question for a site DoU does not run
-│   ├── MiniAppCardRow.tsx     one row of the tab: the card read from the mini app's page
+│   ├── MiniAppCardRow.tsx     one row of the tab: the initial, name and host
 │   └── MiniAppParts.tsx       the initial tile, the off / on hold chip, the host under a name
 ├── hooks/
 │   ├── useCloudMiniApps.ts    the list query, who owns the cloud, the three writes
+│   ├── useMiniAppLauncher.ts  the grid's tiles and what pressing one does, for the tab and the search
 │   ├── useMiniAppOpener.ts    opening the hub and a mini app, the consent, the hub's result
-│   ├── useMiniAppCard.ts      one row's card: the kept meta at once, read again after an hour
 │   ├── useMiniAppEditor.ts    the owner's sheet: what it edits, what a save sends
-│   └── useMiniAppRegister.ts  the two steps: checking and reading the link, then the save
+│   └── useMiniAppRegister.ts  the two steps: checking the link, then the name and the save
 ├── utils/
+│   ├── matchMiniAppName.ts    whether a name has the typed keyword
 │   ├── saveError.ts           a refusal → its field and message
-│   └── miniAppMeta.ts         reading a mini app's page and icon, and the meta kept on the device
+│   └── forgetMiniAppMeta.ts   removing the card values an earlier version kept on the device
 └── testing/                   the page tests' router + query client harness, and the grid screens' mocks
 ```
 
@@ -53,15 +58,15 @@ locally, a build is as it was before the tab — three tabs, no routes, and no w
 
 ## The icon grid, behind a second toggle
 
-`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the three
+`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the four
 addresses draw the screens in this section; with it off, they draw the list, the owner's list and no
-registration address, exactly as the sections below describe. The first toggle still decides whether
+registration or search address, exactly as the sections below describe. The first toggle still decides whether
 there is a tab at all. Nothing here needs a server change: the screens use the four calls the list
 uses.
 
 ### The tab — `/miniapps`
 
-- **The header** is the title and, in a cloud, a button to the mini apps I registered.
+- **The header** is the title, a search button and, in a cloud, a button to the mini apps I registered.
 - **The banner** under it goes to registration. Every member sees it; on the Default Cloud there is
   none, as there is no list to add to.
 - **All** is one three-column grid of tiles: an icon, a name, a badge.
@@ -78,31 +83,47 @@ uses.
   One of mine that is not active goes to the mini apps I registered; another member's cannot be
   pressed. There is no hub row; the hub's "add a mini app" answer, should one arrive, goes to
   registration.
-- The icon and name are the [card](#the-card)'s; the description and capabilities are not drawn.
+- A tile is the registered name over the first character of it. The mini app's page is not read
+  ([ADR-0477](../../../../../docs/adr/0477-the-mini-app-screens-no-longer-read-a-mini-apps-page.md)).
+
+### Searching — `/miniapps/search`
+
+- **What is searched** is what the tab's grid holds, in its order: DoU's own pages, then the open cloud's
+  mini apps newest first, with the same badges, chips and dimming. No request of its own is sent; the list
+  query is the tab's.
+- **A match** is a name that contains the keyword, whatever the case, the spaces and the Unicode form
+  (`matchMiniAppName`). Spaces alone are no keyword.
+- **Pressing a result** does what pressing it on the tab does: both screens take their tiles, the consent
+  question and the running menu's edit and delete from `useMiniAppLauncher`.
+- **Until the list is read** neither the count nor "no match" is said, since the cloud's mini apps are not
+  known yet; DoU's own that match are drawn. A failed read offers **Try again** in the same place.
+- **"No match" fades in after a quarter second**, so it does not flash between two syllables being typed.
+- **Recent searches** show while the box is empty, newest first, ten at most, and nothing is drawn without
+  any. A keyword is kept on Enter or when a result is pressed, never while typing. They are the
+  `ui.recentMiniAppSearches` config row on this device, apart from the main search's `ui.recentSearches`;
+  `useRecentKeywords` (`app/hooks`) serves both.
+- **The keyword is in `?q=`**, written with `replace`, so coming back from the mini apps I registered finds
+  the same results. The box takes the focus only when the screen opens without one.
 
 ### Registering — `/miniapps/register`
 
 1. **The link.** **Next** checks the address with `checkMiniAppUrl` and says what is wrong under the
-   field; the button stays off until the address changes. A valid one is read with the card's
-   `readMiniAppMeta` and `readMiniAppIcon`, a note saying so while it runs. A page that declares
-   nothing and one that cannot be reached look the same: a note, and the button becomes **Enter by
-   hand**. A read that finishes after the address changed is dropped.
-2. **The details.** The name, filled from the link and editable, and the link, read-only. What was
-   read of the icon and description is shown as a preview and not sent — the server keeps a name and
-   an address. A name over 30 characters is kept as read and refused, never cut. **Register** calls
-   `addMiniApp` with the name and the link; a refusal goes under its field as in [the sheet](#the-sheet).
-   Then the tab, with a toast.
+   field; the button stays off until the address changes. A valid one goes straight to the details:
+   the page behind it is not asked for anything.
+2. **The details.** The name, empty and typed by the person, and the link, read-only. A name over 30
+   characters is refused, never cut. **Register** calls `addMiniApp` with the name and the link; a
+   refusal goes under its field as in [the sheet](#the-sheet). Then the tab, with a toast.
 
-Back from the details returns to the link. Back from the link asks before leaving once something
+Back from the details returns to the link and keeps the name. Back from the link asks before leaving once something
 was typed. On the Default Cloud the address returns to the tab.
 
 ### Motion
 
-`components/motion.ts` holds the class strings the three screens share, all from `tailwindcss-animate`, none
+`components/motion.ts` holds the class strings these screens share, all from `tailwindcss-animate`, none
 driven by script. Grid tiles and the rows of the registered list fade and rise in one after another, 35ms
 apart and capped at the twelfth so a long list does not wait. Tiles, the banner and the entry button shrink
 slightly while pressed. A badge pops in after its tile. In registration a bar fills from half to full, the
-second step slides in from the right, and the note under the link fades in. Every one of these is switched
+second step slides in from the right. Every one of these is switched
 off under `prefers-reduced-motion`. Entrances fill backwards only, so the pressed scale still applies once
 an entrance has ended.
 
@@ -115,8 +136,8 @@ mini app's switch. **Delete mini app** asks first, naming it. A server refusal t
 
 ### The menu over a running mini app
 
-Pressing a tile sends the shell the card's name, the icon once it has been read and checked, and `mine`
-for one I registered. The shell's menu closes the mini app with a choice and `useMiniAppOpener` hands
+Pressing a tile sends the shell the registered name, and `mine` for one I registered. The bridge also
+takes an icon address, which nothing sends now. The shell's menu closes the mini app with a choice and `useMiniAppOpener` hands
 it to the grid as `onMenuAction`: `edit` opens the edit sheet over the grid, `delete` deletes at once,
 since the shell has already asked. A choice is dropped when the cloud has changed or the mini app is no
 longer in my list. The list under the first toggle sends none of this.
@@ -132,7 +153,7 @@ longer in my list. The list under the first toggle sends none of this.
 - **The list** is headed by the cloud's name and how many rows it shows. A member sees the active
   mini apps; the owner sees every one in the server's order, the ones members do not see marked
   **Off** (grey) or **On hold** (red) before the name, with a note that members do not see them.
-  Each row is a card read from the mini app's own page (below).
+  Each row is the first character of the registered name, the name and the address's host.
 - **Pressing a row** opens an active mini app. For the owner, a row that is off or on hold opens its
   edit sheet instead: there is nothing for anyone to open.
 - **States.** While the list loads, two placeholder rows; when it cannot be read, a line and **Try
@@ -146,37 +167,8 @@ longer in my list. The list under the first toggle sends none of this.
   visit. A switch never shows the previous cloud's rows for a frame: their key is a different query,
   and pressing such a row would open it with the new cloud's params.
 
-## The card
-
-Each active mini app's row is drawn from the meta tags in its built `index.html`, read by this device.
-Nothing is sent to the server, which keeps only the registered name, address and status.
-
-- **What it shows.** The icon, else the tile with the name's first character; the name; the address's host,
-  always, so a page cannot hide whose site it is behind a name of its own choosing; the description in up to
-  two lines; and "Uses: …", the capabilities the page declares, when it declares any. The chip for an owner's
-  off or held mini app stays in front of the name.
-- **Where the values come from.** `readMiniAppMeta` asks `<origin>/index.html` (the origin root, whatever path
-  was registered) with `mode: 'cors'`, no credentials and no referrer, through `@chatic/mini-app-host`'s
-  `fetchMiniAppMeta`, which holds the shells' name and description limits and same-origin icon rule.
-- **The icon.** `readMiniAppIcon` asks the icon the same way, once per session per address, through
-  `fetchMiniAppIcon`: a PNG, WebP or JPEG file, square, 64–1024 pixels a side and at most 256 KiB, measured
-  from its header without decoding it. The body is not read when the type is wrong or the declared length is
-  over the limit, and reading stops as soon as it passes the limit. The row draws the checked bytes as a
-  `data:` address, never the icon's address, so the file shown is the file that passed
-  ([`libs/mini-app/host` § Mini app cards](../../../../../libs/mini-app/host/README.md#mini-app-cards)).
-- **When there is nothing to show.** A page with none of the shell's tags, one that cannot be read, a
-  site that does not allow cross-origin reads (no CORS headers), and a value that fails its check all leave
-  the registered name, the tile and the host.
-- **What is kept.** Under `dou.miniAppMeta.<cloudId>/<miniAppId>` (each part URI-encoded) in the device store:
-  the address read, the values and when. The row draws the kept values at once and reads the page again once
-  they are an hour old. A read that fails on the network keeps the values and still records the time, so a
-  site that never answers is asked once an hour, not on every visit. An entry for another address is ignored,
-  and when the list loads the entries for mini apps no longer in it are removed. Kept values pass through
-  `miniAppCardOf` before drawing; the icon file is checked again on every read.
-- **Off and held mini apps** are not read: the owner sees them under their registered names, as the edit sheet
-  does.
-- **What it does not change.** The hub is still handed the registered names, the consent question and the
-  management screen use them too, and pressing a row opens it exactly as before.
+Card values an earlier version read from the pages and kept under `dou.miniAppMeta.*` in the device store
+are removed when the list is read (`utils/forgetMiniAppMeta.ts`).
 
 ## Opening
 
@@ -234,18 +226,19 @@ Nothing is sent to the server, which keeps only the registered name, address and
 - **Who may be here.** The cloud's owner, read from positive evidence only: the cloud is in the
   account's owned catalog. Until the catalog has answered the screen waits, so an owner is not
   bounced; once it has, anyone else is sent back to `/miniapps`.
-- **The list card** is headed "<cloud>'s mini apps" and "n / 10". Each row is the name (with its chip),
+- **The list card** is headed "<cloud>'s mini apps" and the number of mini apps. Each row is the name (with its chip),
   the host, and a switch for whether members see it. The switch sends `updateMiniApp(id, { enabled })`;
   it shows the asked-for state and takes no other press while the change is out — it stays
   focusable, and the row says it is busy (`aria-busy`), so focus is not dropped mid-toggle — and a
   refused change falls back and says "Couldn't change it". A held mini app's switch is locked off and says why. Pressing
   the row opens its edit sheet.
-- **Add a mini app** ("Up to 10") is drawn while the cloud has fewer than 10.
+- **Add a mini app** is drawn once the list has loaded, however many there are. The web keeps no cap:
+  a server that has one refuses the save, and the sheet shows that under the address (`tooMany`).
 - **Every write that succeeds is written into the list query from its answer** — added to the end,
   replaced by id, or dropped — rather than reading the list again. A write first cancels a read of the
   list still in flight, which would otherwise land after it with the list as it was.
 - **The hub's "add a mini app"** arrives as location state `{ add: true }`: the add sheet opens once
-  the owner is known and the list has room, and the state is taken off the history entry as it is
+  the owner is known and the list has loaded, and the state is taken off the history entry as it is
   used, so going back to that entry does not open it again.
 
 ## The sheet
@@ -266,7 +259,7 @@ helper reads the `name` and `code` that survive that. The message goes under its
 | `nameTooLong` | name    | Names can be up to 30 characters.                              |
 | `invalidUrl`  | address | Enter an https address without a port or sign-in details.      |
 | `hubUrl`      | address | The mini app home opens on its own. Enter a different address. |
-| `tooMany`     | address | Each cloud can have up to 10 mini apps.                        |
+| `tooMany`     | address | This cloud can't take any more mini apps.                      |
 | `notAllowed`  | address | Only the person who added this mini app can change it.         |
 | anything else | address | Couldn't save. Please try again.                               |
 
@@ -283,8 +276,8 @@ The copy says the list is seen by everyone in the cloud.
 - The native shell: the tab is web. It is not hidden by the shell's `subWebViewOpenScope`.
 - The lists the Lab's old mini app card kept on phones (`dou.miniAppLinks.<cloudId>`): nothing reads,
   moves or removes them.
-- Reordering and search.
+- Reordering, and searching by description: the server keeps no description yet.
 - What the icon grid's design also draws and the server cannot keep yet: a detail screen, favourites,
-  uploaded images and descriptions, a private mini app, and paging past the cap of 10.
+  uploaded images and descriptions, and a private mini app.
 - Drawing the bar and menu over a running mini app, or its loading and failure screens: the native
   shell does ([sub-webview.md](../../../../mobile/docs/webview/sub-webview.md)).

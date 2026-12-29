@@ -71,7 +71,7 @@ export const CloudItem = ({
                     <div className="flex min-w-0 items-center gap-[6px]">
                         <span
                             className={cn(
-                                'truncate text-[15px] font-medium leading-[1.19] tracking-[-0.02em]',
+                                'truncate text-callout font-medium leading-[1.19] tracking-[-0.02em]',
                                 isRestricted ? 'text-placeholder' : 'text-foreground'
                             )}
                         >
@@ -81,7 +81,7 @@ export const CloudItem = ({
                     </div>
                 ) : (
                     <div className="flex items-center gap-[6px]">
-                        <span className="text-[15px] font-medium leading-[1.19] tracking-[-0.02em] text-foreground">
+                        <span className="text-callout font-medium leading-[1.19] tracking-[-0.02em] text-foreground">
                             {t('cloudSessionSheet.setupProfile')}
                         </span>
                     </div>
@@ -89,7 +89,7 @@ export const CloudItem = ({
                 {attention && (
                     <span
                         className={cn(
-                            'truncate text-left text-[13px] leading-[1.4] tracking-[-0.065px]',
+                            'truncate text-left text-caption leading-[1.4] tracking-[-0.065px]',
                             isRestricted ? 'text-placeholder' : 'text-description'
                         )}
                     >

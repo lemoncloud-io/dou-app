@@ -283,6 +283,7 @@ scenarios:
       type: boundary
       priority: P2
       status: ready
+      note: The logout row behind the dialog has the same name, so 2 means the row and the dialog button.
       actors: [owner, second-device, third-device]
       seed: base
       given:
@@ -328,7 +329,7 @@ scenarios:
       expect:
           - actor: owner
             target: { role: button, name: 't:pairing.logout.confirm' }
-            assert: { visible: true }
+            assert: { count: 2 }
             within_ms: 5000
           - actor: owner
             target: { role: alertdialog, name: { t: pairing.logout.title, vars: { count: 2 } } }

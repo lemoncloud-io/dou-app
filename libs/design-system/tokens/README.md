@@ -27,10 +27,11 @@ src/motion.css           the motion durations and easings, --motion-*, imported 
 src/tailwind.cjs         hsl(), blockKitColors, commonColors, radius, motionDurationMs, motionEasing, motion
 mobile/src/light.css     mobile :root: the eighteen theme knobs, the derived tokens, the host's --bk-* greys
 mobile/src/dark.css      mobile .dark, the same names
+mobile/src/scale.css     mobile text sizes and shadows, --text-* and --shadow-*, the same in light and dark
 mobile/src/legacy.css    old mobile names as var() aliases of the new tokens, until their uses are renamed
 mobile/src/fonts.css     DoU Pretendard, one rule per part and Unicode range
-mobile/src/tokens.css    the entry: fontStack → fonts → blockKit → motion → mobile light → mobile dark → legacy
-mobile/src/tailwind.cjs  mobileColors = themeColors + legacyColors + blockKitColors, radius, motion
+mobile/src/tokens.css    the entry: fontStack → fonts → blockKit → motion → scale → light → dark → legacy
+mobile/src/tailwind.cjs  mobileColors = themeColors + legacyColors + blockKitColors, fontSize, radius, boxShadow, motion
 desktop/src/…            fonts (DoU Pretendard, the full file), light, dark, tokens (common + desktop, plus fonts and
                          blockKit), tailwind (desktopColors)
 ```
@@ -44,8 +45,15 @@ An app imports one entry and one colour map:
 
 ```js
 // apps/web/tailwind.config.js
-const { mobileColors, radius, motion } = require('../../libs/design-system/tokens/mobile/src/tailwind.cjs');
+const {
+    mobileColors,
+    fontSize,
+    radius,
+    boxShadow,
+    motion,
+} = require('../../libs/design-system/tokens/mobile/src/tailwind.cjs');
 // theme.extend.colors = mobileColors, theme.extend.borderRadius = radius,
+// theme.extend.fontSize = fontSize, theme.extend.boxShadow = boxShadow,
 // theme.extend.transitionDuration / transitionTimingFunction = motion.*
 ```
 
@@ -70,6 +78,18 @@ readable. A derived value is therefore changed in `buildTheme.ts` and copied int
 and `--bubble-other` follows `--muted` until a theme sets them. `--glass` is the ground of the
 translucent bars: the composer draws it at 0.92, the glass headers (`ChatRoomHeader`, `ModalTopBar`) at
 `--glass-veil` (0 in light, 0.8 in dark).
+
+## Mobile: sizes, corners and shadows
+
+[ADR-0475](../../../docs/adr/0475-mobile-sizes-corners-and-shadows-come-from-one-scale.md). `mobile/src/scale.css` holds
+nine text sizes and five shadows; every corner is computed from `--radius` in `mobile/src/tailwind.cjs`. The table of
+steps is in [`DESIGN.md`](../../../DESIGN.md). A step added here is also registered in
+`libs/design-system/primitives/src/utils/index.ts`, or `cn()` reads `text-footnote` as a colour and keeps two corners.
+
+Two tests in `apps/web/src/app/ui/theme/` hold it: `scale.test.ts` checks the steps, their variables and their
+registration, and `rawSizes.test.ts` counts the sizes still written by hand. The screens and the shared components have
+moved. What stays on purpose is listed there by file with the reason, such as the round end of a three pixel bar. The
+few headings of 22px and up and the two 32px corners still to be decided are counted by folder; never raise a number.
 
 ## Motion
 

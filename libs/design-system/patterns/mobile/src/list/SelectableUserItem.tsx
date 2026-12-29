@@ -35,8 +35,8 @@ export const SelectableUserItem = ({
         >
             <ProfileAvatar src={avatarSrc} size={42} />
             <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[16px] font-medium tracking-[-0.5px] text-foreground">{name}</span>
-                {subtitle && <span className="truncate text-[14px] leading-[1.4] text-description">{subtitle}</span>}
+                <span className="truncate text-body font-medium tracking-[-0.5px] text-foreground">{name}</span>
+                {subtitle && <span className="truncate text-footnote leading-[1.4] text-description">{subtitle}</span>}
             </span>
             <Checkbox checked={checked} interactive={false} />
         </button>

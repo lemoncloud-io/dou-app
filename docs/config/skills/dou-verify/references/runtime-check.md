@@ -68,7 +68,8 @@ for reproducing and design captures as much as for checks.
 6. Capture a screenshot per state you claim, and say in words what each shows. Stop the processes you started.
 
 Sign-in: a new profile starts as a device guest. Never pick an account or type a password; ask the person to sign in
-once in that window when the check needs an account. A release build then turns on Open at Login for that profile:
+once in that window when the check needs an account. The one exception is a run-only profile on the local server, with a
+test account of that server, as the scenario skill's [limits](../../dou-scenario-run/SKILL.md#limits) say. A release build then turns on Open at Login for that profile:
 ask the person to turn it off in the tray afterwards. A social sign-in's return link can reach another running
 Studio; a phone-code sign-in does not depend on it.
 

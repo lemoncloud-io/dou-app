@@ -277,8 +277,11 @@ export const ChannelSettingsPage = () => {
         return (
             <div className="flex h-screen items-center justify-center bg-background">
                 <div className="text-center">
-                    <div className="text-sm text-destructive">{t('chat.settings.error')}</div>
-                    <button onClick={() => navigate(-1)} className="mt-2 text-sm text-primary underline">
+                    <div className="text-footnote leading-5 text-destructive">{t('chat.settings.error')}</div>
+                    <button
+                        onClick={() => navigate(-1)}
+                        className="mt-2 text-footnote leading-5 text-primary underline"
+                    >
                         {t('chat.settings.goBack')}
                     </button>
                 </div>
@@ -324,7 +327,9 @@ export const ChannelSettingsPage = () => {
     );
 
     const memberList = isMembersLoading ? (
-        <div className="py-4 text-center text-sm text-muted-foreground">{t('chat.settings.loading')}</div>
+        <div className="py-4 text-center text-footnote leading-5 text-muted-foreground">
+            {t('chat.settings.loading')}
+        </div>
     ) : members.length > 0 ? (
         members.map(member => {
             const memberId = member.id ?? '';
@@ -358,7 +363,7 @@ export const ChannelSettingsPage = () => {
             );
         })
     ) : (
-        <div className="py-4 text-center text-sm text-muted-foreground">
+        <div className="py-4 text-center text-footnote leading-5 text-muted-foreground">
             {t('chat.settings.noMembers', 'No members')}
         </div>
     );
@@ -390,7 +395,7 @@ export const ChannelSettingsPage = () => {
                             title={t('chat.settings.roomNotification')}
                             trailing={
                                 <span className="flex items-center gap-1">
-                                    <span className="text-[14px] text-description">
+                                    <span className="text-footnote text-description">
                                         {t(NOTIFY_LEVEL_LABEL_KEY[notifyLevel])}
                                     </span>
                                     <IconChevronRight className="size-[18px] text-description" />

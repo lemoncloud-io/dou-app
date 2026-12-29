@@ -13,6 +13,7 @@ import {
     serviceLabel,
     stableProgram,
     TRANSLOCATED_MESSAGE,
+    unload,
 } from './launchd';
 import type { Exec } from './launchd';
 
@@ -156,6 +157,32 @@ posix('launchd', () => {
 
         it('returns nothing for a missing folder', () => {
             expect(findPlistsForProfile(join(dir, 'missing'), '/p')).toEqual([]);
+        });
+    });
+
+    describe('unload', () => {
+        const launchctl = (printsWhileStopping: number) => {
+            const verbs: string[] = [];
+            const exec: Exec = async (_file, [verb = '']) => {
+                verbs.push(verb);
+                const loaded = verb === 'print' && verbs.filter(seen => seen === 'print').length <= printsWhileStopping;
+                return { code: verb !== 'print' || loaded ? 0 : 113, stdout: '', stderr: 'refused\n' };
+            };
+            return { exec, verbs };
+        };
+
+        it('waits until launchd no longer knows the service', async () => {
+            const { exec, verbs } = launchctl(2);
+            await expect(unload(exec, 501, 'x', { everyMs: 1 })).resolves.toEqual({ gone: true, stderr: '' });
+            expect(verbs).toEqual(['bootout', 'print', 'print', 'print']);
+        });
+
+        it('gives up on a service that never goes', async () => {
+            const { exec } = launchctl(Infinity);
+            await expect(unload(exec, 501, 'x', { waitMs: 5, everyMs: 1 })).resolves.toEqual({
+                gone: false,
+                stderr: 'refused',
+            });
         });
     });
 

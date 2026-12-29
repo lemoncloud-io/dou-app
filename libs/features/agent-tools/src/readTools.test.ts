@@ -25,7 +25,7 @@ const setup = (options: FakeBackendOptions = {}, config: Settings = settings()) 
 const OPEN = '<untrusted-message-content>';
 
 describe('the registry', () => {
-    it('lists the 14 Rust tool names and socket_events with object schemas', () => {
+    it('lists the 14 Rust tool names and socket_events with object schemas, and no image_send without a file port', () => {
         const { tools } = setup();
         expect(tools.map(tool => tool.name).sort()).toEqual(
             [

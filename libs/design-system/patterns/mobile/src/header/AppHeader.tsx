@@ -76,7 +76,7 @@ export const AppHeader = ({
             id={dotId}
             role="img"
             aria-label={switcherDotLabel}
-            className="size-1.5 shrink-0 rounded-full bg-red-500"
+            className="size-1.5 shrink-0 rounded-full bg-notice"
         />
     );
     const left = isLoading ? (
@@ -91,13 +91,13 @@ export const AppHeader = ({
             </span>
             <span className="flex min-w-0 flex-col">
                 <span className="flex items-center gap-0.5">
-                    <span className="truncate text-[16px] font-semibold leading-[25px] tracking-[-0.5px] text-notify-name">
+                    <span className="truncate text-body font-semibold leading-[25px] tracking-[-0.5px] text-notify-name">
                         {name}
                     </span>
                     {hasSwitcher && <IconChevronDown className="size-4 shrink-0 text-foreground" />}
                     {dot}
                 </span>
-                {subName && <span className="truncate text-[13px] leading-4 text-description">{subName}</span>}
+                {subName && <span className="truncate text-caption leading-4 text-description">{subName}</span>}
             </span>
         </>
     ) : (

@@ -39,7 +39,7 @@ const SIZES = {
         video: 'bottom-1 left-1 pr-1',
     },
     compact: {
-        root: 'w-fit max-w-full rounded-2xl bg-white/80 pb-1.5 pl-1.5 pr-px pt-[3px] backdrop-blur-[4px] dark:bg-black/80',
+        root: 'w-fit max-w-full rounded-2xl bg-background/80 pb-1.5 pl-1.5 pr-px pt-[3px] backdrop-blur-[4px]',
         row: 'pr-[5px] pt-[5px]',
         endPx: 5,
         tile: 'size-12',
@@ -331,12 +331,12 @@ export const SelectedPhotoStrip = ({
                                                 aria-label={selectLabel(at)}
                                                 aria-describedby={photo.edited ? markId : undefined}
                                                 onClick={() => onSelect(photo.id)}
-                                                className="relative block size-full overflow-hidden rounded-[8px]"
+                                                className="relative block size-full overflow-hidden rounded-sm"
                                             >
                                                 {thumbnail}
                                             </button>
                                         ) : (
-                                            <div className="relative size-full overflow-hidden rounded-[8px]">
+                                            <div className="relative size-full overflow-hidden rounded-sm">
                                                 {thumbnail}
                                             </div>
                                         )}

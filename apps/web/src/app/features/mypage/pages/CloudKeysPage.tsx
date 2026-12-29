@@ -131,10 +131,10 @@ export const CloudKeysPage = () => {
             <MenuCard key={member.userId} className="px-0">
                 <div className="flex items-center justify-between gap-3 border-b border-border px-4 pb-3 pt-1">
                     <div className="flex min-w-0 flex-col">
-                        <span className="break-words text-[16px] font-semibold text-foreground">
+                        <span className="break-words text-body font-semibold text-foreground">
                             {memberName(member.userId)}
                         </span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-tiny leading-4 text-muted-foreground">
                             {t(`mypage.cloudManage.keys.role.${member.role}`)} ·{' '}
                             {t('mypage.cloudManage.keys.keyCount', { count: keys.length })}
                         </span>
@@ -146,7 +146,7 @@ export const CloudKeysPage = () => {
                     )}
                 </div>
                 {keys.length === 0 ? (
-                    <p className="px-4 py-3 text-sm text-muted-foreground">
+                    <p className="px-4 py-3 text-footnote leading-5 text-muted-foreground">
                         {t('mypage.cloudManage.keys.memberNoKey')}
                     </p>
                 ) : (
@@ -179,7 +179,7 @@ export const CloudKeysPage = () => {
         if (grants.isError || members.isError || !policy) {
             return (
                 <div className="flex flex-col items-center gap-3 px-4 pt-16 text-center">
-                    <p className="text-[15px] text-muted-foreground">{t('mypage.cloudManage.keys.failed')}</p>
+                    <p className="text-callout text-muted-foreground">{t('mypage.cloudManage.keys.failed')}</p>
                     <Button
                         variant="outline"
                         onClick={() => {
@@ -194,20 +194,20 @@ export const CloudKeysPage = () => {
         }
         return (
             <div className="flex flex-col gap-4 px-4">
-                <p className="text-sm text-muted-foreground">{t('mypage.cloudManage.keys.intro')}</p>
+                <p className="text-footnote leading-5 text-muted-foreground">{t('mypage.cloudManage.keys.intro')}</p>
                 {!policy.enabled && (
-                    <p className="rounded-lg bg-muted px-3 py-3 text-sm text-foreground">
+                    <p className="rounded-lg bg-muted px-3 py-3 text-footnote leading-5 text-foreground">
                         {t('mypage.cloudManage.keys.disabled')}
                     </p>
                 )}
                 {policy.enabled && isLimitReached && (
-                    <p className="rounded-lg bg-muted px-3 py-3 text-sm text-foreground">
+                    <p className="rounded-lg bg-muted px-3 py-3 text-footnote leading-5 text-foreground">
                         {t('mypage.cloudManage.keys.limitReached')}
                     </p>
                 )}
                 <div className="flex items-baseline justify-between">
                     <SectionLabel title={t('mypage.cloudManage.keys.membersTitle', { count: memberList.length })} />
-                    <span className="shrink-0 text-sm text-muted-foreground">
+                    <span className="shrink-0 text-footnote leading-5 text-muted-foreground">
                         {t('mypage.cloudManage.keys.count', { active: policy.active, max: policy.maxActive })}
                     </span>
                 </div>
@@ -229,7 +229,7 @@ export const CloudKeysPage = () => {
                 {endedKeys.length > 0 && (
                     <>
                         <SectionLabel title={t('mypage.cloudManage.keys.endedTitle', { count: endedKeys.length })} />
-                        <p className="-mt-2 px-4 text-sm text-muted-foreground">
+                        <p className="-mt-2 px-4 text-footnote leading-5 text-muted-foreground">
                             {t('mypage.cloudManage.keys.endedDescription')}
                         </p>
                         <MenuCard className="px-0">

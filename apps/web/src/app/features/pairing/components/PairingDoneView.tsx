@@ -59,16 +59,16 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
         <div className="flex h-full flex-col bg-background" data-testid="pairing-done">
             <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-[calc(var(--safe-top,0px)+4.5rem)] pb-4">
                 <div className="flex flex-col items-start gap-2.5 px-2">
-                    <Badge tone="accent" className="px-2.5 py-1 text-[13px]">
+                    <Badge tone="accent" className="px-2.5 py-1 text-caption">
                         {t('pairing.done.badge')}
                     </Badge>
                     <h1
-                        className="text-[24px] font-bold leading-[1.375] text-foreground"
+                        className="text-display font-bold leading-[1.375] text-foreground"
                         data-testid="pairing-done-title"
                     >
                         {title}
                     </h1>
-                    <p className="text-[15px] leading-[1.5] text-description">{body}</p>
+                    <p className="text-callout leading-[1.5] text-description">{body}</p>
                 </div>
 
                 <MenuCard>
@@ -88,7 +88,7 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                                     title={nameOf(cloud)}
                                     trailing={
                                         labelled ? (
-                                            <span className="text-[12px] text-description">
+                                            <span className="text-tiny text-description">
                                                 {cloud.kind === 'owned'
                                                     ? t('pairing.done.owned')
                                                     : t('pairing.done.joined')}

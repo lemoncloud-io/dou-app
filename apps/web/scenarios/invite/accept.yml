@@ -58,16 +58,19 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: invitee
             do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
@@ -88,7 +91,7 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: invitee
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -147,16 +150,19 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: invitee
             do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
@@ -214,7 +220,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -280,7 +286,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -318,7 +324,7 @@ scenarios:
             do: "open the debug panel's Quick invite screen, turn its switch on, pick the cloud kind and keep the invite into this place with no room"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part, and :backend is its `_backend` value), then close the debug panel'
           - actor: invitee
             do: 'open the cloud invite link'
             path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
@@ -339,7 +345,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -453,16 +459,19 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: member
             do: 'open the e-mail sign-up screen'
             path: '/account/signup'
@@ -487,7 +496,7 @@ scenarios:
             target: { label: 't:signup.confirmPasswordPlaceholder' }
             input: 'pw-${run}-Aa1'
           - actor: member
-            do: 'finish the sign-up and wait for the login screen'
+            do: 'finish the sign-up and wait for the home screen'
             target: { role: button, name: 't:signup.complete' }
           - actor: member
             do: 'open the e-mail login screen'
@@ -701,7 +710,7 @@ scenarios:
             target: { role: button, name: 't:inviteAccept.accept' }
           - actor: invitee
             do: type a name into the profile form
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: press create profile in the dialog, not a button of the same name on the screen behind it
@@ -743,7 +752,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -791,7 +800,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
             do: 'type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -836,7 +845,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
             do: 'type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -1050,7 +1059,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: member
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: member
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -1202,18 +1211,21 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: owner
-            do: 'open the Quick invite screen again, issue a second invite and read its code and number'
+            do: 'open the Quick invite screen again, issue a second invite and read its number and link row'
           - actor: guest
             do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
@@ -1234,7 +1246,7 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: guest
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: guest
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -1263,7 +1275,7 @@ scenarios:
             target: { label: 't:signup.confirmPasswordPlaceholder' }
             input: 'pw-${run}-Aa1'
           - actor: member
-            do: 'finish the sign-up and wait for the login screen'
+            do: 'finish the sign-up and wait for the home screen'
             target: { role: button, name: 't:signup.complete' }
           - actor: member
             do: 'open the e-mail login screen'
@@ -1299,7 +1311,7 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: member
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: member
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -1359,16 +1371,19 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: guest
             do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
@@ -1469,16 +1484,19 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: invitee
             do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
@@ -1696,16 +1714,19 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: invitee
             do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
@@ -2230,16 +2251,19 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: invitee
             do: 'open the invite link on this device before the other device accepts'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
@@ -2263,7 +2287,7 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: second
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: second
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -2368,7 +2392,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -2402,16 +2426,19 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: owner
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
+            do: 'if the profile form was filled in, press the button of its finished screen'
+            target: { role: button, name: 't:placeProfileCreate.enter' }
+          - actor: owner
             do: "open the debug panel's Quick invite screen, turn its switch on and pick the DoU Home 1:1 kind"
             target: { role: switch }
           - actor: owner
-            do: 'press the button that issues an invite, read the code and the number it shows, then close the debug panel'
+            do: 'press the button that issues an invite, read the number and the link row it shows (:code is the whole `code` value of that link; the code row alone holds only its last part), then close the debug panel'
           - actor: invitee
             do: 'open the invite link'
             path: '/invite/accept?provider=invite&code=:code&relay=1'
@@ -2432,7 +2459,7 @@ scenarios:
             target: { role: button, name: 't:phoneVerify.complete' }
           - actor: invitee
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'

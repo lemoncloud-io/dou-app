@@ -43,7 +43,7 @@ export const ListRow = ({
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span
                     className={cn(
-                        'flex items-center gap-1.5 truncate text-[16px] leading-[1.4] tracking-[-0.08px]',
+                        'flex items-center gap-1.5 truncate text-body leading-[1.4] tracking-[-0.08px]',
                         destructive ? 'text-destructive' : 'text-foreground'
                     )}
                 >
@@ -52,7 +52,7 @@ export const ListRow = ({
                 {(subtitle || subtitleIcon) && (
                     <span
                         className={cn(
-                            'text-[14px] leading-[1.4] text-description',
+                            'text-footnote leading-[1.4] text-description',
                             wrapSubtitle ? 'break-keep' : 'truncate'
                         )}
                     >

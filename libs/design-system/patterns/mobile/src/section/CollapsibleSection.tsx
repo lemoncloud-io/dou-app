@@ -80,7 +80,9 @@ export const CollapsibleSection = ({
                 }
             />
             {description && (
-                <p className="px-4 pb-2 text-[14px] leading-[1.4] tracking-[-0.01em] text-description">{description}</p>
+                <p className="px-4 pb-2 text-footnote leading-[1.4] tracking-[-0.01em] text-description">
+                    {description}
+                </p>
             )}
             <div
                 className={cn(

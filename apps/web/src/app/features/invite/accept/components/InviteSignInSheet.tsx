@@ -77,7 +77,7 @@ export const InviteSignInSheet = ({ open, onClose, onSignedIn }: InviteSignInShe
                     >
                         {t('inviteAccept.signInSheet.phone')}
                     </Button>
-                    <p className="mt-2 break-keep text-center text-[13px] leading-[1.45] text-description">
+                    <p className="mt-2 break-keep text-center text-caption leading-[1.45] text-description">
                         {t('inviteAccept.signInSheet.phoneNote')}
                     </p>
                 </div>

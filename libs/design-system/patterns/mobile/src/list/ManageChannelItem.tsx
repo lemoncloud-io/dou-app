@@ -58,7 +58,7 @@ export const ManageChannelItem = ({
         )}
 
         <div className="flex shrink-0 flex-col items-end gap-1">
-            <span className="text-[12px] leading-4 text-description">{time}</span>
+            <span className="text-tiny leading-4 text-description">{time}</span>
             <UnreadBadge count={unread} variant="pill" label={unreadLabel} />
         </div>
 
@@ -85,11 +85,11 @@ const ManageChannelItemBody = ({
     <>
         <span className="shrink-0">{leading}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="flex min-w-0 items-center gap-1.5 text-[16px] font-medium tracking-[-0.32px] text-foreground">
+            <span className="flex min-w-0 items-center gap-1.5 text-body font-medium tracking-[-0.32px] text-foreground">
                 {title}
             </span>
             {subtitle && (
-                <span className="truncate text-[13px] font-medium leading-[1.4] tracking-[-0.13px] text-description">
+                <span className="truncate text-caption font-medium leading-[1.4] tracking-[-0.13px] text-description">
                     {subtitle}
                 </span>
             )}

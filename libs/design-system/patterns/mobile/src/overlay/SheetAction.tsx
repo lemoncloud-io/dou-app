@@ -21,7 +21,7 @@ export const SheetAction = React.forwardRef<HTMLButtonElement, SheetActionProps>
             {icon && (
                 <span className="flex size-[26px] shrink-0 items-center justify-center text-foreground">{icon}</span>
             )}
-            <span className="min-w-0 flex-1 truncate text-base font-medium leading-[18px] tracking-[-0.08px] text-foreground">
+            <span className="min-w-0 flex-1 truncate text-body font-medium leading-[18px] tracking-[-0.08px] text-foreground">
                 {label}
             </span>
         </button>

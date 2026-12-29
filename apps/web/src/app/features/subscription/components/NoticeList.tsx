@@ -13,17 +13,17 @@ export const NoticeList = ({ items }: NoticeListProps) => {
         <section className="flex w-full max-w-reading flex-col">
             <div className="flex items-center gap-2 px-4 py-2.5">
                 <AlertCircle size={24} className="shrink-0 text-foreground" />
-                <h2 className="text-[16px] font-semibold tracking-[-0.24px] text-foreground">
+                <h2 className="text-body font-semibold tracking-[-0.24px] text-foreground">
                     {t('mypage.subscription.notice.title')}
                 </h2>
             </div>
             <ul className="flex flex-col">
                 {items.map(text => (
                     <li key={text} className="flex items-start gap-2 px-4 py-[3px]">
-                        <span aria-hidden className="text-[16px] font-semibold leading-[1.3] text-placeholder">
+                        <span aria-hidden className="text-body font-semibold leading-[1.3] text-placeholder">
                             •
                         </span>
-                        <span className="flex-1 whitespace-pre-line text-[13px] font-medium leading-[1.4] tracking-[-0.195px] text-description">
+                        <span className="flex-1 whitespace-pre-line text-caption font-medium leading-[1.4] tracking-[-0.195px] text-description">
                             {text}
                         </span>
                     </li>

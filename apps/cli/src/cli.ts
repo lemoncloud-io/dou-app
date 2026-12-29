@@ -20,6 +20,8 @@ import { stopCommand } from './commands/stop';
 import { uninstallCommand } from './commands/uninstall';
 import { defaultServiceHost } from './service/host';
 import type { ServiceHost } from './service/host';
+import { waitUntilUnserved } from './engine/control';
+import { startedByLaunchd } from './service/launchd';
 import { pauseService, resumeService, serviceLoaded, serviceServes } from './service/agent';
 import type { ConnectEnv } from './connect/claude';
 import { cloudCommand, logoutCommand, placeCommand, statusCommand } from './commands/session';
@@ -330,7 +332,18 @@ export const runCli = async (
         SESSION_WRITERS.has(name) && serviceServes(service, stage, profile) && (await loaded(service, stage)) === true;
     if (paused) {
         io.err('Stopping the background service while this command uses the profile.');
-        await pauseService(service, stage, profile);
+        const held = await pauseService(service, stage, profile);
+        if (held !== null) {
+            prompt?.close();
+            const start = stage === 'dev' ? 'dou --dev start' : 'dou start';
+            io.err(`${held} Run ${start} in a moment to bring it back, then run this command again.`);
+            return 1;
+        }
+    }
+    if (name === 'serve' && startedByLaunchd(env, stage)) {
+        const until = signal ?? new AbortController().signal;
+        await waitUntilUnserved(profile, until);
+        if (until.aborted) return 0;
     }
     let booted: Booted | undefined;
     try {

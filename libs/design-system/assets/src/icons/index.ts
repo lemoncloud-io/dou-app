@@ -94,6 +94,8 @@ export { IconImageSolid, type IconImageSolidProps } from './IconImageSolid';
 export { IconGalleryAdd, type IconGalleryAddProps } from './IconGalleryAdd';
 export { IconCheckCircleSolid, type IconCheckCircleSolidProps } from './IconCheckCircleSolid';
 export { IconDangerCircle, type IconDangerCircleProps } from './IconDangerCircle';
+export { IconMyCloud, type IconMyCloudProps } from './IconMyCloud';
+export { IconPlaceFace, type IconPlaceFaceProps } from './IconPlaceFace';
 export { IconBoltSolid, type IconBoltSolidProps } from './IconBoltSolid';
 export { IconStarsSolid, type IconStarsSolidProps } from './IconStarsSolid';
 export { IconGalleryWideSolid, type IconGalleryWideSolidProps } from './IconGalleryWideSolid';

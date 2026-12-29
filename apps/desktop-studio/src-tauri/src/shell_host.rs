@@ -7,6 +7,7 @@ use tauri::AppHandle;
 use crate::app_source::{AppConfig, AppSource};
 use crate::fcm::{Push, Route, TokenSlot};
 use crate::logs;
+use crate::os_notifications::OsNotifications;
 use crate::profile::{Paths, is_deep_link};
 use crate::profile_host::ProfileHost;
 use crate::shell_sock::Host;
@@ -278,8 +279,8 @@ impl Host for ShellHost {
         let Some(host) = self.host.upgrade() else {
             return;
         };
-        let route = deliver_push(&host, push, false);
-        crate::studio::record(&host, "push", json!({ "test": false, "route": route }));
+        let delivery = deliver_push(&host, push, false);
+        crate::studio::record(&host, "push", delivery.received());
     }
 
     fn permit(&self, area: &str) -> Result<(), String> {
@@ -399,7 +400,49 @@ fn focus_route(app: &AppHandle) -> Route {
     }
 }
 
-pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> &'static str {
+pub struct Delivery {
+    pub route: &'static str,
+    os_notifications: Option<OsNotifications>,
+}
+
+impl Delivery {
+    fn without_os(route: &'static str) -> Self {
+        Self {
+            route,
+            os_notifications: None,
+        }
+    }
+
+    fn os(setting: OsNotifications) -> Self {
+        Self {
+            route: "os",
+            os_notifications: Some(setting),
+        }
+    }
+
+    fn received(&self) -> Value {
+        self.noted(json!({ "test": false, "route": self.route }))
+    }
+
+    pub fn noted(&self, mut answer: Value) -> Value {
+        if let (Some(setting), Some(fields)) = (self.os_notifications, answer.as_object_mut()) {
+            fields.insert("osNotifications".to_string(), json!(setting.name()));
+        }
+        answer
+    }
+}
+
+fn os_push_log(presented: bool, setting: OsNotifications) -> Option<&'static str> {
+    match (presented, setting) {
+        (false, _) => Some("a push was not shown: no title or the OS refused it"),
+        (true, OsNotifications::Off) => {
+            Some("a push went to the OS, but macOS notifications are off for this app")
+        }
+        (true, _) => None,
+    }
+}
+
+pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> Delivery {
     if !test {
         crate::handlers::record_push_mark(host, &crate::fcm::context_of(&push.data));
     }
@@ -409,7 +452,7 @@ pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> &'static str 
         NotifyMode::Os => Route::Os,
         NotifyMode::Off => {
             host.log("a push was kept to the log: notifications are off in the Studio");
-            return "off";
+            return Delivery::without_os("off");
         }
     };
     let route = crate::fcm::for_profile(route, host.is_shown());
@@ -421,19 +464,68 @@ pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> &'static str 
                 "OnReceiveNotification",
                 crate::fcm::in_app_event(&push),
             );
-            "inapp"
+            Delivery::without_os("inapp")
         }
         Route::Os => {
             let path = crate::fcm::tap_path(&push.data, push.deeplink.as_deref());
-            if !crate::handlers::present_notification(
+            let presented = crate::handlers::present_notification(
                 host,
                 &push.title,
                 &push.body,
                 path.as_deref(),
-            ) {
-                host.log("a push was not shown: no title or the OS refused it");
+            );
+            let setting = crate::os_notifications::current();
+            if let Some(line) = os_push_log(presented, setting) {
+                host.log(line);
             }
-            "os"
+            Delivery::os(setting)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_push_sent_to_the_os_carries_the_setting() {
+        for (setting, name) in [
+            (OsNotifications::On, "on"),
+            (OsNotifications::Off, "off"),
+            (OsNotifications::Unknown, "unknown"),
+        ] {
+            let delivery = Delivery::os(setting);
+            assert_eq!(
+                delivery.noted(json!({ "delivered": delivery.route })),
+                json!({ "delivered": "os", "osNotifications": name })
+            );
+        }
+        for route in ["inapp", "off"] {
+            let delivery = Delivery::without_os(route);
+            assert_eq!(
+                delivery.noted(json!({ "delivered": delivery.route })),
+                json!({ "delivered": route })
+            );
+        }
+    }
+
+    #[test]
+    fn the_event_of_a_real_push_carries_the_setting_and_no_text() {
+        assert_eq!(
+            Delivery::os(OsNotifications::Off).received(),
+            json!({ "test": false, "route": "os", "osNotifications": "off" })
+        );
+        assert_eq!(
+            Delivery::without_os("inapp").received(),
+            json!({ "test": false, "route": "inapp" })
+        );
+    }
+
+    #[test]
+    fn a_push_the_os_took_is_logged_only_while_notifications_are_off() {
+        assert!(os_push_log(true, OsNotifications::Off).is_some_and(|l| l.contains("are off")));
+        assert_eq!(os_push_log(true, OsNotifications::On), None);
+        assert_eq!(os_push_log(true, OsNotifications::Unknown), None);
+        assert!(os_push_log(false, OsNotifications::Off).is_some_and(|l| l.contains("not shown")));
     }
 }

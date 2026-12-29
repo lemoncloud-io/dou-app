@@ -306,6 +306,10 @@ scenarios:
             do: tap the room name row at the top of the list
       expect:
           - actor: member
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: member
             target: { role: dialog, name: 't:updateChannel.readOnlyTitle' }
             assert: { count: 0 }
           - actor: member

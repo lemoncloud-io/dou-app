@@ -137,6 +137,7 @@ describe('studio harness tools', () => {
         await run('page_click', { x: 10, y: 20 });
         await run('page_type', { text: 'hi', clear: true, selector: 'textarea' });
         await run('page_type', { text: 'more' });
+        await run('page_type', { text: '', clear: true, selector: 'textarea' });
         await run('page_key', { key: 'Enter' });
         await run('page_key', { key: 'a', modifiers: ['meta'], visibleText: 'Room' });
         await run('page_scroll', { by: { y: 600 }, visibleText: 'Rooms' });
@@ -149,6 +150,7 @@ describe('studio harness tools', () => {
             ['page.click', { target: { x: 10, y: 20 } }],
             ['page.type', { target: { selector: 'textarea' }, text: 'hi', clear: true }],
             ['page.type', { text: 'more' }],
+            ['page.type', { target: { selector: 'textarea' }, text: '', clear: true }],
             ['page.key', { key: 'Enter', modifiers: [] }],
             ['page.key', { target: { text: 'Room' }, key: 'a', modifiers: ['meta'] }],
             ['page.scroll', { target: { text: 'Rooms' }, by: { y: 600 } }],
@@ -169,6 +171,9 @@ describe('studio harness tools', () => {
             ['page_click', { x: 1, y: Number.NaN }],
             ['page_type', {}],
             ['page_type', { text: '' }],
+            ['page_type', { text: '', clear: false }],
+            ['page_type', { text: '', clear: 'yes' }],
+            ['page_type', { clear: true }],
             ['page_type', { text: 'a', clear: 'yes' }],
             ['page_key', {}],
             ['page_key', { key: 'Enterr' }],

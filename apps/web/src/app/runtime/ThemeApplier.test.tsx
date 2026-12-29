@@ -132,3 +132,60 @@ describe('ThemeApplier — 시스템 UI 색상 동기화', () => {
         expect(rootClasses().contains('dark')).toBe(true);
     });
 });
+
+describe('ThemeApplier with a skin from the shell', () => {
+    const skin = {
+        format: 'dou-skin',
+        version: 1,
+        name: 'blackbean',
+        light: { background: '268 30% 98%' },
+        dark: { background: '265 18% 9%' },
+    };
+    const hand = (value: unknown) =>
+        act(() => {
+            window.CHATIC_APP_SKIN = value;
+            window.dispatchEvent(new Event('dou:skin'));
+        });
+    const barColor = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
+    const style = () => document.getElementById('dou-skin')?.textContent ?? null;
+
+    beforeEach(() => {
+        const [first, ...rest] = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
+        rest.forEach(meta => meta.remove());
+        first?.setAttribute('content', '#ffffff');
+    });
+
+    afterEach(() => hand(null));
+
+    it('paints the skin it finds at the start', () => {
+        window.CHATIC_APP_SKIN = skin;
+        render(<ThemeApplier />);
+        expect(style()).toContain('--background:268 30% 98%;');
+        expect(barColor()).toBe('hsl(268 30% 98%)');
+    });
+
+    it('paints the colours of the other mode when the mode changes', () => {
+        window.CHATIC_APP_SKIN = skin;
+        const { rerender } = render(<ThemeApplier />);
+        mockUseConfigValue.mockReturnValue('dark');
+        rerender(<ThemeApplier />);
+        expect(style()).toContain('--background:265 18% 9%;');
+        expect(document.querySelectorAll('#dou-skin')).toHaveLength(1);
+    });
+
+    it('takes a skin and drops it again without a reload', () => {
+        render(<ThemeApplier />);
+        expect(style()).toBeNull();
+        hand(skin);
+        expect(style()).toContain('--background:268 30% 98%;');
+        hand(null);
+        expect(style()).toBeNull();
+        expect(barColor()).toBe('#ffffff');
+    });
+
+    it('keeps the default colours when the skin cannot be read', () => {
+        render(<ThemeApplier />);
+        hand({ ...skin, light: { background: 'red' } });
+        expect(style()).toBeNull();
+    });
+});

@@ -21,7 +21,7 @@ export const SheetOption = ({ label, selected = false, onSelect, showDivider = t
                 className
             )}
         >
-            <span className="text-[16px] leading-6 tracking-[-0.08px] text-foreground">{label}</span>
+            <span className="text-body leading-6 tracking-[-0.08px] text-foreground">{label}</span>
             <span
                 className={cn(
                     'flex size-6 shrink-0 items-center justify-center rounded-full border-2',

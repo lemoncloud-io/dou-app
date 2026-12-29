@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
+import { Button } from '@chatic/design-system-components-mobile';
 
 import type { InviteCountdown } from '@chatic/design-system-components';
 import { formatCountdownClock } from '../../invite/utils/countdownClock';
@@ -23,22 +24,22 @@ export const DmInviteFooter = ({ state, countdown, onReinvite }: DmInviteFooterP
     return (
         <div className="flex flex-col items-stretch gap-2 px-4 pb-1 pt-2">
             <div className="flex flex-col items-center gap-1">
-                <p className="text-center text-[13px] leading-[1.45] tracking-[-0.065px] text-description">
+                <p className="text-center text-caption leading-[1.45] tracking-[-0.065px] text-description">
                     {t('chat.dm.footer.leftHint')}
                 </p>
 
                 {(state.kind === 'pending' || state.kind === 'expired') && (
-                    <p className="text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
+                    <p className="text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
                         {t('chat.dm.footer.inviteSent')}
                     </p>
                 )}
 
                 {state.kind === 'rejected' && (
                     <>
-                        <p className="text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
+                        <p className="text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
                             {t('chat.dm.footer.rejected')}
                         </p>
-                        <p className="text-center text-[13px] leading-[1.45] tracking-[-0.065px] text-description">
+                        <p className="text-center text-caption leading-[1.45] tracking-[-0.065px] text-description">
                             {t('chat.dm.footer.rejectedHint')}
                         </p>
                     </>
@@ -46,10 +47,10 @@ export const DmInviteFooter = ({ state, countdown, onReinvite }: DmInviteFooterP
 
                 {state.kind === 'expired' && (
                     <>
-                        <p className="text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
+                        <p className="text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
                             {t('chat.dm.footer.expired')}
                         </p>
-                        <p className="text-center text-[13px] leading-[1.45] tracking-[-0.065px] text-description">
+                        <p className="text-center text-caption leading-[1.45] tracking-[-0.065px] text-description">
                             {t('chat.dm.footer.expiredHint')}
                         </p>
                     </>
@@ -57,7 +58,7 @@ export const DmInviteFooter = ({ state, countdown, onReinvite }: DmInviteFooterP
 
                 {countdown && (
                     <p
-                        className={`text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] ${
+                        className={`text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] ${
                             isSpent ? 'text-destructive' : 'text-point-blue'
                         }`}
                     >
@@ -69,13 +70,16 @@ export const DmInviteFooter = ({ state, countdown, onReinvite }: DmInviteFooterP
             </div>
 
             {showCta && (
-                <button
+                <Button
+                    variant="outline"
+                    size="lg"
+                    fullWidth
                     onClick={onReinvite}
-                    className="mt-1 flex h-[50px] w-full items-center justify-center gap-1.5 rounded-full border border-input-border text-[16px] font-semibold text-foreground"
+                    trailingIcon={<IconChevronRight className="size-[18px]" />}
+                    className="mt-1"
                 >
                     {t('chat.dm.footer.reinvite')}
-                    <IconChevronRight className="size-[18px]" />
-                </button>
+                </Button>
             )}
         </div>
     );
