@@ -2,6 +2,7 @@ import type {
     AgentBackend,
     AgentCloud,
     AgentCoverageGap,
+    AgentImagesRequest,
     AgentSourceStatus,
     AgentIncoming,
     AgentMember,
@@ -18,6 +19,7 @@ export interface FakeBackendOptions {
     members?: Record<string, AgentMember[]>;
     searchHits?: AgentSearchHit[];
     relayError?: string;
+    failedImageIndexes?: number[];
 }
 
 export interface SentCall {
@@ -35,6 +37,7 @@ export interface ReactCall {
 
 export interface FakeBackend extends AgentBackend {
     sent: SentCall[];
+    sentImages: AgentImagesRequest[];
     reacted: ReactCall[];
     emit(incoming: AgentIncoming): void;
     emitGap(gap: AgentCoverageGap): void;
@@ -70,9 +73,11 @@ export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
     const statusListeners = new Set<(status: AgentSourceStatus) => void>();
     const stored = options.messages ?? [];
     const sent: SentCall[] = [];
+    const sentImages: AgentImagesRequest[] = [];
     const reacted: ReactCall[] = [];
     return {
         sent,
+        sentImages,
         reacted,
         cloud: () => options.cloud ?? { id: 'cloud1', me: 'u1' },
         rooms: async () => options.rooms ?? [],
@@ -95,6 +100,23 @@ export const fakeBackend = (options: FakeBackendOptions = {}): FakeBackend => {
                 parentId: sendOptions.parentId ?? null,
                 mention: { userIds: sendOptions.mentionUserIds ?? [], all: false },
             });
+        },
+        sendImages: async request => {
+            sentImages.push(request);
+            const { channelId, text, parentId, mentionUserIds } = request;
+            return {
+                message: fakeMessage({
+                    id: `${channelId}:${sentImages.length + 200}`,
+                    channelId,
+                    chatNo: sentImages.length + 200,
+                    ownerId: 'u1',
+                    ownerName: 'Me',
+                    content: text ?? '',
+                    parentId: parentId ?? null,
+                    mention: { userIds: mentionUserIds ?? [], all: false },
+                }),
+                failedIndexes: options.failedImageIndexes ?? [],
+            };
         },
         react: async (channelId, chatId, emoji, on) => {
             reacted.push({ channelId, chatId, emoji, on });

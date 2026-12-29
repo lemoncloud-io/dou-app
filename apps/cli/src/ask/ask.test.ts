@@ -359,7 +359,7 @@ describe('tools the agent gets', () => {
             expect(listAfter('--disallowedTools')).toContain(`mcp__dou__${tool}`);
         }
         expect(POST_TOOL_NAMES).toEqual(
-            expect.arrayContaining(['message_send', 'thread_reply', 'mention_send', 'reaction_set'])
+            expect.arrayContaining(['message_send', 'thread_reply', 'mention_send', 'reaction_set', 'image_send'])
         );
     });
 
@@ -387,7 +387,9 @@ describe('tools the agent gets', () => {
             call.args.indexOf('--disallowedTools')
         );
         expect(
-            allowed.some(tool => /message_send|thread_reply|mention_send|reaction_set|settings_update/.test(tool))
+            allowed.some(tool =>
+                /message_send|thread_reply|mention_send|reaction_set|image_send|settings_update/.test(tool)
+            )
         ).toBe(false);
         expect(call.claudecode).toBeNull();
     });

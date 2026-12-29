@@ -1,4 +1,4 @@
-import type { AgentBackend } from './backend';
+import type { AgentBackend, AgentImagesPort } from './backend';
 import type { EventLog } from './events';
 import type { Action } from './gate';
 import type { Settings } from './settings';
@@ -22,6 +22,7 @@ export interface ToolDef {
 
 export interface ToolContext {
     backend: AgentBackend;
+    images?: AgentImagesPort;
     events: EventLog;
     socketEvents: SocketEventLog;
     settings: () => Settings;
@@ -58,4 +59,4 @@ export const READ_TOOL_NAMES = [
     'socket_events',
 ] as const;
 
-export const POST_TOOL_NAMES = ['message_send', 'thread_reply', 'reaction_set', 'mention_send'] as const;
+export const POST_TOOL_NAMES = ['message_send', 'thread_reply', 'reaction_set', 'mention_send', 'image_send'] as const;
