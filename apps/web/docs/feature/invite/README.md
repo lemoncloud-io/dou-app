@@ -191,8 +191,8 @@ answered `403 not a member of channel`. What the pipeline keeps around that entr
   held as its invitee"). The runner also hands over the owned clouds still cached as invited
   (`useInvitedClouds().ownedAlsoInvitedIds`). A guest who used the cloud for a while had its invite
   token renewed through `delegate-cloud` as the guest before signing in, and that token no longer
-  carries the invite mark. The cached invited row is the trace left, so each such cloud is re-issued
-  once per signed-in account. The row itself is kept, hidden, so the guest can get back in after a
+  carries the invite mark. The cached invited row is one trace left, and the role the relay signed into the
+  delegation token is the other, so a cloud with either is re-issued once per signed-in account. The row itself is kept, hidden, so the guest can get back in after a
   sign-out.
 - **An answer that cannot be entered with** (no identity token, no endpoint) falls back to the
   ordinary re-issued switch. That one is relay-signed, and an app opened cold by the invite link has a

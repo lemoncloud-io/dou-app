@@ -37,7 +37,7 @@ libs/core/session/src/
 `store/index.ts` re-exports only `contextStore`, `contexts`, `signal` and `types` — what a reader
 needs. The package barrel adds the raw stores, `configureSessionStore`, the ports' surface
 (`sessionStores`, `SESSION_KEYS`, `isSessionKey`, `pairedCloudsSlot`, `signInMethodSlot`),
-`msUntilExpiration`, `credentialFreshness` and the scope, for the runtime modules that write or
+`msUntilExpiration`, `readTokenClaims`, `credentialFreshness` and the scope, for the runtime modules that write or
 measure the session.
 
 ## Responsibilities
@@ -320,7 +320,9 @@ switch — tagged for one site, sent under another's session.
   once recursed.
 - **`msUntilExpiration` decodes the JWT payload by hand** instead of calling `atob`, because this
   layer also runs outside a browser and the payload is plain ASCII JSON. The cloud cache uses the
-  identity token's `exp`, since cloud servers send no AWS credential.
+  identity token's `exp`, since cloud servers send no AWS credential. `readTokenClaims` is the same
+  decoder for a reader that needs another claim; it verifies no signature, so its answer may only
+  decide what to ask the server again, never what someone is allowed to do.
 - **`SocketSlotContext` is narrower than the global context on purpose.** The connection controller
   re-derives socket slots on `relay:token`, `cloud:token` and `selection` only, because identity
   moves on its own signal (boot alone emits it twice, every login once more). Subscribing narrowly

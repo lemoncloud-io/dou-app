@@ -40,6 +40,7 @@
             "home-banner-motion.spec.ts",
             "home-row-edit-delete.spec.ts",
             "home-swipe-actions.spec.ts",
+            "owned-cloud-after-guest.spec.ts",
             "home-thread-reply.spec.ts",
             "overlay-exit-before-transition.spec.ts",
             "setup-step-flows.spec.ts",

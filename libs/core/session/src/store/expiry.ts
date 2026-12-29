@@ -40,16 +40,21 @@ const decodeBase64Url = (segment: string): string | null => {
     return out;
 };
 
-export const msUntilTokenExpiry = (token: unknown, now: number): number | null => {
+export const readTokenClaims = (token: unknown): Record<string, unknown> | null => {
     if (typeof token !== 'string') return null;
     const payload = token.split('.')[1];
     if (!payload) return null;
     const json = decodeBase64Url(payload);
     if (json === null) return null;
     try {
-        const exp = (JSON.parse(json) as { exp?: unknown }).exp;
-        return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1000 - now : null;
+        const claims: unknown = JSON.parse(json);
+        return typeof claims === 'object' && claims !== null ? (claims as Record<string, unknown>) : null;
     } catch {
         return null;
     }
+};
+
+export const msUntilTokenExpiry = (token: unknown, now: number): number | null => {
+    const exp = readTokenClaims(token)?.exp;
+    return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1000 - now : null;
 };

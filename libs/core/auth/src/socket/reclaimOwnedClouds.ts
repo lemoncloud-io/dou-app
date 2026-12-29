@@ -1,7 +1,8 @@
 import { logger } from '@chatic/logger';
 import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
-import { isExchangeInFlight, isInviteLoginEntry, lastIssuedForOf } from '../session/cloudTokens';
+import { isExchangeInFlight, isInviteLoginEntry, lastAskedAsOf, lastIssuedForOf } from '../session/cloudTokens';
+import { isMemberDelegation } from '../session/delegationClaims';
 import { getCommittedCloudId, getUidInCloud, cloudStore } from '@chatic/session';
 import { renewCloudSession } from './renewCloudSession';
 
@@ -23,8 +24,9 @@ export const reclaimOwnedClouds = async (
 ): Promise<string[]> => {
     const relayUserId = getUidInCloud(RELAY_CLOUD_ID);
     const alsoInvited = new Set(alsoInvitedCloudIds);
+    const mayHoldGuest = (cloudId: string) => alsoInvited.has(cloudId) || isMemberDelegation(heldDelegationOf(cloudId));
     const isOwedReclaim = (cloudId: string) =>
-        !!relayUserId && alsoInvited.has(cloudId) && cloudStore.getReclaimedFor(cloudId) !== relayUserId;
+        !!relayUserId && cloudStore.getReclaimedFor(cloudId) !== relayUserId && mayHoldGuest(cloudId);
     const isHeld = (cloudId: string) =>
         getCommittedCloudId() === cloudId || !!cloudStore.peekCachedCloudTokens(cloudId) || isExchangeInFlight(cloudId);
 
@@ -32,7 +34,8 @@ export const reclaimOwnedClouds = async (
     for (const cloudId of owned) {
         if (relayUserId && isOwedReclaim(cloudId) && !isHeld(cloudId)) cloudStore.setReclaimedFor(cloudId, relayUserId);
     }
-    const held = owned.filter(cloudId => isInviteLoginEntry(heldDelegationOf(cloudId)) || isOwedReclaim(cloudId));
+    const owedReclaim = new Set(owned.filter(isOwedReclaim));
+    const held = owned.filter(cloudId => isInviteLoginEntry(heldDelegationOf(cloudId)) || owedReclaim.has(cloudId));
     if (held.length === 0) return [];
 
     logger.info('SESSION', '[reclaimOwnedClouds] owned clouds possibly held as an invitee — re-issuing', {
@@ -41,14 +44,14 @@ export const reclaimOwnedClouds = async (
     const results = await Promise.all(
         held.map(async cloudId => {
             if (!(await renewCloudSession(cloudId))) {
-                failedAt.set(cloudId, Date.now());
+                if (lastAskedAsOf(cloudId) === relayUserId) failedAt.set(cloudId, Date.now());
                 return null;
             }
             failedAt.delete(cloudId);
             const askedAsNow = lastIssuedForOf(cloudId) === relayUserId;
             if (
                 relayUserId &&
-                alsoInvited.has(cloudId) &&
+                owedReclaim.has(cloudId) &&
                 askedAsNow &&
                 getUidInCloud(RELAY_CLOUD_ID) === relayUserId
             ) {

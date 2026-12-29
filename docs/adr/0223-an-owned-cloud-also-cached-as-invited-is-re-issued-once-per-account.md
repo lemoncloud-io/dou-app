@@ -1,6 +1,7 @@
 # ADR-0223: An owned cloud also cached as invited is re-issued once per account
 
-> Status: Accepted · Decided: 2026-10-21 · Implemented: `fix/owned-cloud-guest-token`
+> Status: Accepted, decision 1 widened by [ADR-0478](./0478-an-owned-cloud-held-by-a-member-token-is-re-issued-once-per-account.md)
+> · Decided: 2026-10-21 · Implemented: `fix/owned-cloud-guest-token`
 > · Scope: `libs/runtime/src/socket/auth/reclaimOwnedClouds.ts` ·
 > `libs/runtime/react/src/connection/hooks/useReclaimOwnedClouds.ts` ·
 > `libs/runtime/src/session/auth/cloudTokens.ts` (`reissueCloudTokens`, `lastIssuedForOf`) ·

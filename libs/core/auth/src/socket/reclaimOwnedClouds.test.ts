@@ -9,6 +9,7 @@ const mockPeekCachedCloudTokens = jest.fn();
 const mockGetUidInCloud = jest.fn();
 const mockIsExchangeInFlight = jest.fn();
 const mockLastIssuedForOf = jest.fn();
+const mockLastAskedAsOf = jest.fn();
 let mockReclaimed: Record<string, string> = {};
 
 jest.mock('./renewCloudSession', () => ({
@@ -33,6 +34,7 @@ jest.mock('../session/cloudTokens', () => ({
     isInviteLoginEntry: (token?: { delegationToken?: string } | null) => token?.delegationToken === '',
     isExchangeInFlight: (cloudId: string) => mockIsExchangeInFlight(cloudId),
     lastIssuedForOf: (cloudId: string) => mockLastIssuedForOf(cloudId),
+    lastAskedAsOf: (cloudId: string) => mockLastAskedAsOf(cloudId),
 }));
 jest.mock('@chatic/logger', () => ({
     ...jest.requireActual('@chatic/logger'),
@@ -40,6 +42,13 @@ jest.mock('@chatic/logger', () => ({
 }));
 
 const inviteEntry = (cloudId: string) => ({ delegationToken: { cloudId, delegationToken: '' } });
+const segment = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const signedIssue = (cloudId: string, claims: { uid: string; role?: 'owner' | 'member'; typ?: string }) => ({
+    delegationToken: {
+        cloudId,
+        delegationToken: `${segment({ alg: 'HS256' })}.${segment({ typ: 'delegation', ...claims })}.signature`,
+    },
+});
 const delegateIssue = (cloudId: string) => ({ delegationToken: { cloudId, delegationToken: 'signed.jwt' } });
 
 beforeEach(() => {
@@ -49,6 +58,7 @@ beforeEach(() => {
     jest.useRealTimers();
     mockIsExchangeInFlight.mockReturnValue(false);
     mockLastIssuedForOf.mockReturnValue('account-1');
+    mockLastAskedAsOf.mockReturnValue('account-1');
     mockGetCommittedCloudId.mockReturnValue(null);
     mockGetDelegationToken.mockReturnValue(null);
     mockPeekCachedCloudTokens.mockReturnValue(null);
@@ -167,6 +177,71 @@ describe('reclaimOwnedClouds — owned clouds also cached as invited', () => {
         mockPeekCachedCloudTokens.mockReturnValue(delegateIssue('owned-2'));
 
         await expect(reclaimOwnedClouds(['owned-2'], ['owned-1'])).resolves.toEqual([]);
+        expect(mockRenewCloudSession).not.toHaveBeenCalled();
+    });
+});
+
+describe('reclaimOwnedClouds — a guest token with no invited row left', () => {
+    it('re-issues an owned cloud the guest was issued as a member, and records it', async () => {
+        mockPeekCachedCloudTokens.mockReturnValue(signedIssue('owned-1', { uid: 'guest-1', role: 'member' }));
+
+        await expect(reclaimOwnedClouds(['owned-1'], [])).resolves.toEqual(['owned-1']);
+        expect(mockRenewCloudSession.mock.calls).toEqual([['owned-1']]);
+        expect(mockReclaimed).toEqual({ 'owned-1': 'account-1' });
+    });
+
+    it('re-issues it while it is the committed cloud', async () => {
+        mockGetCommittedCloudId.mockReturnValue('owned-1');
+        mockGetDelegationToken.mockReturnValue(
+            signedIssue('owned-1', { uid: 'guest-1', role: 'member' }).delegationToken
+        );
+
+        await expect(reclaimOwnedClouds(['owned-1'], [])).resolves.toEqual(['owned-1']);
+    });
+
+    it('asks once per account, even when the relay keeps answering as a member', async () => {
+        mockPeekCachedCloudTokens.mockReturnValue(signedIssue('owned-1', { uid: 'guest-1', role: 'member' }));
+        await reclaimOwnedClouds(['owned-1'], []);
+        await reclaimOwnedClouds(['owned-1'], []);
+
+        expect(mockRenewCloudSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves alone every owned cloud whose token does not say member', async () => {
+        const held: Record<string, unknown> = {
+            'as-owner': signedIssue('as-owner', { uid: 'account-1', role: 'owner' }),
+            'no-role': signedIssue('no-role', { uid: 'account-1' }),
+            'other-type': signedIssue('other-type', { uid: 'guest-1', role: 'member', typ: 'access' }),
+            unreadable: delegateIssue('unreadable'),
+        };
+        mockPeekCachedCloudTokens.mockImplementation((cloudId: string) => held[cloudId] ?? null);
+
+        await expect(reclaimOwnedClouds([...Object.keys(held), 'not-held'], [])).resolves.toEqual([]);
+        expect(mockRenewCloudSession).not.toHaveBeenCalled();
+    });
+
+    it("does not record it when the renewal rode on the guest's exchange", async () => {
+        mockPeekCachedCloudTokens.mockReturnValue(signedIssue('owned-1', { uid: 'guest-1', role: 'member' }));
+        mockLastIssuedForOf.mockReturnValue('guest-1');
+
+        await expect(reclaimOwnedClouds(['owned-1'], [])).resolves.toEqual(['owned-1']);
+        expect(mockReclaimed).toEqual({});
+    });
+
+    it("asks again at once when what failed was the guest's exchange", async () => {
+        mockPeekCachedCloudTokens.mockReturnValue(signedIssue('owned-1', { uid: 'guest-1', role: 'member' }));
+        mockRenewCloudSession.mockResolvedValueOnce(false);
+        mockLastAskedAsOf.mockReturnValueOnce('guest-1');
+        await reclaimOwnedClouds(['owned-1'], []);
+
+        await expect(reclaimOwnedClouds(['owned-1'], [])).resolves.toEqual(['owned-1']);
+        expect(mockReclaimed).toEqual({ 'owned-1': 'account-1' });
+    });
+
+    it('leaves alone a cloud the account does not own, so an invited cloud keeps its token', async () => {
+        mockPeekCachedCloudTokens.mockReturnValue(signedIssue('invited-1', { uid: 'guest-1', role: 'member' }));
+
+        await expect(reclaimOwnedClouds([], ['invited-1'])).resolves.toEqual([]);
         expect(mockRenewCloudSession).not.toHaveBeenCalled();
     });
 });

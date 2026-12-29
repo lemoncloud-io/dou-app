@@ -5,6 +5,7 @@ import { logger } from '@chatic/logger';
 import {
     CloudIdentityChangedError,
     isExchangeInFlight,
+    lastAskedAsOf,
     isInviteLoginEntry,
     issueCloudTokens,
     lastIssuedForOf,
@@ -514,6 +515,26 @@ describe('identity guard', () => {
 
         expect(mockDelegateCloud).toHaveBeenCalledTimes(1);
         expect(mockSetCloudIdentity).toHaveBeenCalledWith('cloud-1', { uid: 'new-empty-uid' });
+    });
+
+    it("asks the server again for an account that signed in after the guest's refusal", async () => {
+        mockGetUidInCloud.mockReturnValue('guest-1');
+        mockExchangeToken.mockResolvedValue(cloudToken('stranger-identity', 'new-empty-uid'));
+        await issueCloudTokens('cloud-1', { allowCache: false }).catch(() => undefined);
+        expect(lastAskedAsOf('cloud-1')).toBe('guest-1');
+        mockDelegateCloud.mockClear();
+
+        mockGetUidInCloud.mockReturnValue('account-1');
+        mockExchangeToken.mockResolvedValue({
+            ...cloudToken('owner-identity', 'owner-uid'),
+            userRole: 'owner',
+        } as unknown as UserTokenView);
+
+        await expect(issueCloudTokens('cloud-1', { allowCache: false })).resolves.toMatchObject({
+            cloudToken: { uid: 'owner-uid' },
+        });
+        expect(mockDelegateCloud).toHaveBeenCalledTimes(1);
+        expect(lastAskedAsOf('cloud-1')).toBe('account-1');
     });
 
     it('takes an answer that names no uid — there is nothing to compare it with', async () => {

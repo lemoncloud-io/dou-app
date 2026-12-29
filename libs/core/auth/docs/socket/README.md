@@ -215,6 +215,7 @@ that. It always addresses the slot it is given — `manager.getClient(slot)` —
 
 - **The no-op guard comes first.** If `registration.token === auth.token`, nothing changed — it only re-syncs the `authId` and returns. Without it, the SDK's own refresh writeback lands in the store and bounces straight back as a re-authentication, and the loop never settles.
 - When the identity really changed — and the slot was verified — it fires `auth.logout()` fire-and-forget to revoke the old backend session **and forces `setAuthenticated(slot, false)`**. That deliberate dip is what makes verification-gated consumers re-anchor on the new user.
+- When the slot was connected but not verified, a request for the old identity may still be unanswered, so it drops the connection (`identity-changed`), registers, and connects again. A new `auth.update` on the same connection is not enough: the server may finish the old one last and keep the connection on the old identity, and the SDK's single refresh would still belong to the old one.
 - Then it registers unconditionally. `logout → register` is the SDK's resume path for re-sending `auth.update` on a live connection. If the client is not connected it closes the gate again, so the `device.save:ok` ordering holds on the next connect.
 
 Two situations reach it, and only one is watched automatically:
@@ -436,7 +437,7 @@ an owner as the owner — the device has simply stopped asking it.
 
 [`reclaimOwnedClouds(ownedCloudIds, alsoInvitedCloudIds)`](../../src/socket/reclaimOwnedClouds.ts),
 driven by `connection.useReclaimOwnedClouds` with the app's owned catalog, re-issues an owned cloud
-on either of two marks:
+on any of three marks:
 
 - **Its held delegation half is an invite entry** (`isInviteLoginEntry` in `session/cloudTokens`).
   "Held" is the session store's copy while the cloud is committed and the cache's otherwise, the same
@@ -444,31 +445,39 @@ on either of two marks:
 - **The device has also cached it as an invited cloud, and it has not been re-issued for the relay
   user signed in now.** An invite entry does not stay one. Before a sign-in, the credential guard
   and the background preparer re-issue it through `delegate-cloud` as the guest, and the server
-  answers the guest as the invitee with an ordinary signed token, the same shape as the owner's. The
-  invited row (`alsoInvitedCloudIds`, from the app's invited cache) is the only trace left. So such a
+  answers the guest as the invitee with an ordinary signed token. The invited row
+  (`alsoInvitedCloudIds`, from the app's invited cache) says the device entered it as a guest. Such a
   cloud is re-issued once per relay user, and `cloudStore.setReclaimedFor` records it
   (`chatic-reclaimed-clouds`, cleared at logout with the token cache). If the device holds no token
   for it and no exchange for it is on the wire, it is recorded without an exchange, because its next
   entry asks `delegate-cloud` as the account anyway. A failed renewal is not recorded, and neither is
   one whose relay user signed out while it ran.
+- **Its held delegation token says `role: member`** (`isMemberDelegation` in
+  [`session/delegationClaims.ts`](../../src/session/delegationClaims.ts)), and it has not been
+  re-issued for the relay user signed in now. The invited row can be missing while the guest's token
+  is still held: the invited cache is a separate store and does not travel with the token. The relay
+  writes the role it issued for into the delegation token, so the token itself says that a member was
+  issued. The same once-per-relay-user record bounds it: when the relay keeps answering the account
+  as the same member, the cloud is recorded and not asked again. An answer that names another member is
+  refused by the identity guard and backs off like any failure.
 
-Only that overlap goes through the second mark. An owned cloud with no invited row cannot have been
-entered here as a guest, and re-issuing every owned cloud is what a withdrawn attempt at this repair
-shipped and rolled back.
+An owned cloud with none of the marks is left alone. Re-issuing every owned cloud is what a withdrawn
+attempt at this repair shipped and rolled back, after the relay refused the calls.
 The re-issue is a renewal (`renewCloudSession`), not a cache drop,
 because the committed cloud's store and a live slot's socket both hold the invitee too, and only a
 renewal replaces all three — the socket included, since a cloud slot is never re-authenticated on its
 own.
 
-- **Detection reads only what the device wrote.** Neither the token's role nor the cloud's owner id is
-  consulted, so the rule does not depend on how the server spells either. An empty delegation JWT
+- **Detection never asks the server.** It reads what the device already holds. A delegation token whose
+  role is missing, `owner` or unreadable is not a mark, so a change in how the server spells it turns
+  the third mark off instead of re-issuing more clouds. An empty delegation JWT
   is written by the invite entry and by nothing else. An invited row is written when this device
   entered the cloud as a guest: by an invite accept, or by the push recovery
   (`recoverInvitedCloudIfMissing`), which re-caches a cloud a push names when the cache has no row
   for it. The recovery can also write one for a cloud the account owns. That cloud then goes through
   the second mark once per account, which costs at most one exchange.
-- **A cloud held by a delegate-cloud issue costs nothing**, unless it is also cached as invited and not
-  yet recorded for this relay user. Otherwise the check is a storage read.
+- **A cloud held by a delegate-cloud issue costs nothing**, unless it is also cached as invited or was
+  issued as a member, and is not yet recorded for this relay user. Otherwise the check is a storage read.
 - **A renewal is recorded only when its exchange was asked as the account.** A renewal joins an
   exchange already in flight for the cloud. One the guest started before the sign-in still answers for
   the guest, because `delegate-cloud` answers for the relay user that signed the request. So
@@ -481,11 +490,13 @@ own.
   committed cloud token (`cloud:token` — an invite entry committed after the catalog resolved, which
   no list change would follow). A change in the invited overlap triggers it too. It cannot loop: a
   successful renewal removes the empty JWT the first check looks for, and writes the record the
-  second one looks for.
+  other two look for.
 - **A failed renewal backs off for 30 minutes.** It leaves the invitee in place. The committed cloud's
   own refresh commits a cloud token every few minutes, so a renewal that cannot succeed (a refusal, or
   a cloud backend that is gone) would otherwise call `delegate-cloud` at that rate until logout. The
-  backoff is in memory, so a reload clears it.
+  backoff is in memory, so a reload clears it. It counts only a failure of a request made as the
+  signed-in user (`lastAskedAsOf`): a renewal can join one the guest started, and the guest's refusal
+  must not hold the owner back.
 - **Over the committed cloud, the re-issue replaces rather than merges** when it names another user.
   `reissueCloudTokens` merges a renewal into the stored view, because a re-issue may omit profile
   fields. Over another user that would be an identity change, and a merge would keep the previous
