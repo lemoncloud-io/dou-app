@@ -104,7 +104,7 @@ export const KeepCloudsPage = () => {
                         <h1 className="whitespace-pre-line text-title font-semibold leading-[1.35] text-foreground">
                             {t('mypage.subscription.keep.headline', { count: limit })}
                         </h1>
-                        <p className="text-footnote font-medium leading-[1.45] text-description">
+                        <p className="text-footnote font-medium leading-[1.45] text-muted-foreground">
                             {t('mypage.subscription.keep.description', { date: changeDate })}
                         </p>
                     </div>
@@ -143,8 +143,8 @@ export const KeepCloudsPage = () => {
                     </section>
 
                     <div className="flex items-start gap-2 px-4 pt-4">
-                        <AlertCircle size={18} className="mt-0.5 shrink-0 text-description" />
-                        <p className="text-callout font-medium leading-[1.3] text-point-blue">
+                        <AlertCircle size={18} className="mt-0.5 shrink-0 text-muted-foreground" />
+                        <p className="text-callout font-medium leading-[1.3] text-link">
                             {t('mypage.subscription.keep.notice')}
                         </p>
                     </div>

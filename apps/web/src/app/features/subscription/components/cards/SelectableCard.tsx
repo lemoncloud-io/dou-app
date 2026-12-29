@@ -30,7 +30,7 @@ export const SelectableCard = ({
             disabled={disabled}
             onClick={() => onToggle?.(!checked)}
             className={cn(
-                'flex w-full items-center rounded-panel border border-secondary bg-card px-1 py-2 text-left',
+                'flex w-full items-center rounded-panel border border-muted bg-card px-1 py-2 text-left',
                 'shadow-raised dark:border-border dark:shadow-none',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 className

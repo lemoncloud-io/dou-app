@@ -18,7 +18,7 @@ export const MenuCard = ({ title, children, className }: MenuCardProps) => {
             )}
         >
             {title && (
-                <div className="py-2 pl-4 pr-3 text-footnote leading-[1.4] tracking-[-0.07px] text-description">
+                <div className="py-2 pl-4 pr-3 text-footnote leading-[1.4] tracking-[-0.07px] text-muted-foreground">
                     {title}
                 </div>
             )}

@@ -25,6 +25,6 @@ describe('SelectableUserItem', () => {
 
     it('renders no second line when the subtitle is empty', () => {
         const { container } = render(<SelectableUserItem name="Name" subtitle="" />);
-        expect(container.querySelectorAll('.text-description')).toHaveLength(0);
+        expect(container.querySelectorAll('.text-muted-foreground')).toHaveLength(0);
     });
 });

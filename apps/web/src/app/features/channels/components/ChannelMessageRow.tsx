@@ -313,7 +313,7 @@ export const ChannelMessageRow = ({
     }
 
     const receiptLine = sendingInReceipt ? (
-        <span className="flex items-center gap-1.5 whitespace-nowrap p-1 text-micro font-medium leading-[15px] text-description">
+        <span className="flex items-center gap-1.5 whitespace-nowrap p-1 text-micro font-medium leading-[15px] text-muted-foreground">
             <Clock size={11} />
             {t('chat.room.sending')}
         </span>
@@ -432,7 +432,7 @@ export const ChannelMessageRow = ({
                         {...pressHandlers}
                     >
                         {drawnBlocks ? (
-                            <div className="min-w-0 max-w-full rounded-md border border-hairline bg-card p-4">
+                            <div className="min-w-0 max-w-full rounded-md border border-border bg-card p-4">
                                 <BlockKitMessage
                                     blocks={drawnBlocks}
                                     raw={content}

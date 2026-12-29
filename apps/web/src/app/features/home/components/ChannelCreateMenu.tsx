@@ -53,7 +53,7 @@ export const ChannelCreateMenu = ({
             <DropdownMenuContent
                 align="end"
                 sideOffset={6}
-                className="min-w-0 origin-[var(--radix-dropdown-menu-content-transform-origin)] rounded-2xl border-[0.5px] border-input-border/70 bg-popover/90 p-1.5 shadow-[0_3px_32px_0_rgba(0,0,0,0.08)] backdrop-blur-[4px] duration-150 ease-out"
+                className="min-w-0 origin-[var(--radix-dropdown-menu-content-transform-origin)] rounded-2xl border-[0.5px] border-border/70 bg-card/90 p-1.5 shadow-[0_3px_32px_0_rgba(0,0,0,0.08)] backdrop-blur-[4px] duration-150 ease-out"
             >
                 {showOneOnOneCreate && (
                     <DropdownMenuItem

@@ -37,7 +37,7 @@ const ScopeRow = ({ label, selected, busy, disabled, onSelect }: ScopeRowProps) 
     >
         <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{label}</span>
         {busy ? (
-            <IconSpinner className="size-5 shrink-0 animate-spin text-description" />
+            <IconSpinner className="size-5 shrink-0 animate-spin text-muted-foreground" />
         ) : (
             selected && <IconCheck className="size-5 shrink-0 text-main-accent" strokeWidth={2.5} />
         )}

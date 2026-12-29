@@ -20,7 +20,7 @@ export const ShareBar = ({ value, max, label, className }: ShareBarProps) => {
         >
             <div
                 data-testid="share-fill"
-                className="h-full rounded-full bg-point-blue"
+                className="h-full rounded-full bg-link"
                 style={{ width: `${ratio * 100}%` }}
             />
         </div>

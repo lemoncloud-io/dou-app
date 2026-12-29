@@ -82,7 +82,7 @@ export const MessageInput = ({
                 'touch-manipulation',
                 'flex w-full items-center gap-1.5 rounded-[100px] border bg-glass/[0.92] px-1.5 py-2 backdrop-blur-[4px] transition-[border-radius,border-color]',
                 'data-[multiline=true]:items-end data-[multiline=true]:rounded-2xl data-[multiline=true]:py-3',
-                hasText ? 'border-focus-border' : 'border-input-border',
+                hasText ? 'border-ring' : 'border-border',
                 className
             )}
         >
@@ -97,7 +97,7 @@ export const MessageInput = ({
                 aria-label={label}
                 onChange={event => onChange(event.target.value)}
                 onKeyDown={onKeyDown}
-                className="mt-0.5 min-w-0 flex-1 resize-none self-center bg-transparent pl-1.5 text-body leading-[1.45] tracking-[-0.08px] text-foreground outline-none placeholder:text-description disabled:cursor-not-allowed"
+                className="mt-0.5 min-w-0 flex-1 resize-none self-center bg-transparent pl-1.5 text-body leading-[1.45] tracking-[-0.08px] text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
             />
             <button
                 type="button"
@@ -108,7 +108,7 @@ export const MessageInput = ({
                 aria-label={sendLabel}
                 className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-full p-[9px] transition-colors',
-                    canSend ? 'bg-brand-ink' : 'bg-control-idle',
+                    canSend ? 'bg-brand' : 'bg-control-idle',
                     !canSend && 'cursor-not-allowed'
                 )}
             >

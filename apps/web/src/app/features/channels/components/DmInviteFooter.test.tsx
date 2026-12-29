@@ -83,7 +83,7 @@ describe('DmInviteFooter', () => {
             <DmInviteFooter state={{ kind: 'pending', expiredAt: 1 }} countdown={countdown()} />
         );
         expect(screen.getByText('inviteAccept.expiry.label inviteAccept.expiry.remaining:01:02:03')).toHaveClass(
-            'text-point-blue'
+            'text-link'
         );
 
         rerender(

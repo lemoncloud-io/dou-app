@@ -10,7 +10,7 @@ export const FloatingDateChip = ({ label, visible = true, className }: FloatingD
     <div
         aria-hidden={!visible}
         className={cn(
-            'pointer-events-none rounded-sm bg-surface/80 px-2 py-1 backdrop-blur-[2px]',
+            'pointer-events-none rounded-sm bg-background/80 px-2 py-1 backdrop-blur-[2px]',
             'text-micro font-semibold leading-none tracking-[-0.055px] text-foreground',
             'transition-opacity duration-200',
             visible ? 'opacity-100' : 'opacity-0',

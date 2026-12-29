@@ -49,13 +49,13 @@ describe('JumpPill', () => {
     it('points up with an @ for mentions and down without one for the latest messages', () => {
         const { container, rerender } = render(<JumpPill variant="mention" label="Mentions 2" onClick={jest.fn()} />);
         expect(container.querySelectorAll('svg')).toHaveLength(2);
-        expect(screen.getByRole('button')).toHaveClass('text-point-orange');
+        expect(screen.getByRole('button')).toHaveClass('text-mention');
 
         rerender(<JumpPill variant="latest" label="Latest 25" onClick={jest.fn()} />);
         const glyphs = container.querySelectorAll('svg');
         expect(glyphs).toHaveLength(1);
         expect(glyphs[0]).toHaveClass('rotate-180');
-        expect(screen.getByRole('button')).toHaveClass('bg-chip-ink');
+        expect(screen.getByRole('button')).toHaveClass('bg-brand');
     });
 
     it('rises in when it mounts', () => {

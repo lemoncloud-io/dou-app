@@ -16,7 +16,10 @@ export const InfoHint = ({ label, text, className }: InfoHintProps) => (
                 type="button"
                 aria-label={label}
                 onClick={event => event.stopPropagation()}
-                className={cn('inline-flex size-6 shrink-0 items-center justify-center text-description', className)}
+                className={cn(
+                    'inline-flex size-6 shrink-0 items-center justify-center text-muted-foreground',
+                    className
+                )}
             >
                 <Info size={14} strokeWidth={2} />
             </button>

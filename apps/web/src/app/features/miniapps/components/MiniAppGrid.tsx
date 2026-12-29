@@ -41,7 +41,7 @@ export const MiniAppLoadFailed = ({ onRetry }: { onRetry: () => void }) => {
     const { t } = useTranslation();
     return (
         <div className={cn('flex flex-col items-center gap-2.5 px-4 py-5 text-center', ENTER)}>
-            <span className="text-callout text-description">{t('miniApps.state.loadFailed')}</span>
+            <span className="text-callout text-muted-foreground">{t('miniApps.state.loadFailed')}</span>
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>
                 {t('miniApps.state.retry')}
             </Button>

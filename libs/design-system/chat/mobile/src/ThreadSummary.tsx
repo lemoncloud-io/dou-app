@@ -43,14 +43,14 @@ export const ThreadSummary = React.forwardRef<HTMLButtonElement, ThreadSummaryPr
                         </span>
                     ))}
                     {overflowCount > 0 && (
-                        <span className="flex shrink-0 items-center justify-center rounded-3xl border border-background bg-input-border px-1 py-[3px] text-micro leading-none text-foreground">
+                        <span className="flex shrink-0 items-center justify-center rounded-3xl border border-background bg-border px-1 py-[3px] text-micro leading-none text-foreground">
                             +{overflowCount}
                         </span>
                     )}
                 </span>
             ) : null;
         const timeLabel = time ? (
-            <span className={cn(TEXT, 'shrink-0 font-medium text-description')}>{time}</span>
+            <span className={cn(TEXT, 'shrink-0 font-medium text-muted-foreground')}>{time}</span>
         ) : null;
 
         return (
@@ -71,19 +71,16 @@ export const ThreadSummary = React.forwardRef<HTMLButtonElement, ThreadSummaryPr
                 </span>
                 {newReplyLabel && (
                     <span className={cn('flex max-w-full items-center gap-1.5', end && 'flex-row-reverse')}>
-                        <span
-                            data-new-replies
-                            className="flex min-w-0 items-center gap-1 rounded bg-point-blue/[0.08] p-1"
-                        >
-                            <span className={cn(TEXT, 'shrink-0 font-semibold text-point-blue')}>{newReplyLabel}</span>
+                        <span data-new-replies className="flex min-w-0 items-center gap-1 rounded bg-link/[0.08] p-1">
+                            <span className={cn(TEXT, 'shrink-0 font-semibold text-link')}>{newReplyLabel}</span>
                             {mentionLabel && (
-                                <span className="flex shrink-0 items-center gap-px text-point-orange">
+                                <span className="flex shrink-0 items-center gap-px text-mention">
                                     <IconAtSign size={10} strokeWidth={2.5} aria-hidden />
                                     <span className={cn(TEXT, 'font-semibold tracking-[-0.3px]')}>{mentionLabel}</span>
                                 </span>
                             )}
                             {preview && (
-                                <span className={cn(TEXT, 'min-w-0 truncate text-description')}>{preview}</span>
+                                <span className={cn(TEXT, 'min-w-0 truncate text-muted-foreground')}>{preview}</span>
                             )}
                         </span>
                         {timeLabel}

@@ -69,7 +69,7 @@ const SignOutOfCloudFirst = ({ onSignedOut }: { onSignedOut: () => void }) => {
         <CodeScreenFrame onBack={() => navigate(-1)}>
             <div className="flex flex-col gap-6 px-6 pt-4" data-testid="pairing-in-cloud">
                 <h1 className="text-display font-bold leading-[1.375] text-foreground">{t('pairing.code.title')}</h1>
-                <p className="text-callout leading-[1.5] text-description">{t('pairing.code.inCloud')}</p>
+                <p className="text-callout leading-[1.5] text-muted-foreground">{t('pairing.code.inCloud')}</p>
                 <Button
                     size="lg"
                     fullWidth
@@ -127,12 +127,12 @@ const PairingCodeScreen = () => {
         <CodeScreenFrame onBack={() => navigate(-1)}>
             <div className="flex flex-col gap-2 px-6 pt-4">
                 <h1 className="text-display font-bold leading-[1.375] text-foreground">{t('pairing.code.title')}</h1>
-                <p className="text-callout leading-[1.5] text-description">{t('pairing.code.instruction')}</p>
+                <p className="text-callout leading-[1.5] text-muted-foreground">{t('pairing.code.instruction')}</p>
             </div>
 
             <div className="flex flex-col items-center gap-4 px-6 pt-7" data-testid="pairing-code-screen">
                 {(state.phase === 'requesting' || state.phase === 'applying') && (
-                    <div className="flex h-[220px] flex-col items-center justify-center gap-3 text-description">
+                    <div className="flex h-[220px] flex-col items-center justify-center gap-3 text-muted-foreground">
                         <Loader2 className="animate-spin" size={28} aria-hidden />
                         <p className="text-footnote">
                             {state.phase === 'requesting' ? t('pairing.code.requesting') : t('pairing.code.applying')}
@@ -146,14 +146,14 @@ const PairingCodeScreen = () => {
                             role="img"
                             aria-label={t('pairing.code.qrLabel')}
                             className={cn(
-                                'rounded-2xl border border-input-border bg-white p-[18px]',
+                                'rounded-2xl border border-border bg-white p-[18px]',
                                 state.phase === 'expired' && 'opacity-30'
                             )}
                         >
                             <QRCodeSVG value={state.code} size={184} level="M" data-testid="pairing-qr" />
                         </div>
                         <div className="flex flex-col items-center gap-1">
-                            <span className="text-caption text-description">{t('pairing.code.codeLabel')}</span>
+                            <span className="text-caption text-muted-foreground">{t('pairing.code.codeLabel')}</span>
                             <span
                                 className={cn(
                                     'text-[26px] font-bold tracking-[0.15em] text-foreground',
@@ -164,7 +164,7 @@ const PairingCodeScreen = () => {
                                 {formatPairingCode(state.code, ' ')}
                             </span>
                             {state.phase === 'waiting' && (
-                                <span className="text-caption text-description" data-testid="pairing-remaining">
+                                <span className="text-caption text-muted-foreground" data-testid="pairing-remaining">
                                     {t('pairing.code.renewsIn', { time: formatRemaining(state.expiredAt - now) })}
                                 </span>
                             )}
@@ -193,7 +193,9 @@ const PairingCodeScreen = () => {
             <div className="flex-1" />
             <div className="mx-5 mt-8 mb-8 flex flex-col gap-1.5 rounded-xl bg-muted px-4 py-3.5">
                 <span className="text-footnote font-bold text-foreground">{t('pairing.code.decideTitle')}</span>
-                <span className="text-caption leading-[1.55] text-description">{t('pairing.code.decideBody')}</span>
+                <span className="text-caption leading-[1.55] text-muted-foreground">
+                    {t('pairing.code.decideBody')}
+                </span>
             </div>
         </CodeScreenFrame>
     );

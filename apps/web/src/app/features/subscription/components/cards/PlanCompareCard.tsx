@@ -26,11 +26,11 @@ export const PlanCompareCard = ({ name, tier, tierLabel, headline, children, cla
                 className
             )}
         >
-            <div className={cn('flex items-center rounded-t-2xl px-5 py-3.5', isPaid ? 'bg-primary' : 'bg-secondary')}>
+            <div className={cn('flex items-center rounded-t-2xl px-5 py-3.5', isPaid ? 'bg-primary' : 'bg-muted')}>
                 <span
                     className={cn(
                         'flex-1 text-heading font-bold leading-[1.35] tracking-[-0.09px]',
-                        isPaid ? 'text-brand-ink' : 'text-foreground'
+                        isPaid ? 'text-brand' : 'text-foreground'
                     )}
                 >
                     {name}
@@ -38,8 +38,8 @@ export const PlanCompareCard = ({ name, tier, tierLabel, headline, children, cla
             </div>
             <div
                 className={cn(
-                    'flex flex-col gap-4 rounded-b-2xl border-b border-l border-r bg-surface px-5 pb-6 pt-6',
-                    isPaid ? 'border-[hsl(var(--primary)/0.24)]' : 'border-input-border'
+                    'flex flex-col gap-4 rounded-b-2xl border-b border-l border-r bg-background px-5 pb-6 pt-6',
+                    isPaid ? 'border-[hsl(var(--primary)/0.24)]' : 'border-border'
                 )}
             >
                 <div className="flex flex-col items-start gap-3.5">

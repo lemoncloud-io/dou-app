@@ -37,7 +37,7 @@ export const ThreadSourceBanner = ({
             data-testid="thread-source"
             className="flex items-center gap-3 border-b border-border bg-background px-4 py-2.5 duration-200 animate-in fade-in-0 motion-reduce:animate-none"
         >
-            <p className="min-w-0 flex-1 text-caption leading-snug text-description">
+            <p className="min-w-0 flex-1 text-caption leading-snug text-muted-foreground">
                 {date
                     ? t('chat.thread.source', { room: roomTitle, date })
                     : t('chat.thread.sourceUndated', { room: roomTitle })}

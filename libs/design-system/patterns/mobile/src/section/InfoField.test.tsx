@@ -13,7 +13,7 @@ describe('InfoField', () => {
     it('renders the muted label and primary value colors', () => {
         render(<InfoField label="플레이스 이름">두유 홈</InfoField>);
 
-        expect(screen.getByText('플레이스 이름').className).toContain('text-description');
+        expect(screen.getByText('플레이스 이름').className).toContain('text-muted-foreground');
         expect(screen.getByText('두유 홈').className).toContain('text-foreground');
     });
 

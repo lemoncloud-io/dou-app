@@ -6,8 +6,8 @@ describe('PlaceAvatar', () => {
     it('renders the name initial on the single-tone light disc', () => {
         const { container, getByText } = render(<PlaceAvatar name="pluto" />);
         const root = container.firstElementChild as HTMLElement;
-        expect(root.className).toContain('bg-avatar-ring');
-        expect(root.className).toContain('text-brand-ink');
+        expect(root.className).toContain('bg-muted');
+        expect(root.className).toContain('text-brand');
         expect(getByText('P')).toBeTruthy();
     });
 

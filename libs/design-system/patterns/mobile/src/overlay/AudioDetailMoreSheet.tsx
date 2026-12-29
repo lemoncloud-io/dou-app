@@ -37,8 +37,8 @@ const Row = ({ label, onPress, destructive = false }: RowProps) => (
         type="button"
         onClick={onPress}
         className={cn(
-            'flex w-full items-center rounded-lg p-4 text-left text-body font-medium leading-[1.2] transition-colors active:bg-action-soft',
-            destructive ? 'text-alert-red' : 'text-foreground'
+            'flex w-full items-center rounded-lg p-4 text-left text-body font-medium leading-[1.2] transition-colors active:bg-muted',
+            destructive ? 'text-notice' : 'text-foreground'
         )}
     >
         <span className="min-w-0 flex-1 truncate">{label}</span>

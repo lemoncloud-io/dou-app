@@ -20,9 +20,9 @@ export interface ProductCardProps {
 const WARNING_TEXT = 'text-[hsl(var(--warning,38_92%_50%))]';
 
 const STATUS_TONE_CLASS: Record<ProductStatusTone, string> = {
-    active: 'text-point-blue',
+    active: 'text-link',
     scheduled: WARNING_TEXT,
-    ended: 'text-description',
+    ended: 'text-muted-foreground',
     danger: 'text-destructive',
 };
 
@@ -52,7 +52,7 @@ export const ProductCard = ({
                     {statusLabel}
                 </span>
             )}
-            {onClick && <IconChevronRight aria-hidden className="size-[18px] shrink-0 text-description" />}
+            {onClick && <IconChevronRight aria-hidden className="size-[18px] shrink-0 text-muted-foreground" />}
         </>
     );
 
@@ -76,8 +76,8 @@ export const ProductCard = ({
                 )}
                 {caption && (
                     <div className="flex items-start gap-1">
-                        <IconAlert aria-hidden className="mt-px size-[18px] shrink-0 text-description" />
-                        <span className="min-w-0 text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-description">
+                        <IconAlert aria-hidden className="mt-px size-[18px] shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-muted-foreground">
                             {caption}
                         </span>
                     </div>
@@ -85,7 +85,7 @@ export const ProductCard = ({
             </div>
             {children && (
                 <>
-                    <div aria-hidden className="mx-4 h-px bg-secondary" />
+                    <div aria-hidden className="mx-4 h-px bg-muted" />
                     {children}
                 </>
             )}

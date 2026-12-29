@@ -33,7 +33,7 @@ export const InAppNotificationCard = ({ title, body, avatar, onClick }: InAppNot
             onClick={onClick}
             onKeyDown={onClick ? handleKeyDown : undefined}
             className={cn(
-                'pointer-events-auto flex w-full items-center gap-2 overflow-hidden rounded-2xl border border-input-border bg-popover/[0.82] py-[9px] pl-[9px] pr-[14px] text-popover-foreground backdrop-blur-[5px]',
+                'pointer-events-auto flex w-full items-center gap-2 overflow-hidden rounded-2xl border border-border bg-card/[0.82] py-[9px] pl-[9px] pr-[14px] text-foreground backdrop-blur-[5px]',
                 'shadow-soft',
                 onClick && 'cursor-pointer active:opacity-90'
             )}

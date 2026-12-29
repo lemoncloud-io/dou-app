@@ -13,7 +13,7 @@ describe('SubscriptionBadge', () => {
     it('renders FREE without the accent', () => {
         render(<SubscriptionBadge tier="free" />);
 
-        expect(screen.getByText('FREE').className).toContain('border-input-border');
+        expect(screen.getByText('FREE').className).toContain('border-border');
     });
 
     it('supports a custom label', () => {

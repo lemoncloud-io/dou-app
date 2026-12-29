@@ -6,7 +6,7 @@ describe('SubscriptionButton', () => {
     it('renders FREE without accent', () => {
         render(<SubscriptionButton tier="free" />);
         const btn = screen.getByRole('button', { name: /FREE/ });
-        expect(btn.className).toContain('border-input-border');
+        expect(btn.className).toContain('border-border');
     });
 
     it('renders PRO with accent border', () => {

@@ -53,7 +53,7 @@ export const MiniAppRegisterPage = () => {
             >
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6 pt-3">
                     <div className="flex flex-col gap-2 px-4">
-                        <p className="text-caption font-semibold text-description">
+                        <p className="text-caption font-semibold text-muted-foreground">
                             {t('miniApps.register.step', { step: form.step })}
                         </p>
                         <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
@@ -75,7 +75,7 @@ export const MiniAppRegisterPage = () => {
                                 <h2 className="text-title font-bold text-foreground">
                                     {t('miniApps.register.linkHeading')}
                                 </h2>
-                                <p className="text-footnote leading-[1.5] text-description">
+                                <p className="text-footnote leading-[1.5] text-muted-foreground">
                                     {t('miniApps.register.linkBody')}
                                 </p>
                             </div>

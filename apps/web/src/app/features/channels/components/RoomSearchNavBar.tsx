@@ -62,7 +62,7 @@ export const RoomSearchNavBar = ({
         >
             <span
                 role="status"
-                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-footnote text-description"
+                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-footnote text-muted-foreground"
             >
                 <span
                     key={`${index ?? 'none'}:${status}`}

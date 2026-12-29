@@ -73,7 +73,7 @@ describe('PickedFileStrip', () => {
             />
         );
         const glyphs = container.querySelectorAll('[data-picked-file] > svg');
-        expect(glyphs[0].getAttribute('class')).toContain('text-glyph-green');
+        expect(glyphs[0].getAttribute('class')).toContain('text-glyph-photos');
         expect(glyphs[1].querySelector('text')).toBeNull();
     });
 });

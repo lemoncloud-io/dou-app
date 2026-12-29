@@ -41,12 +41,14 @@ export const ShareSheetFrame = ({
         className="h-[calc(100dvh-48px)] max-h-[calc(100dvh-48px-var(--keyboard-height,0px))] rounded-t-3xl"
     >
         <div className="flex min-h-full flex-col">
-            <div className="sticky top-0 z-10 flex shrink-0 items-center gap-3 bg-surface px-4 pb-2 pt-5">
+            <div className="sticky top-0 z-10 flex shrink-0 items-center gap-3 bg-background px-4 pb-2 pt-5">
                 <div className="flex min-w-0 flex-1 flex-col">
                     <p aria-hidden className="truncate text-heading font-semibold leading-6 text-foreground">
                         {title}
                     </p>
-                    {subtitle && <div className="truncate text-caption leading-5 text-description">{subtitle}</div>}
+                    {subtitle && (
+                        <div className="truncate text-caption leading-5 text-muted-foreground">{subtitle}</div>
+                    )}
                 </div>
                 {trailing}
                 <IconButton

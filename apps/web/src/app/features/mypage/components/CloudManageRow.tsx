@@ -40,15 +40,15 @@ export const CloudManageRow = ({ cloud, onOpen }: CloudManageRowProps) => {
             }
             trailing={
                 <span className="flex items-center gap-1.5">
-                    {state === 'provisioning' && <IconSpinner className="size-5 animate-spin text-point-blue" />}
+                    {state === 'provisioning' && <IconSpinner className="size-5 animate-spin text-link" />}
                     {badge && (
                         <CloudStatusBadge variant={badge.variant} label={t(`mypage.cloudManage.status.${badge.key}`)} />
                     )}
-                    <IconChevronRight className="size-[18px] text-description" />
+                    <IconChevronRight className="size-[18px] text-muted-foreground" />
                 </span>
             }
             onClick={cloud.id ? () => onOpen(cloud.id as string) : undefined}
-            className={cn('px-[6px] py-2', isRestricted && 'rounded-lg bg-secondary')}
+            className={cn('px-[6px] py-2', isRestricted && 'rounded-lg bg-muted')}
         />
     );
 };

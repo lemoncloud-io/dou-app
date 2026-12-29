@@ -30,7 +30,7 @@ export const AttachActionTile = ({
             className
         )}
     >
-        <span className="relative flex size-[54px] items-center justify-center rounded-full bg-control-surface">
+        <span className="relative flex size-[54px] items-center justify-center rounded-full bg-muted">
             <span
                 className={cn(
                     'flex transition-[opacity,filter] motion-reduce:transition-none',

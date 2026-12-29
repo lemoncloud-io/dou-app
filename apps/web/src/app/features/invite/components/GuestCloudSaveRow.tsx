@@ -27,7 +27,7 @@ const SignedOutGuestClouds = () => {
     return (
         <MenuCard>
             <div data-testid="guest-cloud-signed-out-list">
-                <p className="px-4 pb-1 pt-3 text-footnote font-medium text-description">
+                <p className="px-4 pb-1 pt-3 text-footnote font-medium text-muted-foreground">
                     {t('guestCloud.myPageSignedOut', { count: clouds.length })}
                 </p>
                 {clouds.map(cloud => (
@@ -55,7 +55,7 @@ const SignedInSaveRow = () => {
                 title={t('guestCloud.myPageRow', { count: candidates.length })}
                 wrapSubtitle
                 subtitle={t('guestCloud.myPageRowHint')}
-                trailing={<IconChevronRight className="size-[18px] text-description" />}
+                trailing={<IconChevronRight className="size-[18px] text-muted-foreground" />}
                 onClick={() => setSheetOpen(true)}
             />
         </MenuCard>
@@ -109,7 +109,7 @@ const DeviceOnlyCloudsCardBody = () => {
                     ))}
                 </section>
             </MenuCard>
-            <p className="break-keep px-1 text-caption leading-[1.5] text-description">
+            <p className="break-keep px-1 text-caption leading-[1.5] text-muted-foreground">
                 {t('mypage.accountScreens.deviceOnly.leaveHint')}
             </p>
             {moving && (
@@ -135,7 +135,7 @@ const DeviceOnlyMoveRowBody = () => {
             subtitle={
                 <span className="font-semibold text-foreground">{t('mypage.accountScreens.row.moveToAccount')}</span>
             }
-            trailing={<IconChevronRight className="size-[18px] text-description" />}
+            trailing={<IconChevronRight className="size-[18px] text-muted-foreground" />}
             onClick={() => setSheetOpen(true)}
         />
     );

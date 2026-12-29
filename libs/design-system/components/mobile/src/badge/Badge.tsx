@@ -3,17 +3,17 @@ import * as React from 'react';
 import { cn } from '@chatic/design-system-primitives';
 
 const SOLID = {
-    default: 'bg-secondary text-secondary-foreground',
+    default: 'bg-muted text-foreground',
     accent: 'bg-primary text-primary-foreground',
     muted: 'bg-muted text-muted-foreground',
     dark: 'bg-foreground text-background',
 } as const;
 
 const OUTLINE = {
-    default: 'border-input-border',
+    default: 'border-border',
     accent: 'border-main-accent',
-    muted: 'border-input-border',
-    dark: 'border-input-border',
+    muted: 'border-border',
+    dark: 'border-border',
 } as const;
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {

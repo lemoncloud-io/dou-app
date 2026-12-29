@@ -61,7 +61,7 @@ export const UnsendableFilesDialog = ({
             <AlertDialogContent
                 {...(description ? {} : { 'aria-describedby': undefined })}
                 className={cn(
-                    'flex flex-col gap-2 overflow-hidden rounded-2xl border-0 bg-surface px-5 pb-5 pt-6 shadow-soft sm:rounded-2xl',
+                    'flex flex-col gap-2 overflow-hidden rounded-2xl border-0 bg-background px-5 pb-5 pt-6 shadow-soft sm:rounded-2xl',
                     className
                 )}
             >
@@ -69,7 +69,7 @@ export const UnsendableFilesDialog = ({
                     {title}
                 </AlertDialogTitle>
                 {description && (
-                    <AlertDialogDescription className="whitespace-pre-line text-footnote leading-[1.5] text-description">
+                    <AlertDialogDescription className="whitespace-pre-line text-footnote leading-[1.5] text-muted-foreground">
                         {description}
                     </AlertDialogDescription>
                 )}
@@ -79,10 +79,10 @@ export const UnsendableFilesDialog = ({
                         {items.map(item => (
                             <li
                                 key={item.key}
-                                className="flex items-center gap-2 rounded-md bg-alert-red/[0.07] px-3 py-2.5 text-caption font-semibold leading-[1.2]"
+                                className="flex items-center gap-2 rounded-md bg-notice/[0.07] px-3 py-2.5 text-caption font-semibold leading-[1.2]"
                             >
                                 <span className="min-w-0 flex-1 truncate text-foreground">{item.name}</span>
-                                <span className="shrink-0 text-alert-red">{item.reason}</span>
+                                <span className="shrink-0 text-notice">{item.reason}</span>
                             </li>
                         ))}
                     </ul>
@@ -97,7 +97,7 @@ export const UnsendableFilesDialog = ({
                                 <button
                                     type="button"
                                     onClick={finish(onCancel)}
-                                    className={cn(BUTTON, 'bg-action-soft text-foreground')}
+                                    className={cn(BUTTON, 'bg-muted text-foreground')}
                                 >
                                     {cancelLabel}
                                 </button>
@@ -106,7 +106,7 @@ export const UnsendableFilesDialog = ({
                                 <button
                                     type="button"
                                     onClick={finish(onSendRest)}
-                                    className={cn(BUTTON, 'bg-brand-ink text-bubble-mine-foreground')}
+                                    className={cn(BUTTON, 'bg-brand text-bubble-mine-foreground')}
                                 >
                                     <span className="truncate">{sendRestLabel ?? `Send the other ${restCount}`}</span>
                                 </button>
@@ -117,7 +117,7 @@ export const UnsendableFilesDialog = ({
                             <button
                                 type="button"
                                 onClick={finish(onConfirm)}
-                                className={cn(BUTTON, 'bg-brand-ink text-bubble-mine-foreground')}
+                                className={cn(BUTTON, 'bg-brand text-bubble-mine-foreground')}
                             >
                                 {confirmLabel}
                             </button>

@@ -86,7 +86,7 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                     >
                         {title}
                     </h1>
-                    <p className="text-callout leading-[1.5] text-description">{body}</p>
+                    <p className="text-callout leading-[1.5] text-muted-foreground">{body}</p>
                 </div>
 
                 <MenuCard>
@@ -106,7 +106,7 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                                     title={cloud.name}
                                     trailing={
                                         labelled ? (
-                                            <span className="text-tiny text-description">
+                                            <span className="text-tiny text-muted-foreground">
                                                 {cloud.kind === 'owned'
                                                     ? t('pairing.done.owned')
                                                     : t('pairing.done.joined')}
@@ -120,7 +120,7 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                             <li>
                                 <ListRow
                                     leading={
-                                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-description">
+                                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                                             <Cloud size={20} aria-hidden />
                                         </span>
                                     }

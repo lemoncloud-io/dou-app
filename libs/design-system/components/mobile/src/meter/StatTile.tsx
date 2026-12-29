@@ -10,8 +10,8 @@ export interface StatTileProps {
 }
 
 export const StatTile = ({ label, value, note, className }: StatTileProps) => (
-    <div className={cn('flex min-w-0 flex-col gap-0.5 rounded-xl bg-control-surface px-3 py-2.5', className)}>
-        <span className="truncate text-tiny leading-4 text-description">{label}</span>
+    <div className={cn('flex min-w-0 flex-col gap-0.5 rounded-xl bg-muted px-3 py-2.5', className)}>
+        <span className="truncate text-tiny leading-4 text-muted-foreground">{label}</span>
         <span className="truncate text-heading font-semibold leading-6 tracking-[-0.09px] text-foreground tabular-nums">
             {value}
         </span>

@@ -113,7 +113,7 @@ export const InviteConfirmScreen = ({
                             {cardTitle}
                         </Text>
                         {(cardSubline || timeLeft) && (
-                            <Text as="p" className="truncate text-caption leading-[1.4] text-description">
+                            <Text as="p" className="truncate text-caption leading-[1.4] text-muted-foreground">
                                 {cardSubline}
                                 {cardSubline && timeLeft && ' · '}
                                 {timeLeft && (
@@ -156,7 +156,7 @@ export const InviteConfirmScreen = ({
                         </Button>
                         {phoneCheckNote && (
                             <Text
-                                className="break-keep text-center text-caption leading-[1.45] text-description"
+                                className="break-keep text-center text-caption leading-[1.45] text-muted-foreground"
                                 data-testid="invite-phone-note"
                             >
                                 {t('inviteAcceptVerify.note')}
@@ -176,7 +176,7 @@ export const InviteConfirmScreen = ({
                     <>
                         {phoneCheckNote && !onPairedLogout && (
                             <Text
-                                className="mb-3 break-keep text-center text-caption leading-[1.45] text-description"
+                                className="mb-3 break-keep text-center text-caption leading-[1.45] text-muted-foreground"
                                 data-testid="invite-phone-note"
                             >
                                 {t('inviteAcceptVerify.note')}
@@ -186,7 +186,7 @@ export const InviteConfirmScreen = ({
                             <Button
                                 variant="ghost"
                                 size="lg"
-                                className="flex-1 bg-action-soft"
+                                className="flex-1 bg-muted"
                                 onClick={onDecline ?? onClose}
                                 disabled={isAccepting}
                             >

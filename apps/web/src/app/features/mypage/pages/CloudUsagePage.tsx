@@ -70,7 +70,7 @@ import {
 
 const KEY = 'mypage.cloudManage.usage';
 
-const PALETTE = ['bg-point-blue', 'bg-glyph-green', 'bg-point-orange', 'bg-glyph-indigo'];
+const PALETTE = ['bg-link', 'bg-glyph-photos', 'bg-mention', 'bg-glyph-camera'];
 const NAMED_GROUPS: SpendGroupKey[] = ['logs', 'functions', 'realtime', 'dataStorage'];
 const REST_COLOR = 'bg-placeholder';
 const STRIPES = 'bg-[repeating-linear-gradient(135deg,transparent_0_3px,hsl(var(--background)/0.6)_3px_6px)]';
@@ -130,11 +130,11 @@ const Breakdown = ({ amounts, locale }: { amounts: SpendAmounts; locale: string 
                     <div key={key} className="flex items-center justify-between gap-3">
                         <span className="flex items-center gap-1.5">
                             <span aria-hidden className={cn('inline-block size-2.5 rounded-[3px]', colorOf(key))} />
-                            <Text variant="caption" className="text-description">
+                            <Text variant="caption" className="text-muted-foreground">
                                 {nameOf(key)}
                             </Text>
                         </span>
-                        <Text variant="caption" className="tabular-nums text-description">
+                        <Text variant="caption" className="tabular-nums text-muted-foreground">
                             {f.usd3(value)}
                         </Text>
                     </div>
@@ -144,8 +144,8 @@ const Breakdown = ({ amounts, locale }: { amounts: SpendAmounts; locale: string 
 };
 
 const Notice = ({ text, tone = 'muted' }: { text: string; tone?: 'muted' | 'error' }) => (
-    <div className="rounded-xl bg-control-surface px-4 py-4">
-        <Text variant="callout" className={tone === 'error' ? 'text-destructive' : 'text-description'}>
+    <div className="rounded-xl bg-muted px-4 py-4">
+        <Text variant="callout" className={tone === 'error' ? 'text-destructive' : 'text-muted-foreground'}>
             {text}
         </Text>
     </div>
@@ -163,7 +163,7 @@ const SectionError = ({
     const { t } = useTranslation();
     const invalid = kind === 'invalid';
     return (
-        <div className="flex flex-col items-start gap-3 rounded-xl bg-control-surface px-4 py-4">
+        <div className="flex flex-col items-start gap-3 rounded-xl bg-muted px-4 py-4">
             <Text variant="callout" className="text-destructive">
                 {t(invalid ? `${KEY}.invalidRange` : `${KEY}.failed`)}
             </Text>
@@ -287,7 +287,7 @@ export const CloudUsagePage = () => {
                 </Text>
                 {errorKind === 'notReady' ? (
                     <div className="flex flex-col items-center gap-4 px-4 pt-10 text-center">
-                        <Text variant="callout" className="text-description">
+                        <Text variant="callout" className="text-muted-foreground">
                             {t(`${KEY}.notReady`)}
                         </Text>
                     </div>
@@ -397,8 +397,8 @@ const HourlySection = ({
     const calib = usage?.trend$?.calib$;
     const legend = [
         ...([...NAMED_GROUPS, 'rest'] as ColorKey[]).map(key => ({ key, label: nameOf(key), className: colorOf(key) })),
-        { key: 'aws', label: t(`${KEY}.legend.aws`), className: 'bg-description' },
-        { key: 'usage', label: t(`${KEY}.legend.usage`), className: cn('bg-description', STRIPES) },
+        { key: 'aws', label: t(`${KEY}.legend.aws`), className: 'bg-muted-foreground' },
+        { key: 'usage', label: t(`${KEY}.legend.usage`), className: cn('bg-muted-foreground', STRIPES) },
     ];
     const isToday = date === today;
 
@@ -445,14 +445,14 @@ const HourlySection = ({
                 ) : (
                     <>
                         <div className="flex flex-col gap-0.5">
-                            <Text variant="caption" className="text-description">
+                            <Text variant="caption" className="text-muted-foreground">
                                 {isToday ? t(`${KEY}.todaySoFar`) : t(`${KEY}.daySpent`, { date: f.day(date) })}
                             </Text>
                             <div className="flex items-baseline gap-2">
                                 <Text variant="title" className="tabular-nums">
                                     {f.usd(amountTotal(day.group$))}
                                 </Text>
-                                <Text variant="caption" className="text-description">
+                                <Text variant="caption" className="text-muted-foreground">
                                     {day.source === 'usage'
                                         ? t(`${KEY}.legend.usage`)
                                         : day.estimated
@@ -472,8 +472,8 @@ const HourlySection = ({
                             )}
                         </div>
                         {!hours.length ? (
-                            <div className="flex flex-col gap-1 rounded-xl bg-control-surface px-4 py-4">
-                                <Text variant="callout" className="text-description">
+                            <div className="flex flex-col gap-1 rounded-xl bg-muted px-4 py-4">
+                                <Text variant="callout" className="text-muted-foreground">
                                     {t(`${KEY}.noHourly`)}
                                 </Text>
                                 <Text variant="caption" className="text-placeholder">
@@ -506,7 +506,7 @@ const HourlySection = ({
                                     })}
                                 />
                                 {hour && (
-                                    <div className="flex flex-col gap-1.5 rounded-xl bg-control-surface px-3 py-2.5">
+                                    <div className="flex flex-col gap-1.5 rounded-xl bg-muted px-3 py-2.5">
                                         <div className="flex justify-between">
                                             <Text variant="label">
                                                 {t(`${KEY}.hourRange`, { hour: f.hour(hour.hour) })}
@@ -524,7 +524,7 @@ const HourlySection = ({
                                 {day.source === 'usage' && calib && (
                                     <Text
                                         variant="caption"
-                                        className={calib.status === 'ok' ? 'text-placeholder' : 'text-point-orange'}
+                                        className={calib.status === 'ok' ? 'text-placeholder' : 'text-mention'}
                                     >
                                         {calib.status === 'ok'
                                             ? t(`${KEY}.calib.ok`, { date: calib.date ? f.day(calib.date) : '' })
@@ -536,8 +536,8 @@ const HourlySection = ({
                             </>
                         )}
                         <ChartLegend items={legend} />
-                        <div className="rounded-xl bg-point-blue/10 px-3 py-2.5">
-                            <Text variant="caption" className="block text-point-blue">
+                        <div className="rounded-xl bg-link/10 px-3 py-2.5">
+                            <Text variant="caption" className="block text-link">
                                 {t(`${KEY}.estimateNote`)}
                             </Text>
                         </div>
@@ -699,7 +699,7 @@ const PeriodSection = (props: PeriodSectionProps) => {
                                   )
                         }
                     />
-                    <Text variant="callout" className="text-description">
+                    <Text variant="callout" className="text-muted-foreground">
                         {grain === 'day'
                             ? t(`${KEY}.periodRange`, {
                                   from: f.plainDay(dayRange.from),
@@ -724,7 +724,7 @@ const PeriodSection = (props: PeriodSectionProps) => {
                     />
                 </div>
                 {fix !== 'none' && (
-                    <Text variant="caption" className="text-point-orange">
+                    <Text variant="caption" className="text-mention">
                         {fix === 'trimmed'
                             ? t(grain === 'day' ? `${KEY}.periodFix.trimmed` : `${KEY}.periodFix.trimmedMonth`, {
                                   days: MAX_PERIOD_DAYS,
@@ -746,15 +746,15 @@ const PeriodSection = (props: PeriodSectionProps) => {
                     />
                 ) : (
                     <>
-                        <div className="flex flex-col gap-1 rounded-2xl bg-control-surface px-4 py-4">
-                            <Text variant="caption" className="text-description">
+                        <div className="flex flex-col gap-1 rounded-2xl bg-muted px-4 py-4">
+                            <Text variant="caption" className="text-muted-foreground">
                                 {t(`${KEY}.periodSpent`)}
                             </Text>
                             <Text variant="title" className="tabular-nums">
                                 {f.usd(total)}
                             </Text>
                             {estimateTotal > 0 && (
-                                <Text variant="caption" className="text-description">
+                                <Text variant="caption" className="text-muted-foreground">
                                     {estimateTotal < total
                                         ? t(`${KEY}.totalSplit`, {
                                               aws: f.usd(total - estimateTotal),
@@ -927,7 +927,7 @@ const TodaySection = ({ usage, failed, locale }: { usage?: CloudUsageView; faile
                         </div>
                         <Text
                             variant="caption"
-                            className={metric.status === 'limited' ? 'text-point-orange' : 'text-placeholder'}
+                            className={metric.status === 'limited' ? 'text-mention' : 'text-placeholder'}
                         >
                             {t(metric.status === 'limited' ? `${KEY}.metricLimited` : `${KEY}.asOfMetric`, { time })}
                         </Text>
@@ -988,7 +988,7 @@ const GroupRow = ({ group, total, usd, pct, color }: GroupRowProps) => {
             </button>
             <ShareBar value={group.price} max={total} label={name} />
             {open && (
-                <div className="flex flex-col gap-2 rounded-lg bg-control-surface px-3 py-2.5">
+                <div className="flex flex-col gap-2 rounded-lg bg-muted px-3 py-2.5">
                     {lines.map(line => (
                         <div key={lineId(line)} className="flex flex-col">
                             <div className="flex items-center justify-between gap-3">
@@ -1000,7 +1000,7 @@ const GroupRow = ({ group, total, usd, pct, color }: GroupRowProps) => {
                                 </Text>
                             </div>
                             {line.mixed && (
-                                <Text variant="caption" className="text-description">
+                                <Text variant="caption" className="text-muted-foreground">
                                     {t(`${KEY}.mixed`, {
                                         services: line.services
                                             .map(s => t(`${KEY}.service.${s}`, { defaultValue: s }))

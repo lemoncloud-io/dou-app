@@ -92,13 +92,15 @@ export const RoomFileRow = ({
     const texts = (
         <>
             <span className="block truncate text-callout font-semibold leading-normal text-foreground">{title}</span>
-            {subtitle && <span className="block truncate text-tiny leading-normal text-description">{subtitle}</span>}
+            {subtitle && (
+                <span className="block truncate text-tiny leading-normal text-muted-foreground">{subtitle}</span>
+            )}
         </>
     );
 
     const rowClass = cn(
         'flex min-h-[67px] w-full select-none items-center gap-3 py-2.5 pl-4 pr-2 text-left transition-[background-color] duration-300 motion-reduce:transition-none',
-        selecting && selection.selected ? 'bg-nav-ink/[0.06]' : playing ? 'bg-primary/[0.08]' : 'bg-transparent',
+        selecting && selection.selected ? 'bg-brand-glyph/[0.06]' : playing ? 'bg-primary/[0.08]' : 'bg-transparent',
         className
     );
     const gesture = {
@@ -146,8 +148,8 @@ export const RoomFileRow = ({
                     className={cn(
                         'flex size-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-200 active:scale-95 motion-reduce:transition-none',
                         leading.playing
-                            ? 'bg-brand-ink text-bubble-mine-foreground'
-                            : 'bg-action-soft text-brand-ink dark:text-foreground'
+                            ? 'bg-brand text-bubble-mine-foreground'
+                            : 'bg-muted text-brand dark:text-foreground'
                     )}
                 >
                     {leading.playing ? <IconPauseSolid size={24} /> : <IconPlaySolid size={24} />}
@@ -155,7 +157,7 @@ export const RoomFileRow = ({
             ) : (
                 <span
                     aria-hidden
-                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-action-soft text-foreground"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground"
                 >
                     {leading.icon}
                 </span>
@@ -175,7 +177,7 @@ export const RoomFileRow = ({
                             valueText={clock}
                             className="flex-1"
                         />
-                        <span className="shrink-0 whitespace-nowrap text-micro leading-normal tabular-nums text-description">
+                        <span className="shrink-0 whitespace-nowrap text-micro leading-normal tabular-nums text-muted-foreground">
                             {clock}
                         </span>
                     </div>
@@ -186,7 +188,7 @@ export const RoomFileRow = ({
                     type="button"
                     aria-label={moreLabel}
                     onClick={guard(onMore)}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-description transition-colors active:bg-action-soft"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors active:bg-muted"
                 >
                     <IconMore aria-hidden size={24} className="rotate-90" />
                 </button>

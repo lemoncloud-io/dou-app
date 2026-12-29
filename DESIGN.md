@@ -25,20 +25,20 @@ Figma variables read from node `187-3` (the desktop palette):
 | ----------------------------- | --------- | ---------------------------------------------------------------- |
 | `main color/GR1`              | `#B0EA10` | `--primary` on every surface. The only hue in the system         |
 | (GR2, referenced in comments) | `#90C304` | `--main-accent`: the desktop toast's success check               |
-| `blue_bk`                     | `#102346` | `--brand-ink` (web): avatar badge, active send, my bubble        |
-| `gray_blue`                   | `#E4EAEC` | `--avatar-stroke` (web): photo/person avatar stroke              |
-| `Solid/Secondary/BK_50`       | `#F4F5F5` | `--secondary`, `--muted`, `--accent` hover, `--avatar-ring`      |
-| `BK_100`                      | `#EAEAEC` | `--border`, `--hairline`, `--input-border` (web)                 |
+| `blue_bk`                     | `#102346` | `--brand` (web): avatar badge, active send, my bubble            |
+| `gray_blue`                   | `#E4EAEC` | `--border` (web): photo/person avatar stroke                     |
+| `Solid/Secondary/BK_50`       | `#F4F5F5` | `--secondary`, `--muted`, `--accent` hover                       |
+| `BK_100`                      | `#EAEAEC` | `--border`, `--hairline` (desktop)                               |
 | `BK_300`                      | `#CFD0D3` | `--control-idle`, `--toast-muted`                                |
 | `BK_400`                      | `#BABCC0` | `--placeholder` (web)                                            |
 | `BK_500`                      | `#9FA2A7` | dark `--label` (web). Desktop's `--placeholder` is a step darker |
 | `BK_600`                      | `#84888F` | `--description`: timestamps, sub text                            |
 | `BK_700`                      | `#53555B` | `--label` (web), `--dialog-subtitle` (desktop)                   |
-| `BK_800`                      | `#3A3C40` | `--label` (desktop), `--rail-foreground`, `--focus-border` (web) |
+| `BK_800`                      | `#3A3C40` | `--label` (desktop), `--rail-foreground`, `--ring` (web)         |
 | `BK_900`                      | `#222325` | dark toast text                                                  |
 | `Colors/Green`                | `#34C759` | not tokenised                                                    |
 | `Colors/Orange`               | `#FF9500` | `--favorite` (desktop star)                                      |
-| `Colors/Pink`                 | `#FF2D55` | `--badge-unread` (desktop), `--point-pink` (web)                 |
+| `Colors/Pink`                 | `#FF2D55` | `--badge-unread` (desktop), `--notice` (web)                     |
 
 ## Surfaces
 
@@ -91,7 +91,7 @@ making them 3:1 would draw a grid over the whole shell.
 dark pane) and is underlined at rest. Sharing the accent made a link and a button the
 same colour, which spends the one thing the accent is for, and colour alone cannot carry
 "this is a link" inside body text (WCAG 1.4.1). Mobile web already read links as blue
-(`--point-blue` `#2A7EF4`); desktop's is a darker blue because that one measures 3.6:1 on
+(`--link` `#2A7EF4`); desktop's is a darker blue because that one measures 3.6:1 on
 white, under the body-text floor. Block Kit links take `--bk-link` when the card has no
 accent, the builder's blue in every app. A webhook card whose sender gave a `color` overrides it: its links take the
 card's accent (`--block-kit-link`, computed per theme to 4.5:1 — see the renderer below). Block
@@ -290,7 +290,7 @@ cannot drift from the shell. Change it in one place or not at all.
 
 - `w-full max-w-app mx-auto`: fill the device, cap at `--app-width` 600px — a phone's column.
   Wider displays (an unfolded foldable, iPhone Duo's inner display, a tablet) keep that column
-  centred with a grey `bg-secondary` margin either side, not a stretched phone layout.
+  centred with a grey `bg-muted` margin either side, not a stretched phone layout.
   Overlays are portalled out of the shell, so `libs/design-system/primitives` and `libs/design-system/*/mobile` re-read
   the same variable.
 - Main tabs (`/`, `/mypage`) scroll the page and get the floating bottom nav. Detail
@@ -300,7 +300,7 @@ cannot drift from the shell. Change it in one place or not at all.
 - **FloatingTabBar** (`libs/design-system/patterns/mobile`, Figma `5780:17209`): a 62px glass pill that hugs
   its tabs, centred over the column 18px above the safe area. The selected tab is a tinted
   capsule with its filled icon and name; the others are their line icon alone, 72px each.
-  Glyphs are `--nav-ink` `#1C274C`; unread badge on Chat. The glass is CSS only (frost,
+  Glyphs are `--brand-glyph` `#102346`; unread badge on Chat. The glass is CSS only (frost,
   saturation, lit rims), the same on iOS and Android — see `apps/web/docs/shell/layout-shell.md`.
   Sits over content; the page pads its bottom.
 - Safe areas and keyboard come from native-injected variables: `pt-safe-top`,
@@ -405,17 +405,17 @@ icons from a bold "Solar" style set; in code they are the lucide equivalents.
 
 ## State vocabulary
 
-| State                 | Desktop                                                                       | Mobile web                                                                     |
-| --------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Unread channel        | 18px pink pill with the count, or an 8px pink dot when only presence is known | `#F41F52` badge on the Chat tab (ADR-0011), `--point-pink` count pill in lists |
-| Unread in a rail tile | 8px lime dot with a `ring-sidebar` cutout                                     | —                                                                              |
-| Favorite              | orange filled star, trailing                                                  | —                                                                              |
-| Draft                 | muted glyph trailing the name                                                 | —                                                                              |
-| Mine vs theirs        | same row shape, author resolved from profile                                  | navy bubble right / gray bubble left                                           |
-| Sending / failed      | row at 50% opacity, then `text-destructive` caption with retry                | spinner, then red alert icon with retry                                        |
-| Connecting            | amber pill in the header with a pulsing dot                                   | —                                                                              |
-| Empty                 | 56px `bg-muted` glyph tile, heading, caption, one action                      | `EmptyState` composite                                                         |
-| Loading               | `Skeleton` rows matching the final layout                                     | `RoomSkeleton`                                                                 |
+| State                 | Desktop                                                                       | Mobile web                                                                 |
+| --------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Unread channel        | 18px pink pill with the count, or an 8px pink dot when only presence is known | `#F41F52` badge on the Chat tab (ADR-0011), `--notice` count pill in lists |
+| Unread in a rail tile | 8px lime dot with a `ring-sidebar` cutout                                     | —                                                                          |
+| Favorite              | orange filled star, trailing                                                  | —                                                                          |
+| Draft                 | muted glyph trailing the name                                                 | —                                                                          |
+| Mine vs theirs        | same row shape, author resolved from profile                                  | navy bubble right / gray bubble left                                       |
+| Sending / failed      | row at 50% opacity, then `text-destructive` caption with retry                | spinner, then red alert icon with retry                                    |
+| Connecting            | amber pill in the header with a pulsing dot                                   | —                                                                          |
+| Empty                 | 56px `bg-muted` glyph tile, heading, caption, one action                      | `EmptyState` composite                                                     |
+| Loading               | `Skeleton` rows matching the final layout                                     | `RoomSkeleton`                                                             |
 
 Unread is derived client-side, never read from the server's lagging count (rule in the
 project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale value.

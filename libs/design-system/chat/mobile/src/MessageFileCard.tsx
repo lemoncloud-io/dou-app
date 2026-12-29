@@ -59,12 +59,12 @@ const DEFAULT_LABELS: MessageFileCardLabels = {
 
 const KIND_GLYPH: Readonly<Record<MessageFileKind, { Icon: React.ComponentType<FileKindIconProps>; tint: string }>> = {
     pdf: { Icon: IconFilePdf, tint: 'text-destructive' },
-    doc: { Icon: IconFileDoc, tint: 'text-point-blue' },
-    sheet: { Icon: IconFileSheet, tint: 'text-glyph-green' },
-    slides: { Icon: IconFileSlides, tint: 'text-glyph-indigo' },
-    hangul: { Icon: IconFileHangul, tint: 'text-glyph-cyan' },
-    text: { Icon: IconFileText, tint: 'text-description' },
-    file: { Icon: IconFileGeneric, tint: 'text-description' },
+    doc: { Icon: IconFileDoc, tint: 'text-link' },
+    sheet: { Icon: IconFileSheet, tint: 'text-glyph-photos' },
+    slides: { Icon: IconFileSlides, tint: 'text-glyph-camera' },
+    hangul: { Icon: IconFileHangul, tint: 'text-glyph-files' },
+    text: { Icon: IconFileText, tint: 'text-muted-foreground' },
+    file: { Icon: IconFileGeneric, tint: 'text-muted-foreground' },
 };
 
 export const MessageFileCard = ({
@@ -111,7 +111,7 @@ export const MessageFileCard = ({
                     {extension && <span className="shrink-0">{extension}</span>}
                 </span>
                 {sub && (
-                    <span className="text-tiny leading-[1.4] tracking-[-0.12px] text-description tabular-nums">
+                    <span className="text-tiny leading-[1.4] tracking-[-0.12px] text-muted-foreground tabular-nums">
                         {sub}
                     </span>
                 )}
@@ -123,7 +123,7 @@ export const MessageFileCard = ({
         if (state === 'sending') {
             return ratio === undefined ? (
                 <span role="status" aria-label={text.sending} className="flex size-11 items-center justify-center">
-                    <IconSpinner className="size-5 animate-spin text-description" />
+                    <IconSpinner className="size-5 animate-spin text-muted-foreground" />
                 </span>
             ) : (
                 <span
@@ -180,9 +180,7 @@ export const MessageFileCard = ({
                 onClick={button.onClick}
                 className="flex size-11 shrink-0 items-center justify-center transition-opacity active:opacity-70"
             >
-                <span className="flex size-8 items-center justify-center rounded-full bg-control-surface">
-                    {button.glyph}
-                </span>
+                <span className="flex size-8 items-center justify-center rounded-full bg-muted">{button.glyph}</span>
             </button>
         );
     })();

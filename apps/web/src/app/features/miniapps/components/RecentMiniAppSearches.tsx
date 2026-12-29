@@ -19,7 +19,7 @@ export const RecentMiniAppSearches = ({ keywords, onSelect, onRemove, onClearAll
         <section aria-label={t('miniApps.search.recent')} className={ENTER}>
             <div className="flex items-center justify-between pl-4 pr-1 pt-2">
                 <h2 className="text-body font-semibold text-foreground">{t('miniApps.search.recent')}</h2>
-                <button type="button" onClick={onClearAll} className="px-3 py-2 text-caption text-description">
+                <button type="button" onClick={onClearAll} className="px-3 py-2 text-caption text-muted-foreground">
                     {t('miniApps.search.clearAll')}
                 </button>
             </div>

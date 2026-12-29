@@ -219,7 +219,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                 >
                     {!friendsLoading && (
                         <>
-                            <Text variant="body" className="text-description">
+                            <Text variant="body" className="text-muted-foreground">
                                 {t('createChannel.inviteEmpty')}
                             </Text>
                             <Text variant="callout" className="text-placeholder">

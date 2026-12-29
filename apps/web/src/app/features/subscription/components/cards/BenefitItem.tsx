@@ -19,7 +19,7 @@ export const BenefitItem = ({ icon, title, description, className }: BenefitItem
                 </span>
             </div>
             {description && (
-                <p className="pl-1.5 text-footnote leading-6 tracking-[-0.07px] text-description">{description}</p>
+                <p className="pl-1.5 text-footnote leading-6 tracking-[-0.07px] text-muted-foreground">{description}</p>
             )}
         </div>
     );

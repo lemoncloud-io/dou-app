@@ -40,7 +40,7 @@ export const StatusBanner = ({
             <span className="min-w-0 flex-1 text-body font-semibold leading-[1.44] tracking-[-0.08px] text-brand-glyph dark:text-foreground">
                 {title}
             </span>
-            {onClick && <IconChevronRight aria-hidden className="size-6 shrink-0 text-description" />}
+            {onClick && <IconChevronRight aria-hidden className="size-6 shrink-0 text-muted-foreground" />}
         </>
     );
 
@@ -56,13 +56,13 @@ export const StatusBanner = ({
             <span
                 className={cn(
                     'block text-footnote font-medium leading-[1.5] tracking-[-0.07px]',
-                    tone === 'danger' ? 'text-destructive' : 'text-point-blue'
+                    tone === 'danger' ? 'text-destructive' : 'text-link'
                 )}
             >
                 {description}
             </span>
             {chip && (
-                <span className="self-start rounded-full border border-tile-ring px-3 py-1.5 text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-foreground">
+                <span className="self-start rounded-full border border-border-strong px-3 py-1.5 text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-foreground">
                     {chip}
                 </span>
             )}

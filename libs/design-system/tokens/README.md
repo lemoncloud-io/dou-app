@@ -28,10 +28,10 @@ src/tailwind.cjs         hsl(), blockKitColors, commonColors, radius, motionDura
 mobile/src/light.css     mobile :root: the eighteen theme knobs, the derived tokens, the host's --bk-* greys
 mobile/src/dark.css      mobile .dark, the same names
 mobile/src/scale.css     mobile text sizes and shadows, --text-* and --shadow-*, the same in light and dark
-mobile/src/legacy.css    old mobile names as var() aliases of the new tokens, until their uses are renamed
+mobile/src/primitives.css  the ten names the shared primitives use, as var() aliases of the mobile tokens
 mobile/src/fonts.css     DoU Pretendard, one rule per part and Unicode range
-mobile/src/tokens.css    the entry: fontStack → fonts → blockKit → motion → scale → light → dark → legacy
-mobile/src/tailwind.cjs  mobileColors = themeColors + legacyColors + blockKitColors, fontSize, radius, boxShadow, motion
+mobile/src/tokens.css    the entry: fontStack → fonts → blockKit → motion → scale → light → dark → primitives
+mobile/src/tailwind.cjs  mobileColors = themeColors + primitiveColors + blockKitColors, fontSize, radius, boxShadow, motion
 desktop/src/…            fonts (DoU Pretendard, the full file), light, dark, tokens (common + desktop, plus fonts and
                          blockKit), tailwind (desktopColors)
 ```
@@ -79,6 +79,10 @@ and `--bubble-other` follows `--muted` until a theme sets them. `--glass` is the
 translucent bars: the composer draws it at 0.92, the glass headers (`ChatRoomHeader`, `ModalTopBar`) at
 `--glass-veil` (0 in light, 0.8 in dark).
 
+A mobile screen or component names the token itself. `libs/design-system/primitives` draws on desktop too, where
+`popover`, `accent` or `input-border` have values of their own, so `primitives.css` gives it those names on mobile;
+`colorNames.test.ts` fails when a mobile file uses one, or an old name that no longer has a colour.
+
 ## Mobile: sizes, corners and shadows
 
 [ADR-0475](../../../docs/adr/0475-mobile-sizes-corners-and-shadows-come-from-one-scale.md). `mobile/src/scale.css` holds
@@ -116,7 +120,7 @@ names. An app theme does not change a card's colours.
 `:root` and `.dark` have the same specificity on `<html>`, so whichever comes later wins. On desktop a token can
 be common in one theme and desktop-specific in the other; if one file held both themes, the desktop `:root` would
 come after the common `.dark` and override it in dark mode. The entry files import every light block before any dark
-block. Mobile's `legacy.css` comes last but only declares `var()` aliases in `:root`, which resolve against whichever
+block. Mobile's `primitives.css` comes last but only declares `var()` aliases in `:root`, which resolve against whichever
 theme is active.
 
 The same holds for anything layered on top: a host that overrides a token in `:root` after importing

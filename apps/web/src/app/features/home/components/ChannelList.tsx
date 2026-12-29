@@ -233,7 +233,7 @@ const ChannelItem = ({
                 line ? (
                     <>
                         {mentionsMe && !draftPreview && (
-                            <span className="mr-1 font-semibold text-brand-ink dark:text-primary">
+                            <span className="mr-1 font-semibold text-brand dark:text-primary">
                                 {t('channelList.mentionedMe')}
                             </span>
                         )}
@@ -243,7 +243,7 @@ const ChannelItem = ({
             }
             trailing={
                 <div className="flex flex-col items-end gap-1">
-                    <span className="text-tiny leading-4 text-description">{time}</span>
+                    <span className="text-tiny leading-4 text-muted-foreground">{time}</span>
                     <div className="flex items-center gap-1">
                         <ActivityCountBadge
                             variant="mention"

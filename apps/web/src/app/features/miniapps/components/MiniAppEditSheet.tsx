@@ -126,10 +126,10 @@ const EditForm = ({ target, onClose, onSave, onRemove }: { target: DomainMiniApp
             />
             <div className="flex min-h-[52px] items-center gap-3 px-4">
                 <span className="flex flex-1 flex-col gap-0.5">
-                    <span className={held ? 'text-body text-description' : 'text-body text-foreground'}>
+                    <span className={held ? 'text-body text-muted-foreground' : 'text-body text-foreground'}>
                         {t('miniApps.sheet.visible')}
                     </span>
-                    <span className="text-caption text-description">
+                    <span className="text-caption text-muted-foreground">
                         {t(held ? 'miniApps.sheet.visibleHintHeld' : 'miniApps.sheet.visibleHintEdit')}
                     </span>
                 </span>

@@ -256,7 +256,7 @@ export const SubscriptionDetailPage = () => {
                                                 {t('mypage.subscription.detail.pendingHeader')}
                                             </span>
                                         </div>
-                                        <p className="px-4 text-footnote font-medium leading-[1.5] text-point-blue">
+                                        <p className="px-4 text-footnote font-medium leading-[1.5] text-link">
                                             {t('mypage.subscription.detail.pendingDescription', {
                                                 date: validUntil,
                                                 product: planDisplayName(pendingPlan, isKo) ?? summary.pendingProductId,
@@ -354,7 +354,7 @@ export const SubscriptionDetailPage = () => {
                                 )}
                             </>
                         ) : (
-                            <p className="text-center text-footnote text-description">
+                            <p className="text-center text-footnote text-muted-foreground">
                                 {webBilled
                                     ? t('mypage.subscription.detail.webBilled')
                                     : sellsInStore || platformKey

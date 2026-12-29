@@ -27,7 +27,7 @@ describe('ListRow', () => {
 
         const icon = screen.getByRole('img', { name: 'Draft' });
         expect(icon.closest('[data-slot="subtitle-icon"]')?.parentElement).toHaveTextContent('half a thought');
-        expect(icon.closest('[data-slot="subtitle-icon"]')?.parentElement).toHaveClass('text-description');
+        expect(icon.closest('[data-slot="subtitle-icon"]')?.parentElement).toHaveClass('text-muted-foreground');
     });
 
     it('shows the glyph alone when there is no subtitle', () => {

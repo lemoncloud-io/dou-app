@@ -104,7 +104,7 @@ export const ThreadFooter = ({
                 <HighlightText
                     text={searchMatch.text}
                     query={searchMatch.query}
-                    className="min-w-0 truncate text-micro leading-[14px] text-description"
+                    className="min-w-0 truncate text-micro leading-[14px] text-muted-foreground"
                 />
             </button>
         </div>

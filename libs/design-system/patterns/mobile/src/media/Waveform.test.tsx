@@ -44,7 +44,7 @@ describe('Waveform', () => {
         const bars = screen.getAllByTestId('waveform-bar');
         expect(bars).toHaveLength(4);
         expect(bars.map(bar => bar.dataset.played === 'true')).toEqual([true, true, false, false]);
-        expect(bars[0]).toHaveClass('bg-brand-ink');
+        expect(bars[0]).toHaveClass('bg-brand');
         expect(bars[3]).toHaveClass('bg-control-idle');
         expect(bars[2]).toHaveStyle({ height: '100%' });
     });

@@ -16,7 +16,7 @@ export interface CheckboxProps {
 const CHECKED_TONE = {
     primary: 'border-primary bg-primary text-primary-foreground',
     accent: 'border-main-accent bg-main-accent text-background',
-    ink: 'border-chip-ink bg-chip-ink text-brand-foreground',
+    ink: 'border-brand bg-brand text-brand-foreground',
 } as const;
 
 export const Checkbox = ({

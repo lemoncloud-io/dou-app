@@ -15,7 +15,7 @@ export const InviterVerifyPrompt = ({ onStart }: InviterVerifyPromptProps) => {
                 <h2 className="whitespace-pre-line text-center text-title font-bold leading-[27px] text-foreground">
                     {t('contactInvite.verifyPrompt.title')}
                 </h2>
-                <p className="whitespace-pre-line text-center text-footnote font-medium leading-[20px] text-description">
+                <p className="whitespace-pre-line text-center text-footnote font-medium leading-[20px] text-muted-foreground">
                     {t('contactInvite.verifyPrompt.note')}
                 </p>
             </div>

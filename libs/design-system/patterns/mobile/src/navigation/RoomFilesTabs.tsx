@@ -52,7 +52,7 @@ export const RoomFilesTabs = ({ tabs, value, onChange, dimmed = false, className
             aria-disabled={dimmed || undefined}
             onKeyDown={handleKeyDown}
             className={cn(
-                'flex h-[37px] w-full items-start gap-5 overflow-x-auto border-b border-input-border bg-surface px-4 transition-opacity duration-200 motion-reduce:transition-none',
+                'flex h-[37px] w-full items-start gap-5 overflow-x-auto border-b border-border bg-background px-4 transition-opacity duration-200 motion-reduce:transition-none',
                 dimmed && 'opacity-40',
                 className
             )}
@@ -75,7 +75,7 @@ export const RoomFilesTabs = ({ tabs, value, onChange, dimmed = false, className
                         <span
                             className={cn(
                                 'whitespace-nowrap text-callout leading-[18px] transition-colors duration-200 motion-reduce:transition-none',
-                                isActive ? 'font-semibold text-foreground' : 'font-medium text-description'
+                                isActive ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'
                             )}
                         >
                             {tab.label}

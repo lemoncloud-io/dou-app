@@ -51,12 +51,12 @@ export const RoomFilesSummary = ({
         className={cn('flex w-full flex-col gap-4 px-4 py-1', className)}
     >
         <div className="flex items-center justify-between">
-            <h2 className="text-caption font-medium leading-normal text-description">{title}</h2>
+            <h2 className="text-caption font-medium leading-normal text-muted-foreground">{title}</h2>
             {onSeeAll && (
                 <button
                     type="button"
                     onClick={onSeeAll}
-                    className="flex items-center text-caption font-medium leading-normal text-description transition-opacity active:opacity-60"
+                    className="flex items-center text-caption font-medium leading-normal text-muted-foreground transition-opacity active:opacity-60"
                 >
                     {seeAllLabel}
                     <IconChevronRight aria-hidden size={16} strokeWidth={2} className="shrink-0" />
@@ -74,7 +74,7 @@ export const RoomFilesSummary = ({
                 >
                     <span
                         aria-hidden
-                        className="flex size-[52px] items-center justify-center rounded-2xl bg-action-soft text-foreground transition-transform duration-150 group-active:scale-95 motion-reduce:transition-none"
+                        className="flex size-[52px] items-center justify-center rounded-2xl bg-muted text-foreground transition-transform duration-150 group-active:scale-95 motion-reduce:transition-none"
                     >
                         {item.icon ?? DEFAULT_ICON[item.key]}
                     </span>
@@ -88,7 +88,7 @@ export const RoomFilesSummary = ({
                             className="my-0.5 h-3 w-6 rounded-sm bg-control-idle/60 motion-safe:animate-pulse"
                         />
                     ) : (
-                        <span className="text-tiny leading-normal text-description">{item.count}</span>
+                        <span className="text-tiny leading-normal text-muted-foreground">{item.count}</span>
                     )}
                 </button>
             ))}

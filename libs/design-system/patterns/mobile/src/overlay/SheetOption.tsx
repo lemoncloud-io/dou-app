@@ -17,7 +17,7 @@ export const SheetOption = ({ label, selected = false, onSelect, showDivider = t
             onClick={onSelect}
             className={cn(
                 'flex w-full items-center justify-between px-4 py-3.5',
-                showDivider && 'border-b border-input-border',
+                showDivider && 'border-b border-border',
                 className
             )}
         >

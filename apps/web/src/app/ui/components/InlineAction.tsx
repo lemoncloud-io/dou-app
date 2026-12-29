@@ -14,7 +14,7 @@ export const InlineAction = ({ label, onClick, enabled, accent = false }: Inline
         disabled={!enabled}
         className={cn(
             'whitespace-nowrap text-footnote font-medium underline',
-            !enabled ? 'text-placeholder' : accent ? 'text-point-blue' : 'text-foreground'
+            !enabled ? 'text-placeholder' : accent ? 'text-link' : 'text-foreground'
         )}
     >
         {label}

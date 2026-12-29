@@ -4,15 +4,15 @@ import type { PermissionKind } from '../lib/permissionDecision';
 
 const BARS = [10, 18, 28, 16, 30, 22, 12, 26, 18, 8, 20, 12];
 const TILES = [
-    'from-glyph-cyan/50 to-glyph-cyan/20',
-    'from-destructive/40 to-glyph-indigo/40',
-    'from-glyph-green/50 to-glyph-green/20',
-    'from-glyph-indigo/60 to-glyph-indigo/20',
-    'from-glyph-cyan/30 to-glyph-green/40',
-    'from-glyph-indigo/30 to-destructive/30',
+    'from-glyph-files/50 to-glyph-files/20',
+    'from-destructive/40 to-glyph-camera/40',
+    'from-glyph-photos/50 to-glyph-photos/20',
+    'from-glyph-camera/60 to-glyph-camera/20',
+    'from-glyph-files/30 to-glyph-photos/40',
+    'from-glyph-camera/30 to-destructive/30',
 ];
 const PICKED_TILES: Record<number, number> = { 1: 1, 3: 2 };
-const PEOPLE = ['bg-glyph-cyan/50', 'bg-glyph-green/50', 'bg-glyph-indigo/50'];
+const PEOPLE = ['bg-glyph-files/50', 'bg-glyph-photos/50', 'bg-glyph-camera/50'];
 
 const Pick = ({ order, className }: { order: number; className?: string }) => (
     <span
@@ -29,7 +29,7 @@ const Pick = ({ order, className }: { order: number; className?: string }) => (
 const CameraArt = () => (
     <div
         data-guide-part="viewfinder"
-        className="relative flex h-[130px] w-[150px] items-end justify-center overflow-hidden rounded-tile bg-gradient-to-br from-glyph-cyan/50 to-glyph-green/30 pb-2.5"
+        className="relative flex h-[130px] w-[150px] items-end justify-center overflow-hidden rounded-tile bg-gradient-to-br from-glyph-files/50 to-glyph-photos/30 pb-2.5"
     >
         <span data-guide-part="shutter" className="size-[30px] rounded-full bg-white ring-[3px] ring-black/20" />
         <span data-guide-part="flash" className="absolute inset-0 bg-white opacity-0" />
@@ -51,7 +51,7 @@ const PhotosArt = () => (
 );
 
 const MicrophoneArt = () => (
-    <div className="flex h-14 items-center gap-[5px] rounded-panel bg-brand-ink px-[18px]">
+    <div className="flex h-14 items-center gap-[5px] rounded-panel bg-brand px-[18px]">
         {BARS.map((height, at) => (
             <span
                 key={`${at}-${height}`}
@@ -69,7 +69,7 @@ const NotificationsArt = ({ sender, message }: { sender: string; message: string
         className="w-[230px] rounded-tile bg-background px-3.5 py-3 text-footnote leading-[1.5] shadow-popup"
     >
         <p className="truncate font-semibold text-foreground">{sender}</p>
-        <p className="truncate text-description">{message}</p>
+        <p className="truncate text-muted-foreground">{message}</p>
     </div>
 );
 

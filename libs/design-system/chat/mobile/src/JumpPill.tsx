@@ -41,8 +41,8 @@ export const JumpPill = ({ shown = true, ...props }: JumpPillProps) => {
             className={cn(
                 'inline-flex items-center gap-1.5 rounded-panel py-2 pl-3 pr-3.5 text-caption font-bold leading-4 tracking-[-0.26px] transition-transform active:scale-95',
                 isMention
-                    ? 'border border-point-orange bg-background text-point-orange shadow-popup'
-                    : 'bg-chip-ink text-brand-foreground shadow-popup',
+                    ? 'border border-mention bg-background text-mention shadow-popup'
+                    : 'bg-brand text-brand-foreground shadow-popup',
                 className
             )}
         >

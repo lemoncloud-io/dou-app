@@ -37,7 +37,7 @@ export const ProfileAvatar = ({
             <AvatarFrame
                 px={size}
                 stroke={isLightDisc ? null : undefined}
-                className={isLightDisc ? 'bg-avatar-ring' : 'bg-brand-ink'}
+                className={isLightDisc ? 'bg-muted' : 'bg-brand'}
             >
                 {src ? (
                     <img src={src} alt={alt} className="h-full w-full object-cover" />
@@ -65,8 +65,8 @@ export const ProfileAvatar = ({
             {onSelect && (
                 <span
                     className={cn(
-                        'absolute -right-1 bottom-0 flex items-center justify-center rounded-full border-2 border-surface p-1.5',
-                        isLightDisc ? 'bg-brand-ink' : 'bg-muted'
+                        'absolute -right-1 bottom-0 flex items-center justify-center rounded-full border-2 border-background p-1.5',
+                        isLightDisc ? 'bg-brand' : 'bg-muted'
                     )}
                 >
                     <IconPlus

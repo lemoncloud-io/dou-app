@@ -108,7 +108,7 @@ export const RecentPhotoStrip = ({
                             type="button"
                             onClick={onSeeAll}
                             disabled={waiting}
-                            className="shrink-0 text-point-blue disabled:cursor-default"
+                            className="shrink-0 text-link disabled:cursor-default"
                         >
                             {seeAllLabel}
                         </button>
@@ -144,7 +144,7 @@ export const RecentPhotoStrip = ({
                                     ) : (
                                         <span
                                             aria-hidden
-                                            className="absolute right-2 top-[7px] size-4 rounded-full border border-tile-ring bg-white/[0.68] backdrop-blur-[3px]"
+                                            className="absolute right-2 top-[7px] size-4 rounded-full border border-border-strong bg-white/[0.68] backdrop-blur-[3px]"
                                         />
                                     )}
                                 </button>
@@ -162,7 +162,7 @@ export const RecentPhotoStrip = ({
                             <button
                                 type="button"
                                 onClick={onAdd}
-                                className="flex size-[90px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg bg-muted px-2 text-description"
+                                className="flex size-[90px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg bg-muted px-2 text-muted-foreground"
                             >
                                 <IconPlus className="size-6" aria-hidden />
                                 <span className="text-caption font-medium leading-[1.4]">{addLabel}</span>

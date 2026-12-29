@@ -83,7 +83,7 @@ export const AppIconSelectSheet = ({
                                 disabled={isPending}
                                 className={cn(
                                     'flex w-full items-center justify-between rounded-lg px-3 py-3 transition-colors',
-                                    isCurrent ? 'bg-accent/10' : 'active:bg-muted',
+                                    isCurrent ? 'bg-primary/10' : 'active:bg-muted',
                                     isPending && 'opacity-50 cursor-not-allowed'
                                 )}
                             >

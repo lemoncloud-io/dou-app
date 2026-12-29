@@ -56,7 +56,7 @@ export const ChoiceSheet = <T extends string>({
                             onClick={() => handleSelect(option)}
                             className={cn(
                                 'flex w-full items-center justify-between rounded-lg px-3 py-4 transition-colors',
-                                selected === option ? 'bg-accent/10' : 'active:bg-muted'
+                                selected === option ? 'bg-primary/10' : 'active:bg-muted'
                             )}
                         >
                             <span className="text-callout text-foreground">{labelOf(option)}</span>

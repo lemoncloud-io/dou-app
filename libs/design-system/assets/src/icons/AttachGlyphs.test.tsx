@@ -27,12 +27,12 @@ describe.each([
     });
 
     it('sizes both axes by `size` and passes through className', () => {
-        const { container } = render(<Icon size={24} className="text-glyph-green" />);
+        const { container } = render(<Icon size={24} className="text-glyph-photos" />);
         const svg = container.querySelector('svg') as SVGSVGElement;
 
         expect(svg.getAttribute('width')).toBe('24');
         expect(svg.getAttribute('height')).toBe('24');
-        expect(svg.getAttribute('class')).toContain('text-glyph-green');
+        expect(svg.getAttribute('class')).toContain('text-glyph-photos');
     });
 
     it('is hidden from assistive tech', () => {

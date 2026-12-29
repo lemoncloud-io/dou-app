@@ -344,7 +344,10 @@ export const HomePage = () => {
         !isPlacesLoading && !isSwitching ? (
             <EmptyState title={t('homePage.noPlaceTitle')} description={t('homePage.noPlaceDescription')} />
         ) : (
-            <div role="status" className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-description">
+            <div
+                role="status"
+                className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-muted-foreground"
+            >
                 <Loader2 aria-hidden className="size-7 animate-spin" />
                 <p className="text-footnote leading-5">{t('homePage.loadingCloud')}</p>
             </div>
@@ -389,7 +392,7 @@ export const HomePage = () => {
                 profileLabel={t('homePage.profile')}
                 className={cn(
                     'border-b transition-colors duration-200 motion-reduce:transition-none',
-                    scrolled && !tabsPinned ? 'border-input-border' : 'border-transparent'
+                    scrolled && !tabsPinned ? 'border-border' : 'border-transparent'
                 )}
             />
 
@@ -471,7 +474,7 @@ export const HomePage = () => {
                                     haptics.play('selection');
                                     requestFindMeSheet();
                                 }}
-                                className="flex w-full items-center gap-1 px-4 py-2.5 text-caption font-medium leading-[17px] tracking-[-0.26px] text-point-blue duration-200 animate-in fade-in-0 slide-in-from-top-1 active:opacity-70 motion-reduce:animate-none"
+                                className="flex w-full items-center gap-1 px-4 py-2.5 text-caption font-medium leading-[17px] tracking-[-0.26px] text-link duration-200 animate-in fade-in-0 slide-in-from-top-1 active:opacity-70 motion-reduce:animate-none"
                             >
                                 {t('homePage.findMe', { count: findMeCount })}
                                 <IconChevronRight aria-hidden className="size-4" />

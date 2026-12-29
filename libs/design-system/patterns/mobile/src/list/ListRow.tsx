@@ -52,7 +52,7 @@ export const ListRow = ({
                 {(subtitle || subtitleIcon) && (
                     <span
                         className={cn(
-                            'text-footnote leading-[1.4] text-description',
+                            'text-footnote leading-[1.4] text-muted-foreground',
                             wrapSubtitle ? 'break-keep' : 'truncate'
                         )}
                     >

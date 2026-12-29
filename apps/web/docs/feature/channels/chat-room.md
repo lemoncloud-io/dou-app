@@ -312,7 +312,7 @@ room draws them by, mine included — and every everyone word (`@all`, `@전체`
 [`MessageText`](../../../src/app/features/channels/components/MessageText.tsx) the room's words from
 [`utils/mentionHighlight.ts`](../../../src/app/features/channels/utils/mentionHighlight.ts). Every
 mention is drawn in DoU's brand colours. Anyone else's is coloured text with no chip, the way a phone's
-chat draws one — semibold navy (`brand-ink`) on a light bubble, since lime text does not read on
+chat draws one — semibold navy (`brand`) on a light bubble, since lime text does not read on
 white, and lime (`primary`) on a dark one: my own, and every bubble in dark mode. This says how the
 text is written, not whom it calls. A mention **of me** is louder, a brand-lime highlight behind navy
 text. Whether a message calls me is its record when it has one — the message's `mention$` names one of

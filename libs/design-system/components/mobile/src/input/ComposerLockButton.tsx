@@ -14,10 +14,10 @@ export const ComposerLockButton = ({ onClick, label = 'Unlock input', className 
         onClick={onClick}
         aria-label={label}
         className={cn(
-            'flex size-8 shrink-0 items-center justify-center rounded-full border border-control-surface bg-control-surface',
+            'flex size-8 shrink-0 items-center justify-center rounded-full border border-muted bg-muted',
             className
         )}
     >
-        <IconLock className="size-[16px] text-brand-ink" strokeWidth={2.5} />
+        <IconLock className="size-[16px] text-brand" strokeWidth={2.5} />
     </button>
 );

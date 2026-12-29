@@ -24,7 +24,7 @@ export const AlbumList = ({ albums, onSelect, formatCount = count => String(coun
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1 font-medium leading-[1.5]">
                         <span className="truncate text-body tracking-[-0.08px] text-foreground">{album.title}</span>
-                        <span className="text-footnote tracking-[-0.07px] text-description">
+                        <span className="text-footnote tracking-[-0.07px] text-muted-foreground">
                             {formatCount(album.count)}
                         </span>
                     </span>

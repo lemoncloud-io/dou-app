@@ -71,7 +71,7 @@ const HelpSectionBlock = ({ section }: { section: HelpSection }) => {
                                     ))}
                                 </ol>
                             ) : (
-                                <p className="break-keep text-footnote leading-[21px] text-description">
+                                <p className="break-keep text-footnote leading-[21px] text-muted-foreground">
                                     {t(`${base}.body`)}
                                 </p>
                             )}
@@ -80,19 +80,19 @@ const HelpSectionBlock = ({ section }: { section: HelpSection }) => {
                 );
             })}
 
-            <h3 className="px-1 pt-2 text-footnote font-medium text-description">{t('help.faqTitle')}</h3>
+            <h3 className="px-1 pt-2 text-footnote font-medium text-muted-foreground">{t('help.faqTitle')}</h3>
             <MenuCard>
-                <div className="flex flex-col divide-y divide-input-border">
+                <div className="flex flex-col divide-y divide-border">
                     {section.questions.map(question => (
                         <details key={question} className="group">
                             <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-2 px-4 text-callout text-foreground [&::-webkit-details-marker]:hidden">
                                 <span className="min-w-0 flex-1">{t(`help.faq.${question}.q`)}</span>
                                 <IconChevronDown
                                     aria-hidden
-                                    className="size-[18px] shrink-0 text-description transition-transform group-open:rotate-180"
+                                    className="size-[18px] shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
                                 />
                             </summary>
-                            <p className="break-keep px-4 pb-4 text-footnote leading-[21px] text-description">
+                            <p className="break-keep px-4 pb-4 text-footnote leading-[21px] text-muted-foreground">
                                 {t(`help.faq.${question}.a`)}
                             </p>
                         </details>

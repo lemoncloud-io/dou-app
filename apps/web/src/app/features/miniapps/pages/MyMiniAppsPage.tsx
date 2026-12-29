@@ -35,12 +35,12 @@ export const MyMiniAppsPage = () => {
 
             <div className="flex flex-col gap-4 px-4 pb-8 pt-3">
                 {miniApps.isLoading ? (
-                    <p role="status" className="px-1.5 py-3 text-footnote text-description">
+                    <p role="status" className="px-1.5 py-3 text-footnote text-muted-foreground">
                         {t('miniApps.state.loading')}
                     </p>
                 ) : miniApps.isError ? (
                     <div className="flex flex-col items-center gap-2.5 py-3 text-center">
-                        <span className="text-callout text-description">{t('miniApps.state.loadFailed')}</span>
+                        <span className="text-callout text-muted-foreground">{t('miniApps.state.loadFailed')}</span>
                         <Button type="button" variant="outline" size="sm" onClick={miniApps.retry}>
                             {t('miniApps.state.retry')}
                         </Button>
@@ -71,9 +71,11 @@ export const MyMiniAppsPage = () => {
                                         <MiniAppStatusChip status={app.status} />
                                         <span className="truncate text-body text-foreground">{app.name}</span>
                                     </span>
-                                    <span className="truncate text-caption text-description">{hostOf(app.url)}</span>
+                                    <span className="truncate text-caption text-muted-foreground">
+                                        {hostOf(app.url)}
+                                    </span>
                                 </span>
-                                <IconChevronRight className="size-[18px] shrink-0 text-description transition-transform duration-200 ease-out group-active:translate-x-0.5 motion-reduce:transition-none" />
+                                <IconChevronRight className="size-[18px] shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-active:translate-x-0.5 motion-reduce:transition-none" />
                             </button>
                         ))}
                     </MenuCard>

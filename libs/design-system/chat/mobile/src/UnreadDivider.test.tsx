@@ -7,6 +7,6 @@ describe('UnreadDivider', () => {
         render(<UnreadDivider label="12 unread messages below" />);
 
         expect(screen.getByRole('separator', { name: '12 unread messages below' })).toBeInTheDocument();
-        expect(screen.getByText('12 unread messages below')).toHaveClass('text-alert-red');
+        expect(screen.getByText('12 unread messages below')).toHaveClass('text-notice');
     });
 });

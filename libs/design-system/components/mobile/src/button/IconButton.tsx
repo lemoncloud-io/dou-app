@@ -18,7 +18,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
                 aria-label={label}
                 className={cn(
                     'inline-flex shrink-0 items-center justify-center rounded-full text-foreground transition-colors disabled:opacity-50',
-                    variant === 'outline' && 'border border-input-border',
+                    variant === 'outline' && 'border border-border',
                     className
                 )}
                 style={{ width: size, height: size }}

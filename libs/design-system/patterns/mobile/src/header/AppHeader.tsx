@@ -86,18 +86,18 @@ export const AppHeader = ({
         </span>
     ) : kind === 'cloud' ? (
         <>
-            <span className="size-9 shrink-0 overflow-hidden rounded-full border border-input-border bg-muted">
+            <span className="size-9 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
                 {cloudAvatar ?? <CloudAvatar name={name ?? ''} size="sm" />}
             </span>
             <span className="flex min-w-0 flex-col">
                 <span className="flex items-center gap-0.5">
-                    <span className="truncate text-body font-semibold leading-[25px] tracking-[-0.5px] text-notify-name">
+                    <span className="truncate text-body font-semibold leading-[25px] tracking-[-0.5px] text-foreground">
                         {name}
                     </span>
                     {hasSwitcher && <IconChevronDown className="size-4 shrink-0 text-foreground" />}
                     {dot}
                 </span>
-                {subName && <span className="truncate text-caption leading-4 text-description">{subName}</span>}
+                {subName && <span className="truncate text-caption leading-4 text-muted-foreground">{subName}</span>}
             </span>
         </>
     ) : (
@@ -136,7 +136,7 @@ export const AppHeader = ({
     return (
         <header
             className={cn(
-                'flex w-full items-center justify-between bg-surface px-4 pb-2',
+                'flex w-full items-center justify-between bg-background px-4 pb-2',
                 safeArea
                     ? 'min-h-[calc(var(--safe-top,0px)+4rem)] pt-[calc(var(--safe-top,0px)+0.5rem)]'
                     : 'min-h-16 pt-2',
@@ -156,7 +156,7 @@ export const AppHeader = ({
                         type="button"
                         onClick={onSearch}
                         aria-label={searchLabel}
-                        className="flex size-9 items-center justify-center rounded-full border border-input-border"
+                        className="flex size-9 items-center justify-center rounded-full border border-border"
                     >
                         <IconSearch className="size-[22px] text-foreground" />
                     </button>

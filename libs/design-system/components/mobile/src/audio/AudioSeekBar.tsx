@@ -52,7 +52,7 @@ export const AudioSeekBar = ({
                 data-testid="seek-fill"
                 className={cn(
                     'absolute left-0 top-[4.5px] h-[3px] rounded-[2px]',
-                    dark ? 'bg-bubble-mine-foreground' : 'bg-brand-ink'
+                    dark ? 'bg-bubble-mine-foreground' : 'bg-brand'
                 )}
                 style={{ width: `${ratio * 100}%` }}
             />
@@ -60,7 +60,7 @@ export const AudioSeekBar = ({
                 <div
                     className={cn(
                         'pointer-events-none absolute top-0 size-3 -translate-x-1/2 rounded-full',
-                        dark ? 'bg-bubble-mine-foreground' : 'bg-brand-ink'
+                        dark ? 'bg-bubble-mine-foreground' : 'bg-brand'
                     )}
                     style={{ left: `${ratio * 100}%` }}
                 />

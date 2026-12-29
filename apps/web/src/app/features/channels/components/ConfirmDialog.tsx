@@ -57,7 +57,7 @@ export const ConfirmDialog = ({
                                 'text-body font-medium leading-[1.45] tracking-[-0.16px]',
                                 'min-w-0 [overflow-wrap:anywhere]',
                                 description ? '' : 'sr-only',
-                                variant === 'danger' ? 'text-destructive' : 'text-dialog-subtitle'
+                                variant === 'danger' ? 'text-destructive' : 'text-muted-foreground'
                             )}
                         >
                             {description || title}
@@ -67,7 +67,7 @@ export const ConfirmDialog = ({
                     <div className="flex w-full">
                         <AlertDialogCancel
                             disabled={isPending}
-                            className="mt-0 flex h-[52px] flex-1 items-center justify-center rounded-none border-0 border-r border-t border-border bg-transparent text-body font-medium text-dialog-subtitle transition-colors hover:bg-muted disabled:opacity-50"
+                            className="mt-0 flex h-[52px] flex-1 items-center justify-center rounded-none border-0 border-r border-t border-border bg-transparent text-body font-medium text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50"
                         >
                             {t('common.cancel')}
                         </AlertDialogCancel>

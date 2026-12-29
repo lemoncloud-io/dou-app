@@ -10,13 +10,13 @@ describe('CloudStatusBadge', () => {
 
     it('paints each variant in its own tone', () => {
         const { rerender } = render(<CloudStatusBadge label="x" variant="provisioning" />);
-        expect(screen.getByText('x').className).toContain('text-point-blue');
+        expect(screen.getByText('x').className).toContain('text-link');
 
         rerender(<CloudStatusBadge label="x" variant="failed" />);
         expect(screen.getByText('x').className).toContain('text-destructive');
 
         rerender(<CloudStatusBadge label="x" variant="restricted" />);
-        expect(screen.getByText('x').className).toContain('text-description');
+        expect(screen.getByText('x').className).toContain('text-muted-foreground');
     });
 
     it('leads the restricted variant with an alert glyph, and only that one', () => {

@@ -22,7 +22,7 @@ describe('CloudUnreadBadge — 스위처 읽지 않음 뱃지 (Figma 4147:24964)
     it('20×20 핑크 디스크 토큰을 쓰고 절대 줄어들지 않는다', () => {
         render(<CloudUnreadBadge />);
 
-        expect(screen.getByRole('status')).toHaveClass('size-5', 'rounded-full', 'bg-point-pink', 'shrink-0');
+        expect(screen.getByRole('status')).toHaveClass('size-5', 'rounded-full', 'bg-notice', 'shrink-0');
     });
 });
 

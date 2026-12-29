@@ -52,7 +52,7 @@ export const PlanCard = ({
                         {displayName}
                     </span>
                     {isCurrent && (
-                        <span className="shrink-0 text-callout font-semibold text-point-blue">
+                        <span className="shrink-0 text-callout font-semibold text-link">
                             {t('mypage.subscription.state.active')}
                         </span>
                     )}
@@ -68,14 +68,14 @@ export const PlanCard = ({
                         <span className="text-heading font-semibold leading-[1.4] tracking-[-0.02em] text-foreground">
                             {t('mypage.subscription.pricePerMonth', { price })}
                         </span>
-                        <span className="text-footnote leading-[1.5] text-description">
+                        <span className="text-footnote leading-[1.5] text-muted-foreground">
                             {t('mypage.subscription.vatIncluded')}
                         </span>
                     </div>
                 )}
 
                 {product.maxClouds != null && (
-                    <span className="text-footnote leading-[1.5] tracking-[-0.02em] text-description">
+                    <span className="text-footnote leading-[1.5] tracking-[-0.02em] text-muted-foreground">
                         {t('mypage.subscription.maxClouds', { count: product.maxClouds })}
                     </span>
                 )}

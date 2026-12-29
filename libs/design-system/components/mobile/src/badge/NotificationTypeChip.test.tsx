@@ -12,9 +12,9 @@ describe('NotificationTypeChip', () => {
 
     it('colours a mention orange and a thread blue', () => {
         const { container, rerender } = render(<NotificationTypeChip variant="mention" label="Mention" />);
-        expect(container.firstChild).toHaveClass('text-point-orange');
+        expect(container.firstChild).toHaveClass('text-mention');
 
         rerender(<NotificationTypeChip variant="thread" label="Thread" />);
-        expect(container.firstChild).toHaveClass('text-point-blue');
+        expect(container.firstChild).toHaveClass('text-link');
     });
 });

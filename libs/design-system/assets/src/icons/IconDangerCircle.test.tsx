@@ -36,7 +36,7 @@ describe('IconDangerCircle', () => {
         const { container } = render(<IconDangerCircle />);
         const [disc, ...mark] = Array.from(container.querySelectorAll('path'));
 
-        expect(disc.getAttribute('class')).toBe('fill-input-border');
+        expect(disc.getAttribute('class')).toBe('fill-border');
         expect(mark.every(p => p.getAttribute('class') === 'fill-foreground')).toBe(true);
     });
 

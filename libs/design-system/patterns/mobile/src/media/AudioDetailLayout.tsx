@@ -110,7 +110,7 @@ export const AudioDetailLayout = ({
               : `-${formatAudioClock(Math.max(length - elapsed, 0))}`;
 
     return (
-        <div className={cn('flex h-full min-h-0 w-full flex-col bg-surface', className)}>
+        <div className={cn('flex h-full min-h-0 w-full flex-col bg-background', className)}>
             <header className="shrink-0 pt-[var(--safe-top,0px)]">
                 <div className="flex h-[60px] items-center gap-2 pl-2 pr-3">
                     <button
@@ -131,11 +131,15 @@ export const AudioDetailLayout = ({
                                 onClick={onSentAtPress}
                                 className="flex max-w-full items-center gap-0.5 text-left transition-opacity active:opacity-70"
                             >
-                                <span className="truncate text-caption leading-[1.2] text-description">{sentAt}</span>
-                                <IconChevronRight aria-hidden className="size-3 shrink-0 text-description" />
+                                <span className="truncate text-caption leading-[1.2] text-muted-foreground">
+                                    {sentAt}
+                                </span>
+                                <IconChevronRight aria-hidden className="size-3 shrink-0 text-muted-foreground" />
                             </button>
                         ) : (
-                            <p className="max-w-full truncate text-caption leading-[1.2] text-description">{sentAt}</p>
+                            <p className="max-w-full truncate text-caption leading-[1.2] text-muted-foreground">
+                                {sentAt}
+                            </p>
                         )}
                     </div>
                     {onCollection && (
@@ -143,7 +147,7 @@ export const AudioDetailLayout = ({
                             type="button"
                             onClick={onCollection}
                             aria-label={text.collection}
-                            className={cn(ROUND_BUTTON, 'size-10 bg-action-soft')}
+                            className={cn(ROUND_BUTTON, 'size-10 bg-muted')}
                         >
                             <IconCollection className="size-[22px] text-foreground" strokeWidth={1.8} />
                         </button>
@@ -157,7 +161,7 @@ export const AudioDetailLayout = ({
                 <p className="max-w-full truncate text-center text-title font-semibold leading-[1.2] text-foreground">
                     {name}
                 </p>
-                {meta && <p className="text-center text-footnote leading-[1.2] text-description">{meta}</p>}
+                {meta && <p className="text-center text-footnote leading-[1.2] text-muted-foreground">{meta}</p>}
             </div>
 
             <div className="flex shrink-0 flex-col gap-2 px-6 pb-11 pt-6">
@@ -172,7 +176,7 @@ export const AudioDetailLayout = ({
                         length === undefined ? undefined : `${formatAudioClock(elapsed)} / ${formatAudioClock(length)}`
                     }
                 />
-                <div className="flex items-start justify-between text-tiny font-medium leading-[1.2] tabular-nums text-description">
+                <div className="flex items-start justify-between text-tiny font-medium leading-[1.2] tabular-nums text-muted-foreground">
                     <span data-testid="audio-elapsed">{formatAudioClock(elapsed)}</span>
                     <span data-testid="audio-remaining">{rightClock}</span>
                 </div>
@@ -182,7 +186,7 @@ export const AudioDetailLayout = ({
                         onPress={onRateChange}
                         tone="onLight"
                         label={text.rate}
-                        className="h-8 w-12 justify-center rounded-md bg-action-soft px-0 text-caption"
+                        className="h-8 w-12 justify-center rounded-md bg-muted px-0 text-caption"
                     />
                     <button
                         type="button"
@@ -201,7 +205,7 @@ export const AudioDetailLayout = ({
                         aria-label={loading ? text.loading : playing ? text.pause : text.play}
                         className={cn(
                             ROUND_BUTTON,
-                            'size-[68px] bg-brand-ink text-bubble-mine-foreground disabled:opacity-100'
+                            'size-[68px] bg-brand text-bubble-mine-foreground disabled:opacity-100'
                         )}
                     >
                         {loading ? (
@@ -226,7 +230,7 @@ export const AudioDetailLayout = ({
             </div>
 
             {actions.length > 0 && (
-                <div className="flex shrink-0 items-start border-t border-input-border bg-surface px-3 pb-[max(24px,var(--safe-bottom,0px))] pt-4">
+                <div className="flex shrink-0 items-start border-t border-border bg-background px-3 pb-[max(24px,var(--safe-bottom,0px))] pt-4">
                     {actions.map(action => (
                         <button
                             key={action.key}

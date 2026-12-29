@@ -33,7 +33,7 @@ export const LimitExceededDialog = ({ open, onOpenChange, type, maxCount }: Limi
                     <AlertDialogTitle className="text-center text-heading font-semibold leading-[1.5]">
                         {title}
                     </AlertDialogTitle>
-                    <AlertDialogDescription className="text-center text-body font-medium leading-[1.45] tracking-[-0.16px] text-dialog-subtitle">
+                    <AlertDialogDescription className="text-center text-body font-medium leading-[1.45] tracking-[-0.16px] text-muted-foreground">
                         {description}
                     </AlertDialogDescription>
                 </AlertDialogHeader>

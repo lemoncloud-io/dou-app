@@ -69,12 +69,12 @@ export const SegmentedTabs = ({
                     <span
                         className={cn(
                             'flex items-center gap-1 whitespace-nowrap text-footnote leading-normal tracking-[-0.28px] transition-colors duration-200 motion-reduce:transition-none',
-                            isActive ? 'text-foreground' : 'font-medium text-tab-idle'
+                            isActive ? 'text-foreground' : 'font-medium text-muted-foreground'
                         )}
                     >
                         <span className={cn(isActive && 'font-bold')}>{item.label}</span>
                         {showCount && (
-                            <span className={cn('font-medium', isActive && 'text-nav-ink')}>{item.count}</span>
+                            <span className={cn('font-medium', isActive && 'text-brand-glyph')}>{item.count}</span>
                         )}
                     </span>
                     <span
@@ -112,7 +112,7 @@ export const SegmentedTabs = ({
             onKeyDown={handleKeyDown}
             className={cn(
                 variant === 'inline' ? 'flex min-w-0 flex-1 items-center gap-5 overflow-x-auto' : 'flex w-full',
-                variant === 'fill' && 'border-b border-input-border',
+                variant === 'fill' && 'border-b border-border',
                 variant === 'fill' && !trailing && className
             )}
         >
@@ -124,7 +124,7 @@ export const SegmentedTabs = ({
     return (
         <div
             className={cn(
-                'flex w-full items-center border-b border-input-border',
+                'flex w-full items-center border-b border-border',
                 variant === 'inline' && 'gap-5 px-4',
                 className
             )}

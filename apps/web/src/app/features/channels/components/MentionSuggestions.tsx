@@ -28,7 +28,7 @@ export const MentionSuggestions = ({ candidates, onPick }: MentionSuggestionsPro
             aria-label={t('chat.mention.listLabel')}
             onPointerDown={keepFieldFocusForMouse}
             onMouseDown={keepFieldFocus}
-            className="mb-2 max-h-[232px] overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-surface py-1 shadow-soft"
+            className="mb-2 max-h-[232px] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background py-1 shadow-soft"
         >
             {candidates.map(candidate => (
                 <button
@@ -49,7 +49,7 @@ export const MentionSuggestions = ({ candidates, onPick }: MentionSuggestionsPro
                             {candidate.everyone ? t('chat.mention.everyone') : candidate.label}
                         </span>
                         {candidate.everyone && (
-                            <span className="block truncate text-caption leading-[1.4] text-description">
+                            <span className="block truncate text-caption leading-[1.4] text-muted-foreground">
                                 {`@${candidate.label} · ${t('chat.mention.everyoneHint')}`}
                             </span>
                         )}

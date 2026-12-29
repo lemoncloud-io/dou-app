@@ -16,7 +16,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
         id: 'account',
         slug: 'account',
         cards: [
-            { key: 'account', dot: 'bg-chip-ink' },
+            { key: 'account', dot: 'bg-brand' },
             { key: 'cloud', dot: 'bg-primary' },
             { key: 'device', dot: 'bg-placeholder' },
         ],

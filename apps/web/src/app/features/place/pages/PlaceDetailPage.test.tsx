@@ -177,8 +177,8 @@ describe('PlaceDetailPage — 클라우드 플레이스', () => {
         mockPlace = { id: '10014', name: '우리 플레이스', ownerId: 'u1' };
         const { container } = render(<PlaceDetailPage />);
 
-        expect(container.querySelector('.bg-brand-ink')).toBeInTheDocument();
-        expect(container.querySelector('.bg-avatar-ring')).not.toBeInTheDocument();
+        expect(container.querySelector('.rounded-full.bg-brand')).toBeInTheDocument();
+        expect(container.querySelector('.rounded-full.bg-muted')).not.toBeInTheDocument();
     });
 });
 
@@ -221,8 +221,8 @@ describe('PlaceDetailPage — DoU홈(relay 기본플레이스)', () => {
         mockPlace = RELAY_PLACE;
         const { container } = render(<PlaceDetailPage />);
 
-        expect(container.querySelector('.bg-avatar-ring')).toBeInTheDocument();
-        expect(container.querySelector('.bg-brand-ink')).not.toBeInTheDocument();
+        expect(container.querySelector('.rounded-full.bg-muted')).toBeInTheDocument();
+        expect(container.querySelector('.rounded-full.bg-brand')).not.toBeInTheDocument();
     });
 
     it('만든 날짜가 서버에 있어도 렌더하지 않는다', () => {

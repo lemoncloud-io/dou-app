@@ -11,14 +11,14 @@ export interface NotificationTypeChipProps {
 }
 
 const TONE: Record<NotificationTypeChipVariant, string> = {
-    mention: 'text-point-orange',
-    thread: 'text-point-blue',
+    mention: 'text-mention',
+    thread: 'text-link',
 };
 
 export const NotificationTypeChip = ({ variant, label, className }: NotificationTypeChipProps) => (
     <span
         className={cn(
-            'inline-flex shrink-0 items-center gap-[3px] rounded-md border border-input-border px-1 py-0.5 text-micro font-medium leading-[1.4]',
+            'inline-flex shrink-0 items-center gap-[3px] rounded-md border border-border px-1 py-0.5 text-micro font-medium leading-[1.4]',
             TONE[variant],
             className
         )}

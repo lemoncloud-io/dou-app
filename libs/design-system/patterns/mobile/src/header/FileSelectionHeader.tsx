@@ -21,7 +21,7 @@ export const FileSelectionHeader = ({
     safeArea = true,
     className,
 }: FileSelectionHeaderProps) => (
-    <header className={cn('w-full bg-surface', safeArea && 'pt-[var(--safe-top,0px)]', className)}>
+    <header className={cn('w-full bg-background', safeArea && 'pt-[var(--safe-top,0px)]', className)}>
         <div className="flex h-14 items-center justify-between gap-2 px-4">
             <button
                 type="button"
@@ -40,7 +40,7 @@ export const FileSelectionHeader = ({
                 type="button"
                 onClick={onToggleAll}
                 disabled={toggleAllDisabled}
-                className="min-w-[72px] shrink-0 whitespace-nowrap text-right text-callout font-semibold leading-normal text-brand-ink transition-opacity active:opacity-60 disabled:opacity-40 dark:text-foreground"
+                className="min-w-[72px] shrink-0 whitespace-nowrap text-right text-callout font-semibold leading-normal text-brand transition-opacity active:opacity-60 disabled:opacity-40 dark:text-foreground"
             >
                 {toggleAllLabel}
             </button>

@@ -33,7 +33,7 @@ export const ModalTopBar = ({
             className={cn(
                 'relative flex w-full items-center justify-between bg-glass/[0.32] px-1.5 pb-2',
                 safeArea ? 'pt-[calc(var(--safe-top,0px)+0.5rem)]' : 'pt-2',
-                divider && 'border-b border-avatar-ring',
+                divider && 'border-b border-muted',
                 className
             )}
         >

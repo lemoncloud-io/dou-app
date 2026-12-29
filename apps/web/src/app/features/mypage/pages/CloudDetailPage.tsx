@@ -29,7 +29,7 @@ import { useOwnedCloud } from '../hooks/useOwnedCloud';
 import { type CloudStatusTone, cloudStatusWord } from '../lib';
 
 const TONE_CLASS: Record<CloudStatusTone, string> = {
-    info: 'text-point-blue',
+    info: 'text-link',
     warning: 'text-[hsl(var(--warning,38_92%_50%))]',
     danger: 'text-destructive',
 };
@@ -128,7 +128,7 @@ export const CloudDetailPage = ({ leaveForLogin = loadLogin }: { leaveForLogin?:
                                             onClick={() => cloud.id && requestEmailBind(cloud.id)}
                                         />
                                     </div>
-                                    <Text variant="caption" className="text-description">
+                                    <Text variant="caption" className="text-muted-foreground">
                                         {t('mypage.cloudManage.detail.emailHelper')}
                                     </Text>
                                 </div>

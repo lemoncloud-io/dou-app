@@ -183,13 +183,13 @@ export const JoinNickDialog = ({
                     <div className="flex flex-col gap-6 pt-6">
                         {isDm && (
                             <div className="flex flex-col gap-5">
-                                <p className="px-4 text-footnote leading-[1.45] tracking-[-0.07px] text-description">
+                                <p className="px-4 text-footnote leading-[1.45] tracking-[-0.07px] text-muted-foreground">
                                     {t(`${copy}.privateNote`)}
                                 </p>
                                 <div className="flex flex-col items-center gap-2">
                                     <RecordAvatar avatar={peerAvatar} alt={placeholderName ?? ''} size={86} />
                                     {peerHasLeft && (
-                                        <p className="text-footnote leading-[1.45] tracking-[-0.07px] text-description">
+                                        <p className="text-footnote leading-[1.45] tracking-[-0.07px] text-muted-foreground">
                                             {t('chat.settings.leftRoom')}
                                         </p>
                                     )}

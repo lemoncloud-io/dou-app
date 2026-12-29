@@ -36,7 +36,7 @@ export const MiniAppGridTile = ({ tileId, name, badge, status, disabled, onPress
                 className={cn('size-16 rounded-bubble text-display shadow-sm', dimmed && 'opacity-50')}
             />
             <span className="flex w-full min-w-0 items-center justify-center gap-1">
-                <span className={cn('truncate text-caption', dimmed ? 'text-description' : 'text-foreground')}>
+                <span className={cn('truncate text-caption', dimmed ? 'text-muted-foreground' : 'text-foreground')}>
                     {name}
                 </span>
                 {badge && (
@@ -45,7 +45,7 @@ export const MiniAppGridTile = ({ tileId, name, badge, status, disabled, onPress
                         className={cn(
                             'inline-flex h-[18px] shrink-0 items-center rounded px-1 text-micro font-semibold delay-150',
                             POP,
-                            badge === 'dou' ? 'bg-brand-ink text-brand-foreground' : 'bg-primary/15 text-primary'
+                            badge === 'dou' ? 'bg-brand text-brand-foreground' : 'bg-primary/15 text-primary'
                         )}
                     >
                         {t(`miniApps.badge.${badge}`)}

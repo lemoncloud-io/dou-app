@@ -3,11 +3,11 @@ import { render } from '@testing-library/react';
 import { DefaultAvatar } from './DefaultAvatar';
 
 describe('DefaultAvatar', () => {
-    it('renders a brand-ink circle with a user glyph', () => {
+    it('renders a brand circle with a user glyph', () => {
         const { container } = render(<DefaultAvatar />);
         const root = container.firstElementChild as HTMLElement;
 
-        expect(root.className).toContain('bg-brand-ink');
+        expect(root.className).toContain('bg-brand');
         expect(root.querySelector('svg')).toBeTruthy();
     });
 
@@ -23,7 +23,7 @@ describe('DefaultAvatar', () => {
         const { container } = render(<DefaultAvatar variant="group" />);
         const root = container.firstElementChild as HTMLElement;
 
-        expect(root.querySelector('[data-avatar-stroke]')?.className).toContain('border-avatar-stroke');
+        expect(root.querySelector('[data-avatar-stroke]')?.className).toContain('border-border');
         expect(root.querySelector('svg')).toBeTruthy();
     });
 
@@ -31,7 +31,7 @@ describe('DefaultAvatar', () => {
         const { container } = render(<DefaultAvatar />);
         const root = container.firstElementChild as HTMLElement;
 
-        expect(root.querySelector('[data-avatar-stroke]')?.className).toContain('border-avatar-stroke');
+        expect(root.querySelector('[data-avatar-stroke]')?.className).toContain('border-border');
     });
 
     it('draws the silhouette at the full diameter, not shrunk inside the stroke', () => {
@@ -46,7 +46,7 @@ describe('DefaultAvatar', () => {
         const { container } = render(<DefaultAvatar variant="user" />);
         const root = container.firstElementChild as HTMLElement;
 
-        expect(root.className).toContain('bg-brand-ink');
+        expect(root.className).toContain('bg-brand');
         expect(root.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 42 42');
     });
 });

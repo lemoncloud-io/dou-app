@@ -128,7 +128,7 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
     if (!isLoading && candidateIds.length === 0) {
         return (
             <div className="flex flex-1 flex-col items-center justify-center gap-1 px-8">
-                <p className="text-center text-body text-description">{t('inviteFriends.noPlaceCandidates')}</p>
+                <p className="text-center text-body text-muted-foreground">{t('inviteFriends.noPlaceCandidates')}</p>
                 <p className="text-center text-footnote text-placeholder">{t('inviteFriends.noPlaceCandidatesHint')}</p>
             </div>
         );
@@ -163,7 +163,7 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
                 </div>
 
                 {hasSelection && (
-                    <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-sm bg-secondary">
+                    <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-sm bg-muted">
                         <SelectedAvatarRow
                             items={selected.map((c, index) => ({
                                 id: c.id,
@@ -182,7 +182,7 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
                 {visible.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center">
                         {!isLoading && search.trim() && (
-                            <p className="text-center text-body text-description">
+                            <p className="text-center text-body text-muted-foreground">
                                 {t('inviteFriends.noSearchResults')}
                             </p>
                         )}

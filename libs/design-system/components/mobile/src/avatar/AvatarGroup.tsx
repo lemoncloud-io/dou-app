@@ -25,7 +25,7 @@ export const AvatarGroup = ({ avatars, count, max = 4, className }: AvatarGroupP
                 </div>
             )}
             {total > 0 && (
-                <span className="text-footnote font-medium leading-[26px] tracking-[0.07px] text-description">
+                <span className="text-footnote font-medium leading-[26px] tracking-[0.07px] text-muted-foreground">
                     {total}
                 </span>
             )}

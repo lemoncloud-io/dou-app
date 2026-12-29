@@ -25,7 +25,7 @@ export const GuestCloudLoginSheet = ({ cloudId, cloudName, onClose }: GuestCloud
             closeLabel={t('common.close')}
         >
             <div className="flex flex-col gap-4 px-4 pb-6 pt-2">
-                <p className="break-keep text-footnote leading-[1.45] text-description">
+                <p className="break-keep text-footnote leading-[1.45] text-muted-foreground">
                     {t('guestCloud.loginSheet.description')}
                 </p>
                 <GuestSignInButtons onStart={() => setPendingSave({ cloudId })} onSignedIn={onClose} />

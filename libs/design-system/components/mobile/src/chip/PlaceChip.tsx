@@ -37,7 +37,7 @@ export const PlaceChip = ({
                 'inline-flex max-w-[200px] shrink-0 items-center rounded-panel border-[0.5px]',
                 'transition-[background-color,border-color,padding,transform] duration-300 ease-out active:scale-95 motion-reduce:transition-none',
                 padding,
-                selected ? 'border-transparent bg-chip-ink' : 'border-input-border bg-chip-surface',
+                selected ? 'border-transparent bg-brand' : 'border-border bg-muted',
                 className
             )}
         >
@@ -47,7 +47,7 @@ export const PlaceChip = ({
                     className={cn(
                         'flex size-6 shrink-0 items-center justify-center rounded-full text-micro font-semibold leading-[14px] tracking-[-0.22px]',
                         'transition-colors duration-300 motion-reduce:transition-none',
-                        selected ? 'bg-brand-foreground text-chip-ink' : 'bg-chip-ink text-brand-foreground'
+                        selected ? 'bg-brand-foreground text-brand' : 'bg-brand text-brand-foreground'
                     )}
                 >
                     {initial}
@@ -76,7 +76,7 @@ export const PlaceChip = ({
                 <span
                     aria-hidden
                     className={cn(
-                        'flex shrink-0 items-center justify-center rounded-full bg-point-pink px-1.5 py-[3px] text-micro font-semibold leading-[11px] tracking-[-0.11px] text-notice-foreground',
+                        'flex shrink-0 items-center justify-center rounded-full bg-notice px-1.5 py-[3px] text-micro font-semibold leading-[11px] tracking-[-0.11px] text-notice-foreground',
                         'transition-[margin] duration-300 ease-out animate-in fade-in-0 zoom-in-75 motion-reduce:animate-none motion-reduce:transition-none',
                         selected ? 'ml-1.5' : 'ml-1'
                     )}

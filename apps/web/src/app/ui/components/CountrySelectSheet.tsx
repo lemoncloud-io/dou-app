@@ -43,7 +43,7 @@ export const CountrySelectSheet = ({ open, onOpenChange, value, onSelect }: Coun
             title={t('phoneInput.countrySheetTitle')}
             onClose={() => onOpenChange(false)}
         >
-            <div className="sticky top-0 z-10 bg-surface px-4 pb-2 pt-1">
+            <div className="sticky top-0 z-10 bg-background px-4 pb-2 pt-1">
                 <SearchInput
                     value={query}
                     onChange={setQuery}
@@ -69,16 +69,16 @@ export const CountrySelectSheet = ({ open, onOpenChange, value, onSelect }: Coun
                             <span
                                 className={cn(
                                     'min-w-0 flex-1 truncate text-body font-medium text-foreground',
-                                    value === option.code && 'text-point-blue'
+                                    value === option.code && 'text-link'
                                 )}
                             >
                                 {option.name}
                             </span>
-                            <span className="shrink-0 text-callout font-medium text-description">
+                            <span className="shrink-0 text-callout font-medium text-muted-foreground">
                                 {option.dialCode}
                             </span>
                             {value === option.code && (
-                                <IconCheck className="size-[18px] shrink-0 text-point-blue" strokeWidth={2.5} />
+                                <IconCheck className="size-[18px] shrink-0 text-link" strokeWidth={2.5} />
                             )}
                         </button>
                     ))}
@@ -87,7 +87,9 @@ export const CountrySelectSheet = ({ open, onOpenChange, value, onSelect }: Coun
 
             {open && filtered.length === 0 && (
                 <div className="flex flex-col pb-2">
-                    <p className="px-4 py-10 text-center text-footnote text-description">{t('phoneInput.noResults')}</p>
+                    <p className="px-4 py-10 text-center text-footnote text-muted-foreground">
+                        {t('phoneInput.noResults')}
+                    </p>
                 </div>
             )}
         </BottomSheet>

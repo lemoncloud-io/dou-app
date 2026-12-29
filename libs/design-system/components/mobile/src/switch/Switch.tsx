@@ -25,7 +25,7 @@ export const Switch = ({
             onClick={() => onCheckedChange?.(!checked)}
             className={cn(
                 'inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-50',
-                checked ? 'bg-primary' : 'bg-input-border',
+                checked ? 'bg-primary' : 'bg-border',
                 className
             )}
         >

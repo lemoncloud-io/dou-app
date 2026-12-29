@@ -107,8 +107,8 @@ grep -rln "from '@chatic/design-system-primitives'" libs/design-system/{componen
 2. **i18n-agnostic.** Labels default to English (`selectLabel = 'Select photo'`) and every one is a
    prop. A Korean string hard-coded in a component is a bug; a Korean string in a JSDoc comment
    naming a Figma layer is not.
-3. **Semantic tokens, not colours.** Components use `text-foreground`, `bg-surface`, `bg-brand-ink`,
-   `border-avatar-ring` — never a raw hex. The exception is deliberate and documented in place:
+3. **Semantic tokens, not colours.** Components use `text-foreground`, `bg-background`, `bg-brand`,
+   `border-muted` — never a raw hex. The exception is deliberate and documented in place:
    `CloudAvatar`'s 8-colour name-hash palette is a rotation, not a meaning, so it has no semantic
    token. Two more are drift, not exception. The grep, not this sentence, is the check:
 
@@ -411,11 +411,11 @@ stroke included, and a full-size glyph (`IconUser` at `size`) lines up with the 
 
 Which stroke a frame gets follows what the avatar stands for:
 
-| Stroke                             | Drawn by                                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `border-avatar-stroke` (`#E4EAEC`) | `ImageAvatar`, `DefaultAvatar`, `ProfileAvatar` (every glyph but `home`) — a photo or its placeholder |
-| `border-avatar-ring` (`#F4F5F5`)   | `PlaceAvatar`, `ChatAvatar` — the same tone as the place disc, as Figma draws it                      |
-| none                               | `ProfileAvatar glyph="home"`, `CloudAvatar`                                                           |
+| Stroke                      | Drawn by                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `border-border` (`#E4EAEC`) | `ImageAvatar`, `DefaultAvatar`, `ProfileAvatar` (every glyph but `home`) — a photo or its placeholder |
+| `border-muted` (`#F4F5F5`)  | `PlaceAvatar`, `ChatAvatar` — the same tone as the place disc, as Figma draws it                      |
+| none                        | `ProfileAvatar glyph="home"`, `CloudAvatar`                                                           |
 
 A photo and its placeholder share one stroke on purpose, so a member reads the same with and without
 a photo. An outer `ring-*` from the host — an overlapping stack punching a gap between faces — is a

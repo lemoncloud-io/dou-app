@@ -7,8 +7,8 @@ describe('ChartLegend', () => {
         render(
             <ChartLegend
                 items={[
-                    { key: 'a', label: 'Logs', className: 'bg-point-blue' },
-                    { key: 'b', label: 'Estimate', className: 'bg-description' },
+                    { key: 'a', label: 'Logs', className: 'bg-link' },
+                    { key: 'b', label: 'Estimate', className: 'bg-muted-foreground' },
                 ]}
             />
         );

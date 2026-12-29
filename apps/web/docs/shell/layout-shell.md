@@ -3,7 +3,7 @@
 > Scope: `apps/web/src/app/ui/layouts/UnifiedLayout.tsx`,
 > `apps/web/src/app/ui/components/{BottomNavigation,BottomNavSpacer}.tsx`,
 > `libs/design-system/patterns/mobile` `src/navigation/FloatingTabBar.tsx`, `libs/design-system/assets` `src/icons/NavIcons.tsx`,
-> the mobile tokens in `libs/design-system/tokens/mobile` (`--app-width`, `--nav-ink`), and the bottom insets of the chat composer
+> the mobile tokens in `libs/design-system/tokens/mobile` (`--app-width`, `--brand-glyph`), and the bottom insets of the chat composer
 > (`ChannelRoomPage`, `ThreadPage`).
 
 `UnifiedLayout` wraps every route and renders the floating bottom navigation exactly once,
@@ -322,7 +322,7 @@ left as an empty margin.
 the column IS the device and nothing changes. Anything wider — an unfolded foldable, iPhone Duo's
 inner display, a tablet, a desktop browser — gets the same phone column in the middle and a grey
 margin either side, instead of a phone layout stretched across the display. The margin is `body`'s
-background (`bg-secondary`), shown only past 600px so a phone's overscroll stays white; the column
+background (`bg-muted`), shown only past 600px so a phone's overscroll stays white; the column
 itself paints `bg-background`.
 
 600 leaves room past the largest phones (430) without the lines of a list or a chat room running

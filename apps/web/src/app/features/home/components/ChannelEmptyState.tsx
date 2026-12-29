@@ -5,7 +5,7 @@ export interface ChannelEmptyStateProps {
     onOpenPlaceInfo?: () => void;
 }
 
-const LINE = 'text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-description';
+const LINE = 'text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-muted-foreground';
 
 export const ChannelEmptyState = ({ variant, onOpenPlaceInfo }: ChannelEmptyStateProps) => {
     const { t } = useTranslation();

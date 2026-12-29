@@ -29,7 +29,7 @@ export const ReactionChip = React.forwardRef<HTMLButtonElement, ReactionChipProp
                 size === 'sm' ? 'h-[26px] gap-1 px-2.5' : 'h-10 gap-1.5 px-2.5',
                 mine
                     ? 'bg-main-accent/[0.06] border-main-accent'
-                    : 'bg-input-border/[0.44] border-transparent active:bg-input-border/70',
+                    : 'bg-border/[0.44] border-transparent active:bg-border/70',
                 mine && (size === 'sm' ? 'border' : 'border-[1.5px]'),
                 !mine && 'border',
                 className
@@ -74,7 +74,7 @@ export const ReactionAddButton = React.forwardRef<HTMLButtonElement, ReactionAdd
             ref={ref}
             type="button"
             className={cn(
-                'flex shrink-0 items-center justify-center rounded-full bg-input-border/[0.44] px-2.5 text-foreground transition-colors active:bg-input-border/70',
+                'flex shrink-0 items-center justify-center rounded-full bg-border/[0.44] px-2.5 text-foreground transition-colors active:bg-border/70',
                 size === 'sm' ? 'h-[26px]' : 'size-10',
                 className
             )}

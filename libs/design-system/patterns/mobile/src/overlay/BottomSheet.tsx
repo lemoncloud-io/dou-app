@@ -209,7 +209,7 @@ export const BottomSheet = ({
                 }
                 {...(description ? {} : { 'aria-describedby': undefined })}
                 className={cn(
-                    'flex flex-col gap-0 overflow-hidden rounded-t-2xl border-0 bg-surface p-0',
+                    'flex flex-col gap-0 overflow-hidden rounded-t-2xl border-0 bg-background p-0',
                     'max-h-[calc(90vh-var(--keyboard-height,0px))]',
                     '[transform:translateY(calc(var(--sheet-drag-y,0px)-var(--keyboard-height,0px)))]',
                     'pb-[max(0px,calc(var(--safe-bottom,0px)-var(--keyboard-height,0px)))]',

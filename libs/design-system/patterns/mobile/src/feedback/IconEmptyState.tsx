@@ -21,13 +21,13 @@ export const IconEmptyState = ({ icon, title, description, actionLabel, onAction
             className
         )}
     >
-        <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-action-soft text-nav-ink">
+        <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-muted text-brand-glyph">
             {icon}
         </span>
         <span aria-hidden className="h-2" />
-        <p className="text-heading font-bold text-brand-ink dark:text-foreground">{title}</p>
+        <p className="text-heading font-bold text-brand dark:text-foreground">{title}</p>
         {description && (
-            <p className="whitespace-pre-line text-footnote leading-[1.5] text-description">{description}</p>
+            <p className="whitespace-pre-line text-footnote leading-[1.5] text-muted-foreground">{description}</p>
         )}
         {actionLabel && onAction && (
             <OutlineButton size="md" onClick={onAction} className="mt-3">

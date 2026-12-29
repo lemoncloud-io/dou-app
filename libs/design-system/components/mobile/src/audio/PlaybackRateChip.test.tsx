@@ -22,6 +22,6 @@ describe('PlaybackRateChip', () => {
         const { rerender } = render(<PlaybackRateChip rate={1} onPress={jest.fn()} tone="onDark" />);
         expect(screen.getByRole('button')).toHaveClass('text-bubble-mine-foreground');
         rerender(<PlaybackRateChip rate={1} onPress={jest.fn()} tone="outline" />);
-        expect(screen.getByRole('button')).toHaveClass('border-input-border');
+        expect(screen.getByRole('button')).toHaveClass('border-border');
     });
 });

@@ -139,7 +139,7 @@ export const Waveform = ({
                     data-played={i < playedCount ? 'true' : undefined}
                     className={cn(
                         'w-[4px] min-w-[2px] shrink rounded-[2px]',
-                        i < playedCount ? 'bg-brand-ink' : 'bg-control-idle'
+                        i < playedCount ? 'bg-brand' : 'bg-control-idle'
                     )}
                     style={{ height: `${Math.max(clamp01(height), MIN_BAR) * 100}%` }}
                 />

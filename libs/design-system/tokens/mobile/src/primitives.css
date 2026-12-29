@@ -1,0 +1,12 @@
+:root {
+    --surface: var(--background);
+    --popover: var(--card);
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --secondary: var(--muted);
+    --secondary-foreground: var(--foreground);
+    --accent: var(--primary);
+    --accent-foreground: var(--primary-foreground);
+    --input-border: var(--border);
+    --focus-border: var(--ring);
+}

@@ -170,7 +170,7 @@ describe('MyPage — header as the cards scroll', () => {
         page.scrollTop = 40;
         fireEvent.scroll(page);
         expect(title).toHaveAttribute('data-compact', 'true');
-        expect(header).toHaveClass('border-input-border');
+        expect(header).toHaveClass('border-border');
 
         page.scrollTop = 0;
         fireEvent.scroll(page);

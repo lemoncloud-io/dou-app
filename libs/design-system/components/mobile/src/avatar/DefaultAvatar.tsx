@@ -12,7 +12,7 @@ export interface DefaultAvatarProps {
 export const DefaultAvatar = ({ size = 36, variant = 'user', className }: DefaultAvatarProps) => {
     const isGroup = variant === 'group';
     return (
-        <AvatarFrame px={size} className={cn('bg-brand-ink', className)}>
+        <AvatarFrame px={size} className={cn('bg-brand', className)}>
             {isGroup ? (
                 <IconGroup size={Math.round(size * 0.6)} className="text-brand-foreground" />
             ) : (

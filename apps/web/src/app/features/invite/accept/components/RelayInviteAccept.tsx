@@ -129,7 +129,7 @@ export const RelayInviteAccept = ({ code }: RelayInviteAcceptProps): JSX.Element
                 flow.phase === 'awaitingChannel' ? (
                     <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/70 backdrop-blur-sm">
                         <Loader2 size={28} className="animate-spin text-foreground" />
-                        <Text as="p" className="text-callout font-medium text-description">
+                        <Text as="p" className="text-callout font-medium text-muted-foreground">
                             {t('relayInviteAccept.preparingRoom')}
                         </Text>
                     </div>

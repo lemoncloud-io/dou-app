@@ -448,7 +448,7 @@ export const PhotoGridSheet = ({
                     type="button"
                     onClick={onAdd}
                     style={style}
-                    className="absolute flex flex-col items-center justify-center gap-1 bg-muted px-2 text-description"
+                    className="absolute flex flex-col items-center justify-center gap-1 bg-muted px-2 text-muted-foreground"
                 >
                     <IconPlus className="size-7" aria-hidden />
                     <span className="text-center text-footnote font-medium leading-tight tracking-[-0.07px]">

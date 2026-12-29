@@ -40,14 +40,14 @@ export const FileSelectionActionBar = ({
         <div
             ref={ref}
             className={cn(
-                'fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[var(--app-width,430px)] border-t border-input-border bg-surface px-3 pt-4',
+                'fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[var(--app-width,430px)] border-t border-border bg-background px-3 pt-4',
                 'duration-200 ease-out animate-in fade-in-0 slide-in-from-bottom-4 motion-reduce:animate-none',
                 className
             )}
             style={{ paddingBottom: 'max(24px, calc(var(--safe-bottom, 0px) + 8px))' }}
         >
             {notice && (
-                <p className="mx-1 mb-4 rounded-md bg-action-soft px-3 py-2.5 text-caption font-medium leading-normal text-label">
+                <p className="mx-1 mb-4 rounded-md bg-muted px-3 py-2.5 text-caption font-medium leading-normal text-label">
                     {notice}
                 </p>
             )}
@@ -61,7 +61,7 @@ export const FileSelectionActionBar = ({
                         data-destructive={action.destructive || undefined}
                         className={cn(
                             'flex w-20 shrink-0 flex-col items-center gap-1 transition-opacity duration-150 active:opacity-60 disabled:opacity-30 motion-reduce:transition-none',
-                            action.destructive ? 'text-alert-red' : 'text-foreground'
+                            action.destructive ? 'text-notice' : 'text-foreground'
                         )}
                     >
                         <span aria-hidden className="flex size-6 items-center justify-center">

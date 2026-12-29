@@ -26,13 +26,13 @@ export const UpdatePromptDialog = ({ open, onDismiss, onUpdate }: UpdatePromptDi
                         <AlertDialogTitle className="text-heading font-semibold leading-[1.5] text-foreground">
                             {t('appUpdate.title')}
                         </AlertDialogTitle>
-                        <AlertDialogDescription className="text-body font-medium leading-[1.45] tracking-[-0.16px] text-dialog-subtitle">
+                        <AlertDialogDescription className="text-body font-medium leading-[1.45] tracking-[-0.16px] text-muted-foreground">
                             {t('appUpdate.description')}
                         </AlertDialogDescription>
                     </div>
 
                     <div className="flex w-full">
-                        <AlertDialogCancel className="mt-0 flex h-[52px] flex-1 items-center justify-center rounded-none border-0 border-r border-t border-border bg-transparent text-body font-medium text-dialog-subtitle transition-colors hover:bg-muted">
+                        <AlertDialogCancel className="mt-0 flex h-[52px] flex-1 items-center justify-center rounded-none border-0 border-r border-t border-border bg-transparent text-body font-medium text-muted-foreground transition-colors hover:bg-muted">
                             {t('appUpdate.later')}
                         </AlertDialogCancel>
                         <AlertDialogAction

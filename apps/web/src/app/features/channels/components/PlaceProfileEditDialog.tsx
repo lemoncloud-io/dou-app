@@ -47,7 +47,7 @@ export const PlaceProfileEditDialog = ({ open, placeName, onClose, profileAbsent
                     <div
                         role="status"
                         aria-label={t('placeProfileEdit.loading')}
-                        className="flex flex-1 items-center justify-center text-description"
+                        className="flex flex-1 items-center justify-center text-muted-foreground"
                     >
                         <Loader2 aria-hidden className="size-7 animate-spin" />
                     </div>

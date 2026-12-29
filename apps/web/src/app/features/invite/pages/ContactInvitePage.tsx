@@ -299,7 +299,7 @@ export const ContactInvitePage = () => {
                         </h2>
                         <div className="flex flex-col text-center text-footnote font-medium leading-[20px]">
                             <p className="whitespace-pre-line text-placeholder">{t('contactInvite.headingNote')}</p>
-                            <p className="text-description">
+                            <p className="text-muted-foreground">
                                 {t('contactInvite.validityHintDays', { count: INVITE_EXPIRES_DAYS })}
                             </p>
                         </div>
@@ -324,7 +324,7 @@ export const ContactInvitePage = () => {
                                 type="button"
                                 disabled={isSubmitting}
                                 onClick={() => void handleQuickIssue()}
-                                className="mx-4 rounded-xl border border-dashed border-border px-4 py-3 text-footnote font-medium text-description disabled:opacity-50"
+                                className="mx-4 rounded-xl border border-dashed border-border px-4 py-3 text-footnote font-medium text-muted-foreground disabled:opacity-50"
                             >
                                 {t('contactInvite.quickIssue')}
                             </button>

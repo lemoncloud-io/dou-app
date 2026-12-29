@@ -359,7 +359,7 @@ const Field = ({
                 'touch-manipulation',
                 'flex w-full items-center gap-1.5 rounded-[100px] border bg-glass/[0.92] px-1.5 py-2 backdrop-blur-[4px] transition-[border-radius,border-color]',
                 'data-[multiline=true]:items-end data-[multiline=true]:rounded-2xl data-[multiline=true]:py-3',
-                hasText ? 'border-focus-border' : 'border-input-border',
+                hasText ? 'border-ring' : 'border-border',
                 className
             )}
         >
@@ -377,7 +377,7 @@ const Field = ({
                             aria-placeholder={placeholder}
                             aria-multiline
                             placeholder={
-                                <div className="pointer-events-none absolute left-1.5 top-0 text-body leading-[1.45] tracking-[-0.08px] text-description">
+                                <div className="pointer-events-none absolute left-1.5 top-0 text-body leading-[1.45] tracking-[-0.08px] text-muted-foreground">
                                     {placeholder}
                                 </div>
                             }
@@ -403,7 +403,7 @@ const Field = ({
                 aria-label={isSendBusy ? sendBusyLabel : sendLabel}
                 className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-full p-[9px] transition-colors',
-                    canSend || isSendBusy ? 'bg-brand-ink' : 'bg-control-idle',
+                    canSend || isSendBusy ? 'bg-brand' : 'bg-control-idle',
                     !canSend && 'cursor-not-allowed'
                 )}
             >

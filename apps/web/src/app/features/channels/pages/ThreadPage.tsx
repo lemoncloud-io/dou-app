@@ -812,7 +812,7 @@ export const ThreadPage = () => {
                             </div>
                         )}
                         <div className="py-4">
-                            <div aria-hidden className="h-1 w-full bg-avatar-ring" />
+                            <div aria-hidden className="h-1 w-full bg-muted" />
                         </div>
                         {replies.length > 0 && (
                             <p className="px-4 py-1 text-callout font-semibold leading-normal tracking-[-0.075px] text-foreground">

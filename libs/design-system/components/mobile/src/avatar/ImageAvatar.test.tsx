@@ -34,7 +34,7 @@ describe('ImageAvatar', () => {
         const root = container.firstElementChild as HTMLElement;
         const stroke = root.querySelector('[data-avatar-stroke]');
 
-        expect(stroke?.className).toContain('border-avatar-stroke');
+        expect(stroke?.className).toContain('border-border');
         expect(root.lastElementChild).toBe(stroke);
         expect(root.querySelector('img')?.className).toContain('h-full');
         expect(root.querySelector('img')?.className).toContain('w-full');

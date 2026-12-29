@@ -96,7 +96,7 @@ export const EmailLoginScreen = () => {
                         {t('mypageLogin.signup')}
                         <ChevronRight size={18} />
                     </button>
-                    <div className="h-[14px] w-px bg-input-border" />
+                    <div className="h-[14px] w-px bg-border" />
                     <button
                         type="button"
                         onClick={() => (window.location.href = ROUTES.account.resetPassword.root)}

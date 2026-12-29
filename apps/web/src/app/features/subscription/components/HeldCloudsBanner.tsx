@@ -24,7 +24,7 @@ export const HeldCloudsBanner = () => {
                         {t('mypage.subscription.list.heldTitle', { count: held.length })}
                     </span>
                 </div>
-                <p className="text-caption leading-[1.5] text-description">
+                <p className="text-caption leading-[1.5] text-muted-foreground">
                     {t('mypage.subscription.list.heldDescription')}
                 </p>
                 <button

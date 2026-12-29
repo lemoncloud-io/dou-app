@@ -397,10 +397,10 @@ export const ChannelSettingsPage = () => {
                             title={t('chat.settings.roomNotification')}
                             trailing={
                                 <span className="flex items-center gap-1">
-                                    <span className="text-footnote text-description">
+                                    <span className="text-footnote text-muted-foreground">
                                         {t(NOTIFY_LEVEL_LABEL_KEY[notifyLevel])}
                                     </span>
-                                    <IconChevronRight className="size-[18px] text-description" />
+                                    <IconChevronRight className="size-[18px] text-muted-foreground" />
                                 </span>
                             }
                             onClick={() => setIsNotifySheetOpen(true)}

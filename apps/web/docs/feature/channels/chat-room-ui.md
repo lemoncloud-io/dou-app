@@ -39,7 +39,7 @@ removal looks harmless and breaks on a real device. The behaviour of each surfac
   min-content width, which beats `max-width`: a long unbroken message would push the bubble out of
   the row. The same holds for the image wrapper, which would otherwise keep the tile grid's fixed
   width and overflow the 75% column on a narrow screen.
-- **A Block Kit card is `bg-card`, not `bg-surface`.** In the dark theme `--surface` equals the page
+- **A Block Kit card is `bg-card`, not `bg-background`.** In the dark theme `--background` equals the page
   background, so a surface-filled card has no fill. `--card` separates the card from the bubble
   beside it in both themes; against the page it reads as a card only in dark, and in light the border
   carries it, as every other card in the app does. The card is drawn without a bubble because a

@@ -119,7 +119,7 @@ export const LinkCloudsScreen = ({ candidates, save, justSignedIn, onClose }: Li
                             ? t('linkClouds.partial', { total: finished.length, done: moved })
                             : t('linkClouds.title')}
                     </h1>
-                    <p className="break-keep text-callout leading-[23px] text-description">
+                    <p className="break-keep text-callout leading-[23px] text-muted-foreground">
                         {t('linkClouds.description')}
                     </p>
                 </div>
@@ -133,7 +133,7 @@ export const LinkCloudsScreen = ({ candidates, save, justSignedIn, onClose }: Li
                             <li
                                 key={row.id}
                                 className={cn(
-                                    'flex items-center gap-3 rounded-2xl border border-input-border px-4 py-3',
+                                    'flex items-center gap-3 rounded-2xl border border-border px-4 py-3',
                                     blocked && 'bg-muted'
                                 )}
                             >
@@ -143,7 +143,7 @@ export const LinkCloudsScreen = ({ candidates, save, justSignedIn, onClose }: Li
                                     <span
                                         className={cn(
                                             'break-keep text-caption leading-[19px]',
-                                            blocked ? 'text-destructive' : 'text-description'
+                                            blocked ? 'text-destructive' : 'text-muted-foreground'
                                         )}
                                     >
                                         {blocked

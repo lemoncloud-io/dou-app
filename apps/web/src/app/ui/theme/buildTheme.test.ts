@@ -26,7 +26,7 @@ const files = {
     blockKit: read('src', 'blockKit.css'),
     light: read('mobile', 'src', 'light.css'),
     dark: read('mobile', 'src', 'dark.css'),
-    legacy: read('mobile', 'src', 'legacy.css'),
+    primitives: read('mobile', 'src', 'primitives.css'),
 };
 const tailwindMap = read('mobile', 'src', 'tailwind.cjs');
 
@@ -49,7 +49,7 @@ const declarations = (block: string): Tokens => {
 const rootOf = (file: string): Tokens => declarations(blockOf(file, ':root'));
 const darkOf = (file: string): Tokens => declarations(blockOf(file, '.dark'));
 
-const lightPage: Tokens = { ...rootOf(files.blockKit), ...rootOf(files.light), ...rootOf(files.legacy) };
+const lightPage: Tokens = { ...rootOf(files.blockKit), ...rootOf(files.light), ...rootOf(files.primitives) };
 const darkPage: Tokens = { ...lightPage, ...darkOf(files.blockKit), ...darkOf(files.dark) };
 const pages: Record<ThemeMode, Tokens> = { light: lightPage, dark: darkPage };
 
@@ -80,7 +80,7 @@ describe('mobile theme tokens in CSS', () => {
     });
 
     it('builds every colour the mobile files write as a value', () => {
-        const written = [rootOf(files.light), darkOf(files.dark), rootOf(files.legacy)].flatMap(tokens =>
+        const written = [rootOf(files.light), darkOf(files.dark), rootOf(files.primitives)].flatMap(tokens =>
             Object.entries(tokens)
                 .filter(([, value]) => /^[\d.]+ [\d.]+% [\d.]+%$/.test(value))
                 .map(([name]) => name)
@@ -89,10 +89,10 @@ describe('mobile theme tokens in CSS', () => {
         expect(written.filter(name => !(ALL_TOKENS as string[]).includes(name))).toEqual([]);
     });
 
-    it.each(MODES)('resolves every legacy alias and every Tailwind colour (%s)', mode => {
-        const legacy = Object.keys(rootOf(files.legacy));
+    it.each(MODES)('resolves every primitive alias and every Tailwind colour (%s)', mode => {
+        const primitives = Object.keys(rootOf(files.primitives));
         const tailwind = [...tailwindMap.matchAll(/hsl\('([\w-]+)'\)/g)].map(([, name]) => name ?? '');
-        const unresolved = [...legacy, ...tailwind].filter(name => {
+        const unresolved = [...primitives, ...tailwind].filter(name => {
             try {
                 resolve(pages[mode], name);
                 return false;
@@ -335,7 +335,7 @@ describe('the lime in light mode', () => {
         expect(resolve(pages.light, 'primary-ink')).toBe('76 93% 24%');
         expect(resolve(pages.light, 'main-accent')).toBe('76 93% 39%');
         expect(resolve(pages.light, 'main-accent')).not.toBe(resolve(pages.light, 'primary-ink'));
-        expect(rootOf(files.legacy)).not.toHaveProperty('main-accent');
+        expect(rootOf(files.primitives)).not.toHaveProperty('main-accent');
     });
 
     it('leaves dark mode as it was', () => {

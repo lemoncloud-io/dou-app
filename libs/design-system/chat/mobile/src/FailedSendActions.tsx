@@ -12,7 +12,7 @@ export interface FailedSendActionsProps {
 }
 
 const CHIP =
-    'inline-flex shrink-0 items-center gap-1 rounded-full bg-action-soft py-1.5 pl-2.5 pr-3 text-tiny font-semibold leading-[normal] transition-opacity active:opacity-70';
+    'inline-flex shrink-0 items-center gap-1 rounded-full bg-muted py-1.5 pl-2.5 pr-3 text-tiny font-semibold leading-[normal] transition-opacity active:opacity-70';
 
 export const FailedSendActions = ({
     onRetry,
@@ -23,11 +23,11 @@ export const FailedSendActions = ({
     className,
 }: FailedSendActionsProps) => (
     <div className={cn('flex items-start gap-1.5', align === 'end' ? 'justify-end' : 'justify-start', className)}>
-        <button type="button" onClick={onRetry} className={cn(CHIP, 'text-brand-ink dark:text-foreground')}>
+        <button type="button" onClick={onRetry} className={cn(CHIP, 'text-brand dark:text-foreground')}>
             <IconRetry className="size-3.5" strokeWidth={2.5} aria-hidden />
             {retryLabel}
         </button>
-        <button type="button" onClick={onDelete} className={cn(CHIP, 'text-description')}>
+        <button type="button" onClick={onDelete} className={cn(CHIP, 'text-muted-foreground')}>
             <IconTrash className="size-3.5" strokeWidth={2.25} aria-hidden />
             {deleteLabel}
         </button>

@@ -114,7 +114,7 @@ export const MessageShareSheet = ({
                     </span>
                 }
                 trailing={
-                    <span className="shrink-0 text-footnote font-medium tabular-nums text-description">
+                    <span className="shrink-0 text-footnote font-medium tabular-nums text-muted-foreground">
                         {t('share.count', { count: selected.length, max: SHARE_DESTINATION_MAX })}
                     </span>
                 }
@@ -130,7 +130,7 @@ export const MessageShareSheet = ({
                         onSend={() => void share({ destinations: selected, note })}
                         attachments={
                             plan.leftOut > 0 ? (
-                                <p className="text-caption text-description">
+                                <p className="text-caption text-muted-foreground">
                                     {t('share.message.leftOut', { count: plan.leftOut })}
                                 </p>
                             ) : undefined
@@ -139,8 +139,8 @@ export const MessageShareSheet = ({
                 }
             >
                 {message && (
-                    <figure className="mx-4 mb-2 mt-1 flex flex-col gap-1.5 rounded-2xl bg-secondary px-4 py-3">
-                        <figcaption className="flex min-w-0 items-center gap-1.5 text-caption text-description">
+                    <figure className="mx-4 mb-2 mt-1 flex flex-col gap-1.5 rounded-2xl bg-muted px-4 py-3">
+                        <figcaption className="flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground">
                             <span className="truncate font-medium text-foreground">
                                 {authorName || message.ownerName}
                             </span>
@@ -168,7 +168,7 @@ export const MessageShareSheet = ({
                                         className="size-12 rounded-lg object-cover"
                                     />
                                 ))}
-                                <span className="text-caption text-description">
+                                <span className="text-caption text-muted-foreground">
                                     {t('share.message.attachments', { count: plan.accepted.length })}
                                 </span>
                             </div>
