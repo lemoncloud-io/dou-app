@@ -1496,7 +1496,7 @@ export const ko: EnTranslation = {
     'pairing.approved.approvedAt': '{{time}} 승인',
     'pairing.approved.claimedAt': '{{time}} 로그인',
     'pairing.approved.unclaimed': '로그인되지 않음 · 해제 권장',
-    'pairing.approved.revokeBodyRelay': '이 브라우저의 로그인이 바로 끝나요.',
+    'pairing.approved.revokeBodyRelay': '이 브라우저는 다음에 연결될 때 로그아웃돼요.',
     'pairing.approved.revokeBodyCloud':
         '다시 들어오지 못해요. 이미 열린 화면은 최대 30일까지 남을 수 있어요 — 바로 끊으려면 그 클라우드의 기기 관리에서도 해제하세요.',
     'pairing.approved.revokeFailed': '해제하지 못했어요. 다시 시도해 주세요.',

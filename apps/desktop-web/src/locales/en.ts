@@ -1504,7 +1504,7 @@ export const en = {
     'pairing.approved.approvedAt': 'Approved {{time}}',
     'pairing.approved.claimedAt': 'Signed in {{time}}',
     'pairing.approved.unclaimed': 'Not signed in · unlinking recommended',
-    'pairing.approved.revokeBodyRelay': "This browser's sign-in ends right away.",
+    'pairing.approved.revokeBodyRelay': 'This browser is signed out the next time it connects.',
     'pairing.approved.revokeBodyCloud':
         "It can't come back in. A screen that is already open can stay for up to 30 days — to cut it off now, also unlink it in that cloud's Devices.",
     'pairing.approved.revokeFailed': "Couldn't unlink. Try again.",

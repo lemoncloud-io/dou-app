@@ -111,6 +111,32 @@ const approvedFor = (backend: FakeBackend, targets: ReadonlyArray<{ type: string
         session: pairedSession(backend.deviceId),
     }) as ClaimAnswer;
 
+const startAsPaired = async (page: Page, lang: Lang): Promise<void> => {
+    await page.getByTestId('pairing-done-start').click({ timeout: 15_000 });
+    await myTab(page).click();
+    await expect(page.getByText(translate(lang, 'mypage.subscription.title')).first()).toBeVisible();
+};
+
+const refusePairedUpdates = (backend: FakeBackend, error: string): void => {
+    const pairedToken = pairedSession(backend.deviceId).Token.identityToken;
+    const answer = backend.handlerOf('auth.update');
+    backend.useSocket({
+        'auth.update': (data, frame) =>
+            (data as { token?: string }).token === pairedToken
+                ? { state: 'failed', error, deviceId: backend.deviceId }
+                : answer(data, frame),
+    });
+};
+
+const expectSignedOut = async (page: Page, lang: Lang): Promise<void> => {
+    await expect(page.getByTestId('mypage-paired')).toHaveCount(0, { timeout: 15_000 });
+    await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe('/');
+    await myTab(page).click();
+    await expect(
+        page.getByText(translate(lang, 'mypage.accountScreens.profile.signedOut'), { exact: true })
+    ).toBeVisible();
+};
+
 const ACCOUNT_TARGETS = [
     { type: 'relay' },
     ...[...OWNED, ...INVITED].map(cloud => ({ type: 'cloud', cloudId: cloud.id })),
@@ -358,40 +384,80 @@ for (const lang of ['en', 'ko'] as const) {
             }
         );
 
-        test(`Q7 today: a revoked session on auth.update and auth.refresh leaves the computer signed in; E-6 is not built (${lang})`, async ({
+        test(`Q7 a revoked sign-in ends on the first answer of the next connection (${lang})`, async ({
             page,
             backend,
             evidence,
         }) => {
-            test.setTimeout(60_000);
             installPairing(backend, { claim: () => approvedFor(backend, ACCOUNT_TARGETS) });
-
             await openCodeScreen(page, lang);
-            await page.getByTestId('pairing-done-start').click({ timeout: 15_000 });
-            await myTab(page).click();
-            await expect(page.getByText(t('mypage.subscription.title')).first()).toBeVisible();
+            await startAsPaired(page, lang);
 
-            backend.addSocketFault({
-                type: 'auth.update',
-                endpoint: E2E_ENDPOINTS.socket,
-                error: '401 UNAUTHORIZED - session revoked',
-                times: 20,
-            });
-            backend.addSocketFault({
-                type: 'auth.refresh',
-                endpoint: E2E_ENDPOINTS.socket,
-                error: '401 UNAUTHORIZED - session revoked',
-                times: 20,
-            });
+            refusePairedUpdates(backend, '403 NOT ALLOWED - session revoked @doPostVerifyTokenV2(hello/)');
             await backend.dropSockets();
 
-            await expect.poll(() => backend.sent('auth.refresh').length, { timeout: 20_000 }).toBeGreaterThan(0);
-            await page.waitForTimeout(5_000);
-            await myTab(page).click();
-            await expect(page.getByText(t('mypage.subscription.title')).first()).toBeVisible();
-            await expect(page.getByText(t('mypage.accountScreens.profile.signedOut'), { exact: true })).toHaveCount(0);
-            await evidence.shot(`${lang} Q7 today the computer keeps the account`);
+            await expectSignedOut(page, lang);
+            await evidence.shot(`${lang} Q7 the computer is signed out after the revoke`);
         });
+
+        test(
+            `chaos: a revoke read from the renewal after a 503 ends the sign-in (${lang})`,
+            { tag: '@chaos' },
+            async ({ page, backend, chaos }) => {
+                installPairing(backend, { claim: () => approvedFor(backend, ACCOUNT_TARGETS) });
+                await openCodeScreen(page, lang);
+                await startAsPaired(page, lang);
+
+                chaos.failSocket('auth.update', {
+                    endpoint: E2E_ENDPOINTS.socket,
+                    error: '503 SERVICE UNAVAILABLE - busy',
+                    times: 1,
+                });
+                chaos.failSocket('auth.refresh', {
+                    endpoint: E2E_ENDPOINTS.socket,
+                    error: '403 NOT ALLOWED - pairing revoked @refreshAccessToken(e2e-auth)',
+                    times: 1,
+                });
+                await chaos.dropSocket();
+
+                await expectSignedOut(page, lang);
+                chaos.recovered('the revoked computer is a guest again');
+            }
+        );
+
+        test(
+            `chaos: refusals that name no revoke keep the computer signed in (${lang})`,
+            { tag: '@chaos' },
+            async ({ page, backend, chaos }) => {
+                installPairing(backend, { claim: () => approvedFor(backend, ACCOUNT_TARGETS) });
+                backend.useSocket({ 'auth.refresh': () => pairedSession(backend.deviceId) });
+                await openCodeScreen(page, lang);
+                await startAsPaired(page, lang);
+
+                chaos.failSocket('auth.update', {
+                    endpoint: E2E_ENDPOINTS.socket,
+                    error: '403 NOT ALLOWED - invalid sign @auth.update(e2e)',
+                    times: 1,
+                });
+                chaos.failSocket('auth.refresh', {
+                    endpoint: E2E_ENDPOINTS.socket,
+                    error: '503 SERVICE UNAVAILABLE - busy',
+                    times: 1,
+                });
+                const renewals = backend.sent('auth.refresh').length;
+                await chaos.dropSocket({ downFor: 2_000 });
+
+                await expect
+                    .poll(() => backend.sent('auth.refresh').length, { timeout: 20_000 })
+                    .toBeGreaterThan(renewals + 1);
+                chaos.recovered('the sign-in was renewed after the refusals');
+                await page.waitForTimeout(1_000);
+                await expect(page.getByText(t('mypage.subscription.title')).first()).toBeVisible();
+                await expect(page.getByText(t('mypage.accountScreens.profile.signedOut'), { exact: true })).toHaveCount(
+                    0
+                );
+            }
+        );
     });
 
     test.describe(`${lang} · computer in a cloud`, () => {

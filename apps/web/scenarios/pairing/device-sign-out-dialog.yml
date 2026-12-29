@@ -231,11 +231,11 @@ scenarios:
             target: { role: button, name: 't:pairing.devices.signOut' }
 
     - id: web.pairing.device-sign-out-dialog.revoked-device-signed-out
-      title: A device whose approval was revoked is signed out right away
+      title: A phone whose approval was revoked is signed out the next time it connects
       type: multi
       priority: P0
       status: ready
-      note: For a phone signed in through another phone the relay closes the connection on a revoke. What a browser does on a revoke is the undecided scenario of the code screen. A sign-out reloads the app on the home screen, so My page is opened again before it is judged; an app that has not signed out within the thirty seconds fails.
+      note: The relay does not close the connection on a revoke, so the phone learns of it from the answer to its next sign-in on the socket; opening an address loads the app anew and makes that connection. A sign-out reloads the app on the home screen, so My page is opened again before it is judged; an app that has not signed out within the thirty seconds fails.
       actors: [owner, second-device]
       seed: base
       given:
@@ -270,6 +270,9 @@ scenarios:
           - actor: owner
             do: confirm in the dialog
             target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: second-device
+            do: open My page, which loads the app and connects again
+            path: /mypage
           - actor: second-device
             do: wait up to thirty seconds for the app to sign out and go to the home screen by itself
           - actor: second-device

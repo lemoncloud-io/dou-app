@@ -35,6 +35,11 @@ jest.mock('./alignSessionSite', () => ({
     alignStoredSessionSite: jest.fn().mockResolvedValue(undefined),
 }));
 
+const mockHandleRevoked = jest.fn().mockResolvedValue(undefined);
+jest.mock('./revokedSession', () => ({
+    handleRevokedRelaySession: (...args: unknown[]) => mockHandleRevoked(...args),
+}));
+
 const forSlot = credentialRenewers.forSlot as jest.Mock;
 
 describe('createSocketSessionDelegate — onAuthExpired', () => {
@@ -58,6 +63,20 @@ describe('createSocketSessionDelegate — onAuthExpired', () => {
         expect(forSlot).toHaveBeenCalledWith(RELAY_SLOT);
         expect(mockRelayExpiry).toHaveBeenCalledTimes(1);
         expect(mockCloudExpiry).not.toHaveBeenCalled();
+    });
+});
+
+describe('createSocketSessionDelegate — onSignInRevoked', () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    it('ends the relay sign-in, and leaves it alone when a cloud answered', async () => {
+        const delegate = createSocketSessionDelegate();
+
+        await delegate.onSignInRevoked?.(slotKeyOf('cloud-1'), 'auth.refresh:error');
+        expect(mockHandleRevoked).not.toHaveBeenCalled();
+
+        await delegate.onSignInRevoked?.(RELAY_SLOT, 'auth.refresh:error');
+        expect(mockHandleRevoked).toHaveBeenCalledWith('auth.refresh:error');
     });
 });
 

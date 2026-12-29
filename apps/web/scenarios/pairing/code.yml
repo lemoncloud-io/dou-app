@@ -533,16 +533,17 @@ scenarios:
           - apps/web-e2e/src/specs/device-pairing.spec.ts
 
     - id: web.pairing.code.revoked-approval-signs-out
-      title: A revoked approval is announced and signs this browser out
+      title: A revoked approval signs this browser out the next time it connects
       type: multi
       priority: P1
-      status: undefined
-      note: 'Not decided when a revoke reaches the signed-in device: the module doc says the browser says so and logs out, while the e2e spec records that a revoked session stays signed in today.'
+      status: ready
+      note: The relay does not close the connection on a revoke, so the browser learns of it from the answer to its next sign-in on the socket; opening an address loads the page anew and makes that connection. The sign-out loads the home screen, so My page is opened again before it is judged.
       actors: [owner, second-device]
       seed: base
       given:
           - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
           - second-device is not signed in (a relay guest) and is not inside a cloud it entered on its own invite
+          - feature.auth.accountScreens is on for second-device
       steps:
           - actor: second-device
             do: open the code screen and wait for the QR and the eight digits
@@ -568,16 +569,32 @@ scenarios:
           - actor: owner
             do: confirm in the dialog
             target: { role: button, name: 't:pairing.devices.signOut' }
+          - actor: second-device
+            do: open My page, which loads the page and connects again
+            path: /mypage
+          - actor: second-device
+            do: wait up to thirty seconds for the browser to sign out and go to the home screen by itself
+          - actor: second-device
+            do: open My page
+            path: /mypage
+      expect:
+          - actor: second-device
+            target: { testid: mypage-signed-out }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: second-device
+            target: { testid: mypage-paired }
+            assert: { count: 0 }
       e2e:
           - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
 
     - id: web.pairing.code.approver-signout-ends-secondary
-      title: When the approving phone signs out, this phone is signed out within a few minutes
+      title: When the approving phone signs out, this phone is signed out at its next connection or renewal
       type: multi
       priority: P1
       status: blocked
       blocked_by: tool
-      note: The sign-out arrives through failed renewals a few minutes later, past the longest wait an expectation can hold, and the tools cannot move the clock. A sign-out reloads the app on the home screen, so My page is opened before it is judged.
+      note: On a connection that stays up the sign-out arrives with the next renewal, past the longest wait an expectation can hold, and the tools cannot move the clock. A sign-out reloads the app on the home screen, so My page is opened before it is judged.
       actors: [owner, second-device]
       seed: base
       given:
@@ -603,7 +620,7 @@ scenarios:
           - actor: owner
             do: sign out of the account from settings
           - actor: second-device
-            do: wait a few minutes for the app to sign out and go to the home screen by itself
+            do: wait for the next renewal, when the app signs out and goes to the home screen by itself
           - actor: second-device
             do: open My page
             path: /mypage

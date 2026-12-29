@@ -4,7 +4,6 @@ import { cloudSession } from '../session/cloudSession';
 import { getGlobalSessionContext, getSelectedSiteId } from '@chatic/session';
 
 import { getSocketManager } from '@chatic/transport';
-import { handleRevokedRelaySession, isRevokedSessionError } from './revokedSession';
 
 /**
  * Switches past the early return below that have not settled yet. A token written back while one is
@@ -74,15 +73,6 @@ export const switchSite = async (siteId: string): Promise<void> => {
         cloudSession.applySelectedSite(prevSiteId);
         trace.putAttribute('outcome', 'error');
         trace.stop();
-        // `auth.switch` is the ONLY surface that carries the server's revoked-session rejection to us
-        // (`AuthSwitchError.cause`; refresh and signed HTTP both lose it — see `revokedSession`). A
-        // revoked session cannot be switched, refreshed or delegated from, so this rejection is the
-        // session's verdict rather than this switch's: end it here instead of letting every later
-        // screen fail on its own. Fire-and-forget — the caller still gets its rejection to roll back
-        // with, and the teardown redirects on its own.
-        if (isRevokedSessionError(error)) {
-            void handleRevokedRelaySession('auth.switch');
-        }
         throw error;
     } finally {
         switchesInFlight--;

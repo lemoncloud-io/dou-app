@@ -13,6 +13,11 @@ const ROOTS = [
     'core/auth',
 ].map(lib => join(LIBS, lib, 'src'));
 
+const ANSWER_READERS = [
+    'core/auth/src/socket/watchRevokedSignIn.ts',
+    'core/auth/src/socket/watchRevokedSignIn.test.ts',
+];
+
 const SELF = __filename.split('/').pop() as string;
 
 const walk = (dir: string): string[] =>
@@ -33,8 +38,16 @@ describe('auth.update 부재 게이트', () => {
                 const code = stripComments(readFileSync(file, 'utf8'));
                 return /["'`]auth\.update(?!:)["'`]/.test(code);
             })
-            .map(file => file.slice(LIBS.length + 1));
+            .map(file => file.slice(LIBS.length + 1))
+            .filter(file => !ANSWER_READERS.includes(file));
 
         expect(offenders).toEqual([]);
+    });
+
+    it('the reader of auth.update answers only passes on the requests it is given', () => {
+        const code = stripComments(readFileSync(join(LIBS, ANSWER_READERS[0]), 'utf8'));
+        const sends = code.match(/\b(?:request|send|post)\([^)]*\)/g);
+
+        expect(sends).toEqual(['request(...args)']);
     });
 });

@@ -53,8 +53,9 @@ becomes the relay slot's identity on the connection that is already open.
   attempt on a race. `verified` and `stale` are the only statuses past the
   verified-on-this-connection gate, which is why they are the only ones that may refresh.
 - **A rejected refresh is that attempt's answer, not a verdict on the session.** The controller's own
-  backoff keeps retrying behind it and decides when to go terminal. The error carries its reason only
-  in the message, so there is nothing to branch on.
+  backoff keeps retrying behind it and decides when to go terminal. The one
+  exception is a refusal that says the sign-in was revoked, which is read next to the controller
+  ([Ending a session](./README.md#ending-a-session)).
 
 ## Renewing a cloud
 

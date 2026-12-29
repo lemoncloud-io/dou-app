@@ -95,15 +95,21 @@ claimed it and refuses that session's delegation into the cloud (`403 … pairin
 invite it accepted there, until a new auth session replaces it. Every paired cloud ends with the
 logout, not only the revoked one.
 
+**It ends when the device next asks, not when the button is pressed.** The relay marks the session revoked at
+once, but it leaves the device's open connection as it is, so nothing tells the device. The device learns of it from the
+relay's answer to its next sign-in on the socket (a reload, a reconnect, the app coming back) or to its
+next token renewal on a connection that stays up, and then signs out at once
+([auth docs/socket](../../../../../libs/core/auth/docs/socket/README.md#ending-a-session)). A refusal that names no
+revoke, or no answer at all, keeps the sign-in. The copy of the devices screen says "the next time it
+connects" for that reason; it can say "right away" again once the relay closes the connection.
+
 ### A phone signing in through another phone
 
 The same screen opens inside the app for a guest: phone B shows the code, phone A approves it. B then
 holds a pairing session — a **secondary device** of A (`runtime.session.useIsPairedSession`): A signing
-out or revoking the approval signs B out at its next renewal, by design. Only a revoke reaches B at once
-(the relay closes its connection). An approver's sign-out pushes nothing: the relay refuses B's renewals
-with `403 … approver session revoked`, and B signs out through the ordinary expiry path — the socket
-SDK's renewal failures, then the relay renewer's two 30-second confirmation windows — a few minutes
-later, a reload included. The app clears a relay session on that answer at once only on `auth.switch`. So B's done screen says so,
+out or revoking the approval signs B out at its next connection or renewal, by design. Neither pushes
+anything to B: the relay answers `403 … pairing revoked`, `… session revoked` or
+`… approver session revoked`, and B signs out on that answer. So B's done screen says so,
 My page carries a one-line "signed in as a secondary device" notice, and B shows neither the approval
 entry nor the approved sign-ins — a secondary device never approves another. B introduces itself to the
 approver as `iPhone` / `Android` (`client.platform` `ios` · `android`), and the approval screen calls it
@@ -192,7 +198,7 @@ back. Everyone else gets one list, headed "if you didn't add a device yourself, 
   when the sign-in carries the requester's `deviceId`, its device number.
   An account approval no device finished signing in with yet reads "not signed in yet" in place of
   "signed in with another device", and can be signed out like the rest, so it is never left standing unseen.
-  "Sign out" revokes it, and the confirm warns per scope: an account sign-in ends at once, but cloud
+  "Sign out" revokes it, and the confirm warns per scope: an account sign-in ends the next time that device connects, but cloud
   screens already open there may stay until that device reloads (the cloud sessions live on the
   customer cloud, which the relay's revoke does not reach); a one-cloud sign-in cannot come back, but an
   open screen may last until its tokens expire.
