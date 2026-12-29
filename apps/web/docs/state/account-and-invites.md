@@ -53,12 +53,16 @@ always empty.
 
 ## Linked credentials
 
-- **`useLinkedAccounts` returns `'linked'`, `'unlinked'` or `'unknown'`.** `'unknown'` is the only honest
+- **`useLinkedAccounts` returns `'linked'`, `'absent'` or `'unknown'`.** `'unknown'` is the only honest
   answer when the profile has not landed yet, or when the server never built the `link$` slot (the backfill
   for older accounts may not have run). Collapsing it into `false` would ask a social user to link social
   (`403 type-linked`) or a phone user to verify a number they own. Treat it as a hint and fall back, never
-  gate on it; the server's `verify` answer and a 409/403 from `confirm` are the real contract. It reads
-  `link$` off the relay account because `auth.linkAccount`, the write it gates, is relay-pinned too.
+  gate on it; the server's `verify` answer and a 409/403 from `confirm` are the real contract.
+  `isProfileLoaded` beside it says whether this account's profile has answered since the reader mounted, so
+  a screen can tell "still loading" from "answered without `link$`"; it never turns `'unknown'` into
+  `'absent'`. The slot of the method the account was registered with (`registeredWith`) can be `'unknown'`
+  while `link$` is present. It reads `link$` off the relay account because `auth.linkAccount`, the write it
+  gates, is relay-pinned too.
 - **`useLinkAccount`: the request declares intent, the response does not.** `mode: 'login'` promotes a
   device user and comes back with a token, so its confirmation belongs to the session
   (`runtime.session.confirmPhoneLogin`); this hook's `confirm` handles `link` only and returns no token.

@@ -110,12 +110,18 @@ log line, a cache key or a query key.
 
 `UserView.link$` is the server's answer to "what has this user proved". `useLinkedAccounts` turns it
 into three states per credential — `'linked'`, `'absent'`, `'unknown'` — plus display-only `phoneHint`
-and `socialProvider`.
+and `socialProvider`, `registeredWith`, `isProfileLoaded`, and `refresh` to read the profile again.
 
 `'unknown'` means the `link$` object is missing entirely, which happens when the profile has not
-landed or when the server never built the slot. **Never gate on it.** Treating it as `'absent'` asks
-a social-registered user to link social (403 `type-linked`) and asks a phone user to verify a number
-they already own. Fall back to the previous criterion — usually `isGuest` — instead.
+landed or when the server never built the slot. The server omits an empty `link$`, so an account
+with nothing linked (an email account, for one) and an older social account the server has not
+filled in look the same. `isProfileLoaded` tells only the first case, still loading, from the rest.
+**Never gate on `'unknown'`.** Treating it as `'absent'` asks a social-registered user to link
+social (403 `type-linked`) and asks a phone user to verify a number they already own. Fall back to
+the previous criterion — usually `isGuest` — instead. One slot can be unknown on its own: when
+`link$` lacks the slot of the method the account was registered with (`account$.stereo`, returned as
+`registeredWith`), that slot reads `'unknown'`, not `'absent'`, since linking another method fills
+only its own slot.
 
 `link$` is a hint for choosing a screen. The thing that actually blocks a bad link is `verify`'s
 answer or `confirm`'s status code.
@@ -176,8 +182,10 @@ ordering. `useLinkAccount().confirm` is the `link` proof's.
   explicit `null` clears. That is deliberate — a slim response must not erase the auth carrier — but
   it means a stale `link$` can outlive the response that dropped it, which has to be re-judged the day
   an unlink endpoint exists.
-- **A backfill for older accounts may not have run.** Those users read `'unknown'` and the linking
-  card stays hidden. Nothing wrong is displayed, but nothing useful is either.
+- **A backfill for older accounts may not have run.** Those users read `'unknown'`, as does
+  an account with nothing linked. The sign-in methods screen lists every method for them and
+  does not say "not linked"; it withholds the Link button only from the method the account was registered
+  with. The older card in account info stays hidden.
 
 ## How to verify
 

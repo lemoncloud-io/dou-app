@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { runtime } from '@chatic/runtime-react';
 
-import { useIsAccountGuest, useMyUser } from './useMyUser';
+import { useAccountProfile, useIsAccountGuest, useMyUser } from './useMyUser';
 
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
@@ -13,6 +13,7 @@ jest.mock('@chatic/runtime-react', () =>
         session: {
             useGlobalSession: jest.fn(),
             getRelaySessionUser: jest.fn(),
+            useRelaySessionUser: () => jest.requireMock('@chatic/runtime-react').runtime.session.getRelaySessionUser(),
             patchRelaySessionUser: jest.fn(),
             fetchAccountProfile: (...args: unknown[]) => profileMock(...args),
         },
@@ -119,6 +120,78 @@ describe('useMyUser', () => {
         });
 
         expect(result.current).toMatchObject({ name: 'Renamed' });
+    });
+});
+
+describe('useAccountProfile', () => {
+    it('is not loaded until the profile answers, then is, even when the answer patches nothing', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        profileMock.mockReturnValue(new Promise(resolve => (answer = resolve)));
+
+        const { result } = renderHook(() => useAccountProfile());
+        await waitFor(() => expect(profileMock).toHaveBeenCalled());
+        expect(result.current.isLoaded).toBe(false);
+
+        await act(async () => answer({ $user: { id: 'relay-uid' } }));
+        expect(result.current.isLoaded).toBe(true);
+    });
+
+    it('waits for the answer to land in the session before it is loaded', async () => {
+        profileMock.mockResolvedValue({ $user: { link$: { phone: { hint: '1234' } } } });
+
+        const { result, rerender } = renderHook(() => useAccountProfile());
+        await act(async () => undefined);
+        expect(runtime.session.patchRelaySessionUser).toHaveBeenCalled();
+        expect(result.current.isLoaded).toBe(false);
+
+        (runtime.session.getRelaySessionUser as jest.Mock).mockReturnValue({
+            id: 'relay-uid',
+            link$: { phone: { hint: '1234' } },
+        });
+        rerender();
+        expect(result.current.isLoaded).toBe(true);
+    });
+
+    it('stays loaded while a refreshed answer is still on its way into the session', async () => {
+        const { result } = renderHook(() => useAccountProfile());
+        await waitFor(() => expect(result.current.isLoaded).toBe(true));
+
+        profileMock.mockResolvedValue({ $user: { link$: { phone: { hint: '1234' } } } });
+        act(() => result.current.refresh());
+        await waitFor(() =>
+            expect(runtime.session.patchRelaySessionUser).toHaveBeenCalledWith({ link$: { phone: { hint: '1234' } } })
+        );
+
+        expect(result.current.me?.link$).toBeUndefined();
+        expect(result.current.isLoaded).toBe(true);
+    });
+
+    it('reads the profile again on refresh', async () => {
+        const { result } = renderHook(() => useAccountProfile());
+        await waitFor(() => expect(profileMock).toHaveBeenCalledTimes(1));
+
+        act(() => result.current.refresh());
+        await waitFor(() => expect(profileMock).toHaveBeenCalledTimes(2));
+    });
+
+    it('stays not loaded when the refresh fails', async () => {
+        profileMock.mockRejectedValue(new Error('503 SOCKET NOT CONNECTED'));
+
+        const { result } = renderHook(() => useAccountProfile());
+        await act(async () => undefined);
+
+        expect(profileMock).toHaveBeenCalled();
+        expect(result.current.isLoaded).toBe(false);
+    });
+
+    it('does not carry one account’s answer over to the next account', async () => {
+        const { result, rerender } = renderHook(() => useAccountProfile());
+        await waitFor(() => expect(result.current.isLoaded).toBe(true));
+
+        (runtime.session.getRelaySessionUser as jest.Mock).mockReturnValue({ id: 'other-uid', name: 'Other' });
+        rerender();
+
+        expect(result.current.isLoaded).toBe(false);
     });
 });
 
