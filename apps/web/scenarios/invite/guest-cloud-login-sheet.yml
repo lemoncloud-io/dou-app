@@ -27,6 +27,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
+      note: The row of the cloud is told by its owner caption, which is part of the button's name.
       actors: [guest]
       seed: invite-waiting
       given:
@@ -53,7 +54,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: guest
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: guest
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -86,6 +87,10 @@ scenarios:
             do: 'open the cloud list from the header if it is no longer open'
             target: { role: button, name: 't:homePage.switchCloud' }
       expect:
+          - actor: guest
+            target: { role: button, name: { t: cloudSessionSheet.invitedOwnerLabel, vars: { owner: '*' } } }
+            assert: { visible: true }
+            within_ms: 15000
           - actor: guest
             target: { text: { t: guestCloud.loginSheet.title, vars: { name: '*' } } }
             assert: { count: 0 }

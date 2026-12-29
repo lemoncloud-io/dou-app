@@ -59,7 +59,7 @@ scenarios:
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'me ${run}'
           - actor: owner
-            do: press create profile
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
             target: { role: button, name: 't:placeProfileCreate.save' }
           - actor: owner
             do: confirm that the finished screen shows before going on
@@ -68,6 +68,10 @@ scenarios:
             do: press the button of the finished screen
             target: { role: button, name: 't:placeProfileCreate.enter' }
       expect:
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+            within_ms: 10000
           - actor: owner
             target: { text: 't:placeProfileCreate.doneTitle' }
             assert: { count: 0 }
@@ -119,11 +123,12 @@ scenarios:
       type: empty
       priority: P1
       status: ready
-      note: Reached from the home banner of a new place whose profile was put off while creating it. The home place row with its add button shows only on a cloud other than the default one.
+      note: Reached from the contact invite screen of a new place whose profile was put off while creating it, not from the home banner, which stays behind the dialog with a button of the same name. The phone check, when it is asked, leaves the owner with a number, so load the seed again afterwards. The home place row with its add button shows only on a cloud other than the default one.
       actors: [owner]
       seed: chatting
       given:
           - owner is signed in, the open cloud is their own and the home screen offers to add a place
+          - the run is on the local backend
       steps:
           - actor: owner
             do: go to the home screen
@@ -148,8 +153,23 @@ scenarios:
             do: put the first group room off on the finished screen
             target: { role: button, name: 't:stepFlow.later' }
           - actor: owner
-            do: press create profile on the home banner to open the dialog
-            target: { role: button, name: 't:placeProfileBanner.action' }
+            do: open the contact invite screen, which asks for the profile of the new place in the dialog
+            path: /invite/contact
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
       expect:
           - actor: owner
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
@@ -202,7 +222,7 @@ scenarios:
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'me ${run}'
           - actor: owner
-            do: press create profile
+            do: press create profile in the dialog, not a button of the same name on the screen behind it
             target: { role: button, name: 't:placeProfileCreate.save' }
       expect:
           - actor: owner
@@ -257,11 +277,12 @@ scenarios:
       type: boundary
       priority: P1
       status: ready
-      note: The error reuses the hint sentence and differs only in colour and the field's invalid state, which cannot be asserted; the character counter and the create button are checked instead. Reached from the home banner of a new place whose profile was put off while creating it. The home place row with its add button shows only on a cloud other than the default one.
+      note: The error reuses the hint sentence and differs only in colour and the field's invalid state, which cannot be asserted; the character counter and the create button are checked instead. Reached from the contact invite screen of a new place whose profile was put off while creating it, not from the home banner, which stays behind the dialog with a button of the same name. The phone check, when it is asked, leaves the owner with a number, so load the seed again afterwards. The home place row with its add button shows only on a cloud other than the default one.
       actors: [owner]
       seed: chatting
       given:
           - owner is signed in, the open cloud is their own and the home screen offers to add a place
+          - the run is on the local backend
       steps:
           - actor: owner
             do: go to the home screen
@@ -286,8 +307,23 @@ scenarios:
             do: put the first group room off on the finished screen
             target: { role: button, name: 't:stepFlow.later' }
           - actor: owner
-            do: press create profile on the home banner to open the dialog
-            target: { role: button, name: 't:placeProfileBanner.action' }
+            do: open the contact invite screen, which asks for the profile of the new place in the dialog
+            path: /invite/contact
+          - actor: owner
+            do: 'if the screen asks for a phone number first, press its verify button'
+            target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
+          - actor: owner
+            do: 'if asked, type a new mobile number that no earlier run used'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: owner
+            do: 'if asked, ask for the verification code'
+            target: { role: button, name: 't:phoneVerify.sendCode' }
+          - actor: owner
+            do: 'if asked, read the newest code sent to the number and type it'
+            target: { label: 't:phoneVerify.codeLabel' }
+          - actor: owner
+            do: 'if asked, finish the verification'
+            target: { role: button, name: 't:phoneVerify.complete' }
           - actor: owner
             do: type a name of 21 characters
             target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }

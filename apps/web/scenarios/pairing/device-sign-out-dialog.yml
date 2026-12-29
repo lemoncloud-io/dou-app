@@ -50,6 +50,10 @@ scenarios:
             target: { role: button, name: 't:pairing.devices.signOut' }
       expect:
           - actor: owner
+            target: { text: 't:pairing.devices.thisDevice' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
             target: { role: alertdialog, name: 't:pairing.devices.confirmTitle' }
             assert: { count: 0 }
             within_ms: 5000
@@ -103,6 +107,10 @@ scenarios:
             do: confirm in the dialog
             target: { role: button, name: 't:pairing.devices.signOut' }
       expect:
+          - actor: owner
+            target: { text: 't:pairing.devices.thisDevice' }
+            assert: { visible: true }
+            within_ms: 5000
           - actor: owner
             target: { role: alertdialog, name: 't:pairing.devices.confirmTitle' }
             assert: { count: 0 }

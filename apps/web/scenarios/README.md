@@ -133,6 +133,8 @@ does not make a scenario `blocked`.
   The command that reads the outbox does not go in a scenario.
 - Use a new number or address on every run, except where an invite already fixes the number. An address ends in
   `@example.test`; the server rewrites one that holds `@test`, and its code is then not found.
+- The number field may start on +1, whatever the language. Pick +82 before typing a Korean number, or type it as
+  `+82…`: the field takes the country from it.
 - Run these on the local backend only, and say so in `given`. Another server may text a stranger.
 - Earlier steps make an owner with a verified number, a 1:1 invite, or a cloud entered without signing in. Their
   absence from the seed does not make a scenario `blocked`.
@@ -155,10 +157,13 @@ does not make a scenario `blocked`.
 A target is exactly one of these, tried in this order when writing a scenario:
 
 1. `{ role, name }` — the role and accessible name, as `page_query` lists them.
-2. `{ label }` — a label, placeholder or `aria-label`.
+2. `{ label }` — a label or `aria-label`; a placeholder only when the field has neither.
 3. `{ testid }` — only the ids [`apps/web/README.md` § Semantic targets](../README.md#semantic-targets) lists, and
    ids that already exist. Do not add a `data-testid` for a scenario.
 4. `{ text }` — visible text, for content such as a message row.
+
+Elements behind a dialog are matched too. When one there has the same name as the dialog's button, assert the text of
+`{ role: alertdialog }` or the `count` of both, and say so in `note`.
 
 A scenario holds no coordinates, no CSS selectors of its own and no refs. The agent turns a target into the
 tools' input: `role` and `name` as they are, `label` and `text` as `visibleText`, `testid` as

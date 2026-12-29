@@ -63,7 +63,7 @@ scenarios:
             input: scenario-${run}@example.test
           - actor: guest
             do: type the account's password
-            target: { label: t:mypageLogin.passwordPlaceholder }
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
             input: pw-${run}
           - actor: guest
             do: sign in
@@ -107,7 +107,7 @@ scenarios:
             input: 'nobody-${run}@example.test'
           - actor: guest
             do: type a password
-            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
             input: 'wrong-${run}'
           - actor: guest
             do: sign in
@@ -167,7 +167,7 @@ scenarios:
             input: 'not-an-email'
           - actor: guest
             do: type a password
-            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
             input: 'wrong-${run}'
       expect:
           - actor: guest
@@ -224,7 +224,7 @@ scenarios:
             input: scenario-${run}@example.test
           - actor: guest
             do: type the account's password
-            target: { label: t:mypageLogin.passwordPlaceholder }
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
             input: pw-${run}
           - actor: guest
             do: sign in
@@ -294,7 +294,7 @@ scenarios:
             path: /mypage/login/email
           - actor: guest
             do: type a password
-            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
             input: 'wrong-${run}'
           - actor: guest
             do: press the eye button in the password field
@@ -329,11 +329,11 @@ scenarios:
             input: 'nobody-${run}@example.test'
           - actor: guest
             do: type a password
-            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
             input: 'wrong-${run}'
           - actor: guest
             do: "press the keyboard's done key in the password field"
-            target: { label: 't:mypageLogin.passwordPlaceholder' }
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
       expect:
           - actor: guest
             target: { text: 't:mypageLogin.error' }
@@ -401,7 +401,7 @@ scenarios:
             input: scenario-${run}@example.test
           - actor: guest
             do: type the account's password
-            target: { label: t:mypageLogin.passwordPlaceholder }
+            target: { role: textbox, name: 't:mypageLogin.passwordLabel' }
             input: pw-${run}
           - actor: guest
             do: sign in
