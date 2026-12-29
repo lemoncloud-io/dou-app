@@ -7,7 +7,7 @@ import { useLocation } from 'react-router-dom';
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { FloatingButton, TextField } from '@chatic/design-system-components-mobile';
+import { FloatingButton, TextField, IconButton } from '@chatic/design-system-components-mobile';
 import { logger } from '@chatic/logger';
 
 import { KeyboardAwareLayout } from '../../../ui/layouts';
@@ -64,9 +64,11 @@ export const EmailLoginPage = () => {
         <KeyboardAwareLayout
             header={
                 <header className="flex items-center px-[6px]">
-                    <button aria-label={t('common.back')} onClick={() => navigate(-1)} className="rounded-full p-[9px]">
-                        <ChevronLeft size={26} strokeWidth={2} />
-                    </button>
+                    <IconButton
+                        onClick={() => navigate(-1)}
+                        label={t('common.back')}
+                        icon={<ChevronLeft size={26} strokeWidth={2} />}
+                    />
                 </header>
             }
             footer={

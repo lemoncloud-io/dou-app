@@ -5,7 +5,7 @@ screen:
     sources:
         - apps/web/src/app/features/account/pages/SignupEmailPage.tsx
         - apps/web/src/app/features/account/components/EmailInputPage.tsx
-        - apps/web/src/app/features/account/components/FloatingButton.tsx
+        - libs/design-system/components/mobile/src/button/FloatingButton.tsx
         - apps/web/src/app/utils/verification.ts
     docs: apps/web/docs/feature/account/README.md
     not_applicable:

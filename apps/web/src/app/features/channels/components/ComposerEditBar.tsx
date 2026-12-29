@@ -3,6 +3,7 @@ import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
+import { IconButton } from '@chatic/design-system-components-mobile';
 
 export interface ComposerEditState {
     targetId: string;
@@ -62,15 +63,14 @@ export const ComposerEditBar = ({ edit, inputRef }: ComposerEditBarProps) => {
                     </span>
                 </span>
             </div>
-            <button
-                type="button"
+            <IconButton
                 onClick={edit.onCancel}
                 disabled={edit.isSaving}
-                aria-label={t('chat.room.editCancel')}
-                className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground disabled:opacity-50"
-            >
-                <X size={16} />
-            </button>
+                label={t('chat.room.editCancel')}
+                icon={<X size={16} />}
+                size={28}
+                className="text-muted-foreground"
+            />
         </div>
     );
 };

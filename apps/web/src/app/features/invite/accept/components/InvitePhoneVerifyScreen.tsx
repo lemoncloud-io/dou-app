@@ -2,7 +2,7 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import { ChevronLeft } from 'lucide-react';
 
-import { Button } from '@chatic/design-system-components-mobile';
+import { Button, IconButton } from '@chatic/design-system-components-mobile';
 import {
     Dialog,
     DialogContent,
@@ -40,14 +40,11 @@ export const InvitePhoneVerifyScreen = ({ last4, fields, submit, onBack }: Invit
 
                 <div className="flex h-full min-w-0 flex-col pt-safe-top">
                     <div className="flex h-14 shrink-0 items-center gap-1 px-2">
-                        <button
-                            type="button"
+                        <IconButton
                             onClick={onBack}
-                            className="flex size-11 items-center justify-center"
-                            aria-label={t('common.back')}
-                        >
-                            <ChevronLeft size={24} strokeWidth={2} />
-                        </button>
+                            label={t('common.back')}
+                            icon={<ChevronLeft size={24} strokeWidth={2} />}
+                        />
                         <span className="text-[13px] text-description">
                             {t('inviteAcceptVerify.progress', { step: STEP, total: STEPS })}
                         </span>

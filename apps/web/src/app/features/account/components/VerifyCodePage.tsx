@@ -1,4 +1,5 @@
 import { ChevronLeft, HelpCircle, Loader2, X } from 'lucide-react';
+import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,7 +9,6 @@ import { KeyboardAwareLayout } from '../../../ui/layouts';
 import { VerificationCodeInput } from '../../../ui/components/VerificationCodeInput';
 import { formatCountdown, VERIFICATION_CODE_LENGTH, VERIFICATION_TIMER_SECONDS } from '../../../utils';
 import { DouLogo } from './DouLogo';
-import { FloatingButton } from './FloatingButton';
 
 interface VerifyCodePageProps {
     translationPrefix: string;
@@ -79,9 +79,11 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
         <KeyboardAwareLayout
             header={
                 <header className="flex items-center px-[6px]">
-                    <button aria-label={t('common.back')} onClick={() => navigate(-1)} className="rounded-full p-[9px]">
-                        <ChevronLeft size={26} strokeWidth={2} />
-                    </button>
+                    <IconButton
+                        onClick={() => navigate(-1)}
+                        label={t('common.back')}
+                        icon={<ChevronLeft size={26} strokeWidth={2} />}
+                    />
                 </header>
             }
             footer={

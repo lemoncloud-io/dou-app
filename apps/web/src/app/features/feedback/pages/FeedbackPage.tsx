@@ -6,7 +6,13 @@ import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
 import { prepareImage, REPORT_PHOTO } from '@chatic/host-web-browser';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
-import { FloatingButton, PhotoAttachField, TextField, Textarea } from '@chatic/design-system-components-mobile';
+import {
+    FloatingButton,
+    PhotoAttachField,
+    TextField,
+    Textarea,
+    IconButton,
+} from '@chatic/design-system-components-mobile';
 import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import { IconBack } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -79,14 +85,11 @@ export const FeedbackPage = () => {
                 <ModalTopBar
                     title={t('feedback.title')}
                     leftSlot={
-                        <button
-                            type="button"
+                        <IconButton
                             onClick={() => navigate(-1)}
-                            aria-label={t('common.back')}
-                            className="flex h-11 w-11 items-center justify-center"
-                        >
-                            <IconBack className="size-[26px] text-foreground" />
-                        </button>
+                            label={t('common.back')}
+                            icon={<IconBack className="size-[26px] text-foreground" />}
+                        />
                     }
                 />
             }

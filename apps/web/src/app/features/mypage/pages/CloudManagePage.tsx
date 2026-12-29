@@ -86,15 +86,17 @@ export const CloudManagePage = () => {
                 )}
                 {!banner && (
                     <div className="px-4 py-2">
-                        <button
-                            type="button"
+                        <Button
+                            variant="outline"
+                            size="lg"
+                            fullWidth
                             onClick={requestAddCloud}
-                            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full border border-input-border px-[25px] text-[16px] font-semibold tracking-[-0.08px] text-foreground active:bg-muted/50"
+                            icon={<IconPlus className="size-6" />}
+                            className="gap-2 active:bg-muted/50"
                         >
-                            <IconPlus className="size-6" />
                             {t('mypage.cloudManage.addCloud')}
-                            {figure && <span className="text-[16px] font-semibold text-foreground">{figure}</span>}
-                        </button>
+                            {figure && <span>{figure}</span>}
+                        </Button>
                     </div>
                 )}
             </div>

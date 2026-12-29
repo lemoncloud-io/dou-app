@@ -86,6 +86,7 @@ jest.mock('@chatic/runtime-react', () =>
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 
 jest.mock('@chatic/design-system-components-mobile', () => ({
+    IconButton: jest.requireActual('@chatic/design-system-components-mobile').IconButton,
     ComposerLockButton: ({ onClick, label }: any) => <button aria-label={label} onClick={onClick} />,
     MessageInput: ({ placeholder, disabled, onSend, value, onChange, inputRef, sendReady, leadingSlot }: any) => (
         <div data-testid="composer" data-disabled={String(!!disabled)}>
