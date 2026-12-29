@@ -4,6 +4,7 @@ import { logger } from '@chatic/logger';
 
 import { shellCapabilities } from '../../../bridge/shellCapabilities';
 import { recordAppIconChange } from '../../../runtime/telemetry/appIcon';
+import { useAppIconStore } from '../stores/useAppIconStore';
 import { isDefaultAppIcon, useAppIcon } from './useAppIcon';
 
 jest.mock('react-i18next', () => ({
@@ -42,6 +43,7 @@ const reportShell = (supportedWebMessages: string[]) =>
 
 beforeEach(() => {
     jest.clearAllMocks();
+    useAppIconStore.setState(useAppIconStore.getInitialState(), true);
     reportShell(['FetchAppIcon']);
 });
 
@@ -196,5 +198,23 @@ describe('useAppIcon — what the shell says it supports', () => {
         expect(result.current.availableIcons).toEqual([{ id: 'alt', label: 'Alt Icon' }]);
         expect(mockAppIcon.current).toHaveBeenCalledTimes(1);
         expect(mockAppIcon.options).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('useAppIcon — a screen opened again', () => {
+    it('knows the icon status on its first render, before the shell answers again', async () => {
+        mockIsNative.mockReturnValue(true);
+        mockFrame();
+        const first = renderHook(() => useAppIcon());
+        await waitFor(() => expect(first.result.current.isSupported).toBe(true));
+        first.unmount();
+
+        mockAppIcon.current.mockReturnValue(new Promise(() => undefined));
+        mockAppIcon.options.mockReturnValue(new Promise(() => undefined));
+        const again = renderHook(() => useAppIcon());
+
+        expect(again.result.current.isSupported).toBe(true);
+        expect(again.result.current.currentIcon).toBe('alt');
+        expect(again.result.current.availableIcons).toEqual([{ id: 'alt', label: 'Alt Icon' }]);
     });
 });
