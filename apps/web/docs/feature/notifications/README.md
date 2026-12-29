@@ -204,7 +204,7 @@ not:
   mode);
 - three empty states — nothing at all (no filter row, no "Select"), an empty tab (named), and nothing
   unread under "Unread only" (with "Show all notifications");
-- **the title steps down once the list scrolls** — "Notifications" goes from 28px to 20px (eased,
+- **the title steps down once the list scrolls** — "Notifications" goes from 24px to 20px (eased,
   none under reduced motion) and back at the top, so the header reads as a bar rather than a heading
   over the rows. Only the type changes: the header keeps its height. A header that shrank would hand
   its height to the list, and a list only just long enough to scroll would then fit, snap back to the

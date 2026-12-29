@@ -50,7 +50,6 @@ const KEPT: Record<string, [count: number, reason: string]> = {
     'apps/web/src/app/features/subscription/pages/SubscriptionConfirmPage.tsx': [3, VEIL],
     'libs/design-system/patterns/mobile/src/error/GlobalLoader.tsx': [5, VEIL],
     'apps/web/src/app/features/mypage/components/SocialProviderIcons.tsx': [4, BRAND],
-    'apps/web/src/app/features/mypage/pages/LoginPage.tsx': [9, BRAND],
     'apps/web/src/app/features/miniapps/components/MiniAppParts.tsx': [8, IDENTITY],
     'libs/design-system/components/mobile/src/avatar/CloudAvatar.tsx': [9, IDENTITY],
     'libs/design-system/assets/src/icons/FileKindIcons.tsx': [1, IDENTITY],

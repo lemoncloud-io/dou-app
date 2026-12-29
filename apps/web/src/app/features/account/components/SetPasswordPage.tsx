@@ -59,9 +59,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
         >
             <div className="px-4">
                 <div className="mb-8 mt-6">
-                    <h1 className="text-[22px] font-bold leading-[1.35] tracking-[0.11px]">
-                        {t(`${translationPrefix}.passwordTitle`)}
-                    </h1>
+                    <h1 className="text-display font-bold">{t(`${translationPrefix}.passwordTitle`)}</h1>
                     <p className="mt-[6px] text-body font-medium leading-[1.45] tracking-[-0.24px] text-muted-foreground">
                         {t(`${translationPrefix}.passwordDescription`)}
                     </p>

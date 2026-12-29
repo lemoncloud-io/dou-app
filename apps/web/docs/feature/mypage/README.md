@@ -327,7 +327,7 @@ local storage, so another device of the same person starts with it off.
 **The header.** `/mypage` is its own scrollport, so its header is `sticky` and carries the safe-area
 inset itself — padding on the container would scroll away with the cards and leave them passing
 under the status bar. Once the cards move, `useScrollChrome` flips `scrolled`: the header's hairline
-appears and the title steps from 22px to 20px, as home's divider and the notifications inbox's title
+appears and the title steps from 24px to 20px, as home's divider and the notifications inbox's title
 do, so the three tabs behave alike. The border is always drawn and only changes colour, and the 36px
 gear sets the bar's height, so neither change moves the cards by a pixel. Both transitions stop
 under reduced motion.

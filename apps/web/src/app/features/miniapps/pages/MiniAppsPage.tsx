@@ -44,7 +44,7 @@ export const MiniAppsPage = () => {
     return (
         <div className="flex h-screen flex-col overflow-hidden bg-background">
             <header className="flex min-h-[calc(var(--safe-top,0px)+4rem)] shrink-0 items-center justify-between px-4 pb-2 pt-[calc(var(--safe-top,0px)+0.5rem)]">
-                <h1 className="text-[28px] font-bold leading-[25px] tracking-[-0.5px] text-brand dark:text-foreground">
+                <h1 className="text-display font-bold leading-[25px] tracking-[-0.5px] text-brand dark:text-foreground">
                     {t('miniApps.title')}
                 </h1>
                 {isOwner && (

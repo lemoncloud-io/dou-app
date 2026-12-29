@@ -1,11 +1,11 @@
-import { Loader2, Mail, MonitorSmartphone, Smartphone } from 'lucide-react';
+import { Mail, MonitorSmartphone, Smartphone } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { cn } from '@chatic/design-system-primitives';
-import { BrandMark } from '@chatic/design-system-components-mobile';
+import { BrandMark, Button } from '@chatic/design-system-components-mobile';
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
@@ -126,35 +126,33 @@ const ClassicLoginPage = () => {
 
                 {offersSocial && (
                     <div className="flex flex-col gap-3">
-                        <button
+                        <Button
+                            variant="outline"
+                            size="lg"
+                            fullWidth
                             onClick={() => handleOAuthLogin('google')}
                             data-testid="login-google"
                             disabled={isLoading}
                             aria-busy={isLoading && activeProvider === 'google'}
-                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-border bg-white py-[14px] text-callout font-medium text-[#222325] disabled:opacity-50 dark:border-[#3A3A3A] dark:bg-[#1C1C1E] dark:text-white"
+                            loading={isLoading && activeProvider === 'google'}
+                            icon={<GoogleIcon />}
                         >
-                            {isLoading && activeProvider === 'google' ? (
-                                <Loader2 size={20} className="animate-spin" />
-                            ) : (
-                                <GoogleIcon />
-                            )}
                             {t('mypageLogin.continueWithGoogle')}
-                        </button>
+                        </Button>
 
                         {offersApple && (
-                            <button
+                            <Button
+                                tone="black"
+                                size="lg"
+                                fullWidth
                                 onClick={() => handleOAuthLogin('apple')}
                                 disabled={isLoading}
                                 aria-busy={isLoading && activeProvider === 'apple'}
-                                className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#222325] py-[14px] text-callout font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[#222325]"
+                                loading={isLoading && activeProvider === 'apple'}
+                                icon={<AppleIcon />}
                             >
-                                {isLoading && activeProvider === 'apple' ? (
-                                    <Loader2 size={20} className="animate-spin" />
-                                ) : (
-                                    <AppleIcon />
-                                )}
                                 {t('mypageLogin.continueWithApple')}
-                            </button>
+                            </Button>
                         )}
                     </div>
                 )}
@@ -172,38 +170,44 @@ const ClassicLoginPage = () => {
                         {offersSocial ? t('mypageLogin.socialFirstNotice') : t('mypageLogin.socialFirstNoticeBrowser')}
                     </p>
 
-                    <button
+                    <Button
+                        variant="outline"
+                        size="lg"
+                        fullWidth
                         onClick={() => setIsPhoneOpen(true)}
                         disabled={isLoading}
                         data-testid="login-phone"
-                        className="flex w-full items-center justify-center gap-3 rounded-2xl border border-border bg-transparent py-[14px] text-callout font-medium text-foreground disabled:opacity-50"
+                        icon={<Smartphone size={20} aria-hidden />}
                     >
-                        <Smartphone size={20} aria-hidden />
                         {t('mypageLogin.continueWithPhone')}
-                    </button>
+                    </Button>
 
                     {emailLoginEnabled && (
-                        <button
+                        <Button
+                            variant="outline"
+                            size="lg"
+                            fullWidth
                             onClick={() => navigate(ROUTES.mypage.loginEmail, { state: location.state })}
                             disabled={isLoading}
                             data-testid="login-email"
-                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-border bg-transparent py-[14px] text-callout font-medium text-foreground disabled:opacity-50"
+                            icon={<Mail size={20} aria-hidden />}
                         >
-                            <Mail size={20} aria-hidden />
                             {t('mypageLogin.continueWithEmail')}
-                        </button>
+                        </Button>
                     )}
 
                     {pairingEnabled && (
-                        <button
+                        <Button
+                            variant="outline"
+                            size="lg"
+                            fullWidth
                             onClick={() => navigate(ROUTES.mypage.pairing.code, { state: location.state })}
                             disabled={isLoading}
                             data-testid="login-pairing"
-                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-border bg-transparent py-[14px] text-callout font-medium text-foreground disabled:opacity-50"
+                            icon={<MonitorSmartphone size={20} aria-hidden />}
                         >
-                            <MonitorSmartphone size={20} aria-hidden />
                             {t('pairing.entry.login')}
-                        </button>
+                        </Button>
                     )}
                 </div>
 

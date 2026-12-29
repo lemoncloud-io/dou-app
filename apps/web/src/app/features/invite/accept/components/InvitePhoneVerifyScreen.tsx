@@ -65,7 +65,7 @@ export const InvitePhoneVerifyScreen = ({ last4, fields, submit, onBack }: Invit
 
                     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pt-7">
                         <div className="flex flex-col gap-2 px-5">
-                            <h2 className="break-keep text-[22px] font-bold leading-[30px] text-foreground">
+                            <h2 className="break-keep text-display font-bold text-foreground">
                                 {t('inviteAcceptVerify.title')}
                             </h2>
                             {last4 && (

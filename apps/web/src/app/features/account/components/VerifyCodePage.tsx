@@ -100,9 +100,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
 
                 <div className="flex w-full flex-col gap-[22px]">
                     <div className="flex flex-col gap-[6px] px-4">
-                        <h1 className="text-[22px] font-bold leading-[1.35] tracking-[0.11px]">
-                            {t(`${translationPrefix}.verificationTitle`)}
-                        </h1>
+                        <h1 className="text-display font-bold">{t(`${translationPrefix}.verificationTitle`)}</h1>
                         <p className="text-body font-medium leading-[1.45] tracking-[-0.24px] text-muted-foreground">
                             {t(`${translationPrefix}.verificationDescription`)}
                         </p>

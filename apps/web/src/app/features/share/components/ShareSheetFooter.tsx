@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { IconSpinner } from '@chatic/design-system-assets/icons';
+import { Button } from '@chatic/design-system-components-mobile';
 
 interface ShareSheetFooterProps {
     value: string;
@@ -34,15 +35,15 @@ export const ShareSheetFooter = ({
             disabled={isSending}
             className="w-full resize-none rounded-2xl bg-muted px-4 py-3 text-callout text-foreground placeholder:text-placeholder focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
         />
-        <button
-            type="button"
+        <Button
+            size="lg"
+            fullWidth
             onClick={onSend}
             disabled={!canSend}
             aria-busy={isSending}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-body font-semibold text-primary-foreground disabled:opacity-40"
+            icon={isSending && <IconSpinner className="size-5 animate-spin" />}
         >
-            {isSending && <IconSpinner className="size-5 animate-spin" />}
             {sendLabel}
-        </button>
+        </Button>
     </div>
 );

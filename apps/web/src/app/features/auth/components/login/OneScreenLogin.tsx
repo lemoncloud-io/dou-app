@@ -48,9 +48,7 @@ export const OneScreenLogin = () => {
 
             <div className="flex flex-1 flex-col overflow-y-auto overscroll-none px-6 pb-safe-bottom">
                 <div className="flex flex-col gap-2.5 pt-6">
-                    <h1 className="text-[26px] font-bold leading-[35px] text-foreground">
-                        {t('oneScreenLogin.title')}
-                    </h1>
+                    <h1 className="text-display font-bold text-foreground">{t('oneScreenLogin.title')}</h1>
                     <p className="break-keep text-callout leading-[23px] text-muted-foreground">
                         {t('oneScreenLogin.subtitle')}
                     </p>
