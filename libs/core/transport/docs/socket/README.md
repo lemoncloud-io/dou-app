@@ -284,16 +284,17 @@ splits the 499 share by cause. See the next section.
 own `close` event, which every close goes through, so `bindCloseDiagnostics` subscribes to it per slot
 and keeps the last one on the slot's entry, named by `classifySocketClose` (`utils/closeReason.ts`):
 
-| `closeReason`     | What closed it                                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------------------------- |
-| `pong_timeout`    | the SDK keep-alive: a ping every 30 s, closed after two missed 10 s timeouts                          |
-| `wake_recovery`   | the foreground kick recycling a slot that was not verified                                            |
-| `wake_probe`      | the foreground liveness probe recycling a slot that read verified but did not answer                  |
-| `service_restart` | the SDK reconnect controller's `restart()`, which its connection rotation calls (about every 100 min) |
-| `destroyed`       | the app tore the slot down — a cloud switch, a logout, a rebind                                       |
-| `server`          | the far end closed with a close frame                                                                 |
-| `transport`       | the connection ended without one (network lost, the OS killed the socket), or no close was seen       |
-| `other`           | this client closed it for a reason not above                                                          |
+| `closeReason`      | What closed it                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `pong_timeout`     | the SDK keep-alive: a ping every 30 s, closed after two missed 10 s timeouts                          |
+| `wake_recovery`    | the foreground kick recycling a slot that was not verified                                            |
+| `wake_probe`       | the foreground liveness probe recycling a slot that read verified but did not answer                  |
+| `identity_changed` | the app dropping a connection that was still verifying the previous identity                          |
+| `service_restart`  | the SDK reconnect controller's `restart()`, which its connection rotation calls (about every 100 min) |
+| `destroyed`        | the app tore the slot down — a cloud switch, a logout, a rebind                                       |
+| `server`           | the far end closed with a close frame                                                                 |
+| `transport`        | the connection ended without one (network lost, the OS killed the socket), or no close was seen       |
+| `other`            | this client closed it for a reason not above                                                          |
 
 - **Local or remote.** The transport emits the same event for both. A known reason string names the
   close outright. For the rest, a close this client asked for passes through `closing` first and a

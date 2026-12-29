@@ -1,9 +1,28 @@
-import { msUntilExpiration, msUntilTokenExpiry } from './expiry';
+import { msUntilExpiration, msUntilTokenExpiry, readTokenClaims } from './expiry';
 
 const NOW = Date.UTC(2026, 10, 11, 12, 0, 0);
 
 const jwt = (claims: Record<string, unknown>) =>
     `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`;
+
+describe('readTokenClaims', () => {
+    it('reads the claims of a signed token', () => {
+        expect(readTokenClaims(jwt({ typ: 'delegation', role: 'member' }))).toEqual({
+            typ: 'delegation',
+            role: 'member',
+        });
+    });
+
+    it('answers null for what carries no claims object', () => {
+        const withPayload = (payload: string) => `header.${Buffer.from(payload).toString('base64url')}.signature`;
+
+        expect(readTokenClaims('')).toBeNull();
+        expect(readTokenClaims(undefined)).toBeNull();
+        expect(readTokenClaims('signed.jwt')).toBeNull();
+        expect(readTokenClaims(withPayload('null'))).toBeNull();
+        expect(readTokenClaims(withPayload('"text"'))).toBeNull();
+    });
+});
 
 describe('msUntilTokenExpiry', () => {
     it("reads the payload's `exp`, in seconds, as milliseconds from now", () => {

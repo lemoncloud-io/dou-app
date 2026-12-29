@@ -225,7 +225,9 @@ uid the account has there, and so does the cursor.
 
 Beside it, at most once every ten minutes and on its first delta, the loop re-reads the cloud's
 place list (`user.mysite`): a room is listed under its place, so a list that never learned a new
-place would hide that place's rooms. A failed place read is retried on the next delta.
+place would hide that place's rooms. A failed place read is retried on the next delta. The ten minutes
+are counted per user: when a guest's cloud is re-verified as its owner, the guest's empty list does not
+delay the owner's.
 
 Nothing else. Not `user.profile`, not the profile delta, not per-room targets, and not chat bodies —
 a room is read when it is opened, and opening it makes its cloud the active one. The `chat.sync`

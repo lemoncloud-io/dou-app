@@ -71,6 +71,9 @@ describe('classifySocketClose', () => {
             'wake_recovery'
         );
         expect(classifySocketClose({ code: 1000, reason: 'wake-probe', wasClean: true }, false)).toBe('wake_probe');
+        expect(classifySocketClose({ code: 1000, reason: 'identity-changed', wasClean: true }, true)).toBe(
+            'identity_changed'
+        );
     });
 
     it('reads any other local close as other, whatever its code', () => {

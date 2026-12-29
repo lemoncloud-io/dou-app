@@ -30,6 +30,7 @@ interface ReceiveLoop {
     scheduled: BackgroundReceiveTrigger | null;
     receivedAt: number;
     placeRefreshedAt: number;
+    placeRefreshedFor: string | null;
     failing: boolean;
     unsubscribes: Array<() => void>;
 }
@@ -95,6 +96,7 @@ export class BackgroundReceiver {
             scheduled: null,
             receivedAt: 0,
             placeRefreshedAt: 0,
+            placeRefreshedFor: null,
             failing: false,
             unsubscribes: [],
         };
@@ -143,6 +145,7 @@ export class BackgroundReceiver {
             const now = this.now();
             loop.receivedAt = now;
             loop.placeRefreshedAt = now;
+            loop.placeRefreshedFor = this.getUid(loop.key);
             return;
         }
         loop.timer = setInterval(() => {
@@ -197,8 +200,8 @@ export class BackgroundReceiver {
             const repositories = this.getRepositories(cid);
             const places =
                 trigger === 'kick'
-                    ? this.readPlaces(loop, repositories)
-                    : (this.refreshPlaces(loop, repositories), null);
+                    ? this.readPlaces(loop, repositories, uid)
+                    : (this.refreshPlaces(loop, repositories, uid), null);
             const since = await repositories.syncMeta.getSyncedAt(kind);
             if (!this.isLive(loop)) return;
             const { syncedAt, removedCount } = await repositories.channel.syncChannels(since);
@@ -223,18 +226,20 @@ export class BackgroundReceiver {
         }
     }
 
-    private refreshPlaces(loop: ReceiveLoop, repositories: BackgroundReceiveRepositories): void {
-        if (this.now() - loop.placeRefreshedAt < this.placeRefreshMs) return;
-        void this.readPlaces(loop, repositories);
+    private refreshPlaces(loop: ReceiveLoop, repositories: BackgroundReceiveRepositories, uid: string): void {
+        const isRecent = this.now() - loop.placeRefreshedAt < this.placeRefreshMs;
+        if (isRecent && loop.placeRefreshedFor === uid) return;
+        void this.readPlaces(loop, repositories, uid);
     }
 
-    private readPlaces(loop: ReceiveLoop, repositories: BackgroundReceiveRepositories): Promise<boolean> {
+    private readPlaces(loop: ReceiveLoop, repositories: BackgroundReceiveRepositories, uid: string): Promise<boolean> {
         loop.placeRefreshedAt = this.now();
+        loop.placeRefreshedFor = uid;
         return Promise.resolve()
             .then(() => repositories.place.refreshList())
             .then(() => true)
             .catch(error => {
-                loop.placeRefreshedAt = 0;
+                if (loop.placeRefreshedFor === uid) loop.placeRefreshedAt = 0;
                 logger.warn('SYNC', '[BackgroundReceiver] place refresh failed', { error, data: { cid: loop.key } });
                 return false;
             });

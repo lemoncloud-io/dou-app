@@ -21,7 +21,7 @@ export {
 export type { IRawSlot, ISessionStores, SessionKey, SessionStoragePorts } from './store/ports';
 export type { StorageLike } from './store/jsonSlot';
 
-export { msUntilExpiration } from './store/expiry';
+export { msUntilExpiration, readTokenClaims } from './store/expiry';
 export { credentialFreshness } from './store/credentialFreshness';
 export type { ICredentialFreshness } from './store/credentialFreshness';
 export * from './scope';

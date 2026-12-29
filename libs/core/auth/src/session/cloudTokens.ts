@@ -62,7 +62,7 @@ const roleOfCloudToken = (token: UserTokenView): unknown => {
     return view.userRole ?? view.$user?.userRole;
 };
 
-const assertSameCloudIdentity = (cloudId: string, cloudToken: UserTokenView): void => {
+const assertSameCloudIdentity = (cloudId: string, cloudToken: UserTokenView, issuedFor: string | null): void => {
     const recordedUid = cloudStore.getCloudIdentity(cloudId)?.uid;
     const issuedUid = uidOfCloudToken(cloudToken);
     if (!recordedUid || !issuedUid || recordedUid === issuedUid) return;
@@ -70,7 +70,7 @@ const assertSameCloudIdentity = (cloudId: string, cloudToken: UserTokenView): vo
     logger.error('SESSION', '[cloudTokens] cloud re-issue named a different user — refused', {
         data: { cloudId, recordedUid, issuedUid },
     });
-    refusals.set(cloudId, { recordedUid, issuedUid });
+    refusals.set(cloudId, { recordedUid, issuedUid, issuedFor });
     throw new CloudIdentityChangedError(cloudId, recordedUid, issuedUid);
 };
 
@@ -88,7 +88,7 @@ export const forgetExchangesInFlight = (): void => {
     exchangesInFlight.clear();
 };
 
-const refusals = new Map<string, { recordedUid: string; issuedUid: string }>();
+const refusals = new Map<string, { recordedUid: string; issuedUid: string; issuedFor: string | null }>();
 
 export const resetCloudIdentityRefusals = (): void => {
     refusals.clear();
@@ -97,24 +97,32 @@ export const resetCloudIdentityRefusals = (): void => {
 const throwIfRefusedBefore = (cloudId: string): void => {
     const refusal = refusals.get(cloudId);
     if (!refusal) return;
-    if (cloudStore.getCloudIdentity(cloudId)?.uid !== refusal.recordedUid) {
+    const isSameQuestion =
+        cloudStore.getCloudIdentity(cloudId)?.uid === refusal.recordedUid &&
+        getUidInCloud(RELAY_CLOUD_ID) === refusal.issuedFor;
+    if (!isSameQuestion) {
         refusals.delete(cloudId);
         return;
     }
     throw new CloudIdentityChangedError(cloudId, refusal.recordedUid, refusal.issuedUid);
 };
 
+const lastAskedAs = new Map<string, string | null>();
+
+export const lastAskedAsOf = (cloudId: string): string | null | undefined => lastAskedAs.get(cloudId);
+
 const exchange = async (cloudId: string): Promise<IssuedCloudTokens> => {
+    const issuedFor = getUidInCloud(RELAY_CLOUD_ID);
+    lastAskedAs.set(cloudId, issuedFor);
     throwIfRefusedBefore(cloudId);
     const generation = forgetGeneration;
-    const issuedFor = getUidInCloud(RELAY_CLOUD_ID);
     const delegationToken = await withDelegateRefusal(cloudId, () => authRepository().delegateCloud(cloudId));
     const cloudToken = await authRepository().exchangeToken({
         baseURL: delegationToken.backend as string,
         body: { delegationToken: delegationToken.delegationToken },
     });
     if (generation !== forgetGeneration) throw new CloudSessionsForgottenError(cloudId);
-    assertSameCloudIdentity(cloudId, cloudToken);
+    assertSameCloudIdentity(cloudId, cloudToken, issuedFor);
 
     cloudStore.setCachedCloudTokens(cloudId, { delegationToken, cloudToken });
     recordCloudIdentity(cloudId, cloudToken);

@@ -97,8 +97,9 @@ replacing the tab's identity with the approver's is what it is for, and a guest 
 account ends its paired clouds the same way.
 
 A refusal is remembered for the page life and answered without a round trip while the recorded uid is
-still the one it was refused over. The server's answer does not change until something on the device
-moves that uid, and without the memo every renewal tick and background retry would repeat the
+still the one it was refused over and the same relay user is signed in. The server's answer does not
+change until one of those moves (`delegate-cloud` answers for the relay user, so a guest's refusal says
+nothing about the owner who signs in next), and without the memo every renewal tick and background retry would repeat the
 `delegate-cloud` and `exchange-token` calls.
 
 What `delegate-cloud` picks was measured on dev. A signed-in account that accepted an invite, and a

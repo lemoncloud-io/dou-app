@@ -408,7 +408,7 @@ screens add: `chat_room_sync`'s feed phase includes the cache write, `chat_send`
 A 499 is chatic-sockets-lib rejecting every in-flight and queued request at once as a socket closes,
 so the outcome alone says only that some socket closed. `close_reason` names the close, as
 `libs/runtime/core` reads it from the SDK transport (its socket doc lists the values and how each is
-told apart): `pong_timeout`, `wake_recovery`, `wake_probe`, `service_restart`, `destroyed`, `server`,
+told apart): `pong_timeout`, `wake_recovery`, `wake_probe`, `identity_changed`, `service_restart`, `destroyed`, `server`,
 `transport`, `other`.
 
 **An attribute on the failed request, not a trace of its own.** The question is which cause makes up
@@ -437,6 +437,9 @@ compare from the release date on. A week of sampled runs is the first useful rea
   idle slot recycled for nothing (a background cloud, typically) and the margin of the probes that did
   answer are in the `[recoverUnverifiedSockets] probed` log line, one per resume, with each probe's
   outcome and round trip.
+- **`identity_changed`** is a connection dropped at sign-in because it was still verifying the previous
+  identity or token: at a sign-in, or when a token was renewed during a handshake. A steady share means
+  handshakes are not finishing.
 - **`wake_recovery`** is the foreground kick recycling a slot that was not verified. A request should
   rarely be in flight on such a slot; a steady share means something sends before the slot verifies.
   On a cold start the phone's first foreground report used to kick the boot's own connect as well;

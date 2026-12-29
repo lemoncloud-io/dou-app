@@ -371,6 +371,24 @@ describe('BackgroundReceiver', () => {
         expect(graphs.has(A)).toBe(false);
     });
 
+    it('reads the places again when the cloud is re-verified as another user inside the ten minutes', async () => {
+        uids.set(A, 'guest');
+        await startWithBackgroundA();
+        const { refreshList } = graphOf(A).place;
+        expect(refreshList).toHaveBeenCalledTimes(1);
+
+        uids.set(A, 'owner');
+        socket.verify(A, false);
+        socket.verify(A);
+        await flush();
+        expect(refreshList).toHaveBeenCalledTimes(2);
+
+        socket.verify(A, false);
+        socket.verify(A);
+        await flush();
+        expect(refreshList).toHaveBeenCalledTimes(2);
+    });
+
     it('leaves the cursor alone when the account changed while the delta was on its way', async () => {
         socket.bind(RELAY);
         socket.activate(RELAY);

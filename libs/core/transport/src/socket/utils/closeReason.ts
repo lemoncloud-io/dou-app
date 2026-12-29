@@ -5,12 +5,14 @@ export type SocketCloseReason =
     | 'service_restart'
     | 'destroyed'
     | 'server'
+    | 'identity_changed'
     | 'transport'
     | 'other';
 
 export const APP_CLOSE_REASON = {
     wakeRecovery: 'wake-recovery',
     wakeProbe: 'wake-probe',
+    identityChanged: 'identity-changed',
 } as const;
 
 const KNOWN_REASONS: Record<string, SocketCloseReason> = {
@@ -18,6 +20,7 @@ const KNOWN_REASONS: Record<string, SocketCloseReason> = {
     'service-restart': 'service_restart',
     [APP_CLOSE_REASON.wakeRecovery]: 'wake_recovery',
     [APP_CLOSE_REASON.wakeProbe]: 'wake_probe',
+    [APP_CLOSE_REASON.identityChanged]: 'identity_changed',
 };
 
 export interface SocketCloseEvent {
