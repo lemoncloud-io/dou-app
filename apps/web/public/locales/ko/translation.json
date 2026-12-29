@@ -927,6 +927,7 @@
                 "attach": "연동",
                 "mobileOnly": "휴대폰 앱에서 연동 가능",
                 "otherSocial": "{{provider}}과 함께 연동할 수 없음",
+                "registeredSocial": "이미 소셜 계정으로 로그인하는 계정이에요",
                 "failed": "연동하지 못했어요. 잠시 뒤에 다시 해 주세요."
             },
             "attach": {

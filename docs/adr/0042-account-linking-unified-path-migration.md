@@ -150,6 +150,12 @@ already handles an empty `$token` as a linking-only no-op, so the session layer 
 - Drop the `SOCIAL_LINK_ENABLED` (`features/mypage/flags.ts:29`) precondition.
 - **Retire the localStorage guess (`chatic-linked-social-providers`)** and switch the display to `link$`. If
   `link$` cannot be read, do not assert a state — collapse the section. That is better than showing a wrong state.
+    > **Amended (2026-12-29):** the sign-in methods screen that replaced this section no longer collapses. The
+    > server omits `link$` for an account with nothing linked, so collapsing left that account no way to link.
+    > Once the profile has loaded without `link$`, the screen lists every method with its link button, still
+    > asserts no state, and leaves the refusal to the server (§5). One case the server
+    > does not refuse is not offered: an account registered through a social account gets no button for a
+    > second one. Contact invite (§6) is unchanged.
 - Add a place for phone linking (`mode: 'link'`, the two-step flow of §4).
 - Move the `attachSocial` call to `linkAccount({ type: 'social', mode: 'link' })`. The native-bridge-only
   restriction (the `isNative()` guard at `useSocialLinks.ts:94`) stays.

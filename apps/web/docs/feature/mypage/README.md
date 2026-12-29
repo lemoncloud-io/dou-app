@@ -175,11 +175,17 @@ server keeps no record of which one this session used.
 or not. Attaching opens `SignInAttachSheet` before anything happens, because an attached method cannot
 be removed; it then shows either what now signs in, or that the method already belongs to another DoU
 account, with "leave it" and a switch that goes through the logout dialog. An account holds one social
-method, so with Google attached the Apple row says so and has no button. A browser cannot sign in with
-Google or Apple, so those rows say the phone app adds them. The phone goes through the code sheet in
-link mode, which shows its own error when the number belongs to another account; the blocked sheet is
-reached by Google and Apple. The page sends anyone without an account, or with the flag off, back to My
-page. With the flag on, the old block in account info is hidden.
+method, so with Google attached the Apple row says so and has no button. When the loaded profile carries
+no `link$`, every row but the method the account was registered with keeps its Link button but does not
+say "not linked": the server omits `link$` both for an account with nothing attached and for an older
+account it never filled in, and its answer to the attach decides. An account registered through a social
+account (`account$.stereo`) is never offered a second one, because without `link$` the server would
+accept it and it cannot be undone; one registered by phone shows its phone as linked. Until the profile
+has answered the list is not drawn, and it is read again after a method is attached. A browser cannot
+sign in with Google or Apple, so those rows say the phone app adds them. The phone goes through the code
+sheet in link mode, which shows its own error when the number belongs to another account; the blocked
+sheet is reached by Google and Apple. The page sends anyone without an account, or with the flag off,
+back to My page. With the flag on, the old block in account info is hidden.
 
 **Logout.** `AccountLogoutDialog` replaces the confirm and the separate pairing dialog. It lists what
 stays (chats and clouds after signing back in, the clouds joined without signing in) and how many devices

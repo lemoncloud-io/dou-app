@@ -927,6 +927,7 @@
                 "attach": "Link",
                 "mobileOnly": "You can link it in the phone app",
                 "otherSocial": "Can't link alongside {{provider}}",
+                "registeredSocial": "This account already signs in with a social account",
                 "failed": "Couldn't link it. Please try again in a moment."
             },
             "attach": {
