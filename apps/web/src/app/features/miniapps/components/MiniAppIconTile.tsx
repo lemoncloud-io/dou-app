@@ -63,7 +63,7 @@ export const MiniAppGridTile = ({ tileId, name, iconSource, badge, status, disab
                         className={cn(
                             'inline-flex h-[18px] shrink-0 items-center rounded px-1 text-[10px] font-semibold delay-150',
                             POP,
-                            badge === 'dou' ? 'bg-brand-ink text-white' : 'bg-primary/15 text-primary'
+                            badge === 'dou' ? 'bg-brand-ink text-brand-foreground' : 'bg-primary/15 text-primary'
                         )}
                     >
                         {t(`miniApps.badge.${badge}`)}

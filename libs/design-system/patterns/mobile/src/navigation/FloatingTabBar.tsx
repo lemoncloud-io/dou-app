@@ -59,10 +59,10 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                 className={cn(
                     'pointer-events-auto flex h-[62px] max-w-full items-center gap-[5px] rounded-full p-1',
                     crowded && 'w-full',
-                    'border-[0.5px] border-black/[0.06] bg-white/[0.58] backdrop-blur-[8px] backdrop-saturate-[1.8]',
-                    'shadow-[inset_1px_1px_0_0_rgba(255,255,255,0.9),inset_-1px_-1px_0_0_rgba(255,255,255,0.5),0_4px_12px_0_rgba(0,0,0,0.08)]',
-                    'dark:border-white/10 dark:bg-muted/80',
-                    'dark:shadow-[inset_1px_1px_0_0_rgba(255,255,255,0.18),inset_-1px_-1px_0_0_rgba(255,255,255,0.06),0_4px_12px_0_rgba(0,0,0,0.3)]'
+                    'border-[0.5px] border-foreground/[0.06] bg-card/[0.58] backdrop-blur-[8px] backdrop-saturate-[1.8]',
+                    'shadow-[inset_1px_1px_0_0_hsl(var(--card)/0.9),inset_-1px_-1px_0_0_hsl(var(--card)/0.5),0_4px_12px_0_rgba(0,0,0,0.08)]',
+                    'dark:border-foreground/10 dark:bg-muted/80',
+                    'dark:shadow-[inset_1px_1px_0_0_hsl(var(--foreground)/0.18),inset_-1px_-1px_0_0_hsl(var(--foreground)/0.06),0_4px_12px_0_rgba(0,0,0,0.3)]'
                 )}
             >
                 {items.map(item => {
@@ -91,7 +91,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                                 'relative flex h-full shrink-0 items-center justify-center rounded-full px-6 text-nav-ink',
                                 crowded && !isActive && 'min-w-14 flex-1 px-4',
                                 'transition-colors duration-300 motion-reduce:transition-none',
-                                isActive && 'bg-black/[0.06] dark:bg-white/10'
+                                isActive && 'bg-foreground/[0.06] dark:bg-foreground/10'
                             )}
                         >
                             <span className="relative flex size-6 items-center justify-center">
@@ -150,7 +150,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                                     aria-hidden="true"
                                     data-badge-at={isActive ? 'capsule' : 'icon'}
                                     className={cn(
-                                        'absolute flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#F41F52] px-1 text-[10px] font-semibold leading-none text-white',
+                                        'absolute flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-notice px-1 text-[10px] font-semibold leading-none text-notice-foreground',
                                         !quietMarks.has(markKey(item, 'badge')) && cn(MARK_IN, 'zoom-in-50'),
                                         isActive ? 'right-0 top-0' : 'left-[42px] top-[calc(50%-18px)]'
                                     )}

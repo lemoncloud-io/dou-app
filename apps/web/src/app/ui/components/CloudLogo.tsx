@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { Logo } from '@chatic/assets';
+import { BrandWordmark } from '@chatic/design-system-components-mobile';
 
 export const CloudLogo = () => {
     const [isAnimating, setIsAnimating] = useState(false);
@@ -20,8 +21,7 @@ export const CloudLogo = () => {
                     onAnimationEnd={() => setIsAnimating(false)}
                 />
             </button>
-            <img src={Logo.douBk} alt="D.U" className="h-4 dark:hidden" />
-            <img src={Logo.douGr} alt="D.U" className="hidden h-4 dark:block" />
+            <BrandWordmark height={16} className="dark:text-primary" />
         </div>
     );
 };

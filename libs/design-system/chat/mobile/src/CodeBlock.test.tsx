@@ -43,7 +43,9 @@ describe('CodeBlock', () => {
 
     it('takes a light tint inside my bubble', () => {
         const { container } = render(<CodeBlock code="x" />);
-        expect(container.firstElementChild?.className).toContain('group-data-[variant=mine]/bubble:bg-white/10');
+        expect(container.firstElementChild?.className).toContain(
+            'group-data-[variant=mine]/bubble:bg-bubble-mine-foreground/10'
+        );
     });
 
     it('forwards buttonProps to the copy button', () => {
@@ -89,7 +91,7 @@ describe('InlineCode', () => {
         render(<InlineCode>npm i</InlineCode>);
         const { className } = screen.getByText('npm i');
 
-        expect(className).toContain('group-data-[variant=mine]/bubble:bg-white/15');
+        expect(className).toContain('group-data-[variant=mine]/bubble:bg-bubble-mine-foreground/15');
         expect(className).toContain('group-data-[variant=mine]/bubble:text-inherit');
     });
 });

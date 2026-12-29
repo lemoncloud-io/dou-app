@@ -36,7 +36,7 @@ export const StatusBanner = ({
     const titleRow = (
         <>
             <span className="flex size-6 shrink-0 items-center justify-center">{icon}</span>
-            <span className="min-w-0 flex-1 text-[16px] font-semibold leading-[1.44] tracking-[-0.08px] text-[#1C274C] dark:text-foreground">
+            <span className="min-w-0 flex-1 text-[16px] font-semibold leading-[1.44] tracking-[-0.08px] text-brand-glyph dark:text-foreground">
                 {title}
             </span>
             {onClick && <IconChevronRight aria-hidden className="size-6 shrink-0 text-description" />}

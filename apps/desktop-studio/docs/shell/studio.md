@@ -12,7 +12,7 @@ The state is kept in `studio.json` in the profile folder, read at start and writ
 | `net`      | `offline`, `latencyMs`                                                           | online, 0                                        |
 | `notify`   | `mode`                                                                           | `auto`                                           |
 | `checkout` | `mode`, `sandbox`                                                                | `none`, off                                      |
-| `theme`    | `preset`, `tokens`, `saved`                                                      | no preset, no tokens                             |
+| `theme`    | `preset`, `tokens`, `saved`, `skin`, `skins`                                     | no preset, no tokens, no skin                    |
 | `perms`    | one boolean per area                                                             | see [Permissions](#permissions)                  |
 
 `rev` counts changes. The app settings are not copied into `studio.json`: they live in the bridge's `config.json` ([bridge](../bridge/README.md#shell-data)), and `studio.get` reads them from there. The app source is the one `app.json` holds ([App source](./README.md#app-source)).
@@ -23,33 +23,36 @@ Device presets are the virtual shell's (`iphone-15`, `iphone-15-pro-max`, `iphon
 
 `studio.set` and `studio_set` take one `key` and one `value`. An unknown key answers `unknown_key`, a value of the wrong type or range `bad_value`; neither changes anything.
 
-| Key                    | Value                                              | Area       | Applies                                              |
-| ---------------------- | -------------------------------------------------- | ---------- | ---------------------------------------------------- |
-| `screen.view`          | `device` or `web`                                  | `screen`   | stored, event                                        |
-| `screen.device`        | a preset id, or `{ width, height }` (240–3840)     | `screen`   | stored, event                                        |
-| `screen.webWidth`      | 240–3840                                           | `screen`   | stored, event                                        |
-| `screen.webHeight`     | 240–3840                                           | `screen`   | stored, event                                        |
-| `screen.webSize`       | `{ width, height }`, each 240–3840                 | `screen`   | stored, event                                        |
-| `screen.zoom`          | 50–200 (percent)                                   | `screen`   | stored, event                                        |
-| `screen.safeArea`      | boolean                                            | `screen`   | stored, event                                        |
-| `net.offline`          | boolean                                            | `net`      | live                                                 |
-| `net.latencyMs`        | 0–30000                                            | `net`      | live                                                 |
-| `notify.mode`          | `auto`, `inapp`, `os` or `off`                     | `notify`   | next push                                            |
-| `checkout.mode`        | `none` or `web`                                    | `checkout` | reload                                               |
-| `checkout.sandbox`     | boolean; `true` only in a debug or dev-stage build | `checkout` | reload                                               |
-| `theme.preset`         | `none`, `light`, `dark` or a saved name            | `theme`    | live                                                 |
-| `theme.token.<--name>` | a CSS value; `null` removes the token              | `theme`    | live                                                 |
-| `theme.tokens`         | `{ "--name": value }`, or `null` to clear          | `theme`    | live                                                 |
-| `theme.reset`          | anything; clears the preset and the tokens         | `theme`    | live                                                 |
-| `theme.save`           | a name (`a-z`, `0-9`, `-`, not `light` or `dark`)  | `theme`    | live                                                 |
-| `theme.remove`         | a saved name                                       | `theme`    | live                                                 |
-| `app.<config key>`     | the key's type; `null` clears it                   | `app`      | reload                                               |
-| `env.source`           | `prod`, `dev`, a URL, a folder or `default`        | `env`      | this profile's page reopens                          |
-| `env.stage`            | `prod` or `dev`                                    | panel only | a profile of that stage is shown in the focused pane |
-| `env.server`           | `prod`, `dev`, `local` or `{ server, web }`        | panel only | [Server and screen](#server-and-screen)              |
-| `panel.expanded`       | boolean; not in a `batch`                          | `screen`   | the window, event                                    |
-| `perms.<area>`         | boolean                                            | —          | [Permissions](#permissions)                          |
-| `batch`                | a list of up to 64 `{ key, value }`                | each key's | together, one reload                                 |
+| Key                    | Value                                                          | Area       | Applies                                              |
+| ---------------------- | -------------------------------------------------------------- | ---------- | ---------------------------------------------------- |
+| `screen.view`          | `device` or `web`                                              | `screen`   | stored, event                                        |
+| `screen.device`        | a preset id, or `{ width, height }` (240–3840)                 | `screen`   | stored, event                                        |
+| `screen.webWidth`      | 240–3840                                                       | `screen`   | stored, event                                        |
+| `screen.webHeight`     | 240–3840                                                       | `screen`   | stored, event                                        |
+| `screen.webSize`       | `{ width, height }`, each 240–3840                             | `screen`   | stored, event                                        |
+| `screen.zoom`          | 50–200 (percent)                                               | `screen`   | stored, event                                        |
+| `screen.safeArea`      | boolean                                                        | `screen`   | stored, event                                        |
+| `net.offline`          | boolean                                                        | `net`      | live                                                 |
+| `net.latencyMs`        | 0–30000                                                        | `net`      | live                                                 |
+| `notify.mode`          | `auto`, `inapp`, `os` or `off`                                 | `notify`   | next push                                            |
+| `checkout.mode`        | `none` or `web`                                                | `checkout` | reload                                               |
+| `checkout.sandbox`     | boolean; `true` only in a debug or dev-stage build             | `checkout` | reload                                               |
+| `theme.preset`         | `none`, `light`, `dark` or a saved name                        | `theme`    | live                                                 |
+| `theme.token.<--name>` | a CSS value; `null` removes the token                          | `theme`    | live                                                 |
+| `theme.tokens`         | `{ "--name": value }`, or `null` to clear                      | `theme`    | live                                                 |
+| `theme.reset`          | anything; clears the preset and the tokens                     | `theme`    | live                                                 |
+| `theme.save`           | a name (`a-z`, `0-9`, `-`, not `light` or `dark`)              | `theme`    | live                                                 |
+| `theme.remove`         | a saved name                                                   | `theme`    | live                                                 |
+| `theme.skin`           | `none` or a saved skin name                                    | `theme`    | live                                                 |
+| `theme.skin.import`    | the contents of a `.dou-skin.json` file; saves it and shows it | `theme`    | live                                                 |
+| `theme.skin.remove`    | a saved skin name                                              | `theme`    | live                                                 |
+| `app.<config key>`     | the key's type; `null` clears it                               | `app`      | reload                                               |
+| `env.source`           | `prod`, `dev`, a URL, a folder or `default`                    | `env`      | this profile's page reopens                          |
+| `env.stage`            | `prod` or `dev`                                                | panel only | a profile of that stage is shown in the focused pane |
+| `env.server`           | `prod`, `dev`, `local` or `{ server, web }`                    | panel only | [Server and screen](#server-and-screen)              |
+| `panel.expanded`       | boolean; not in a `batch`                                      | `screen`   | the window, event                                    |
+| `perms.<area>`         | boolean                                                        | —          | [Permissions](#permissions)                          |
+| `batch`                | a list of up to 64 `{ key, value }`                            | each key's | together, one reload                                 |
 
 `device` and `zoom` are accepted for `screen.device` and `screen.zoom`, the virtual shell's names.
 
@@ -63,10 +66,11 @@ The `app.*` keys are the ones `libs/foundation/config` lets the shell write (`wr
 
 The web view is reached through one helper, `studio::target`, a profile's DoU webview (`main:<profile id>`); the Studio state, its events and `studio.json` belong to that profile. It uses `Manager::get_webview`, which is behind Tauri's `unstable` feature; the app enables it because the single window holds the DoU and Studio views as child webviews, which needs the same feature. With it, the Windows unit-test executable links comctl32 entry points that exist only in Common Controls 6, so on Windows with MSVC `build.rs` embeds `src-tauri/windows-app-manifest.xml` (the Tauri default manifest) into every executable with `/MANIFEST:EMBED` and `/MANIFESTINPUT`, and tells `tauri-build` to skip its own copy, which it links into the app binaries only.
 
-The page gets a mirror of the state: `{ launch, rev, offline, latencyMs, css, safe, checkout, bag }`. `launch` is a random id per shell start and `rev` counts the mirrors sent in this launch (the one in the init script is 0). The init script carries the Studio runtime and that first mirror; at document start it takes the copy in the page's `localStorage` (`dou.studio.shell`) instead only when the copy has the same `launch` and a higher `rev`, so the settings hold before the web's first script on every load, and a copy left by an earlier launch, or forged by the page, never outlives a restart. The shell sends a fresh mirror, which also refreshes the stored copy, when a page load finishes, on every Studio change and after every `SaveConfigValue` or `ClearConfigValue`, so a setting the web saves comes back on its next reload. A live change is applied with one `eval`; a change the web reads only at start is applied and then the page reloads.
+The page gets a mirror of the state: `{ launch, rev, offline, latencyMs, css, skin, safe, checkout, bag }`. `launch` is a random id per shell start and `rev` counts the mirrors sent in this launch (the one in the init script is 0). The init script carries the Studio runtime and that first mirror; at document start it takes the copy in the page's `localStorage` (`dou.studio.shell`) instead only when the copy has the same `launch` and a higher `rev`, so the settings hold before the web's first script on every load, and a copy left by an earlier launch, or forged by the page, never outlives a restart. The shell sends a fresh mirror, which also refreshes the stored copy, when a page load finishes, on every Studio change and after every `SaveConfigValue` or `ClearConfigValue`, so a setting the web saves comes back on its next reload. A live change is applied with one `eval`; a change the web reads only at start is applied and then the page reloads.
 
 - **Network.** The runtime wraps `fetch`, `XMLHttpRequest` and `WebSocket` on the web origin, the semantics of the virtual shell's `net.offline`: offline, `fetch` rejects with `TypeError('Failed to fetch')`, an XHR fires `error` and `loadend`, a new socket fails with `error` and `close` (1006), open sockets are closed the same way, `navigator.onLine` is false and `offline` fires; coming back fires `online`. `latencyMs` delays each request and each socket send. Requests that are not `http(s)` or `ws(s)`, and the shell's own `ipc.localhost`, pass untouched, so the bridge keeps working. Images, media and `EventSource` are not covered. The engine's own connection is not affected by this; that is a separate switch in the engine.
 - **Theme.** The effective tokens (the preset's, then the edited tokens over them) become one `<style id="dou-studio-theme">` rule, `:root:root { … }`, which wins over both the light `:root` and the `.dark` values. `light` and `dark` are read from `libs/design-system/tokens` at build time. A name must be `--` and `a-z0-9-`; a value may hold only letters, digits, spaces and `# % . , ( ) - + * _ /`, no comment, and only the functions `hsl`, `hsla`, `rgb`, `rgba`, `var`, `calc`, `min`, `max`, `clamp`, `oklch` and `oklab`, so it cannot close the rule or load anything. Without tokens the style element is removed.
+- **Skin.** The Studio hands the chosen skin over and computes nothing: it sets `window.CHATIC_APP_SKIN` (`null` without one) and dispatches `dou:skin` on the window when it changes. The web turns it into colours ([the web's theme document](../../../web/docs/shell/theme.md#skins)). A preset or an edited token is a later layer and covers the skin; the panel says so and `theme.reset` clears that layer only. `studio/skin.rs` checks a file before saving it: the format, the version, a name, only known knobs, only `H S% L%` values, 64 KiB at most, 20 skins a profile. Its knob list must equal `THEME_KNOBS` of the web, which a test reads. Export writes the saved skin through the system's save dialog, and importing that file gives the same skin.
 - **App settings.** The value is written to `config.json` as JSON text, the store `SaveConfigValue` uses, and the page reloads. Every shell-writable key present in `config.json`, `port.*` included, reaches the page as `CHATIC_APP_CONFIG_BAG`, the global the phone shell injects, which the web reads at start into its shell lane (above its local lane).
 - **Checkout.** `CHATIC_APP_CAPABILITIES.checkout` is `[]` for `none` and `['web']` for `web`: `globals.rs` reads it through `studio::globals_patch()` when the init script is built, and the runtime replaces it on each load. The page reloads to pick it up. A release build that is not on the dev stage refuses the sandbox and drops `checkout.sandbox` from the bag.
 - **Screen.** Stored, then the window lays the view out again ([studio](../studio/README.md#layout)): the `main` webview takes the frame's size times the zoom, scaled down whole to fit the stage, and `Webview::set_zoom` keeps the page at the frame's CSS size. In the device layout with `safeArea` on and the panel expanded, `safe` carries the preset's top and bottom insets and the runtime sets `--safe-top` and `--safe-bottom` on the root element, the variables the phone shell injects; otherwise it removes them. A new mirror is sent only when the insets change.
@@ -163,14 +167,15 @@ A ring of the last 500 entries, each `{ cursor, at, kind, data }`, with a cursor
 
 ## Surfaces
 
-| Tauri command      | Params                                  | shell.sock                                        |
-| ------------------ | --------------------------------------- | ------------------------------------------------- |
-| `studio_get`       | none                                    | `studio.get`                                      |
-| `studio_set`       | `{ key, value }`                        | `studio.set`                                      |
-| `studio_events`    | `{ cursor, timeoutMs? }`                | `studio.events`                                   |
-| `studio_push`      | `{ title, body?, roomId?, cid?, sid? }` | `studio.push`                                     |
-| `studio_perms_set` | `{ area, allowed }`                     | `studio.set` with `perms.<area>` (narrowing only) |
-| `studio_logs`      | `{ file, lines? }`                      | `logs_tail`                                       |
+| Tauri command        | Params                                  | shell.sock                                          |
+| -------------------- | --------------------------------------- | --------------------------------------------------- |
+| `studio_get`         | none                                    | `studio.get`                                        |
+| `studio_set`         | `{ key, value }`                        | `studio.set`                                        |
+| `studio_events`      | `{ cursor, timeoutMs? }`                | `studio.events`                                     |
+| `studio_push`        | `{ title, body?, roomId?, cid?, sid? }` | `studio.push`                                       |
+| `studio_perms_set`   | `{ area, allowed }`                     | `studio.set` with `perms.<area>` (narrowing only)   |
+| `studio_skin_export` | `{ name }`                              | none; asks where to save, then writes the skin file |
+| `studio_logs`        | `{ file, lines? }`                      | `logs_tail`                                         |
 
 The commands are granted to the webview labelled `studio` only (`capabilities/studio.json`, with the panel and Agent tab commands). Over `shell.sock` a Studio error is JSON-RPC code `-32010`, with the message `<code>: <text>` and `error.data` `{ code, message, area }`.
 

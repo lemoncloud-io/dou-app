@@ -678,6 +678,9 @@ body {
 .tab-body .note {
     margin: 6px 2px 0;
 }
+.tab-body .note + .presets {
+    margin-top: 10px;
+}
 .tab-body :is(.note, .row, .log-list) + .card {
     margin-top: 12px;
 }
