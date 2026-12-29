@@ -14,6 +14,17 @@ import {
 export interface IUserLocalDataSource
     extends ILocalDataSource<DomainUser, ChatUsersInput, DomainListResult<DomainUser>> {
     cacheReadMany(ids: string[], contextOverride?: LocalDataSourceContextOverride): Promise<DomainUser[]>;
+    cacheSetChannelMembers(
+        channelId: string,
+        memberIds: string[],
+        options?: { keepDeparted?: boolean },
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<void>;
+    cacheLeaveChannel(
+        userId: string,
+        channelId: string,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<void>;
 }
 
 export class UserLocalDataSource extends BaseLocalDataSource<'user'> implements IUserLocalDataSource {
@@ -122,6 +133,52 @@ export class UserLocalDataSource extends BaseLocalDataSource<'user'> implements 
         await storage.saveAll(mergedList);
         this.scheduleItemReemit(validItems.map(item => item.id!).filter(Boolean), scope);
         this.scheduleListReemit(this.getAffectedListPrefixes([...existingItems, ...mergedList], scope));
+    }
+
+    public async cacheSetChannelMembers(
+        channelId: string,
+        memberIds: string[],
+        options?: { keepDeparted?: boolean },
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<void> {
+        const scope = this.resolveContext(contextOverride);
+        const requiredId = this.assertRequiredString(channelId, 'channelId');
+        const members = new Set(memberIds);
+        const changed: Array<[DomainUser, string[]]> = [];
+        for (const user of await this.storage(scope).loadAll()) {
+            const stored = user.channelIds || [];
+            const isStored = stored.includes(requiredId);
+            if (members.has(user.id) && !isStored) changed.push([user, [...stored, requiredId]]);
+            if (!members.has(user.id) && isStored && !options?.keepDeparted) {
+                changed.push([user, stored.filter(id => id !== requiredId)]);
+            }
+        }
+        await this.replaceChannelIds(changed, scope);
+    }
+
+    public async cacheLeaveChannel(
+        userId: string,
+        channelId: string,
+        contextOverride?: LocalDataSourceContextOverride
+    ): Promise<void> {
+        const scope = this.resolveContext(contextOverride);
+        const user = await this.storage(scope).load(this.assertRequiredString(userId, 'userId'));
+        if (!user?.channelIds?.includes(channelId)) return;
+        await this.replaceChannelIds([[user, user.channelIds.filter(id => id !== channelId)]], scope);
+    }
+
+    private async replaceChannelIds(
+        changed: Array<[DomainUser, string[]]>,
+        scope: LocalDataSourceContextOverride
+    ): Promise<void> {
+        if (changed.length === 0) return;
+        const next = changed.map(([user, channelIds]) => ({ ...user, channelIds }));
+        await this.storage(scope).saveAll(next);
+        this.scheduleItemReemit(
+            next.map(user => user.id),
+            scope
+        );
+        this.scheduleListReemit(this.getAffectedListPrefixes([...changed.map(([user]) => user), ...next], scope));
     }
 
     public async cacheDelete(id: string, contextOverride?: LocalDataSourceContextOverride): Promise<void> {

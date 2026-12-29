@@ -7,7 +7,7 @@ export interface ChannelMember extends DomainUser {
     isOwner: boolean;
 }
 
-export const useChannelMembers = (channelId: string | null, ownerId?: string) => {
+export const useChannelMembers = (channelId: string | null, ownerId?: string, memberIds?: string[]) => {
     const { user: userRepository } = runtime.data.useRuntimeRepositories();
     const { isVerified } = runtime.connection.useRuntimeSocketState();
     const [rawMembers, setRawMembers] = useState<DomainUser[]>([]);
@@ -17,6 +17,7 @@ export const useChannelMembers = (channelId: string | null, ownerId?: string) =>
     const [retryTick, setRetryTick] = useState(0);
 
     const sinceRef = useRef(0);
+    const memberKey = memberIds?.join();
 
     useEffect(() => {
         if (!channelId) {
@@ -48,7 +49,7 @@ export const useChannelMembers = (channelId: string | null, ownerId?: string) =>
                 sinceRef.current = syncedAt;
             })
             .catch((err: unknown) => setSyncError(err instanceof Error ? err : new Error(String(err))));
-    }, [userRepository, channelId, isVerified, retryTick]);
+    }, [userRepository, channelId, isVerified, memberKey, retryTick]);
 
     const members = useMemo<ChannelMember[]>(
         () => rawMembers.map(user => ({ ...user, isOwner: !!ownerId && user.id === ownerId })),

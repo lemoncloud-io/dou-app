@@ -9,7 +9,9 @@ The list observes the user cache (member identity plus the embedded `$join` read
 by two network paths that complement each other:
 
 - `refreshList`: a one-shot full snapshot of the members and their `$join`.
-- `syncChannelUsers`: an incremental delta keyed by a `since` cursor, advanced with each answer.
+- `syncChannelUsers`: an incremental delta keyed by a `since` cursor, advanced with each answer. It also
+  names every current member, and a group's cached members are settled by that list, so somebody who left
+  or was removed elsewhere drops out of the list and can be added again.
 
 The member list has no background sync plan in the runtime, so these two loads are the only things that
 hydrate members.

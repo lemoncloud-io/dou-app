@@ -141,6 +141,13 @@ way round (`users.map(...)`) hid every member whose user row had not arrived; in
 is the only member there is, so the section rendered empty forever. `ChannelMember` is
 `Partial<DomainUser> & { id }` for exactly this reason.
 
+The same call takes people out: it settles a group's cached members and joins by the full id list the
+server answers with, so somebody removed on another device leaves the settings list. It is asked again
+when the roster changes while the room is open. A 1:1 keeps its departed peer.
+
+Somebody who left still has messages in the room, so an author the room's list no longer holds is named
+by their own record (`useUserRecords`), in the feed, threads, file list and audio detail.
+
 ### A network read waits for its socket to verify
 
 Anything that talks to the server is gated on verification and takes it as an effect dependency,
