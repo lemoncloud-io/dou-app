@@ -6,6 +6,7 @@ import { ROUTES } from '../../../routes/paths';
 import { MiniAppGridPage } from '../pages/MiniAppGridPage';
 import { MiniAppManagePage } from '../pages/MiniAppManagePage';
 import { MiniAppRegisterPage } from '../pages/MiniAppRegisterPage';
+import { MiniAppSearchPage } from '../pages/MiniAppSearchPage';
 import { MiniAppsPage } from '../pages/MiniAppsPage';
 import { MyMiniAppsPage } from '../pages/MyMiniAppsPage';
 
@@ -18,6 +19,7 @@ export const MiniAppRoutes = () => {
             <Route index element={iconGrid ? <MiniAppGridPage /> : <MiniAppsPage />} />
             <Route path="manage" element={iconGrid ? <MyMiniAppsPage /> : <MiniAppManagePage />} />
             {iconGrid && <Route path="register" element={<MiniAppRegisterPage />} />}
+            {iconGrid && <Route path="search" element={<MiniAppSearchPage />} />}
             <Route path="*" element={<Navigate to={ROUTES.miniApps.root} replace />} />
         </Routes>
     );

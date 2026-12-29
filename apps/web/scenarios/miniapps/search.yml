@@ -1,0 +1,254 @@
+screen:
+    id: web.miniapps.search
+    kind: route
+    route: /miniapps/search
+    sources:
+        - apps/web/src/app/features/miniapps/pages/MiniAppSearchPage.tsx
+        - apps/web/src/app/features/miniapps/components/RecentMiniAppSearches.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppGrid.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppLauncherDialogs.tsx
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppLauncher.ts
+        - apps/web/src/app/features/miniapps/utils/matchMiniAppName.ts
+        - apps/web/src/app/hooks/useRecentKeywords.ts
+    overlays:
+        - app-sheet
+        - consent-dialog
+    docs: apps/web/docs/feature/miniapps/README.md
+    not_applicable:
+        - type: permission
+          reason: The search shows the tiles of the tab, whose rules per role web.miniapps.tab.member-active-only and web.miniapps.tab.owner-sees-all check.
+        - type: multi
+          reason: The list is the tab's own query, and web.miniapps.tab.other-device-change-on-revisit checks how another device's change reaches it.
+scenarios:
+    - id: web.miniapps.search.finds-by-name
+      title: A mini app is found by part of its name, from the header of the tab
+      type: happy
+      priority: P0
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: press search in the header
+            target: { role: button, name: 't:miniApps.search.entry' }
+          - actor: owner
+            do: type part of the name of a DoU mini app, without its space
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            input: 'sky45'
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppPages.sky45.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppPages.enhanceDou.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.miniapps.search.no-match-clear
+      title: A keyword nothing matches says so, and clearing it empties the box
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app search
+            path: /miniapps/search
+          - actor: owner
+            do: type a keyword no mini app has
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            input: 'nothing ${run}'
+          - actor: owner
+            do: press the clear button under the message
+            target: { text: 't:miniApps.search.clear' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.search.empty.hint' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            assert: { value: '' }
+            within_ms: 5000
+
+    - id: web.miniapps.search.recent-kept
+      title: A searched keyword is kept under the empty box and searches again
+      type: happy
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app search
+            path: /miniapps/search
+          - actor: owner
+            do: type a keyword
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            input: 'sky45'
+          - actor: owner
+            do: press Enter in the search box to save it
+          - actor: owner
+            do: open the search again
+            path: /miniapps/search
+          - actor: owner
+            do: press the kept keyword
+            target: { role: button, name: 'sky45' }
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppPages.sky45.title' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: open the mini app search
+            path: /miniapps/search
+          - actor: owner
+            do: clear the kept keywords
+            target: { role: button, name: 't:miniApps.search.clearAll' }
+
+    - id: web.miniapps.search.load-failed
+      title: A list that cannot be read offers a retry instead of saying nothing matches
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The Studio tools cannot inject a server failure.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the mini app list read fails
+      steps:
+          - actor: owner
+            do: open the mini app search
+            path: /miniapps/search
+          - actor: owner
+            do: type a keyword
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            input: 'nothing ${run}'
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.state.loadFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:miniApps.search.empty.hint' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.miniapps.search.spaces-only
+      title: Spaces alone are no keyword, so neither results nor the no match message show
+      type: boundary
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app search
+            path: /miniapps/search
+          - actor: owner
+            do: type a keyword
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            input: '   '
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.search.empty.hint' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppPages.sky45.title' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.miniapps.search.offline-dou-pages
+      title: With the network down DoU's own mini apps are still found
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: The Studio tools cannot drop the network.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the network is down
+      steps:
+          - actor: owner
+            do: open the mini app search
+            path: /miniapps/search
+          - actor: owner
+            do: type a keyword
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            input: 'sky45'
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppPages.sky45.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.miniapps.search.opens-with-keyword
+      title: An address that carries a keyword opens on its results
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the search by an address with a keyword
+            path: /miniapps/search?q=sky45
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            assert: { value: 'sky45' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppPages.sky45.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.miniapps.search.reload-keeps-keyword
+      title: A reload keeps the keyword and its results
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app search
+            path: /miniapps/search
+          - actor: owner
+            do: type a keyword
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            input: 'sky45'
+          - actor: owner
+            do: reload the page
+      expect:
+          - actor: owner
+            target: { role: searchbox, name: 't:miniApps.search.placeholder' }
+            assert: { value: 'sky45' }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:mypage.lab.inAppPages.sky45.title' }
+            assert: { visible: true }
+            within_ms: 5000

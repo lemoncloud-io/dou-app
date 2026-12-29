@@ -95,9 +95,9 @@ Measured from the source, and asserted in `allModules.spec.ts`.
 produces Settings rows. `ConfigScreen` is the one generic viewer and it covers `dev` only.
 
 The `internal` keys are the interesting boundary. `ui.channelSort`, `ui.pinnedChannels`, `ui.railOrder`,
-`ui.homeSectionsCollapsed`, `ui.recentSearches`, `ui.photoGridColumns`, `ui.photoSendGrouped` and
+`ui.homeSectionsCollapsed`, `ui.recentSearches`, `ui.recentMiniAppSearches`, `ui.photoGridColumns`, `ui.photoSendGrouped` and
 `ui.phoneCountry` are changed by a person constantly — but through a sort picker, a pin gesture, a drag on
-the rails, a section header, a search box, a pinch on the photo grid, the grid's "send as one message" box
+the rails, a section header, the two search boxes, a pinch on the photo grid, the grid's "send as one message" box
 and a phone field's country picker, not through a settings screen.
 `internal` is what stops a generic panel from drawing a second, competing control for them.
 
@@ -247,7 +247,7 @@ the value. `isOverridden` is true for rows 1 to 4 only, so the boot-time state l
 - **`feature.placeInvite` ships opt-in.** A place invite cannot be taken back once issued and the invitee appears in no member list, so it is not on everyone's home menu by default. `feature.chatInputLock` (the per-room composer lock) is opt-in for the same reason: nobody knows yet whether a per-room lock is wanted.
 - **`ui.language` uses `shell`** so the choice reaches the native app and survives a WebView storage wipe. `apps/web` resolves the language before `config.init()` runs, so it reads the boot envelope and the local mirror itself, in the resolver's order. `ui.phoneCountry` is `local` rather than `shell`: it is a convenience of this browser, and the device locale is a fine fallback.
 - **`ui.permissionsRefused` and `ui.permissionResume` are records, not choices.** The web keeps a refused device permission until it reads as on, and where to return after an iPhone restarts the app from Settings. Both stay on the device.
-- **`ui.channelSort`, `pinnedChannels`, `homeSectionsCollapsed`, `recentSearches`, `photoGridColumns` and `photoSendGrouped` are `internal`** even though a person changes them, because they change through a picker, a gesture or a header rather than a settings screen, and a generic settings UI must not render a row for them.
+- **`ui.channelSort`, `pinnedChannels`, `homeSectionsCollapsed`, `recentSearches`, `recentMiniAppSearches`, `photoGridColumns` and `photoSendGrouped` are `internal`** even though a person changes them, because they change through a picker, a gesture or a header rather than a settings screen, and a generic settings UI must not render a row for them.
 
 ### What not to do
 
