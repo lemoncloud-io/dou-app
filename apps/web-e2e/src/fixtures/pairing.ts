@@ -1,6 +1,7 @@
 import type { Request } from '@playwright/test';
 
 import type { FakeBackend, HttpHandler } from './backend';
+import { CLOUD, cloudDelegationView, cloudTokenView, installCloud } from './cloud';
 import { GUEST, registerDeviceAnswer } from './guest';
 
 export const PAIRED_ACCOUNT = {
@@ -10,7 +11,13 @@ export const PAIRED_ACCOUNT = {
 
 export type ClaimAnswer =
     | { status: 'pending' | 'expired' | 'denied' | 'revoked' | 'claimed' }
-    | { status: 'approved'; target: { type: 'relay' }; approver: { name: string }; session: unknown };
+    | { status: 'approved'; target: { type: 'relay' }; approver: { name: string }; session: unknown }
+    | { status: 'approved'; target: CloudTarget; targets: CloudTarget[]; approver: { name: string } };
+
+export interface CloudTarget {
+    type: 'cloud';
+    cloudId: string;
+}
 
 export interface PairingRelay {
     requests: unknown[];
@@ -76,6 +83,16 @@ export const relayApproval = (backend: FakeBackend): ClaimAnswer => ({
     approver: { name: PAIRED_ACCOUNT.approverName },
     session: pairedSession(backend.deviceId),
 });
+
+export const cloudApproval = (backend: FakeBackend, otherCloudIds: readonly string[] = []): ClaimAnswer => {
+    installCloud(backend, { profileInPlace: true });
+    backend.useHttp({
+        'POST /users/0/delegate-cloud': () => cloudDelegationView(),
+        [`POST ${CLOUD.backend}/oauth/exchange-token`]: () => cloudTokenView(CLOUD.defaultSite),
+    });
+    const targets = [CLOUD.id, ...otherCloudIds].map((cloudId): CloudTarget => ({ type: 'cloud', cloudId }));
+    return { status: 'approved', target: targets[0], targets, approver: { name: PAIRED_ACCOUNT.approverName } };
+};
 
 const pairingIdOf = (request: Request): string => new URL(request.url()).pathname.split('/').slice(-2)[0];
 

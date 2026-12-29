@@ -1,18 +1,27 @@
 import { useCallback } from 'react';
 
+import { runtime } from '@chatic/runtime-react';
+
 import { useJoinedCloudList } from './useCloudAccess';
-import { useCloudName } from './useCloudName';
+import { useKnownCloudName } from './useCloudName';
 import { useInvitedClouds } from './useInvitedClouds';
 
-export const usePairingCloudName = (): ((cloudId?: string) => string) => {
-    const cloudName = useCloudName();
+export const useKnownPairingCloudName = (): ((cloudId?: string) => string) => {
+    const cloudName = useKnownCloudName();
     const joined = useJoinedCloudList();
     const { invitedClouds } = useInvitedClouds();
+    const pairedNames = runtime.session.usePairedCloudNames();
     return useCallback(
         (cloudId?: string) => {
-            const known = [...(joined.data ?? []), ...invitedClouds].find(cloud => cloud.id === cloudId)?.name;
-            return known || cloudName(cloudId);
+            if (!cloudId) return '';
+            const listed = [...(joined.data ?? []), ...invitedClouds].find(cloud => cloud.id === cloudId)?.name;
+            return listed || cloudName(cloudId) || pairedNames[cloudId] || '';
         },
-        [cloudName, invitedClouds, joined.data]
+        [cloudName, invitedClouds, joined.data, pairedNames]
     );
+};
+
+export const usePairingCloudName = (): ((cloudId?: string) => string) => {
+    const known = useKnownPairingCloudName();
+    return useCallback((cloudId?: string) => known(cloudId) || (cloudId ?? ''), [known]);
 };

@@ -373,6 +373,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done-title }
             assert: { visible: true, text: { t: pairing.done.cloudTitle, vars: { cloud: '*' } } }
+            within_ms: 10000
           - actor: second-device
             target: { text: 't:pairing.done.cloudBody' }
             assert: { visible: true }
@@ -433,6 +434,7 @@ scenarios:
           - actor: second-device
             target: { text: { t: pairing.done.cloudsBody, vars: { cloud: '*' } } }
             assert: { visible: true }
+            within_ms: 10000
           - actor: second-device
             target: { text: 't:pairing.done.home' }
             assert: { count: 0 }

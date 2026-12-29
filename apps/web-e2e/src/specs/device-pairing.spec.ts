@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 
 import type { GoogleOAuthTokenResult } from '@chatic/bridge-messages';
 
-import { installPairing, PAIRED_ACCOUNT, pairedSession, relayApproval } from '../fixtures/pairing';
+import { CLOUD } from '../fixtures/cloud';
+import { cloudApproval, installPairing, PAIRED_ACCOUNT, pairedSession, relayApproval } from '../fixtures/pairing';
 import { registerDeviceAnswer } from '../fixtures/guest';
 import { myTab } from '../support/app';
 import { expect, test } from '../support/test';
@@ -83,6 +84,73 @@ test('a code the app approves shows the done screen with the account, then start
     await page.getByTestId('pairing-done-start').click();
     await expect(page.getByText('Subscription')).toBeVisible();
     await expect(page.getByText('Link to an account', { exact: true })).toHaveCount(0);
+});
+
+test('one linked cloud is never shown by its number, and its name fills in while the done screen is open', async ({
+    page,
+    backend,
+    evidence,
+}) => {
+    const approval = cloudApproval(backend);
+    installPairing(backend, { claim: () => approval });
+    let answerName: () => void = () => undefined;
+    const nameReleased = new Promise<void>(resolve => (answerName = resolve));
+    backend.useSocket({
+        'cloud.get': async () => {
+            await nameReleased;
+            return { id: CLOUD.id, name: CLOUD.name, status: 'active' };
+        },
+    });
+
+    await openCodeScreen(page);
+
+    const title = page.getByTestId('pairing-done-title');
+    const clouds = page.getByTestId('pairing-done-clouds').getByRole('listitem');
+    await expect(title).toHaveText('Your cloud is linked', { timeout: 15_000 });
+    await expect(clouds).toHaveText(['Linked cloud']);
+    await expect(page.getByTestId('pairing-done')).not.toContainText(CLOUD.id);
+    await evidence.shot('one linked cloud before its name is known');
+
+    await expect.poll(() => backend.sent('cloud.get').length).toBe(1);
+    answerName();
+    await expect(title).toHaveText(`The ${CLOUD.name} cloud is linked`);
+    await expect(clouds).toContainText([CLOUD.name]);
+    await evidence.shot('the same screen once the name arrives');
+});
+
+test('several linked clouds are counted, not numbered, and only the entered one gets a name', async ({
+    page,
+    backend,
+    evidence,
+}) => {
+    const others = ['1000101', '1000102'];
+    const approval = cloudApproval(backend, others);
+    installPairing(backend, { claim: () => approval });
+    let answerName: () => void = () => undefined;
+    const nameReleased = new Promise<void>(resolve => (answerName = resolve));
+    backend.useSocket({
+        'cloud.get': async () => {
+            await nameReleased;
+            return { id: CLOUD.id, name: CLOUD.name, status: 'active' };
+        },
+    });
+
+    await openCodeScreen(page);
+
+    const done = page.getByTestId('pairing-done');
+    const clouds = page.getByTestId('pairing-done-clouds').getByRole('listitem');
+    await expect(page.getByTestId('pairing-done-title')).toHaveText('3 clouds are linked', { timeout: 15_000 });
+    await expect(done).toContainText('You entered one of them first.');
+    await expect(clouds).toHaveText(['3 clouds']);
+    for (const id of [CLOUD.id, ...others]) await expect(done).not.toContainText(id);
+    await evidence.shot('several linked clouds before any name is known');
+
+    await expect.poll(() => backend.sent('cloud.get').length).toBe(1);
+    answerName();
+    await expect(done).toContainText(`You entered ${CLOUD.name} first.`);
+    await expect(clouds).toHaveText([new RegExp(CLOUD.name), '2 more clouds']);
+    for (const id of others) await expect(done).not.toContainText(id);
+    await evidence.shot('several linked clouds once the entered one has a name');
 });
 
 test('an expired code is replaced with a new one on its own', async ({ page, backend }) => {
