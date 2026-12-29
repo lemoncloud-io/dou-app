@@ -81,6 +81,7 @@
         "share": ["share-sheet.spec.ts"],
         "subscription": [
             "cloud-create-and-name.spec.ts",
+            "subscription-bottom-inset.spec.ts",
             "subscription-purchase.spec.ts",
             "subscription-web-checkout.spec.ts",
             "visual/screens.spec.ts"

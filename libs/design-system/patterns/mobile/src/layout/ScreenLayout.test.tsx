@@ -35,11 +35,29 @@ describe('ScreenLayout bottom clearance', () => {
         expect(strip.style.height).toBe('max(var(--safe-bottom, 0px), var(--keyboard-height, 0px))');
     });
 
-    it('pads by the bottom inset alone when there is no footer', () => {
-        const { container } = render(<ScreenLayout>body</ScreenLayout>);
+    it('ends the scrolled content with the bottom inset when there is no footer', () => {
+        const { container } = render(
+            <ScreenLayout>
+                <div>body</div>
+            </ScreenLayout>
+        );
 
+        const scrollArea = screen.getByTestId('screen-layout-scroll-area');
+        expect(scrollArea).toContainElement(screen.getByText('body'));
+        expect(scrollArea.lastElementChild).toHaveClass('pb-safe-bottom');
+        expect(scrollArea.nextElementSibling).toBeNull();
+        expect(container.querySelectorAll('.pb-safe-bottom')).toHaveLength(1);
         expect(screen.queryByTestId('screen-layout-footer-inset')).not.toBeInTheDocument();
-        expect(container.querySelector('.pb-safe-bottom')).not.toBeNull();
+    });
+
+    it('adds no inset to the scrolled content when a footer carries it', () => {
+        const { container } = render(
+            <ScreenLayout footer={<button type="button">cta</button>}>
+                <div>body</div>
+            </ScreenLayout>
+        );
+
+        expect(container.querySelector('.pb-safe-bottom')).toBeNull();
     });
 });
 

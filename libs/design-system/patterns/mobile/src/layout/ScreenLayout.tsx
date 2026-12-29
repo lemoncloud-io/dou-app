@@ -26,8 +26,11 @@ export const ScreenLayout = ({ header, footer, children, className }: ScreenLayo
             )}
         >
             {header && <div className="shrink-0">{header}</div>}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
-            {footer ? (
+            <div data-testid="screen-layout-scroll-area" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {children}
+                {!footer && <div aria-hidden className="pb-safe-bottom" />}
+            </div>
+            {footer && (
                 <div className="flex shrink-0 flex-col">
                     <div ref={footerRef} className="flex flex-col">
                         {footer}
@@ -40,8 +43,6 @@ export const ScreenLayout = ({ header, footer, children, className }: ScreenLayo
                         onTouchMove={e => e.preventDefault()}
                     />
                 </div>
-            ) : (
-                <div className="shrink-0 pb-safe-bottom" />
             )}
         </div>
     );
