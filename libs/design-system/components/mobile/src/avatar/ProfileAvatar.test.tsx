@@ -90,14 +90,14 @@ describe('ProfileAvatar', () => {
     it('renders the select badge light against the dark avatar', () => {
         const { container } = render(<ProfileAvatar onSelect={jest.fn()} />);
 
-        expect(container.querySelector('.bg-muted')).toBeInTheDocument();
+        expect(container.querySelector('.border-background.bg-muted')).toBeInTheDocument();
     });
 
     it('flips the select badge dark on the light home disc', () => {
         const { container } = render(<ProfileAvatar glyph="home" onSelect={jest.fn()} />);
 
-        expect(container.querySelector('.bg-brand')).toBeInTheDocument();
-        expect(container.querySelector('.bg-muted')).not.toBeInTheDocument();
+        expect(container.querySelector('.border-background.bg-brand')).toBeInTheDocument();
+        expect(container.querySelector('.border-background.bg-muted')).not.toBeInTheDocument();
     });
 
     it('strokes the photo and every dark placeholder with the photo avatar stroke', () => {
