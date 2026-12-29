@@ -1,7 +1,7 @@
 import type { MiniAppLaunchParams } from '@chatic/bridge-messages';
 
 import type { MiniAppLink } from './miniAppLinks';
-import type { SubWebViewTrust } from './subWebViewTrust';
+import { fitsSubWebViewData, type SubWebViewTrust } from './subWebViewTrust';
 
 export interface MiniAppLaunchInput {
     cloud: { id: string; name: string };
@@ -26,9 +26,11 @@ export const buildMiniAppLaunchParams = (input: MiniAppLaunchInput, trust: SubWe
         place: input.place ? { id: input.place.id, name: nameOf(input.place.name) } : null,
     };
     if (trust !== 'firstParty') return { ...base, user: { id: input.user.id, name } };
-    return {
+    const params = {
         ...base,
         user: { id: input.user.id, name, isOwner: input.isOwner },
         miniApps: (input.miniApps ?? []).map(link => ({ id: link.id, name: link.name, host: new URL(link.url).host })),
     };
+    while (params.miniApps.length > 0 && !fitsSubWebViewData(params)) params.miniApps.pop();
+    return params;
 };

@@ -763,7 +763,7 @@ scenarios:
             target: { text: 't:miniApps.register.done' }
             assert: { count: 0 }
           - actor: owner
-            target: { text: { t: miniApps.error.tooMany, vars: { max: 10 } } }
+            target: { text: 't:miniApps.error.tooMany' }
             assert: { visible: true }
             within_ms: 5000
       cleanup:

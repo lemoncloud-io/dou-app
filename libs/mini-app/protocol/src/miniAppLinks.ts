@@ -6,8 +6,6 @@ export interface MiniAppLink {
     url: string;
 }
 
-export const MINI_APP_LINK_LIMIT = 10;
-
 export const MINI_APP_LINK_NAME_MAX = 30;
 
 export type MiniAppUrlProblem = 'invalidUrl' | 'hubUrl';
