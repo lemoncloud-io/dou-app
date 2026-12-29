@@ -127,6 +127,28 @@ describe('dou commands', () => {
         }
     });
 
+    it('a service serve opens the profile only once no other engine answers', async () => {
+        const h = harness();
+        const profile = mkdtempSync(join(tmpdir(), 'dou-cli-serve-'));
+        const listener = await listenMcp(profile, async () => undefined);
+        const abort = new AbortController();
+        process.env.XPC_SERVICE_NAME = 'io.chatic.dou.prod';
+        try {
+            const done = runCli(['--profile', profile, 'serve'], { ...h, signal: abort.signal });
+            await new Promise(resolve => setTimeout(resolve, 300));
+            expect(h.boot).not.toHaveBeenCalled();
+            await listener.close();
+            await new Promise(resolve => setTimeout(resolve, 1_500));
+            expect(h.boot).toHaveBeenCalledTimes(1);
+            abort.abort();
+            await expect(done).resolves.toBe(0);
+        } finally {
+            delete process.env.XPC_SERVICE_NAME;
+            await listener.close();
+            rmSync(profile, { recursive: true, force: true });
+        }
+    });
+
     it('mcp pipes to the running server without booting the runtime', async () => {
         const h = harness();
         const profile = mkdtempSync(join(tmpdir(), 'dou-cli-mcp-'));

@@ -24,6 +24,9 @@ export const launchAgentsDir = (home: string): string => join(home, 'Library', '
 export const plistPath = (home: string, stage: Stage): string =>
     join(launchAgentsDir(home), `${serviceLabel(stage)}.plist`);
 
+export const startedByLaunchd = (env: Record<string, string | undefined>, stage: Stage): boolean =>
+    env.XPC_SERVICE_NAME === serviceLabel(stage);
+
 export const labelOfPlist = (file: string): string => basename(file, '.plist');
 
 const cellarPrefix = (path: string): string | null => {
@@ -155,6 +158,12 @@ export const bootout = (exec: Exec, uid: number, label: string): Promise<ExecRes
 
 export const isLoaded = async (exec: Exec, uid: number, label: string): Promise<boolean> =>
     (await exec(LAUNCHCTL, ['print', `gui/${uid}/${label}`])).code === 0;
+
+export const launchdPid = async (exec: Exec, uid: number, label: string): Promise<number | null> => {
+    const { code, stdout } = await exec(LAUNCHCTL, ['print', `gui/${uid}/${label}`]);
+    const pid = code === 0 ? /^\s*pid = (\d+)$/m.exec(stdout)?.[1] : undefined;
+    return pid === undefined ? null : Number(pid);
+};
 
 const UNLOAD_WAIT_MS = 25_000;
 
