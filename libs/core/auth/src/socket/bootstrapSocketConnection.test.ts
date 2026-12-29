@@ -60,6 +60,7 @@ const makeClient = (auth: unknown, state = 'connected') => {
     return {
         auth,
         state,
+        request: jest.fn(),
         onMessage: jest.fn((listener: (event: { message: { type: string } }) => void) => {
             messageListeners.push(listener);
             return unsubMessage;

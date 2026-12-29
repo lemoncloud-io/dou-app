@@ -2,6 +2,7 @@ import { logger } from '@chatic/logger';
 
 import { Throttle } from '../utils/throttle';
 import { authIdRegistry } from './authIdRegistry';
+import { watchRevokedSignIn } from './watchRevokedSignIn';
 import { observeSocketVerify, kindOf, slotKeyOf } from '@chatic/transport';
 import type { ISocketManager, SocketBindingConfig } from '@chatic/transport';
 
@@ -83,6 +84,15 @@ export const bootstrapSocketConnection = async ({
         auth.register({ token: auth.token, authId, sign });
         return true;
     };
+
+    unsubscribes.push(
+        watchRevokedSignIn({
+            client,
+            heldToken: async () => (await delegate.getAuthRegistration(key))?.token ?? null,
+            askWithUpdate: () => client.state === 'connected' && reseedWithFreshBudget(),
+            onRevoked: request => void delegate.onSignInRevoked?.(key, request),
+        })
+    );
 
     /**
      * Commit a refreshed token view, then re-align the controller with what the store now says.

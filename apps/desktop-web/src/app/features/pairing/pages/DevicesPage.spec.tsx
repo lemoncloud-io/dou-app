@@ -258,7 +258,7 @@ describe('DevicesPage', () => {
         });
 
         it.each([
-            [{ type: 'relay' }, "This browser's sign-in ends right away."],
+            [{ type: 'relay' }, 'This browser is signed out the next time it connects.'],
             [{ type: 'cloud', cloudId: 'c1' }, 'A screen that is already open can stay for up to 30 days'],
         ])('confirms withdrawing a %j approval with what it does, then reads the list again', async (target, text) => {
             env.listPairings.mockResolvedValue({

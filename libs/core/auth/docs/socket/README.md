@@ -312,7 +312,7 @@ A sign-in that does not go through a logout resets nothing;
 it still cannot replay a request into the new session, because the HTTP client compares the session key
 before it replays.
 
-**Relay `onTerminalExpiry()`** is the only automatic path in this runtime that can end a session, so
+**Relay `onTerminalExpiry()`** is the only path in this runtime that can end a session without the server saying that it was revoked, so
 it does not act on the first `expired`. That state means two different things at once: a signature
 that is genuinely stuck, and a spent budget on one connection whose link stopped answering without
 closing (drops between failures no longer add up — [the failure budget](#the-failure-budget-is-per-connection)). The verdict needs
@@ -504,7 +504,7 @@ own.
 | `logoutSession(options?)`                 | `auth.logout()` on **every bound** slot, then `relaySession.clearAndRedirect()`                                                                                                                                                                          |
 | `logoutCloudSession()`                    | Back to relay. `auth.logout()` on the committed cloud's slot **only if it is no longer joined or its tokens are gone** (a joined cloud past the cap is signed off by `SocketBinder` as its slot goes), then `cloudSession.clearStores()`. Relay survives |
 | `RelayCredentialRenewer.onTerminalExpiry` | The confirmed-`expired` path above                                                                                                                                                                                                                       |
-| `handleRevokedRelaySession(scope)`        | Immediate, once per page life                                                                                                                                                                                                                            |
+| `handleRevokedRelaySession(scope)`        | Immediate, once per relay session                                                                                                                                                                                                                        |
 
 The socket notice comes first and is fire-and-forget, so local teardown and redirect keep their
 timing. These two are the public names because they are the ones that notify a socket
@@ -524,12 +524,29 @@ session-_existence_ probe: the dead token is still in the store, guest keep-aliv
 and every screen shows its own generic failure until the terminal-expiry path ends the session 30
 seconds later with no attribution.
 
-[`isRevokedSessionError`](../../src/socket/revokedSession.ts) matches on the message and walks
-the `cause` chain up to five links, because the message is the only place the fact exists — the
-socket carries the server error as text, with no status and no code. **Only `auth.switch` can carry
-it today.** `auth.refresh()` rejects with a bare `Error('auth.refresh failed: server')`, dropping the
-server error, and signed HTTP never sees a status at all because the API Gateway 403 that carries it
-has no CORS header and reaches the browser as a network failure.
+**The sign-in requests are watched for it**, because the SDK's controller drops the reason: it
+ignores the `error` of an `auth.update` answer, and `auth.refresh()` rejects with a bare
+`Error('auth.refresh failed: server')`. [`watchRevokedSignIn`](../../src/socket/watchRevokedSignIn.ts), installed by
+`bootstrapSocketConnection`, wraps the slot client's `request` and reads each answer itself: an `auth.update`
+that comes back with `state: 'failed'` and an `error`, or a rejected `auth.refresh` or `auth.switch`. It matches on the message, because the message is
+the only place the fact exists: the socket carries the server error as text, with no status and no code.
+
+- **Only a definite answer counts**: `session revoked` (the approver's too), `pairing revoked`, `device unlinked`. A
+  timeout, a 5xx, `invalid sign`, an expired token or a socket that is down never ends a sign-in here; those keep
+  the SDK's retries and the terminal-expiry path.
+- **Only an answer about the sign-in held now counts.** The token is noted when the request goes out, and
+  the answer is dropped unless the controller and the session store both still hold it. A guest session is
+  logged out on purpose when its person signs in, so a late answer about the guest is ordinary, and the
+  controller's own state does not tell it apart: the new sign-in can be `failed` for a reason of its own.
+- **`device unlinked` is confirmed with `auth.update`.** Only that request clears the server's mark; ending on
+  the refusal of a refresh would leave the mark for the next sign-in on this device. It is
+  asked once per token: when that update fails for a reason of its own, the next such refusal ends the sign-in.
+- **Only the relay slot ends the account.** The delegate's `onSignInRevoked` ignores a cloud's answer; a
+  cloud's credential is issued again from the relay. `switchSite` does not judge the refusal, because it runs on whichever slot is active.
+
+Signed HTTP still cannot tell: the API Gateway 403 that carries the reason has no CORS header and reaches
+the browser as a network failure. Nor is a revoke pushed: a device whose connection stays up learns of it at its next
+renewal.
 
 ## Waking a wedged socket
 
@@ -608,11 +625,11 @@ SDK keep-alive it closes 40–80 s later, and every refetch sent on that foregro
 
 ## Notes for implementers and tests
 
-- Seventeen of the nineteen source files in `socket/` have a matching `*.test.ts`; `reauthDelegate.ts` and `types.ts` do not. The command is what answers whether they pass.
-- Everything takes its dependencies as an argument with a lazily resolved default — `AuthSignalDeps`, `RecoverUnverifiedSocketsDeps` (shared by both wake passes), `RequestRelaySessionRefreshDeps`, `RelayExpiryDeps`. A test injects; it does not reset a module. The two that do need a reset seam expose one: `resetRelayRefreshCoalescing()` and `resetRevokedSessionHandling()`. `resetRelayRefreshCoalescing()` also runs at logout.
+- Twenty of the twenty-two source files in `socket/` have a matching `*.test.ts`; `reauthDelegate.ts` and `types.ts` do not. The command is what answers whether they pass.
+- Everything takes its dependencies as an argument with a lazily resolved default — `AuthSignalDeps`, `RecoverUnverifiedSocketsDeps` (shared by both wake passes), `RequestRelaySessionRefreshDeps`, `RelayExpiryDeps`. A test injects; it does not reset a module. The one that does need a reset seam exposes it, `resetRelayRefreshCoalescing()`, which also runs at logout.
 - `deriveAuthStatus` is pure and its test is a truth table. If you change a branch, change the table — it is the drawing above in executable form.
 - The terminal-expiry confirmation uses real waits. Inject `wait` and `readStatus` through `RelayExpiryDeps` rather than reaching for fake timers across a `Coalescer`.
-- Nothing in this package imports the package barrel — eslint refuses it — so in-package callers import by concrete path, which is what keeps the barrel out of the cycle `sessionDelegate → renewers → renewCloudSession → sessionDelegate`. The barrel leaves out what nothing above imports: `alignSessionSite.ts`, `authIdRegistry.ts`, `revokedSession.ts` and `renewCloudSession.ts`. `reauthDelegate.ts` exists only to hold the seed-and-sign half of the delegate outside that ring.
+- Nothing in this package imports the package barrel — eslint refuses it — so in-package callers import by concrete path, which is what keeps the barrel out of the cycle `sessionDelegate → renewers → renewCloudSession → sessionDelegate`. The barrel leaves out what nothing above imports: `alignSessionSite.ts`, `authIdRegistry.ts`, `revokedSession.ts`, `watchRevokedSignIn.ts` and `renewCloudSession.ts`. `reauthDelegate.ts` exists only to hold the seed-and-sign half of the delegate outside that ring.
 - The per-cloud paths — a registration, a signature, a writeback, a renewal or a terminal expiry for a cloud that is not committed — have no caller in a running app until something binds such a slot. They are proved by the unit tests of `sessionAuthAdapter`, `cloudTokens`, `renewers`, `renewCloudSession`, `CloudCredentialGuard` and `cloudStore`; a change there is a change to a contract the next steps build on.
 
 ## Further reading

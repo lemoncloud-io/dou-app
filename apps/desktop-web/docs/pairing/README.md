@@ -120,7 +120,7 @@ force (`GET /pairings`, status `approved`): the browser, a developer-tool mark, 
 was approved and signed in. A whole-account approval never signed in is flagged as not signed in,
 with unlinking recommended — it is a session waiting for whoever holds that browser. A cloud approval
 has no such sign-in to wait for and never carries the flag. Unlinking asks first, saying what it
-does: a whole-account approval ends the browser's sign-in at once; a cloud approval stops it coming
+does: a whole-account approval ends the browser's sign-in the next time it connects; a cloud approval stops it coming
 back, but a screen already open in that cloud can last up to 30 days unless the device is also
 unlinked in that cloud's device list.
 

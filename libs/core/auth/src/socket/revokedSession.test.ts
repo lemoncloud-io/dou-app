@@ -1,4 +1,4 @@
-import { handleRevokedRelaySession, isRevokedSessionError, resetRevokedSessionHandling } from './revokedSession';
+import { handleRevokedRelaySession, revokedReasonOf } from './revokedSession';
 import { relaySession } from '../session/relaySession';
 
 jest.mock('@chatic/logger', () => ({
@@ -10,47 +10,42 @@ jest.mock('../session/relaySession', () => ({
     relaySession: { clearAndRedirect: jest.fn().mockResolvedValue(undefined) },
 }));
 
+let mockHasSession = true;
+jest.mock('../session/relayCredentialProbe', () => ({
+    relayCredentialProbe: { hasSession: () => mockHasSession },
+}));
+
 const mockedClear = relaySession.clearAndRedirect as jest.Mock;
 
-const authSwitchError = (causeMessage: string): Error => {
-    const error = new Error('auth.switch failed: server') as Error & { cause?: unknown };
-    error.cause = new Error(causeMessage);
-    return error;
-};
-
-const REVOKED = '403 NOT ALLOWED - session revoked @refreshAccessToken(d0642018-6f0a-42cd-9f7c-e6625dabbf0a)';
-
-describe('isRevokedSessionError', () => {
-    it('reads the verdict out of the cause chain, where the SDK leaves it', () => {
-        expect(isRevokedSessionError(authSwitchError(REVOKED))).toBe(true);
+describe('revokedReasonOf', () => {
+    it.each([
+        ['403 NOT ALLOWED - session revoked @doPostVerifyTokenV2(hello/)', 'session revoked'],
+        ['403 NOT ALLOWED - approver session revoked @refreshAccessToken(aid)', 'session revoked'],
+        ['403 NOT ALLOWED - pairing revoked @doPostVerifyTokenV2(hello/)', 'pairing revoked'],
+        ['403 NOT ALLOWED - device unlinked @auth.refresh(conn)', 'device unlinked'],
+    ])('reads %s, as text or as an error', (reason, expected) => {
+        expect(revokedReasonOf(reason)).toBe(expected);
+        expect(revokedReasonOf(new Error(`${reason} - auth.refresh:error`))).toBe(expected);
     });
 
-    it('matches a revoked rejection that arrives without a wrapper', () => {
-        expect(isRevokedSessionError(new Error(REVOKED))).toBe(true);
-    });
-
-    it('does not fire on the other auth failures, which are all recoverable', () => {
-        expect(isRevokedSessionError(new Error('auth.refresh failed: server'))).toBe(false);
-        expect(
-            isRevokedSessionError(authSwitchError('403 NOT ALLOWED - invalid sign @refreshAccessToken(old-id)'))
-        ).toBe(false);
-        expect(isRevokedSessionError(new Error('auth.switch failed: not-connected'))).toBe(false);
-        expect(isRevokedSessionError(null)).toBe(false);
-        expect(isRevokedSessionError('session revoked')).toBe(true);
-    });
-
-    it('terminates on a cyclic cause instead of hanging', () => {
-        const error = new Error('boom') as Error & { cause?: unknown };
-        error.cause = error;
-
-        expect(isRevokedSessionError(error)).toBe(false);
+    it.each([
+        '403 NOT ALLOWED - invalid sign @refreshAccessToken(aid)',
+        '401 UNAUTHORIZED - token expired',
+        '503 SERVICE UNAVAILABLE - busy',
+        '408 REQUEST TIMEOUT - pending[1]',
+        '403 NOT ALLOWED - pairing  @refreshAccessToken(aid)',
+        '',
+        undefined,
+        null,
+    ])('finds no revoke in %s', reason => {
+        expect(revokedReasonOf(reason)).toBeNull();
     });
 });
 
 describe('handleRevokedRelaySession', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        resetRevokedSessionHandling();
+        mockHasSession = true;
     });
 
     it('clears the dead session locally so the keep-alive can log in again', async () => {
@@ -60,9 +55,20 @@ describe('handleRevokedRelaySession', () => {
     });
 
     it('tears down once even though a revoked session fails every request', async () => {
-        await handleRevokedRelaySession('auth.switch');
+        mockedClear.mockImplementationOnce(async () => {
+            mockHasSession = false;
+        });
+
+        await Promise.all([handleRevokedRelaySession('auth.switch'), handleRevokedRelaySession('auth.refresh')]);
         await handleRevokedRelaySession('auth.switch');
 
         expect(mockedClear).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends a later sign-in that is revoked too, in a runtime that outlives the first', async () => {
+        await handleRevokedRelaySession('auth.refresh');
+        await handleRevokedRelaySession('auth.refresh');
+
+        expect(mockedClear).toHaveBeenCalledTimes(2);
     });
 });
