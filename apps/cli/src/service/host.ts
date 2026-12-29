@@ -14,6 +14,7 @@ export interface ServiceHost {
     argv1: string | undefined;
     user?: string;
     launch?: Launch;
+    unloadWaitMs?: number;
 }
 
 export const SERVICE_PLATFORMS: ReadonlySet<NodeJS.Platform> = new Set(['darwin', 'win32']);

@@ -57,6 +57,29 @@ export interface AgentSendOptions {
     mentionUserIds?: string[];
 }
 
+export interface AgentImage {
+    file: File;
+    width: number;
+    height: number;
+}
+
+export interface AgentImagesPort {
+    isAbsolute(path: string): boolean;
+    read(paths: readonly string[]): Promise<AgentImage[]>;
+}
+
+export interface AgentImagesRequest extends AgentSendOptions {
+    cloudId: string;
+    channelId: string;
+    images: readonly AgentImage[];
+    text?: string;
+}
+
+export interface AgentImagesSent {
+    message: AgentMessage;
+    failedIndexes: number[];
+}
+
 export interface AgentIncoming {
     message: AgentMessage;
     isDirect: boolean;
@@ -115,6 +138,7 @@ export interface AgentBackend {
     rooms(): Promise<AgentRoom[]>;
     messages(channelId: string, page: { limit: number; before?: number }): Promise<AgentMessage[]>;
     send(channelId: string, text: string, options: AgentSendOptions): Promise<AgentMessage>;
+    sendImages?(request: AgentImagesRequest): Promise<AgentImagesSent>;
     react(channelId: string, chatId: string, emoji: string, on: boolean): Promise<void>;
     search(query: AgentSearchQuery): Promise<AgentSearchResult>;
     members(channelId: string): Promise<AgentMember[]>;

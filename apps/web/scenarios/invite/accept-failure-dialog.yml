@@ -21,6 +21,7 @@ scenarios:
       type: error
       priority: P0
       status: ready
+      note: The invite screen behind the dialog has a close button of the same name, so the dialog's own is judged by the dialog's text.
       actors: [invitee]
       seed: invite-waiting
       given:
@@ -55,8 +56,8 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.verifyAgain' }
             assert: { visible: true }
           - actor: invitee
-            target: { role: button, name: 't:common.close' }
-            assert: { visible: true }
+            target: { role: alertdialog }
+            assert: { visible: true, text: 't:common.close' }
           - actor: invitee
             target: { testid: composer-input }
             assert: { count: 0 }
@@ -69,7 +70,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: 'Needs a cloud invite whose number belongs to an account other than the invited user, which no screen can produce.'
+      note: 'Needs a cloud invite whose number belongs to an account other than the invited user, which no screen can produce. The invite screen behind the dialog has a close button of the same name, so a count of 1 means the dialog has none.'
       actors: [invitee]
       seed: chatting
       given:
@@ -92,7 +93,7 @@ scenarios:
             assert: { visible: true }
           - actor: invitee
             target: { role: button, name: 't:common.close' }
-            assert: { count: 0 }
+            assert: { count: 1 }
       e2e:
           - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
 
@@ -180,6 +181,7 @@ scenarios:
       type: error
       priority: P1
       status: ready
+      note: The invite screen behind the dialog has a close button of the same name, so a count of 1 means the dialog has none.
       actors: [invitee, stranger]
       seed: invite-waiting
       given:
@@ -229,7 +231,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.confirm' }
           - actor: invitee
             do: 'if a profile form appears, type a name into the profile form'
-            target: { label: 't:placeProfileCreate.namePlaceholder' }
+            target: { role: textbox, name: 't:placeProfileCreate.nameLabel' }
             input: 'guest ${run}'
           - actor: invitee
             do: 'if a profile form appears, press create profile in the dialog, not a button of the same name on the screen behind it'
@@ -258,7 +260,7 @@ scenarios:
             target: { label: 't:signup.confirmPasswordPlaceholder' }
             input: 'pw-${run}-Aa1'
           - actor: stranger
-            do: 'finish the sign-up and wait for the login screen'
+            do: 'finish the sign-up and wait for the home screen'
             target: { role: button, name: 't:signup.complete' }
           - actor: stranger
             do: 'open the e-mail login screen'
@@ -302,7 +304,7 @@ scenarios:
             assert: { visible: true }
           - actor: stranger
             target: { role: button, name: 't:common.close' }
-            assert: { count: 0 }
+            assert: { count: 1 }
       e2e:
           - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
 
@@ -444,8 +446,8 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.retry' }
             assert: { visible: true }
           - actor: invitee
-            target: { role: button, name: 't:common.close' }
-            assert: { visible: true }
+            target: { role: alertdialog }
+            assert: { visible: true, text: 't:common.close' }
       cleanup:
           - actor: invitee
             do: bring the network back
@@ -506,8 +508,8 @@ scenarios:
             assert: { visible: true }
             within_ms: 15000
           - actor: invitee
-            target: { role: button, name: 't:common.close' }
-            assert: { count: 1 }
+            target: { role: alertdialog }
+            assert: { visible: true, text: 't:common.close' }
           - actor: invitee
             target: { role: button, name: 't:inviteAccept.confirm' }
             assert: { count: 0 }
@@ -573,7 +575,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: tool
-      note: 'Needs a failed first accept, which the Studio tools cannot inject.'
+      note: 'Needs a failed first accept, which the Studio tools cannot inject. The invite screen behind the dialog has a close button of the same name, so a count of 1 means the dialog is gone.'
       actors: [invitee]
       seed: chatting
       given:
@@ -588,7 +590,7 @@ scenarios:
       expect:
           - actor: invitee
             target: { role: button, name: 't:common.close' }
-            assert: { count: 0 }
+            assert: { count: 1 }
             within_ms: 1000
           - actor: invitee
             target: { text: 't:inviteAcceptVerify.dialog.retryAccept.title' }

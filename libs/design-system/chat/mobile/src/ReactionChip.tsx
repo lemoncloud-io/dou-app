@@ -36,13 +36,18 @@ export const ReactionChip = React.forwardRef<HTMLButtonElement, ReactionChipProp
             )}
             {...props}
         >
-            <span aria-hidden className={cn('font-medium text-foreground', size === 'sm' ? 'text-[13px]' : 'text-xl')}>
+            <span
+                aria-hidden
+                className={cn('font-medium text-foreground', size === 'sm' ? 'text-caption' : 'text-title leading-7')}
+            >
                 {emoji}
             </span>
             <span
                 className={cn(
                     'font-semibold tabular-nums',
-                    size === 'sm' ? 'text-xs tracking-[-0.06px]' : 'text-sm tracking-[-0.07px]',
+                    size === 'sm'
+                        ? 'text-tiny leading-4 tracking-[-0.06px]'
+                        : 'text-footnote leading-5 tracking-[-0.07px]',
                     mine ? 'text-main-accent' : 'text-foreground'
                 )}
             >

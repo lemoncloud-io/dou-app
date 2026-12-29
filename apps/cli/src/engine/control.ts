@@ -12,6 +12,8 @@ import { servicePidFile } from '../serviceLog';
 import { processAlive, readEngineRecord, removeEngineRecord } from './record';
 import type { EngineRecord } from './record';
 
+const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
 export interface EngineEntry {
     profile: string;
     folder: string;
@@ -46,6 +48,27 @@ export const describeEngine = async (
         service: serves(dir),
         engine,
     };
+};
+
+export const waitUntilUnserved = async (
+    dir: string,
+    signal: AbortSignal,
+    { probe = defaultProbe, everyMs = 1_000 }: { probe?: EngineProbe; everyMs?: number } = {}
+): Promise<void> => {
+    while (!signal.aborted && (await probe.alive(dir))) await pause(everyMs);
+};
+
+export const answeringEngine = async (
+    dir: string,
+    { probe = defaultProbe, waitMs = 10_000 }: { probe?: EngineProbe; waitMs?: number } = {}
+): Promise<EngineRecord | null> => {
+    const deadline = Date.now() + waitMs;
+    for (;;) {
+        const { running, engine } = await describeEngine(dir, () => false, probe);
+        if (running && engine) return engine;
+        if (Date.now() >= deadline) return null;
+        await pause(100);
+    }
 };
 
 export const listEngines = (
@@ -89,8 +112,6 @@ const UNANSWERED_WAIT_MS = 2_000;
 
 export const STUDIO_HOSTED =
     'DoU Studio has this profile open and would start it again. Close the profile in Studio, or quit Studio.';
-
-const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
 const shutdownOverSocket = async (dir: string): Promise<void> => {
     const upstream = await openUpstream(dir, () => undefined, { name: 'dou-stop', version: '1' });

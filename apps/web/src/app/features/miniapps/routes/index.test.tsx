@@ -22,6 +22,7 @@ jest.mock('../pages/MiniAppsPage', () => ({ MiniAppsPage: () => <p>tab</p> }));
 jest.mock('../pages/MiniAppManagePage', () => ({ MiniAppManagePage: () => <p>manage</p> }));
 jest.mock('../pages/MiniAppGridPage', () => ({ MiniAppGridPage: () => <p>grid</p> }));
 jest.mock('../pages/MyMiniAppsPage', () => ({ MyMiniAppsPage: () => <p>mine</p> }));
+jest.mock('../pages/MiniAppSearchPage', () => ({ MiniAppSearchPage: () => <p>search</p> }));
 jest.mock('../pages/MiniAppRegisterPage', () => ({ MiniAppRegisterPage: () => <p>register</p> }));
 
 const at = (path: string) => renderAt(<MiniAppRoutes />, path, { route: '/miniapps/*' });
@@ -54,6 +55,7 @@ describe('MiniAppRoutes', () => {
         ['/miniapps', 'grid'],
         ['/miniapps/manage', 'mine'],
         ['/miniapps/register', 'register'],
+        ['/miniapps/search', 'search'],
     ])('opens %s as the icon grid screens while that toggle is on too', (path, screenName) => {
         mockMiniAppTab = true;
         mockIconGrid = true;
@@ -62,12 +64,12 @@ describe('MiniAppRoutes', () => {
         expect(screen.getByText(screenName)).toBeTruthy();
     });
 
-    it('has no registration address while the icon grid toggle is off', async () => {
+    it.each(['register', 'search'])('has no %s address while the icon grid toggle is off', async screenName => {
         mockMiniAppTab = true;
-        at('/miniapps/register');
+        at(`/miniapps/${screenName}`);
 
         await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/miniapps'));
-        expect(screen.queryByText('register')).toBeNull();
+        expect(screen.queryByText(screenName)).toBeNull();
     });
 
     it('sends every address home when the tab is off, whatever the icon grid toggle says', async () => {

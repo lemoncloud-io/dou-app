@@ -50,16 +50,16 @@ export const CloudMoveSignInPage = () => {
                 <PageHeader title={t('guestCloud.move.title')} />
             </div>
             <div className="flex flex-col gap-6 px-4 pb-8 pt-4">
-                <p className="break-keep text-[15px] leading-[1.45] text-description">
+                <p className="break-keep text-callout leading-[1.45] text-description">
                     {t('guestCloud.move.description')}
                 </p>
                 <div className="flex items-center gap-3 rounded-2xl border border-input-border p-4">
                     <CloudAvatar name={name} size="md" />
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="text-[12px] leading-[1.3] text-description">
+                        <span className="text-tiny leading-[1.3] text-description">
                             {t('guestCloud.move.cloudLabel')}
                         </span>
-                        <span className="truncate text-[16px] font-semibold leading-[1.3] text-foreground">{name}</span>
+                        <span className="truncate text-body font-semibold leading-[1.3] text-foreground">{name}</span>
                     </div>
                 </div>
                 <GuestSignInButtons

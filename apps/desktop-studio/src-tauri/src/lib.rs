@@ -12,6 +12,7 @@ mod locale;
 mod login_item;
 mod logs;
 pub mod mcp_pipe;
+mod os_notifications;
 pub mod profile;
 mod profile_host;
 pub use profile_host::MAX_PANES;
@@ -218,7 +219,9 @@ pub fn run() {
             studio::commands::studio_set,
             studio::commands::studio_events,
             studio::commands::studio_push,
+            studio::commands::studio_notification_settings,
             studio::commands::studio_perms_set,
+            studio::commands::studio_skin_export,
             studio::engine::studio_logs,
             studio::mini_app::studio_mini_app,
             studio::mini_app::studio_mini_app_open,

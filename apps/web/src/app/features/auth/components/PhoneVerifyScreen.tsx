@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { X } from 'lucide-react';
 
-import { FloatingButton } from '@chatic/design-system-components-mobile';
+import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import {
     Dialog,
     DialogContent,
@@ -35,19 +35,23 @@ export const PhoneVerifyScreen = (props: PhoneVerifyScreenProps) => {
 
                 <div className="flex h-full min-w-0 flex-col pt-safe-top">
                     <div className="flex h-[60px] shrink-0 items-center justify-end px-4">
-                        <button onClick={onClose} className="-mr-1 rounded-full p-1" aria-label={t('common.close')}>
-                            <X size={24} strokeWidth={2} />
-                        </button>
+                        <IconButton
+                            onClick={onClose}
+                            label={t('common.close')}
+                            icon={<X size={24} strokeWidth={2} />}
+                            size={32}
+                            className="-mr-1"
+                        />
                     </div>
 
                     <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto">
                         <div className="flex flex-col gap-4 px-4">
-                            <h2 className="whitespace-pre-line text-center text-[20px] font-bold leading-[27px] text-foreground">
+                            <h2 className="whitespace-pre-line text-center text-title font-bold leading-[27px] text-foreground">
                                 {context === 'invite-accept'
                                     ? t('phoneVerify.descriptionInviteAccept')
                                     : t('phoneVerify.descriptionInviteCreate')}
                             </h2>
-                            <p className="whitespace-pre-line text-center text-[14px] font-medium leading-[20px] text-description">
+                            <p className="whitespace-pre-line text-center text-footnote font-medium leading-[20px] text-description">
                                 {t('phoneVerify.privacyNote')}
                             </p>
                         </div>

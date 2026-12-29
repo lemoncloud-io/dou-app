@@ -27,11 +27,11 @@ export const DouHomeItem = ({ isSelected, isDisabled, hasUnread, onSelect }: Dou
                 isDisabled && !isSelected && 'cursor-not-allowed opacity-60'
             )}
         >
-            <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#90c304]">
+            <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-main-accent">
                 <img src={douLogo} alt="" className="h-8 w-8" />
             </span>
             <span className="flex min-w-0 flex-1 items-center gap-[6px]">
-                <span className="truncate text-left text-[15px] font-medium leading-[1.19] tracking-[-0.02em] text-foreground">
+                <span className="truncate text-left text-callout font-medium leading-[1.19] tracking-[-0.02em] text-foreground">
                     {t('cloudSessionSheet.douHome')}
                 </span>
                 {hasUnread && <CloudUnreadBadge />}

@@ -219,7 +219,7 @@ export const PlaceChannelManagePage = () => {
                         type="button"
                         onClick={() => setSelectedIds(new Set())}
                         disabled={!hasSelection}
-                        className="text-[15px] font-medium text-foreground disabled:text-placeholder"
+                        className="text-callout font-medium text-foreground disabled:text-placeholder"
                     >
                         {t('channelManage.clearSelection')}
                     </button>
@@ -251,7 +251,7 @@ export const PlaceChannelManagePage = () => {
                       ))
                     : sortedChannels.length === 0
                       ? sentInvites.length === 0 && (
-                            <div className="py-8 text-center text-sm text-muted-foreground">
+                            <div className="py-8 text-center text-footnote leading-5 text-muted-foreground">
                                 {t('channelList.empty')}
                             </div>
                         )
@@ -382,7 +382,7 @@ const ManageChannelRow = ({
             title={
                 <>
                     {isSelf && (
-                        <Badge variant="solid" tone="dark" className="px-1.5 py-0.5 text-[11px] leading-none">
+                        <Badge variant="solid" tone="dark" className="px-1.5 py-0.5 text-micro leading-none">
                             MY
                         </Badge>
                     )}

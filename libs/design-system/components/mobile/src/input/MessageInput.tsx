@@ -97,7 +97,7 @@ export const MessageInput = ({
                 aria-label={label}
                 onChange={event => onChange(event.target.value)}
                 onKeyDown={onKeyDown}
-                className="mt-0.5 min-w-0 flex-1 resize-none self-center bg-transparent pl-1.5 text-[16px] leading-[1.45] tracking-[-0.08px] text-foreground outline-none placeholder:text-description disabled:cursor-not-allowed"
+                className="mt-0.5 min-w-0 flex-1 resize-none self-center bg-transparent pl-1.5 text-body leading-[1.45] tracking-[-0.08px] text-foreground outline-none placeholder:text-description disabled:cursor-not-allowed"
             />
             <button
                 type="button"
@@ -112,7 +112,7 @@ export const MessageInput = ({
                     !canSend && 'cursor-not-allowed'
                 )}
             >
-                <IconSend className="size-[18px] text-white" strokeWidth={2.5} />
+                <IconSend className="size-[18px] text-brand-foreground" strokeWidth={2.5} />
             </button>
         </div>
     );

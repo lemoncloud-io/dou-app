@@ -92,7 +92,7 @@ the endpoint to post to as `Location`.
 ### Mini app
 
 `miniapp.list` / `create` / `update` / `delete` read and write the open cloud's mini apps — a list of
-names and https addresses, up to 10. They go to the **active** slot: the list belongs to the cloud
+names and https addresses. They go to the **active** slot: the list belongs to the cloud
 server the session is connected to, so the cloud is the connection, not an argument. The relay keeps
 no list of a customer cloud's mini apps (it answers with its own whatever cloud is asked for), so
 nothing here goes over HTTP. `CloudRepository` keeps the cloud id in its four method signatures for
@@ -103,7 +103,7 @@ the screens and drops it here. The single link on the cloud record (`fetchMiniAp
   or `held` (an admin holds it) mini app is returned like an `active` one; what a member may see is
   the screen's filter. A missing or unknown `status` reads as `inactive` — reading it as `active`
   could open a held mini app — and an entry without an `id` is dropped. `page` and `limit` are not
-  sent: the cap is 10, the server's page size.
+  sent, and the server then answers its first ten — all of them while the server's own cap is ten.
 - **The wire types are declared in `MiniAppSocketDataSource.ts`.** The SDK leaves the answers as
   `unknown` (they belong to the backend types this app is pinned below), so `MiniAppWireView` names
   only the fields the app reads. The answer also carries `uid` (who added it), read into
@@ -120,7 +120,7 @@ the screens and drops it here. The single link on the cloud record (`fetchMiniAp
 - **A refusal becomes a save-rule reason** (`miniAppSaveRefused.ts`). The SDK rejects a server error as
   `new Error('<server message> - <type>')`, so the status is the number leading the text. A 400 for a
   missing or too-long name, an address that cannot be opened (or none), or the hub's own address; a
-  409 for the eleventh; and a 403 `NOT ALLOWED - action[update|delete]` for changing or removing a
+  409 for one past the server's cap; and a 403 `NOT ALLOWED - action[update|delete]` for changing or removing a
   mini app someone else added — reject with `MiniAppSaveRefused`, `problem` `nameMissing` ·
   `nameTooLong` · `invalidUrl` · `hubUrl` · `tooMany` · `notAllowed`. Adding, updating and removing
   all convert. The reason is read from the status and the fixed part of the message, never the whole

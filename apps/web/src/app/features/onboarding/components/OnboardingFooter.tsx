@@ -18,14 +18,14 @@ export const OnboardingFooter = ({ isFirstStep, isLastStep, onPrev, onNext, onCo
                 <Button
                     variant="outline"
                     onClick={onPrev}
-                    className="h-[52px] flex-1 rounded-xl border-border text-[16px] font-semibold text-foreground"
+                    className="h-[52px] flex-1 rounded-xl border-border text-body font-semibold text-foreground"
                 >
                     {t('onboarding.prev')}
                 </Button>
             )}
             <Button
                 onClick={isLastStep ? onComplete : onNext}
-                className="h-[52px] flex-1 rounded-xl bg-primary text-[16px] font-semibold text-primary-foreground hover:bg-primary/90"
+                className="h-[52px] flex-1 rounded-xl bg-primary text-body font-semibold text-primary-foreground hover:bg-primary/90"
             >
                 {isLastStep ? t('onboarding.done') : t('onboarding.next')}
             </Button>

@@ -69,9 +69,9 @@ export const VerificationCodeInput = ({ value, onChange, hasError = false }: Ver
                         onPaste={handlePaste}
                         autoFocus={isFocusTarget && index === 0}
                         className={cn(
-                            'flex h-[50px] w-[46px] items-center justify-center rounded-[10px] text-center text-[24px] font-bold outline-none transition-all',
+                            'flex h-[50px] w-[46px] items-center justify-center rounded-md text-center text-display font-bold outline-none transition-all',
                             hasError
-                                ? 'border-0 bg-[#FFF1EF] text-[#FF4C35]'
+                                ? 'border-0 bg-destructive/10 text-destructive'
                                 : isFilled
                                   ? 'border-0 bg-secondary text-main-accent'
                                   : 'border border-input-border bg-surface focus:border-[1.5px] focus:border-main-accent'

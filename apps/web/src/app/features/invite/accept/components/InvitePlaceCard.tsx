@@ -14,13 +14,13 @@ export const InvitePlaceCard = ({ name, intro, thumbnail }: InvitePlaceCardProps
         {thumbnail ? (
             <img src={thumbnail} alt="" className="size-10 shrink-0 rounded-full object-cover" />
         ) : (
-            <IconImageSolid size={40} className="shrink-0 text-brand-ink dark:text-white/80" />
+            <IconImageSolid size={40} className="shrink-0 text-brand-ink dark:text-foreground/80" />
         )}
         <div className="flex w-full flex-col items-center gap-1 text-center">
             {name && (
                 <Text
                     as="p"
-                    className="break-keep [overflow-wrap:anywhere] text-[16px] font-semibold leading-[1.4] text-foreground"
+                    className="break-keep [overflow-wrap:anywhere] text-body font-semibold leading-[1.4] text-foreground"
                 >
                     {name}
                 </Text>
@@ -28,7 +28,7 @@ export const InvitePlaceCard = ({ name, intro, thumbnail }: InvitePlaceCardProps
             {intro && (
                 <Text
                     as="p"
-                    className="break-keep [overflow-wrap:anywhere] text-[14px] font-medium leading-[1.4] text-label"
+                    className="break-keep [overflow-wrap:anywhere] text-footnote font-medium leading-[1.4] text-label"
                 >
                     {intro}
                 </Text>

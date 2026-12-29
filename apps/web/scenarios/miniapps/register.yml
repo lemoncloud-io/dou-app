@@ -5,7 +5,6 @@ screen:
     sources:
         - apps/web/src/app/features/miniapps/pages/MiniAppRegisterPage.tsx
         - apps/web/src/app/features/miniapps/hooks/useMiniAppRegister.ts
-        - apps/web/src/app/features/miniapps/utils/miniAppMeta.ts
         - apps/web/src/app/features/miniapps/utils/saveError.ts
         - apps/web/src/app/features/miniapps/routes/index.tsx
     docs: apps/web/docs/feature/miniapps/README.md
@@ -13,48 +12,8 @@ screen:
         - type: multi
           reason: "Another person's action does not reach the open form; a cloud that filled up meanwhile is refused by the server, which web.miniapps.app-sheet.too-many checks."
 scenarios:
-    - id: web.miniapps.register.details-from-link
-      title: A link whose page describes itself fills the name and shows its icon and description
-      type: happy
-      priority: P0
-      status: blocked
-      blocked_by: env
-      note: Leans on a reachable mini app site that serves card meta tags and allows cross-origin reads; the local environment has none.
-      actors: [owner]
-      seed: base
-      given:
-          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
-          - 'a mini app site declares the name Card app, a description and an icon'
-      steps:
-          - actor: owner
-            do: open the registration screen
-            path: /miniapps/register
-          - actor: owner
-            do: type the address of the site
-            target: { label: 't:miniApps.register.urlLabel' }
-          - actor: owner
-            do: press next
-            target: { role: button, name: 't:miniApps.register.next' }
-      expect:
-          - actor: owner
-            target: { text: { t: miniApps.register.step, vars: { step: 2 } } }
-            assert: { visible: true }
-            within_ms: 10000
-          - actor: owner
-            target: { label: 't:miniApps.register.nameLabel' }
-            assert: { value: Card app }
-          - actor: owner
-            target: { testid: mini-app-preview }
-            assert: { visible: true }
-          - actor: owner
-            target: { text: 't:miniApps.register.fetched' }
-            assert: { visible: true }
-          - actor: owner
-            target: { role: button, name: 't:miniApps.register.submit' }
-            assert: { enabled: true }
-
-    - id: web.miniapps.register.by-hand-details
-      title: A link that cannot be read leads to details with the link kept and an empty name
+    - id: web.miniapps.register.details-after-link
+      title: Next leads to details with the link kept and an empty name
       type: happy
       priority: P0
       status: ready
@@ -72,11 +31,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
       expect:
           - actor: owner
             target: { text: { t: miniApps.register.step, vars: { step: 2 } } }
@@ -88,9 +44,6 @@ scenarios:
           - actor: owner
             target: { label: 't:miniApps.register.urlLabel' }
             assert: { value: 'https://scenario-book.example/' }
-          - actor: owner
-            target: { testid: mini-app-preview }
-            assert: { count: 0 }
           - actor: owner
             target: { role: button, name: 't:miniApps.register.submit' }
             assert: { enabled: false }
@@ -124,12 +77,12 @@ scenarios:
       e2e:
           - apps/web-e2e/src/specs/mini-app-register.spec.ts
 
-    - id: web.miniapps.register.unread-link-offers-by-hand
-      title: A link that cannot be read says so and changes the button to entering by hand
+    - id: web.miniapps.register.corrected-link-goes-on
+      title: Correcting a refused address clears the message and lets next go on
       type: error
       priority: P1
       status: ready
-      note: A page that declares nothing and a page that cannot be reached look the same here. An address the app refuses is web.miniapps.app-sheet.invalid-url and hub-url.
+      note: The refusal of each kind of address is web.miniapps.app-sheet.invalid-url and hub-url.
       actors: [owner]
       seed: base
       given:
@@ -139,64 +92,61 @@ scenarios:
             do: open the registration screen
             path: /miniapps/register
           - actor: owner
-            do: type the address
+            do: type an address that is not https
             target: { label: 't:miniApps.register.urlLabel' }
-            input: 'https://scenario-book.example/'
+            input: 'http://scenario-book.example/'
           - actor: owner
             do: press next
-            target: { role: button, name: 't:miniApps.register.next' }
-      expect:
-          - actor: owner
-            target: { text: 't:miniApps.register.readFailed' }
-            assert: { visible: true }
-            within_ms: 15000
-          - actor: owner
-            target: { role: button, name: 't:miniApps.register.manual' }
-            assert: { enabled: true }
-          - actor: owner
-            target: { role: button, name: 't:miniApps.register.next' }
-            assert: { count: 0 }
-          - actor: owner
-            target: { label: 't:miniApps.register.urlLabel' }
-            assert: { value: 'https://scenario-book.example/' }
-      e2e:
-          - apps/web-e2e/src/specs/mini-app-register.spec.ts
-
-    - id: web.miniapps.register.new-link-clears-note
-      title: Changing the address after a failed read brings next back
-      type: error
-      priority: P2
-      status: ready
-      actors: [owner]
-      seed: base
-      given:
-          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
-      steps:
-          - actor: owner
-            do: open the registration screen
-            path: /miniapps/register
-          - actor: owner
-            do: type the address
-            target: { label: 't:miniApps.register.urlLabel' }
-            input: 'https://scenario-book.example/'
-          - actor: owner
-            do: press next and wait for the note that the link could not be read
             target: { role: button, name: 't:miniApps.register.next' }
           - actor: owner
             do: replace the address
             target: { label: 't:miniApps.register.urlLabel' }
-            input: 'https://scenario-book-two.example/'
+            input: 'https://scenario-book.example/'
       expect:
           - actor: owner
-            target: { text: 't:miniApps.register.readFailed' }
+            target: { text: 't:miniApps.register.urlInvalid' }
             assert: { count: 0 }
             within_ms: 5000
           - actor: owner
             target: { role: button, name: 't:miniApps.register.next' }
             assert: { enabled: true }
+
+    - id: web.miniapps.register.next-without-network
+      title: Next opens the details with the network cut, as the link is not read
+      type: offline
+      priority: P2
+      status: ready
+      note: On a development server the page may reload while it is cut; load it again before judging.
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
+      steps:
           - actor: owner
-            target: { role: button, name: 't:miniApps.register.manual' }
-            assert: { count: 0 }
+            do: open the registration screen
+            path: /miniapps/register
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.register.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:miniApps.register.next' }
+      expect:
+          - actor: owner
+            target: { text: { t: miniApps.register.step, vars: { step: 2 } } }
+            assert: { visible: true }
+            within_ms: 1000
+          - actor: owner
+            target: { label: 't:miniApps.register.nameLabel' }
+            assert: { value: '' }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
 
     - id: web.miniapps.register.member-registers
       title: A member registers a mini app in a cloud they do not own
@@ -217,11 +167,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: member
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: member
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: member
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -276,11 +223,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type three spaces as the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -293,116 +237,6 @@ scenarios:
           - actor: owner
             target: { text: { t: miniApps.register.step, vars: { step: 2 } } }
             assert: { visible: true }
-
-    - id: web.miniapps.register.long-link-name-kept
-      title: A name over 30 characters read from the link is kept whole and refused at register
-      type: boundary
-      priority: P2
-      status: blocked
-      blocked_by: env
-      note: Leans on a reachable mini app site that serves card meta tags and allows cross-origin reads; the local environment has none. The same limit on a typed name is web.miniapps.app-sheet.name-too-long.
-      actors: [owner]
-      seed: base
-      given:
-          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
-          - a mini app site declares a name of 31 characters
-      steps:
-          - actor: owner
-            do: open the registration screen
-            path: /miniapps/register
-          - actor: owner
-            do: type the address of the site
-            target: { label: 't:miniApps.register.urlLabel' }
-          - actor: owner
-            do: press next and wait for the details
-            target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: register
-            target: { role: button, name: 't:miniApps.register.submit' }
-      expect:
-          - actor: owner
-            target: { text: { t: miniApps.error.nameTooLong, vars: { max: 30 } } }
-            assert: { visible: true }
-            within_ms: 5000
-          - actor: owner
-            target: { text: { t: miniApps.register.step, vars: { step: 2 } } }
-            assert: { visible: true }
-
-    - id: web.miniapps.register.read-without-network
-      title: With the network cut the read fails and entering by hand is offered
-      type: offline
-      priority: P1
-      status: ready
-      note: 'The address used here cannot be read with the network up either, so this shows how the screen behaves while cut and not what the cut causes; a readable site would show both. On a development server the page may reload while it is cut; load it again before judging.'
-      actors: [owner]
-      seed: base
-      given:
-          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
-      steps:
-          - actor: owner
-            do: open the registration screen
-            path: /miniapps/register
-          - actor: owner
-            do: type the address
-            target: { label: 't:miniApps.register.urlLabel' }
-            input: 'https://scenario-book.example/'
-          - actor: owner
-            do: cut the network
-            studio: { net: offline }
-          - actor: owner
-            do: press next
-            target: { role: button, name: 't:miniApps.register.next' }
-      expect:
-          - actor: owner
-            target: { text: 't:miniApps.register.readFailed' }
-            assert: { visible: true }
-            within_ms: 15000
-          - actor: owner
-            target: { role: button, name: 't:miniApps.register.manual' }
-            assert: { enabled: true }
-          - actor: owner
-            target: { role: heading, name: 't:miniApps.register.title' }
-            assert: { visible: true }
-      cleanup:
-          - actor: owner
-            do: bring the network back
-            studio: { net: online }
-
-    - id: web.miniapps.register.slow-read-note
-      title: While a slow link is read a note says so and next is off
-      type: offline
-      priority: P2
-      status: ready
-      actors: [owner]
-      seed: base
-      given:
-          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
-      steps:
-          - actor: owner
-            do: open the registration screen
-            path: /miniapps/register
-          - actor: owner
-            do: type the address
-            target: { label: 't:miniApps.register.urlLabel' }
-            input: 'https://scenario-book.example/'
-          - actor: owner
-            do: slow the network
-            studio: { latency_ms: 5000 }
-          - actor: owner
-            do: press next
-            target: { role: button, name: 't:miniApps.register.next' }
-      expect:
-          - actor: owner
-            target: { text: 't:miniApps.register.reading' }
-            assert: { visible: true }
-            within_ms: 3000
-          - actor: owner
-            target: { role: button, name: 't:miniApps.register.next' }
-            assert: { enabled: false }
-      cleanup:
-          - actor: owner
-            do: bring the network speed back
-            studio: { latency_ms: 0 }
 
     - id: web.miniapps.register.from-banner
       title: 'The banner of the mini app tab opens registration, and back returns at once when nothing was typed'
@@ -522,11 +356,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: press the back button in the header
             target: { role: button, name: 't:common.back' }
@@ -643,11 +474,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }

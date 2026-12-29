@@ -3,6 +3,7 @@ import * as React from 'react';
 import { cn } from '@chatic/design-system-primitives';
 
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
+import { Button } from '@chatic/design-system-components-mobile';
 
 export interface StatusBannerProps {
     icon: React.ReactNode;
@@ -26,8 +27,8 @@ export const StatusBanner = ({
     className,
 }: StatusBannerProps) => {
     const rootClassName = cn(
-        'flex w-full flex-col gap-3 rounded-[16px] bg-card px-4 py-5 text-left',
-        'shadow-[0_2px_6px_rgba(0,0,0,0.08)] dark:border dark:border-border dark:shadow-none',
+        'flex w-full flex-col gap-3 rounded-2xl bg-card px-4 py-5 text-left',
+        'shadow-raised dark:border dark:border-border dark:shadow-none',
         onClick && !action && 'active:bg-muted/50',
         className
     );
@@ -36,7 +37,7 @@ export const StatusBanner = ({
     const titleRow = (
         <>
             <span className="flex size-6 shrink-0 items-center justify-center">{icon}</span>
-            <span className="min-w-0 flex-1 text-[16px] font-semibold leading-[1.44] tracking-[-0.08px] text-[#1C274C] dark:text-foreground">
+            <span className="min-w-0 flex-1 text-body font-semibold leading-[1.44] tracking-[-0.08px] text-brand-glyph dark:text-foreground">
                 {title}
             </span>
             {onClick && <IconChevronRight aria-hidden className="size-6 shrink-0 text-description" />}
@@ -54,26 +55,28 @@ export const StatusBanner = ({
             )}
             <span
                 className={cn(
-                    'block text-[14px] font-medium leading-[1.5] tracking-[-0.07px]',
+                    'block text-footnote font-medium leading-[1.5] tracking-[-0.07px]',
                     tone === 'danger' ? 'text-destructive' : 'text-point-blue'
                 )}
             >
                 {description}
             </span>
             {chip && (
-                <span className="self-start rounded-full border border-tile-ring px-3 py-1.5 text-[14px] font-medium leading-[1.4] tracking-[-0.07px] text-foreground">
+                <span className="self-start rounded-full border border-tile-ring px-3 py-1.5 text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-foreground">
                     {chip}
                 </span>
             )}
             {action && (
-                <button
-                    type="button"
+                <Button
+                    tone="black"
+                    size="lg"
+                    fullWidth
                     onClick={action.onClick}
-                    className="flex w-full items-center justify-between rounded-full bg-foreground py-4 pl-6 pr-5 text-[15px] font-semibold leading-[1.3] text-background active:opacity-80"
+                    trailingIcon={<IconChevronRight aria-hidden className="size-[18px] shrink-0" />}
+                    className="justify-between pr-5 active:opacity-80"
                 >
                     {action.label}
-                    <IconChevronRight aria-hidden className="size-[18px] shrink-0" />
-                </button>
+                </Button>
             )}
         </>
     );

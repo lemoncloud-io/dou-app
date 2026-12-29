@@ -15,6 +15,8 @@ const STABLE_AFTER: Duration = Duration::from_secs(60);
 const MAX_FAILURES: u32 = 8;
 const MAX_DELAY: Duration = Duration::from_secs(30);
 const ATTACHED_CHECK: Duration = Duration::from_secs(2);
+const SERVICE_WAIT: Duration = Duration::from_secs(35);
+const SERVICE_POLL: Duration = Duration::from_millis(250);
 const TAIL_LINES: usize = 20;
 const DRAIN_WAIT: Duration = Duration::from_secs(1);
 const STOP_WAIT: Duration = Duration::from_secs(5);
@@ -123,6 +125,32 @@ pub fn serve_spec(paths: &Paths) -> Option<Spec> {
     locate(paths, exe.parent()?, &debug_env, "serve")
 }
 
+fn served_by(plist: &str) -> Option<PathBuf> {
+    let (_, after) = plist.split_once("<string>--profile</string>")?;
+    let (_, value) = after.split_once("<string>")?;
+    let (root, _) = value.split_once("</string>")?;
+    let root = root
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&");
+    Some(PathBuf::from(root))
+}
+
+pub fn service_registered(home: &Path, paths: &Paths) -> bool {
+    let Ok(files) = std::fs::read_dir(home.join("Library/LaunchAgents")) else {
+        return false;
+    };
+    files
+        .flatten()
+        .map(|file| file.path())
+        .filter(|file| file.extension().is_some_and(|kind| kind == "plist"))
+        .filter_map(|file| std::fs::read_to_string(file).ok())
+        .filter_map(|plist| served_by(&plist))
+        .any(|root| crate::studio::profiles::same(&root, paths.root()))
+}
+
 #[derive(Debug, Default)]
 pub struct Backoff {
     failures: u32,
@@ -161,6 +189,7 @@ struct Shared {
     sink: Arc<Sink>,
     log: Log,
     served: Served,
+    expected: Served,
     stop: AtomicBool,
     reset: AtomicBool,
     status: Mutex<Status>,
@@ -361,6 +390,25 @@ fn sleep_unless_halted(shared: &Shared, total: Duration) {
     }
 }
 
+fn wait_for_service(shared: &Shared, limit: Duration) -> bool {
+    let end = Instant::now() + limit;
+    while Instant::now() < end && !shared.halted() {
+        shared.reset.store(false, Ordering::SeqCst);
+        if (shared.served)() {
+            return true;
+        }
+        if !(shared.expected)() {
+            (shared.log)("the background service was removed; starting our own");
+            return false;
+        }
+        std::thread::sleep(SERVICE_POLL);
+    }
+    if !shared.halted() {
+        (shared.log)("the background service did not come back; starting our own");
+    }
+    false
+}
+
 fn supervise(shared: Arc<Shared>) {
     let mut backoff = Backoff::default();
     while !shared.stop.load(Ordering::SeqCst) {
@@ -374,9 +422,16 @@ fn supervise(shared: Arc<Shared>) {
             while !shared.halted() && !restarting(&shared) && (shared.served)() {
                 sleep_unless_halted(&shared, ATTACHED_CHECK);
             }
-            if !shared.halted() {
-                (shared.log)("the attached dou stopped; starting our own");
+            if shared.halted() || restarting(&shared) {
+                continue;
             }
+            if (shared.expected)() {
+                (shared.log)("the attached dou stopped; waiting for the background service");
+                shared.set(Status::Starting);
+                wait_for_service(&shared, SERVICE_WAIT);
+                continue;
+            }
+            (shared.log)("the attached dou stopped; starting our own");
             continue;
         }
         let started = Instant::now();
@@ -452,12 +507,13 @@ fn supervise(shared: Arc<Shared>) {
 }
 
 impl Sidecar {
-    pub fn start(spec: Spec, sink: Arc<Sink>, log: Log, served: Served) -> Self {
+    pub fn start(spec: Spec, sink: Arc<Sink>, log: Log, served: Served, expected: Served) -> Self {
         let shared = Arc::new(Shared {
             spec: Mutex::new(spec),
             sink,
             log,
             served,
+            expected,
             stop: AtomicBool::new(false),
             reset: AtomicBool::new(false),
             status: Mutex::new(Status::Starting),
@@ -601,7 +657,13 @@ mod tests {
         let (_dir, paths) = paths();
         let marker = paths.root().join("starts");
         let spec = script(&format!("echo x >> {}; cat >/dev/null", marker.display()));
-        let sidecar = Sidecar::start(spec, sink(&paths), Box::new(|_| {}), Box::new(|| false));
+        let sidecar = Sidecar::start(
+            spec,
+            sink(&paths),
+            Box::new(|_| {}),
+            Box::new(|| false),
+            Box::new(|| false),
+        );
         let end = Instant::now() + Duration::from_secs(5);
         while !marker.exists() && Instant::now() < end {
             std::thread::sleep(POLL);
@@ -704,7 +766,13 @@ mod tests {
             "echo x >> {}; echo '{NO_DEV_PRESET}' >&2; exit 2",
             marker.display()
         ));
-        let sidecar = Sidecar::start(spec, sink(&paths), Box::new(|_| {}), Box::new(|| false));
+        let sidecar = Sidecar::start(
+            spec,
+            sink(&paths),
+            Box::new(|_| {}),
+            Box::new(|| false),
+            Box::new(|| false),
+        );
         assert!(wait_until(|| marker.exists()));
         assert!(wait_until(|| matches!(sidecar.status(), Status::Failed(_))));
         let Status::Failed(message) = sidecar.status() else {
@@ -747,6 +815,7 @@ mod tests {
             sink(&paths),
             Box::new(|_| {}),
             Box::new(|| false),
+            Box::new(|| false),
         );
         assert!(wait_until(|| first.exists()));
         sidecar.restart(script(&format!(
@@ -771,6 +840,7 @@ mod tests {
             sink(&paths),
             Box::new(|_| {}),
             Box::new(move || seen.load(Ordering::SeqCst)),
+            Box::new(|| false),
         );
         let end = Instant::now() + Duration::from_secs(5);
         while sidecar.status() != Status::Attached && Instant::now() < end {
@@ -786,5 +856,107 @@ mod tests {
         assert!(marker.exists());
         sidecar.stop();
         assert_eq!(sidecar.status(), Status::Stopped);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_attached_profile_waits_for_its_service_and_takes_over_once_it_is_gone() {
+        let (_dir, paths) = paths();
+        let marker = paths.root().join("starts");
+        let served = Arc::new(AtomicBool::new(true));
+        let registered = Arc::new(AtomicBool::new(true));
+        let (serving, expecting) = (Arc::clone(&served), Arc::clone(&registered));
+        let sidecar = Sidecar::start(
+            script(&format!("echo x >> {}; cat >/dev/null", marker.display())),
+            sink(&paths),
+            Box::new(|_| {}),
+            Box::new(move || serving.load(Ordering::SeqCst)),
+            Box::new(move || expecting.load(Ordering::SeqCst)),
+        );
+        assert!(wait_until(|| sidecar.status() == Status::Attached));
+        served.store(false, Ordering::SeqCst);
+        assert!(wait_until(|| sidecar.status() == Status::Starting));
+        std::thread::sleep(Duration::from_millis(500));
+        sidecar.restart(script(&format!(
+            "echo x >> {}; cat >/dev/null",
+            marker.display()
+        )));
+        std::thread::sleep(Duration::from_millis(500));
+        assert!(!marker.exists());
+
+        served.store(true, Ordering::SeqCst);
+        assert!(wait_until(|| sidecar.status() == Status::Attached));
+        assert!(!marker.exists());
+
+        registered.store(false, Ordering::SeqCst);
+        served.store(false, Ordering::SeqCst);
+        assert!(wait_until(|| marker.exists()));
+        sidecar.stop();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_service_that_does_not_come_back_is_waited_for_only_so_long() {
+        let shared = Shared {
+            spec: Mutex::new(script("true")),
+            sink: sink(&paths().1),
+            log: Box::new(|_| {}),
+            served: Box::new(|| false),
+            expected: Box::new(|| true),
+            stop: AtomicBool::new(false),
+            reset: AtomicBool::new(false),
+            status: Mutex::new(Status::Starting),
+            unconfigured: Mutex::new(None),
+        };
+        assert!(!wait_for_service(&shared, Duration::from_millis(50)));
+    }
+
+    #[test]
+    fn a_service_counts_only_when_its_file_names_this_profile() {
+        let home = tempfile::tempdir().expect("home");
+        let root = home.path().join("a & b");
+        std::fs::create_dir_all(&root).expect("root");
+        let paths = Paths::new(&root);
+        let agents = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&agents).expect("agents");
+        assert!(!service_registered(home.path(), &paths));
+
+        let plist = agents.join("local.any-name.plist");
+        let write = |profile: &str| {
+            let text = format!("<string>--profile</string>\n<string>{profile}</string>");
+            std::fs::write(&plist, text).expect("plist");
+        };
+        let escaped = root.display().to_string().replace('&', "&amp;");
+        write(&format!("{escaped}2"));
+        assert!(!service_registered(home.path(), &paths));
+        write(&escaped);
+        assert!(service_registered(home.path(), &paths));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_service_registered_through_a_link_to_the_profile_counts() {
+        let home = tempfile::tempdir().expect("home");
+        let root = home.path().join("real");
+        let link = home.path().join("link");
+        std::fs::create_dir_all(&root).expect("root");
+        std::os::unix::fs::symlink(&root, &link).expect("link");
+        let agents = home.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&agents).expect("agents");
+        let text = format!(
+            "<string>--profile</string><string>{}</string>",
+            link.display()
+        );
+        std::fs::write(agents.join("a.plist"), text).expect("plist");
+        assert!(service_registered(home.path(), &Paths::new(&root)));
+    }
+
+    #[test]
+    fn the_plist_the_dou_command_writes_is_the_one_read_here() {
+        let golden = include_str!("../../../cli/src/service/launchd.test.ts");
+        assert_eq!(
+            served_by(golden),
+            Some(PathBuf::from("/Users/a & b/.dou/dev"))
+        );
     }
 }

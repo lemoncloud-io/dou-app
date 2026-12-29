@@ -95,7 +95,7 @@ export const ChatRoomHeader = ({
                         <span className="block h-4 w-32 animate-pulse rounded bg-muted" />
                     </span>
                 ) : (
-                    <span className="block min-w-0 truncate text-[16px] font-semibold leading-[26px] tracking-[-0.08px] text-foreground">
+                    <span className="block min-w-0 truncate text-body font-semibold leading-[26px] tracking-[-0.08px] text-foreground">
                         {title}
                     </span>
                 )}

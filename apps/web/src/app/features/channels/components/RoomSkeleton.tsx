@@ -13,7 +13,7 @@ export const RoomSkeleton = () => (
         {ROWS.map((row, index) => (
             <div key={index} className={`flex ${row.mine ? 'justify-end' : 'items-end gap-2'}`}>
                 {!row.mine && <div className="size-8 shrink-0 animate-pulse rounded-full bg-muted" />}
-                <div className="h-9 animate-pulse rounded-[18px] bg-muted" style={{ width: row.width }} />
+                <div className="h-9 animate-pulse rounded-bubble bg-muted" style={{ width: row.width }} />
             </div>
         ))}
     </div>

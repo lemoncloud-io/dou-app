@@ -77,7 +77,7 @@ export const ReactionDetailSheet = ({
                     {activeName && (
                         <p
                             data-testid="reaction-emoji-name"
-                            className="shrink-0 truncate px-4 pb-1 text-[13px] leading-[18px] text-muted-foreground"
+                            className="shrink-0 truncate px-4 pb-1 text-caption leading-[18px] text-muted-foreground"
                         >
                             {activeName}
                         </p>
@@ -87,7 +87,7 @@ export const ReactionDetailSheet = ({
                         {active.userIds.map(userId => (
                             <li key={userId} className="flex items-center gap-2.5 px-1 py-2">
                                 <RecordAvatar avatar={avatarOf(userId)} size={36} />
-                                <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-[18px] tracking-[-0.075px] text-foreground">
+                                <span className="min-w-0 flex-1 truncate text-callout font-medium leading-[18px] tracking-[-0.075px] text-foreground">
                                     {nameOf(userId)}
                                 </span>
                             </li>

@@ -210,3 +210,97 @@ test('navigate pushes the path and tells the router with popstate', async () => 
     assert.equal(away.code, 'bad_params');
     assert.equal(window.location.origin, 'https://dou.chatic.io');
 });
+
+test('an empty text with clear empties the field and the app sees one input event', async () => {
+    for (const body of [
+        '<input id="f" value="old">',
+        '<textarea id="f">old</textarea>',
+        '<div id="f" contenteditable="true"><p>old</p></div>',
+    ]) {
+        const window = page(body);
+        const field = window.document.getElementById('f');
+        Object.defineProperty(window.HTMLElement.prototype, 'isContentEditable', {
+            get() {
+                return this.hasAttribute('contenteditable');
+            },
+        });
+        Object.defineProperty(field, 'innerText', { get: () => field.textContent });
+        const seen = [];
+        for (const name of ['beforeinput', 'input']) {
+            field.addEventListener(name, event => seen.push([name, event.inputType, event.data]));
+        }
+        const params = { target: { selector: '#f' }, text: '', clear: true };
+        const reply = await call(window, 'page.type', params);
+        assert.equal(reply.ok, true, reply.message);
+        assert.equal(reply.result.typed, 0);
+        assert.equal(reply.result.value, '');
+        assert.equal(field.value ?? field.textContent, '', body);
+        const once = [
+            ['beforeinput', 'deleteContentBackward', null],
+            ['input', 'deleteContentBackward', null],
+        ];
+        assert.deepEqual(seen, once);
+        const again = await call(window, 'page.type', params);
+        assert.equal(again.ok, true, again.message);
+        assert.deepEqual(seen, once);
+    }
+});
+
+test('an editor that puts the deleted text back is emptied through its own beforeinput', async () => {
+    const window = page('<div id="f" contenteditable="true"><p>old</p></div>');
+    const field = window.document.getElementById('f');
+    Object.defineProperty(window.HTMLElement.prototype, 'isContentEditable', { get: () => true });
+    Object.defineProperty(field, 'innerText', { get: () => field.textContent });
+    window.document.execCommand = () => true;
+    const seen = [];
+    field.addEventListener('beforeinput', event => {
+        event.preventDefault();
+        seen.push([event.inputType, String(window.getSelection())]);
+        field.textContent = '';
+    });
+    const reply = await call(window, 'page.type', { target: { selector: '#f' }, text: '', clear: true });
+    assert.equal(reply.ok, true, reply.message);
+    assert.equal(reply.result.value, '');
+    assert.deepEqual(seen, [['deleteContentBackward', 'old']]);
+});
+
+test('a field the delete command empties gets no second event, even when the app refills it', async () => {
+    for (const refill of ['', '+82 ']) {
+        const window = page('<input id="f" value="old">');
+        const field = window.document.getElementById('f');
+        window.document.execCommand = command => {
+            assert.equal(command, 'delete');
+            field.value = '';
+            field.dispatchEvent(new window.InputEvent('input', { inputType: 'deleteContentBackward' }));
+            return true;
+        };
+        const seen = [];
+        field.addEventListener('input', () => {
+            seen.push('input');
+            field.value = refill;
+        });
+        field.addEventListener('change', () => seen.push('change'));
+        const reply = await call(window, 'page.type', { target: { selector: '#f' }, text: '', clear: true });
+        assert.equal(reply.ok, true, reply.message);
+        assert.equal(field.value, refill);
+        assert.deepEqual(seen, ['input']);
+    }
+});
+
+test('blank lines in an editor are not an empty field', async () => {
+    const window = page('<div id="f" contenteditable="true"></div>');
+    const field = window.document.getElementById('f');
+    let lines = '\n\n\n';
+    Object.defineProperty(window.HTMLElement.prototype, 'isContentEditable', { get: () => true });
+    Object.defineProperty(field, 'innerText', { get: () => lines });
+    let deletes = 0;
+    window.document.execCommand = () => {
+        deletes += 1;
+        lines = '\n';
+        return true;
+    };
+    const params = { target: { selector: '#f' }, text: '', clear: true };
+    assert.equal((await call(window, 'page.type', params)).ok, true);
+    assert.equal((await call(window, 'page.type', params)).ok, true);
+    assert.equal(deletes, 1);
+});

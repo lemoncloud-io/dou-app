@@ -161,6 +161,8 @@ A local app that wants every event the engine sees subscribes on `mcp.sock` inst
 
 `tools/list` returns everything [`createAgentTools`](../../../../libs/features/agent-tools/README.md) builds (DoU tools and their gate), then the harness tools below. DoU tools run in this process on the runtime; harness tools are forwarded to `<profile>/shell.sock` as one JSON-RPC call each. The engine checks the tier, validates and bounds their params (log lines, the event wait, push fields, the `perms.*` guard below) and maps the shell's errors to tool errors; what the tool does lives in the shell.
 
+`image_send` is the one DoU tool that reads files of this computer. `src/mcp/imageFiles.ts` is its file port and `src/mcp/imageHeader.ts` reads the type and the size from the first bytes; the upload is `fetchPut` of `@chatic/host-node`. A path must be absolute, because the engine's working folder is not the agent's. The type comes from the bytes, never from the file name, so a text file named `.png` is refused. A file over the limit is refused by its size, before it is read. A JPEG turned by its EXIF orientation is reported with its shown width and height; a size that cannot be read is left out. On macOS the engine has its own folder permissions, so it may be refused a file in Desktop, Documents or Downloads that the terminal can read, and the error then says to copy the file elsewhere. Inputs, results and error codes are in [Tools](../../../../libs/features/agent-tools/docs/tools/README.md#image_send).
+
 | Tool             | Shell method                                                                                                   | Tier needed               |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------- |
 | `app_reload`     | `reload`                                                                                                       | write                     |
@@ -171,16 +173,16 @@ A local app that wants every event the engine sees subscribes on `mcp.sock` inst
 | `mini_app_list`  | `mini_app_list`                                                                                                | read                      |
 | `mini_app_close` | `mini_app_close` (params passed through)                                                                       | write                     |
 | `window_set`     | `window.place` (`area`: left, right, full, center; `rev` optional) — `{ area, frame, workArea, rev }`          | write                     |
-| `studio_get`     | `studio.get` — `{ state, panel, app, source, devices, sandboxAllowed, cursor, tokens, keys }`                  | read                      |
+| `studio_get`     | `studio.get` — `{ state, panel, app, source, devices, sandboxAllowed, cursor, tokens, keys, osNotifications }` | read                      |
 | `studio_set`     | `studio.set` (`{ key, value }`, `value` required, `null` clears) — `{ key, rev, applied }`                     | write                     |
 | `studio_events`  | `studio.events` (`cursor` ≥ 0, `timeoutMs` 0 to 25000, default 0) — `{ cursor, events, dropped, reset }`       | read                      |
-| `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered }`                     | write                     |
+| `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered, osNotifications? }`   | write                     |
 | `page_query`     | `page.query` (target optional, `limit` 1 to 500) — the visible elements with refs, scroll and scrollable areas | read                      |
 | `page_expect`    | `page.expect` (target required, one or more assertions, `timeoutMs` 0 to 5000) — `{ ok, actual }`              | read                      |
 | `page_navigate`  | `page.navigate` (`path` required, starts with one `/`) — `{ path }`                                            | write                     |
 | `page_scroll`    | `page.scroll` (`by` or `to`, target optional) — `{ container, before, after }`                                 | write                     |
 | `page_click`     | `page.click` (target required) — `{ clicked, at }`                                                             | write                     |
-| `page_type`      | `page.type` (`text` required, `clear`, target optional) — `{ typed, field, value }`                            | write                     |
+| `page_type`      | `page.type` (`text` required, `''` only with `clear: true`; target optional) — `{ typed, field, value }`       | write                     |
 | `page_key`       | `page.key` (`key`: one character or a named key, `modifiers`, target optional)                                 | write                     |
 | `page_eval`      | `page.eval` (`script` required, `timeoutMs` 1 to 30000, default 5000) — `{ result }`, untrusted JSON           | write                     |
 

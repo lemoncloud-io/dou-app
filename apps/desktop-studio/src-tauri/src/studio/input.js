@@ -347,6 +347,8 @@ const valueSetter = el => {
     return Object.getOwnPropertyDescriptor(proto, 'value').set;
 };
 const currentText = el => (el.isContentEditable ? el.innerText : el.value);
+const isEmpty = el =>
+    el.isContentEditable ? /^\n?$/.test(el.innerText) : el.value === '' && !(el.validity && el.validity.badInput);
 const lastText = el => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let last = null;
@@ -382,23 +384,28 @@ const insert = async (el, text, clear) => {
         }
     }
     const before = currentText(el);
-    const handled = document.execCommand('insertText', false, text);
+    if (!text && isEmpty(el)) return;
+    const handled = text ? document.execCommand('insertText', false, text) : document.execCommand('delete');
     await later(0);
-    if (handled || currentText(el) !== before) return;
+    const restored = !text && el.isContentEditable && !isEmpty(el);
+    if (!restored && (handled || currentText(el) !== before)) return;
+    if (restored) caret(el, true);
+    const inputType = text ? 'insertText' : 'deleteContentBackward';
+    const data = text || null;
     const proceed = el.dispatchEvent(
-        new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: text })
+        new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType, data })
     );
     if (!proceed) return;
     if (el.isContentEditable) {
         const selection = getSelection();
         const range = selection.getRangeAt(0);
         range.deleteContents();
-        range.insertNode(document.createTextNode(text));
+        if (text) range.insertNode(document.createTextNode(text));
         range.collapse(false);
     } else {
         valueSetter(el).call(el, clear ? text : el.value + text);
     }
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType, data }));
     if (!el.isContentEditable) el.dispatchEvent(new Event('change', { bubbles: true }));
 };
 const type = async (target, text, clear) => {

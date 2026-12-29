@@ -76,6 +76,7 @@ jest.mock('@chatic/runtime-react', () =>
 );
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 jest.mock('@chatic/design-system-components-mobile', () => ({
+    IconButton: jest.requireActual('@chatic/design-system-components-mobile').IconButton,
     AvatarGroup: () => null,
     ComposerLockButton: ({ onClick, label }: any) => <button aria-label={label} onClick={onClick} />,
     DefaultAvatar: () => null,

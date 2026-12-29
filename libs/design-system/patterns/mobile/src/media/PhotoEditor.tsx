@@ -126,7 +126,7 @@ const statusOf = (item: PhotoEditorItem | undefined): 'failed' | 'notEditable' |
 const isEdited = (item: PhotoEditorItem) => !isIdentityPhotoEdit(item.edit);
 
 const HEADER_TEXT_BUTTON =
-    'flex h-9 items-center rounded-full px-2 text-[16px] font-semibold leading-none text-white disabled:opacity-40';
+    'flex h-9 items-center rounded-full px-2 text-body font-semibold leading-none text-white disabled:opacity-40';
 const TOOL_ICON_BUTTON =
     'flex size-11 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-40';
 
@@ -155,7 +155,7 @@ const EditorPage = ({ item, failedLabel }: EditorPageProps) => {
                 {preview}
                 <span
                     data-failed=""
-                    className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/70 px-3 py-1.5 text-[13px] font-medium text-white"
+                    className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/70 px-3 py-1.5 text-caption font-medium text-white"
                 >
                     <IconAlert className="size-4 shrink-0" aria-hidden />
                     {failedLabel}
@@ -169,7 +169,7 @@ const EditorPage = ({ item, failedLabel }: EditorPageProps) => {
                 {preview}
                 <VideoMark
                     durationMs={item.durationMs}
-                    className="bottom-auto left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 text-[13px]"
+                    className="bottom-auto left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 text-caption"
                 />
             </>
         );
@@ -384,7 +384,7 @@ export const PhotoEditor = ({
                             {!cropping && many && (
                                 <span
                                     aria-live="polite"
-                                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[15px] font-medium"
+                                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-callout font-medium"
                                 >
                                     {text.counter(current + 1, list.length)}
                                 </span>
@@ -467,7 +467,7 @@ export const PhotoEditor = ({
                                             type="button"
                                             onClick={() => updateDraft(() => IDENTITY_PHOTO_EDIT)}
                                             disabled={isIdentityPhotoEdit(draft) && draft.aspect === 'free'}
-                                            className="h-9 rounded-full px-3 text-[15px] font-medium text-white disabled:opacity-40"
+                                            className="h-9 rounded-full px-3 text-callout font-medium text-white disabled:opacity-40"
                                         >
                                             {text.reset}
                                         </button>
@@ -495,7 +495,7 @@ export const PhotoEditor = ({
                                                     )
                                                 }
                                                 className={cn(
-                                                    'h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium',
+                                                    'h-8 shrink-0 rounded-full px-3.5 text-caption font-medium',
                                                     draft.aspect === aspect
                                                         ? 'bg-white text-black'
                                                         : 'bg-white/15 text-white'
@@ -553,7 +553,7 @@ export const PhotoEditor = ({
                                         </div>
                                     )}
                                     {status && (
-                                        <p data-status={status} className="text-center text-[13px] text-white/70">
+                                        <p data-status={status} className="text-center text-caption text-white/70">
                                             {text[status]}
                                         </p>
                                     )}
@@ -562,7 +562,7 @@ export const PhotoEditor = ({
                                             type="button"
                                             onClick={enterCrop}
                                             disabled={!canCrop(showing)}
-                                            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 text-[15px] font-medium text-white disabled:opacity-40"
+                                            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 text-callout font-medium text-white disabled:opacity-40"
                                         >
                                             <IconCrop className="size-5" aria-hidden />
                                             {text.crop}
@@ -572,7 +572,7 @@ export const PhotoEditor = ({
                                             onClick={onSend}
                                             disabled={sending}
                                             aria-busy={sending || undefined}
-                                            className="flex h-10 min-w-0 items-center justify-center truncate rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground disabled:bg-white/20 disabled:text-white/60"
+                                            className="flex h-10 min-w-0 items-center justify-center truncate rounded-full bg-primary px-5 text-callout font-semibold text-primary-foreground disabled:bg-white/20 disabled:text-white/60"
                                         >
                                             {sendLabel}
                                         </button>

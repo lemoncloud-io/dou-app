@@ -166,7 +166,7 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
                 handleClose();
                 navigate(ROUTES.mypage.pairing.code);
             }}
-            className="w-full px-4 py-3 text-left text-[15px] font-medium text-primary"
+            className="w-full px-4 py-3 text-left text-callout font-medium text-primary"
         >
             {t('pairing.cloud.add')}
         </button>
@@ -185,7 +185,7 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
             ))}
         </div>
     ) : isCloudsError ? (
-        <div className="flex items-center justify-center gap-2 px-3 py-4 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 px-3 py-4 text-footnote leading-5 text-muted-foreground">
             <span>{t('cloudSessionSheet.errorLoading')}</span>
             <button onClick={() => refetchClouds()} className="flex items-center gap-1 text-foreground">
                 <span>{t('cloudSessionSheet.retry')}</span>

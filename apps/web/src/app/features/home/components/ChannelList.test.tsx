@@ -90,6 +90,7 @@ jest.mock('@chatic/design-system-primitives/components/ui/dropdown-menu', () => 
 }));
 
 jest.mock('@chatic/design-system-components-mobile', () => ({
+    IconButton: jest.requireActual('@chatic/design-system-components-mobile').IconButton,
     ActivityCountBadge: ({ variant, count }: any) =>
         count > 0 ? <span data-testid={`activity-${variant}`}>{count}</span> : null,
     Badge: ({ children }: any) => <span>{children}</span>,

@@ -48,7 +48,7 @@ export const GrantKeyItem = ({ grant, holderName, access, onEdit, onRevoke }: Gr
             <div className="flex items-start justify-between gap-3">
                 <span
                     className={cn(
-                        'min-w-0 break-words text-[15px] font-medium',
+                        'min-w-0 break-words text-callout font-medium',
                         isActive ? 'text-foreground' : 'text-muted-foreground'
                     )}
                 >
@@ -58,7 +58,7 @@ export const GrantKeyItem = ({ grant, holderName, access, onEdit, onRevoke }: Gr
                     {t(`mypage.cloudManage.keys.status.${grant.status}`)}
                 </Badge>
             </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-footnote leading-5">
                 {fields.map(([label, value]) => (
                     <div key={label} className="contents">
                         <dt className="text-muted-foreground">{label}</dt>
@@ -69,12 +69,12 @@ export const GrantKeyItem = ({ grant, holderName, access, onEdit, onRevoke }: Gr
             {(onEdit || onRevoke) && (
                 <div className="flex justify-end gap-4">
                     {onEdit && (
-                        <button className="text-sm text-primary" onClick={onEdit}>
+                        <button className="text-footnote leading-5 text-primary" onClick={onEdit}>
                             {t('mypage.cloudManage.keys.edit.title')}
                         </button>
                     )}
                     {onRevoke && (
-                        <button className="text-sm text-destructive" onClick={onRevoke}>
+                        <button className="text-footnote leading-5 text-destructive" onClick={onRevoke}>
                             {t('mypage.cloudManage.keys.revoke')}
                         </button>
                     )}

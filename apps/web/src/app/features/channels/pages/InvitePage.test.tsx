@@ -68,6 +68,7 @@ jest.mock('../../permissions', () => ({
     usePermissionGate: () => ({ status: undefined, isOff: false, noteRefusal: mockNoteRefusal }),
 }));
 jest.mock('@chatic/design-system-components-mobile', () => ({
+    IconButton: jest.requireActual('@chatic/design-system-components-mobile').IconButton,
     SearchInput: ({ value, onChange, trailing }: any) => (
         <div>
             <input aria-label="search" value={value} onChange={e => onChange(e.target.value)} />

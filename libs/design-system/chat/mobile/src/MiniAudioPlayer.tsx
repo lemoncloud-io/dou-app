@@ -48,9 +48,9 @@ export const MiniAudioPlayer = ({
 
     const body = (
         <>
-            <span className="w-full truncate text-[13px] font-semibold leading-[normal]">{name}</span>
+            <span className="w-full truncate text-caption font-semibold leading-[normal]">{name}</span>
             {line && (
-                <span className="w-full truncate text-[11px] leading-[normal] text-bubble-mine-foreground/75 tabular-nums">
+                <span className="w-full truncate text-micro leading-[normal] text-bubble-mine-foreground/75 tabular-nums">
                     {line}
                 </span>
             )}
@@ -61,7 +61,7 @@ export const MiniAudioPlayer = ({
     return (
         <div
             className={cn(
-                'flex h-12 w-[343px] max-w-full items-center gap-2.5 overflow-hidden rounded-[12px] bg-brand-ink px-3 py-2 text-bubble-mine-foreground',
+                'flex h-12 w-[343px] max-w-full items-center gap-2.5 overflow-hidden rounded-lg bg-brand-ink px-3 py-2 text-bubble-mine-foreground',
                 className
             )}
         >

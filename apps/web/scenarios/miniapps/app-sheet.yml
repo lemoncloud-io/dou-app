@@ -32,11 +32,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -89,11 +86,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -146,11 +140,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -205,11 +196,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -277,11 +265,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -415,11 +400,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -457,11 +439,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -560,11 +539,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -627,11 +603,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -725,11 +698,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -775,11 +745,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -796,7 +763,7 @@ scenarios:
             target: { text: 't:miniApps.register.done' }
             assert: { count: 0 }
           - actor: owner
-            target: { text: { t: miniApps.error.tooMany, vars: { max: 10 } } }
+            target: { text: 't:miniApps.error.tooMany' }
             assert: { visible: true }
             within_ms: 5000
       cleanup:
@@ -825,11 +792,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: '  https://scenario-book.example/  '
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name with spaces around it
             target: { label: 't:miniApps.register.nameLabel' }

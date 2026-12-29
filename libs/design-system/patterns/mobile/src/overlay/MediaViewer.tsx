@@ -693,7 +693,7 @@ export const MediaViewer = ({
                     {many && (
                         <span
                             aria-live="polite"
-                            className="absolute left-1/2 top-[calc(var(--safe-top,0px)+20px)] -translate-x-1/2 text-[15px] font-medium text-white"
+                            className="absolute left-1/2 top-[calc(var(--safe-top,0px)+20px)] -translate-x-1/2 text-callout font-medium text-white"
                         >
                             {current + 1} / {items.length}
                         </span>

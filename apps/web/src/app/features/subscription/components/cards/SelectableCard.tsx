@@ -30,8 +30,8 @@ export const SelectableCard = ({
             disabled={disabled}
             onClick={() => onToggle?.(!checked)}
             className={cn(
-                'flex w-full items-center rounded-[20px] border border-secondary bg-card px-1 py-2 text-left',
-                'shadow-[0_2px_7px_rgba(0,0,0,0.08)] dark:border-border dark:shadow-none',
+                'flex w-full items-center rounded-panel border border-secondary bg-card px-1 py-2 text-left',
+                'shadow-raised dark:border-border dark:shadow-none',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 className
             )}
@@ -41,11 +41,11 @@ export const SelectableCard = ({
                     {leading && (
                         <span className="flex size-[42px] shrink-0 items-center justify-center">{leading}</span>
                     )}
-                    <span className="min-w-0 flex-1 truncate text-[16px] font-semibold leading-[1.4] tracking-[-0.08px] text-foreground">
+                    <span className="min-w-0 flex-1 truncate text-body font-semibold leading-[1.4] tracking-[-0.08px] text-foreground">
                         {title}
                     </span>
                     {trailingLabel && (
-                        <span className="shrink-0 text-[15px] font-semibold leading-[1.4] tracking-[-0.075px] text-main-accent">
+                        <span className="shrink-0 text-callout font-semibold leading-[1.4] tracking-[-0.075px] text-main-accent">
                             {trailingLabel}
                         </span>
                     )}

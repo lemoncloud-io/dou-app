@@ -47,10 +47,10 @@ export const RoomSearchResultsSheet = ({
         >
             <div className="flex h-full flex-col" data-testid="room-search-list">
                 <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-8">
-                    <span className="text-[13px] font-medium text-description">
+                    <span className="text-caption font-medium text-description">
                         {t('chat.search.listTitle', { count: hits.length })}
                     </span>
-                    <TextLink withChevron onClick={onSearchOtherRooms} className="shrink-0 text-[13px]">
+                    <TextLink withChevron onClick={onSearchOtherRooms} className="shrink-0 text-caption">
                         {t('chat.search.otherRooms')}
                     </TextLink>
                 </div>
@@ -70,7 +70,7 @@ export const RoomSearchResultsSheet = ({
                                                 {hit.ownerId ? nameOf(hit.ownerId) : t('search.unknownSender')}
                                             </span>
                                             {hit.parentId && (
-                                                <span className="shrink-0 rounded-full bg-action-soft px-1.5 py-0.5 text-[11px] font-medium leading-none text-label">
+                                                <span className="shrink-0 rounded-full bg-action-soft px-1.5 py-0.5 text-micro font-medium leading-none text-label">
                                                     {t('search.threadReply')}
                                                 </span>
                                             )}
@@ -78,7 +78,7 @@ export const RoomSearchResultsSheet = ({
                                     }
                                     subtitle={<HighlightText text={hit.content} query={query.trim()} />}
                                     trailing={
-                                        <span className="text-[11px] text-description">{stamp(hit.createdAt)}</span>
+                                        <span className="text-micro text-description">{stamp(hit.createdAt)}</span>
                                     }
                                 />
                             </li>

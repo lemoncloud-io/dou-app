@@ -48,7 +48,7 @@ export const CloudManageRow = ({ cloud, onOpen }: CloudManageRowProps) => {
                 </span>
             }
             onClick={cloud.id ? () => onOpen(cloud.id as string) : undefined}
-            className={cn('px-[6px] py-2', isRestricted && 'rounded-[12px] bg-secondary')}
+            className={cn('px-[6px] py-2', isRestricted && 'rounded-lg bg-secondary')}
         />
     );
 };

@@ -58,6 +58,9 @@ export const HARNESS_WRITE_TOOLS = [
 
 export const HARNESS_ASK_TOOLS = ['page_type', 'page_key', 'page_eval'] as const;
 
+const OS_NOTIFICATIONS =
+    'osNotifications is the macOS setting for DoU Studio: on, off or unknown. off means OS notifications do not show: ask the person to allow notifications for DoU Studio in macOS System Settings, Notifications; only they can change it. unknown is not a problem to report.';
+
 const LOG_FILES = ['webview', 'node', 'shell'];
 const SHOT_SCOPES = ['window', 'page'];
 const WINDOW_AREAS = ['left', 'right', 'full', 'center'];
@@ -245,7 +248,7 @@ const STUDIO_KEYS = [
     'net.offline (boolean), net.latencyMs (0-30000) for the web page only;',
     'notify.mode (auto|inapp|os|off);',
     'checkout.mode (none|web), checkout.sandbox (boolean);',
-    'theme.preset (none|light|dark|a saved name), theme.token.<--name> (a CSS value, null removes), theme.tokens ({"--name": value} or null), theme.reset (any value, clears the preset and tokens), theme.save (a name), theme.remove (a saved name); every key needs a value, so an action key like theme.reset takes any value;',
+    'theme.preset (none|light|dark|a saved name), theme.token.<--name> (a CSS value, null removes), theme.tokens ({"--name": value} or null), theme.reset (any value, clears the preset and tokens), theme.save (a name), theme.remove (a saved name), theme.skin.import (the contents of a .dou-skin.json file: { format: "dou-skin", version: 1, name, label?, light?, dark? } with base colours as "H S% L%"; saves and shows it, replacing one with the same name), theme.skin (none|a saved skin name), theme.skin.remove (a saved skin name); studio_get returns saved skins under state.theme.skins; every key needs a value, so an action key like theme.reset takes any value;',
     'app.<config key> (ui.theme, ui.language, debug.*, log.* and the other shell-writable settings; null clears; the page reloads);',
     "env.source (prod, dev, a localhost URL, a folder in a debug build, or default; only this profile's page reopens);",
     'panel.expanded (boolean) opens or closes the Studio panel, so screen changes show in a window screenshot; not in a batch;',
@@ -428,7 +431,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'studio_get',
             annotations: READ_ONLY,
-            description: `Read the DoU Studio state: { state (screen, net, notify, checkout, theme, perms), panel (expanded or not), app (the app settings), source, devices, sandboxAllowed, cursor, keys }. The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
+            description: `Read the DoU Studio state: { state (screen, net, notify, checkout, theme, perms), panel (expanded or not), app (the app settings), source, devices, sandboxAllowed, cursor, keys, osNotifications }. ${OS_NOTIFICATIONS} The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
             inputSchema: object(),
             handler: forward('studio.get', false),
         },
@@ -551,7 +554,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'page_type',
             annotations: PAGE_INPUT,
-            description: `Type text into a text field of this profile's DoU page, as input events the app sees as typing. Without a target it types into the focused field, and fails with not_editable when no text field is focused. clear true replaces what is there; otherwise the text is added at the end. It does not press Enter; page_key does, and Enter in a composer sends the message as the person. Answers { typed, field, value }. ${PAGE_TARGET} ${STUDIO_PERMS}`,
+            description: `Type text into a text field of this profile's DoU page, as input events the app sees as typing. Without a target it types into the focused field, and fails with not_editable when no text field is focused. clear true replaces what is there, and with an empty text empties the field; otherwise the text is added at the end and must not be empty. It does not press Enter; page_key does, and Enter in a composer sends the message as the person. Answers { typed, field, value }. ${PAGE_TARGET} ${STUDIO_PERMS}`,
             inputSchema: object(
                 { ...targetProperties, text: { type: 'string' }, clear: { type: 'boolean' } },
                 { required: ['text'] }
@@ -560,11 +563,14 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
                 allow(true);
                 const input = asParams(params);
                 const { text, clear } = input;
-                if (typeof text !== 'string' || !text) {
-                    throw new AgentToolError('bad_params', 'text must be a non-empty string');
-                }
                 if (clear !== undefined && typeof clear !== 'boolean') {
                     throw new AgentToolError('bad_params', 'clear must be a boolean');
+                }
+                if (typeof text !== 'string' || (!text && !clear)) {
+                    throw new AgentToolError(
+                        'bad_params',
+                        'text must be a non-empty string, or empty with clear true to empty the field'
+                    );
                 }
                 return page('page.type', withTarget(input, false, clear === undefined ? { text } : { text, clear }));
             },
@@ -635,7 +641,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'studio_push',
             annotations: LOCAL_UI,
-            description: `Show a test push in DoU Studio, like the virtual shell's push.tap: the same delivery as a real push, routed by notify.mode; a tap opens roomId in cloud cid and site sid. Answers { delivered }. Ids hold letters, digits and - _ . : only. ${STUDIO_PERMS}`,
+            description: `Show a test push in DoU Studio, like the virtual shell's push.tap: the same delivery as a real push, routed by notify.mode; a tap opens roomId in cloud cid and site sid. Answers { delivered }: inapp, os or off, plus osNotifications when delivered is os. ${OS_NOTIFICATIONS} Ids hold letters, digits and - _ . : only. ${STUDIO_PERMS}`,
             inputSchema: object(
                 {
                     title: { type: 'string' },

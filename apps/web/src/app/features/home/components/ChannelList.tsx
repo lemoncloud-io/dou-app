@@ -176,7 +176,7 @@ const ChannelItem = ({
             title={
                 <>
                     {isSelf && (
-                        <Badge variant="solid" tone="dark" className="px-1.5 py-0.5 text-[11px] leading-none">
+                        <Badge variant="solid" tone="dark" className="px-1.5 py-0.5 text-micro leading-none">
                             MY
                         </Badge>
                     )}
@@ -185,7 +185,7 @@ const ChannelItem = ({
                         <span
                             role="img"
                             aria-label={t('join.memberCount', { count: channel.memberNo ?? 0 })}
-                            className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted-foreground"
+                            className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-micro font-medium leading-none text-muted-foreground"
                         >
                             {channel.memberNo}
                         </span>
@@ -243,7 +243,7 @@ const ChannelItem = ({
             }
             trailing={
                 <div className="flex flex-col items-end gap-1">
-                    <span className="text-[12px] leading-4 text-description">{time}</span>
+                    <span className="text-tiny leading-4 text-description">{time}</span>
                     <div className="flex items-center gap-1">
                         <ActivityCountBadge
                             variant="mention"
@@ -472,7 +472,9 @@ export const ChannelList = ({
             ) : channels.length === 0 ? (
                 sentInvites.length === 0 &&
                 (emptyLabel ? (
-                    <div className="px-4 py-10 text-center text-sm text-muted-foreground">{emptyLabel}</div>
+                    <div className="px-4 py-10 text-center text-footnote leading-5 text-muted-foreground">
+                        {emptyLabel}
+                    </div>
                 ) : (
                     <ChannelEmptyState
                         variant={isInvitedPlace ? 'invited' : 'owner'}

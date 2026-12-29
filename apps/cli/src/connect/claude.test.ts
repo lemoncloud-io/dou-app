@@ -306,6 +306,8 @@ describe('connecting Claude', () => {
             ])
         );
         expect(saved.permissions.allow).not.toContain('mcp__dou__thread_reply');
+        expect(saved.permissions.allow).not.toContain('mcp__dou__image_send');
+        expect(saved.permissions.ask).not.toContain('mcp__dou__image_send');
         expect(saved.permissions.ask).toEqual([
             'Bash(rm *)',
             'mcp__dou__settings_update',

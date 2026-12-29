@@ -79,10 +79,6 @@ test('a member registers a mini app in two steps and finds it first in the grid,
 
     await page.getByRole('textbox', { name: 'Mini app address (URL)' }).fill(LINK);
     await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.getByText(/^Couldn't read the link's details\./)).toBeVisible();
-    await evidence.shot('Step 1: the link could not be read, entering by hand is offered');
-
-    await page.getByRole('button', { name: 'Enter by hand', exact: true }).click();
     await expect(page.getByText('Step 2 of 2')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Register', exact: true })).toBeDisabled();
     await page.getByRole('textbox', { name: 'Mini app name' }).fill('Lunch Picker');

@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { writeAtomic } from '../profile/folders';
 import type { Stage } from '../stage/presets';
 import type { ServiceHost } from './host';
 import {
@@ -15,6 +16,7 @@ import {
     serviceLabel,
     servesProfile,
     stableProgram,
+    unload,
 } from './launchd';
 import {
     addRunEntry,
@@ -65,6 +67,17 @@ export const clearStopped = (profile: string): void => rmSync(stoppedMarker(prof
 const failure = (what: string, result: { code: number; stderr: string }): string =>
     `${what} failed: ${result.stderr.trim() || `exit ${result.code}`}`;
 
+const unloadService = async (host: ServiceHost, label: string): Promise<string | null> => {
+    const { gone, stderr } = await unload(host.exec, host.uid, label, { waitMs: host.unloadWaitMs });
+    if (gone) return null;
+    return `The running service ${label} did not stop in time${stderr ? ` (${stderr})` : ''}.`;
+};
+
+const againInAMoment = (held: string): StartResult => ({
+    ok: false,
+    message: `${held} Run the same command again in a moment.`,
+});
+
 const programFor = (host: ServiceHost): string[] | { message: string } => {
     try {
         return stableProgram(host.execPath, host.argv1, host.platform);
@@ -82,15 +95,17 @@ const startLaunchd = async (host: ServiceHost, { profile, stage }: AgentTarget):
     const dir = launchAgentsDir(host.home);
     mkdirSync(dir, { recursive: true });
     const replaced = findPlistsForProfile(dir, profile).filter(file => file !== plist);
-    writeFileSync(plist, renderPlist({ label, program, profile, stage, logFile: logFileFor(profile) }), {
-        mode: 0o644,
-    });
-    chmodSync(plist, 0o644);
     for (const other of replaced) {
-        await bootout(host.exec, host.uid, labelOfPlist(other));
-        rmSync(other, { force: true });
+        const held = await unloadService(host, labelOfPlist(other));
+        if (held !== null) return againInAMoment(held);
     }
-    if (await isLoaded(host.exec, host.uid, label)) await bootout(host.exec, host.uid, label);
+    if (await isLoaded(host.exec, host.uid, label)) {
+        const held = await unloadService(host, label);
+        if (held !== null) return againInAMoment(held);
+    }
+    writeAtomic(plist, renderPlist({ label, program, profile, stage, logFile: logFileFor(profile) }));
+    chmodSync(plist, 0o644);
+    for (const other of replaced) rmSync(other, { force: true });
     const result = await bootstrap(host.exec, host.uid, plist);
     if (result.code !== 0) return { ok: false, message: failure('launchctl bootstrap', result) };
     return { ok: true, label, file: plist, replaced, via: 'launchd' };
@@ -173,17 +188,15 @@ export const serviceLoaded = async (host: ServiceHost, stage: Stage): Promise<bo
     return hasRunEntry(host.exec, name);
 };
 
-export const pauseService = async (host: ServiceHost, stage: Stage, profile: string): Promise<void> => {
-    if (host.platform !== 'win32') {
-        await bootout(host.exec, host.uid, serviceLabel(stage));
-        return;
-    }
+export const pauseService = async (host: ServiceHost, stage: Stage, profile: string): Promise<string | null> => {
+    if (host.platform !== 'win32') return unloadService(host, serviceLabel(stage));
     const name = taskName(stage);
     if ((await taskState(host.exec, name)) !== 'missing') {
         await enableTask(host.exec, name, false);
         await endTask(host.exec, name);
     }
     await killEngine(host.exec, profile);
+    return null;
 };
 
 export const resumeService = async (host: ServiceHost, stage: Stage): Promise<{ ok: boolean; message: string }> => {

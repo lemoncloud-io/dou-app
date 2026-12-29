@@ -13,7 +13,7 @@ export const InviteAcceptLoading = (): JSX.Element => {
         <InviteGlassSurface>
             <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-3">
                 <Loader2 size={28} className="animate-spin text-foreground" />
-                <Text as="p" className="text-[15px] font-medium text-description">
+                <Text as="p" className="text-callout font-medium text-description">
                     {t('inviteAccept.loading')}
                 </Text>
             </div>

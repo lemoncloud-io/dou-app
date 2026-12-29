@@ -37,7 +37,7 @@ const Row = ({ label, onPress, destructive = false }: RowProps) => (
         type="button"
         onClick={onPress}
         className={cn(
-            'flex w-full items-center rounded-[12px] p-4 text-left text-[16px] font-medium leading-[1.2] transition-colors active:bg-action-soft',
+            'flex w-full items-center rounded-lg p-4 text-left text-body font-medium leading-[1.2] transition-colors active:bg-action-soft',
             destructive ? 'text-alert-red' : 'text-foreground'
         )}
     >
@@ -66,7 +66,7 @@ export const AudioDetailMoreSheet = ({
             onOpenChange={onOpenChange}
             title={text.title}
             hideHeader
-            className={cn('rounded-t-[20px]', className)}
+            className={cn('rounded-t-panel', className)}
         >
             <div className="flex flex-col p-2">
                 {onViewInChat && <Row label={text.viewInChat} onPress={run(onViewInChat)} />}

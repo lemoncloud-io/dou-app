@@ -88,7 +88,7 @@ export const SelectedAvatarRow = ({ items, onRemove, removeLabel = 'Remove', cla
                             <IconClose className="size-3" strokeWidth={2.5} />
                         </button>
                     </div>
-                    <span className="w-full truncate text-center text-[13px] font-medium leading-[18px] tracking-[-0.15px] text-foreground">
+                    <span className="w-full truncate text-center text-caption font-medium leading-[18px] tracking-[-0.15px] text-foreground">
                         {entry.name}
                     </span>
                 </div>

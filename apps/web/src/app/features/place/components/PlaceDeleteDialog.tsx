@@ -39,11 +39,11 @@ export const PlaceDeleteDialog = ({
             closeOnConfirm={false}
         >
             <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-input-border bg-background p-2.5">
-                <p className="w-full text-center text-[16px] font-semibold leading-[1.5] text-foreground">
+                <p className="w-full text-center text-body font-semibold leading-[1.5] text-foreground">
                     {t('placeDelete.rooms.title')}
                 </p>
                 <div className="flex w-full flex-col gap-2">
-                    <p className="flex items-center gap-2 text-[15px] leading-[1.45] tracking-[-0.075px]">
+                    <p className="flex items-center gap-2 text-callout leading-[1.45] tracking-[-0.075px]">
                         <span className="font-medium text-label">{t('placeDelete.rooms.label')}</span>
                         <span className="font-semibold text-foreground">
                             {t('placeDelete.rooms.count', { count: rooms.length })}
@@ -53,10 +53,10 @@ export const PlaceDeleteDialog = ({
                         <ul className="flex max-h-[180px] w-full flex-col gap-2 overflow-y-auto rounded-2xl bg-control-surface px-3.5 py-3">
                             {rooms.map(room => (
                                 <li key={room.id} className="flex items-center gap-3">
-                                    <span className="line-clamp-2 min-w-0 flex-1 text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
+                                    <span className="line-clamp-2 min-w-0 flex-1 text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground">
                                         {room.name}
                                     </span>
-                                    <span className="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold leading-4 tracking-[-0.065px] text-foreground">
+                                    <span className="flex shrink-0 items-center gap-1.5 text-caption font-semibold leading-4 tracking-[-0.065px] text-foreground">
                                         <IconUsersGroup size={18} aria-hidden />
                                         <span className="flex gap-0.5">
                                             <span>{t('placeDelete.rooms.members')}</span>

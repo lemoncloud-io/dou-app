@@ -138,7 +138,7 @@ export const AttachPanel = React.forwardRef<AttachPanelHandle, AttachPanelProps>
                 onTransitionEnd={onTransitionEnd}
                 style={{ height: `calc(${height}px + var(--safe-bottom, 0px))` }}
                 className={cn(
-                    'absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-[20px] bg-surface pb-[var(--safe-bottom,0px)] shadow-[0_-2px_6px_rgba(0,0,0,0.12)]',
+                    'absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-panel bg-surface pb-[var(--safe-bottom,0px)] shadow-dock',
                     instant || motion === 'external' ? 'transition-none' : SLIDE_MOTION,
                     shown ? 'translate-y-0' : 'translate-y-full',
                     className

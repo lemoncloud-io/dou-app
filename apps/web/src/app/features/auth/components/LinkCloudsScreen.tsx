@@ -110,16 +110,16 @@ export const LinkCloudsScreen = ({ candidates, save, justSignedIn, onClose }: Li
             <ScreenLayout footer={footer}>
                 <div className="flex flex-col gap-3 px-6 pt-[calc(var(--safe-top,0px)+3rem)]">
                     {justSignedIn && (
-                        <Badge tone="accent" className="self-start px-2.5 py-1 text-[13px]">
+                        <Badge tone="accent" className="self-start px-2.5 py-1 text-caption">
                             {t('linkClouds.signedIn')}
                         </Badge>
                     )}
-                    <h1 id={titleId} className="break-keep text-[24px] font-bold leading-[33px] text-foreground">
+                    <h1 id={titleId} className="break-keep text-display font-bold leading-[33px] text-foreground">
                         {partial
                             ? t('linkClouds.partial', { total: finished.length, done: moved })
                             : t('linkClouds.title')}
                     </h1>
-                    <p className="break-keep text-[15px] leading-[23px] text-description">
+                    <p className="break-keep text-callout leading-[23px] text-description">
                         {t('linkClouds.description')}
                     </p>
                 </div>
@@ -139,10 +139,10 @@ export const LinkCloudsScreen = ({ candidates, save, justSignedIn, onClose }: Li
                             >
                                 <CloudAvatar name={name} size="md" />
                                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                    <span className="truncate text-[16px] font-medium text-foreground">{name}</span>
+                                    <span className="truncate text-body font-medium text-foreground">{name}</span>
                                     <span
                                         className={cn(
-                                            'break-keep text-[13px] leading-[19px]',
+                                            'break-keep text-caption leading-[19px]',
                                             blocked ? 'text-destructive' : 'text-description'
                                         )}
                                     >

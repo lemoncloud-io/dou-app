@@ -17,6 +17,9 @@ One folder per run, outside the repository, never committed and never deleted by
 
 `<run id>` is `<YYYYMMDD>-<HHMM>-<scope in a word or two>`, lower case with dashes: `20260102-0304-channels-p0`, or
 `…-five-ids` for a list of ids. The time is that of `started`.
+No command writes the two JSON files: write them yourself from the tool's answer. A shortened `query.json` is fine when it keeps `url`,
+`viewport`, `ready` and every element near the failure as they came; `expect.json` keeps each answer whole,
+except for [what must not be in it](#what-must-not-be-in-it).
 `dou-shellctl` is in `Contents/MacOS/` of the Studio app; the `screenshot` tool answers with a picture and writes no
 file. The evidence is the actor's whose call failed, one set
 per such actor. A `blocked` scenario that never reached its steps has no folder.
@@ -66,24 +69,24 @@ per such actor. A `blocked` scenario that never reached its steps has no folder.
 }
 ```
 
-| Field                | Value                                                                                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app.commit`         | `git rev-parse --short HEAD` of the checkout that serves the local web; `unknown` for a deployed web                                                     |
-| `app.address`        | The page's origin, no path, as `studio_get` shows it                                                                                                     |
-| `studio`, `stage`    | The version `defaults read "/Applications/DoU Studio.app/Contents/Info" CFBundleShortVersionString` prints; `dev` for `DoU Studio Dev.app`, else `prod`  |
-| `server`             | `server.selected` of `studio_get`: `local`, `dev` or `prod`                                                                                              |
-| `seeds`              | The seeds loaded so far; `[]` on a server without seeds                                                                                                  |
-| `device`, `language` | The preset id every profile starts from (`iphone-15`), and `ko`                                                                                          |
-| `started`, `ended`   | `date +%Y-%m-%dT%H:%M:%S%z`; `started` is when you write the file first, `ended` is `null` until the last scenario is over                               |
-| `scope.request`      | What was asked for, in a few words; add `(uncommitted changes)` when the checkout that serves the web has any                                            |
-| `scope.ids`          | The `--ids` output of `runs.js list`, never shortened later                                                                                              |
-| `verdict`            | `pass`, `fail`, `blocked`, `undefined`, `skipped`                                                                                                        |
-| `blocked_by`         | With `blocked` only: `unnamed`, `tool`, `seed`, `env`                                                                                                    |
-| `flaky`              | `true` only for a `fail` whose confirming run passed                                                                                                     |
-| `note`               | Required unless `pass`; a `pass` may have one. First `book:` when the book must change, then `step <n>:` when a step ended the scenario, then the reason |
-| `expect`             | One entry per assertion, in the book's order; `[]` when the steps did not finish                                                                         |
-| `expect[].actual`    | Only the keys the book asserts, from the answer's `actual`; `null` for a key the answer leaves out; `{ "error": "<code>" }` when the tool gave an error  |
-| `duration_s`         | Whole seconds of the attempt recorded, from its Studio settings to the end of the cleanup                                                                |
+| Field                | Value                                                                                                                                                                                                                   |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app.commit`         | `git rev-parse --short HEAD` of the checkout that serves the local web; `unknown` for a deployed web                                                                                                                    |
+| `app.address`        | The page's origin, no path, as `studio_get` shows it                                                                                                                                                                    |
+| `studio`, `stage`    | The version `defaults read "/Applications/DoU Studio.app/Contents/Info" CFBundleShortVersionString` prints; `dev` for `DoU Studio Dev.app`, else `prod`                                                                 |
+| `server`             | `server.selected` of `studio_get`: `local`, `dev` or `prod`                                                                                                                                                             |
+| `seeds`              | The seeds loaded so far; `[]` on a server without seeds                                                                                                                                                                 |
+| `device`, `language` | The preset id every profile starts from (`iphone-15`), and `ko`                                                                                                                                                         |
+| `started`, `ended`   | `date +%Y-%m-%dT%H:%M:%S%z`; `started` is when you write the file first, `ended` is `null` until the last scenario is over                                                                                              |
+| `scope.request`      | What was asked for, in a few words; add `(uncommitted changes)` when the checkout that serves the web has any                                                                                                           |
+| `scope.ids`          | The `--ids` output of `runs.js list`, never shortened later                                                                                                                                                             |
+| `verdict`            | `pass`, `fail`, `blocked`, `undefined`, `skipped`                                                                                                                                                                       |
+| `blocked_by`         | With `blocked` only: `unnamed`, `tool`, `seed`, `env`                                                                                                                                                                   |
+| `flaky`              | `true` only for a `fail` whose confirming run passed. When you corrected something in between (an input, a wait, a setting), start the note's reason with `corrected:` and say what: that run does not show a flaky app |
+| `note`               | Required unless `pass`; a `pass` may have one. First `book:` when the book must change, then `step <n>:` when a step ended the scenario, then the reason                                                                |
+| `expect`             | One entry per assertion, in the book's order; `[]` when the steps did not finish                                                                                                                                        |
+| `expect[].actual`    | Only the keys the book asserts, from the answer's `actual`; `null` for a key the answer leaves out; `{ "error": "<code>" }` when the tool gave an error                                                                 |
+| `duration_s`         | Whole seconds of the attempt recorded, from its first step to the end of the cleanup; loading a seed, preparing `given` and looking for the cause of a `fail` are left out                                              |
 
 One id has one result. An id of `scope.ids` with no result, or with `skipped`, was **not judged**: `runs.js check` counts
 it apart, and `runs.js list … --left-by <run>` gives it back for the next run. To carry on with a run that stopped, start

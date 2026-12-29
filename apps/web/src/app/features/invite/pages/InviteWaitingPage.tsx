@@ -176,10 +176,12 @@ export const InviteWaitingPage = () => {
 
     const statusBlock = (title: string, description: string, danger = false) => (
         <div className="flex flex-col gap-1 px-4 pt-1">
-            <p className={cn('text-[17px] font-bold leading-[1.4]', danger ? 'text-destructive' : 'text-foreground')}>
+            <p className={cn('text-heading font-bold leading-[1.4]', danger ? 'text-destructive' : 'text-foreground')}>
                 {title}
             </p>
-            <p className="whitespace-pre-line text-[14px] font-medium leading-[20px] text-description">{description}</p>
+            <p className="whitespace-pre-line text-footnote font-medium leading-[20px] text-description">
+                {description}
+            </p>
         </div>
     );
 
@@ -189,16 +191,16 @@ export const InviteWaitingPage = () => {
         const clock = formatCountdownClock(countdown, SPACED_CLOCK_SEPARATOR);
 
         return (
-            <div className="mx-4 flex items-center justify-center gap-2 rounded-[14px] border border-input-border bg-surface px-4 py-3">
+            <div className="mx-4 flex items-center justify-center gap-2 rounded-tile border border-input-border bg-surface px-4 py-3">
                 <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-secondary">
                     <IconClock size={14} className="text-description" />
                 </span>
-                <span className="text-[14px] font-semibold leading-[1.4] text-foreground">
+                <span className="text-footnote font-semibold leading-[1.4] text-foreground">
                     {t('inviteWaiting.validityLabel')}
                 </span>
                 <span
                     className={cn(
-                        'text-[14px] font-medium leading-[1.4]',
+                        'text-footnote font-medium leading-[1.4]',
                         spent ? 'text-destructive' : 'text-description'
                     )}
                 >
@@ -214,7 +216,7 @@ export const InviteWaitingPage = () => {
                 type="button"
                 onClick={handleReissue}
                 disabled={isReissuing}
-                className="flex items-center gap-1 rounded-full border border-input-border py-2.5 pl-4 pr-3 text-[14px] font-semibold text-foreground disabled:opacity-50"
+                className="flex items-center gap-1 rounded-full border border-input-border py-2.5 pl-4 pr-3 text-footnote font-semibold text-foreground disabled:opacity-50"
             >
                 {t('inviteWaiting.reissue')}
                 <ChevronRight size={16} strokeWidth={2} />
@@ -222,7 +224,7 @@ export const InviteWaitingPage = () => {
             <button
                 type="button"
                 onClick={() => setIsCancelDialogOpen(true)}
-                className="flex items-center gap-1 px-2 py-2.5 text-[14px] font-medium text-placeholder"
+                className="flex items-center gap-1 px-2 py-2.5 text-footnote font-medium text-placeholder"
             >
                 {t('inviteWaiting.cancelInvite')}
                 <ChevronRight size={16} strokeWidth={2} />
@@ -255,7 +257,7 @@ export const InviteWaitingPage = () => {
                 return (
                     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
                         <DefaultAvatar size={64} variant="user" />
-                        <p className="text-[16px] font-medium text-foreground">{t('inviteWaiting.entering')}</p>
+                        <p className="text-body font-medium text-foreground">{t('inviteWaiting.entering')}</p>
                     </div>
                 );
             }

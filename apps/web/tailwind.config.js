@@ -1,5 +1,11 @@
 const { join } = require('path');
-const { mobileColors, radius, motion } = require('../../libs/design-system/tokens/mobile/src/tailwind.cjs');
+const {
+    mobileColors,
+    fontSize,
+    radius,
+    boxShadow,
+    motion,
+} = require('../../libs/design-system/tokens/mobile/src/tailwind.cjs');
 
 const { createGlobPatternsForDependencies } = require('@nx/react/tailwind');
 
@@ -26,15 +32,9 @@ module.exports = {
                 reading: '30rem',
             },
             colors: mobileColors,
-            fontSize: {
-                title: ['1.25rem', { lineHeight: '1.75rem', letterSpacing: '-0.017em', fontWeight: '700' }],
-                heading: ['1.0625rem', { lineHeight: '1.5rem', letterSpacing: '-0.009em', fontWeight: '600' }],
-                body: ['1rem', { lineHeight: '1.5rem', letterSpacing: '-0.003em' }],
-                callout: ['0.9375rem', { lineHeight: '1.375rem', letterSpacing: '-0.002em' }],
-                caption: ['0.875rem', { lineHeight: '1.25rem', letterSpacing: '0' }],
-                overline: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.08em', fontWeight: '600' }],
-            },
+            fontSize,
             borderRadius: radius,
+            boxShadow,
             transitionDuration: motion.transitionDuration,
             transitionTimingFunction: motion.transitionTimingFunction,
             keyframes: {

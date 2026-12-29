@@ -24,7 +24,7 @@ export interface MyPageEntries {
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
     <section className="flex flex-col">
-        <GroupLabel label={label} className="px-1 pb-1.5 pt-0 text-[13px] font-medium" />
+        <GroupLabel label={label} className="px-1 pb-1.5 pt-0 text-caption font-medium" />
         <MenuCard>{children}</MenuCard>
     </section>
 );
@@ -82,10 +82,10 @@ export const SignedOutSections = ({ entries, onSignIn }: { entries: MyPageEntrie
                     <div className="flex items-center gap-3">
                         <DefaultAvatar size={52} />
                         <div className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-[17px] font-bold text-foreground">
+                            <span className="text-heading font-bold text-foreground">
                                 {t('mypage.accountScreens.profile.signedOut')}
                             </span>
-                            <span className="text-[13px] text-description">
+                            <span className="text-caption text-description">
                                 {t(
                                     onPhone
                                         ? 'mypage.accountScreens.profile.onlyThisPhone'
@@ -94,7 +94,7 @@ export const SignedOutSections = ({ entries, onSignIn }: { entries: MyPageEntrie
                             </span>
                         </div>
                     </div>
-                    <ul className="flex flex-col gap-2 text-[14px] leading-5 text-foreground">
+                    <ul className="flex flex-col gap-2 text-footnote leading-5 text-foreground">
                         {(['benefitPhone', 'benefitComputer'] as const).map(key => (
                             <li key={key} className="flex gap-2">
                                 <IconCheck size={18} strokeWidth={2.4} className="mt-px shrink-0 text-main-accent" />
@@ -173,7 +173,7 @@ export const SignedInSections = ({ entries }: { entries: MyPageEntries }) => {
                 <ListRow
                     data-testid="mypage-signed-in"
                     leading={<ProfileAvatar avatar={accountAvatar(myUser)} />}
-                    title={<span className="text-[17px] font-bold">{myUser?.name}</span>}
+                    title={<span className="text-heading font-bold leading-[inherit]">{myUser?.name}</span>}
                     subtitle={
                         primary
                             ? t('mypage.accountScreens.profile.signedInWith', { method: methodLabel(t, primary) })
@@ -218,12 +218,12 @@ export const PairedSections = ({ entries }: { entries: MyPageEntries }) => {
                 <ListRow
                     data-testid="mypage-paired"
                     leading={<ProfileAvatar avatar={accountAvatar(myUser)} />}
-                    title={<span className="text-[17px] font-bold">{myUser?.name}</span>}
+                    title={<span className="text-heading font-bold leading-[inherit]">{myUser?.name}</span>}
                     wrapSubtitle
                     subtitle={t('mypage.accountScreens.profile.paired')}
                 />
             </MenuCard>
-            <p className="break-keep rounded-[12px] bg-muted px-3.5 py-3 text-[13px] leading-[1.5] text-foreground">
+            <p className="break-keep rounded-lg bg-muted px-3.5 py-3 text-caption leading-[1.5] text-foreground">
                 {t('mypage.accountScreens.profile.pairedNotice')}
             </p>
             {entries.canOpenSubscription && (
