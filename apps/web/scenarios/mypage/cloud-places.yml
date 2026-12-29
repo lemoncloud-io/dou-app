@@ -362,8 +362,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The avatar (PlaceAvatar in libs/design-system/components/mobile/src/avatar/PlaceAvatar.tsx, drawn by CloudPlacesPage.tsx) has no role, name or test id; its only content is the first letter of the place name.
+      blocked_by: seed
+      note: Needs a seeded owner with a subscription; without one the management list has no cloud row to press. The avatar is decorative and stays unnamed; a thumbnail would be an image, so the absence of one is judged. The letter depends on the name of the seeded place.
       actors: [owner]
       seed: chatting
       given:
@@ -379,6 +379,17 @@ scenarios:
             path: /mypage/cloud-manage/:cloudId/places
           - actor: owner
             do: look at the leading avatar of the place row and check it is a circle with the first letter of the place name, not an image
+      expect:
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.places.section' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: '1 / 5' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: img }
+            assert: { count: 0 }
 
     - id: web.mypage.cloud-places.already-in-cloud-no-switch
       title: When the session is already inside the cloud the list shows without another switch

@@ -1774,8 +1774,8 @@ scenarios:
       type: empty
       priority: P1
       status: blocked
-      blocked_by: unnamed
-      note: The skeleton rows are hidden from the accessibility tree and carry no label, test id or text, so nothing can find them. What the page can judge is only that the empty-room hint is absent while the first page is on its way.
+      blocked_by: tool
+      note: The first page of messages comes over the chat connection, which the Studio latency does not slow, so the loading state is gone before it can be judged. The skeleton rows stay hidden from the accessibility tree by design; one named status stands for all of them.
       actors: [owner]
       seed: base
       studio: { latency_ms: 3000 }
@@ -1790,6 +1790,9 @@ scenarios:
             do: open the self chat from the room list and read the page at once, before the first page of messages arrives
             target: { role: button, name: 't:channelList.selfChannel' }
       expect:
+          - actor: owner
+            target: { role: status, name: 't:chat.room.gap.loading' }
+            assert: { visible: true }
           - actor: owner
             target: { text: 't:chat.room.emptyState.selfLine1' }
             assert: { count: 0 }
@@ -1807,22 +1810,21 @@ scenarios:
       type: empty
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The avatar and title placeholders in the header are bare blocks with no role, label, test id or text, so nothing can find them. What the page can judge is only that the room's title is absent until the room is resolved.
+      blocked_by: tool
+      note: The placeholders are decorative and stay unnamed; the loading status of the message area stands for them. The room comes over the chat connection, which the Studio latency does not slow. The room is opened by address because the list hands the room over with its title, and then no placeholder shows.
       actors: [owner]
       seed: base
       studio: { latency_ms: 3000 }
       given:
           - owner is signed in on a device that has never opened the self chat, so nothing of it is cached
-          - owner has no DoU Home profile, so the self chat row is named by the self chat label
       steps:
           - actor: owner
-            do: go to the home screen
-            path: /
-          - actor: owner
-            do: open the self chat from the room list and read the header at once, before the room is resolved
-            target: { role: button, name: 't:channelList.selfChannel' }
+            do: open the self chat by its address in a fresh page load and read the header at once, before the room is resolved
+            path: /channels/:channelId
       expect:
+          - actor: owner
+            target: { role: status, name: 't:chat.room.gap.loading' }
+            assert: { visible: true }
           - actor: owner
             target: { role: button, name: Back }
             assert: { visible: true }

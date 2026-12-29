@@ -43,6 +43,7 @@ export const NotificationSettingsPage = () => {
                                     setPushEnabled(on);
                                 }}
                                 disabled={!pushSupported || isOff}
+                                label={t('mypage.pushNotifications')}
                             />
                         }
                     />
@@ -55,6 +56,7 @@ export const NotificationSettingsPage = () => {
                                     haptics.play('selection');
                                     setBlurLastMessage(!v);
                                 }}
+                                label={t('mypage.messagePreview')}
                             />
                         }
                     />

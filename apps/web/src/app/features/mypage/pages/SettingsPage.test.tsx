@@ -39,8 +39,22 @@ jest.mock('@chatic/runtime-react', () => {
     });
 });
 jest.mock('@chatic/design-system-components-mobile', () => ({
-    Switch: ({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (on: boolean) => void }) => (
-        <button type="button" role="switch" aria-checked={checked} onClick={() => onCheckedChange(!checked)} />
+    Switch: ({
+        checked,
+        onCheckedChange,
+        label,
+    }: {
+        checked: boolean;
+        onCheckedChange: (on: boolean) => void;
+        label?: string;
+    }) => (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            aria-label={label}
+            onClick={() => onCheckedChange(!checked)}
+        />
     ),
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
@@ -187,7 +201,7 @@ describe('SettingsPage — font', () => {
 describe('SettingsPage — haptics', () => {
     it('ticks as dark mode flips, and switches the theme', () => {
         render(<SettingsPage />);
-        fireEvent.click(screen.getByRole('switch'));
+        fireEvent.click(screen.getByRole('switch', { name: 'mypage.darkMode' }));
 
         expect(setTheme).toHaveBeenCalledWith('dark');
         expect(mockHaptic.mock.calls).toEqual([['selection']]);

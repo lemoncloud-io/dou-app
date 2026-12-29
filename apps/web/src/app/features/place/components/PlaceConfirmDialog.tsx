@@ -73,6 +73,8 @@ export const PlaceConfirmDialog = ({
                                 onConfirm();
                             }}
                             disabled={isPending}
+                            aria-label={isPending ? confirmLabel : undefined}
+                            aria-busy={isPending}
                             className="flex h-[52px] flex-1 items-center justify-center rounded-none border-0 border-t border-border bg-transparent text-[16px] font-semibold text-destructive transition-colors hover:bg-muted disabled:opacity-50"
                         >
                             {isPending ? (

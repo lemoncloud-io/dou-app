@@ -140,8 +140,8 @@ scenarios:
       type: happy
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The flask button in apps/web/src/app/features/mypage/pages/LabPage.tsx is aria-hidden with no name, label, test id or text. The dialog also opens only in a build that sets debug.entryCode.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code; without one the taps open nothing. The flask button on the lab screen stays without a role or name by design, because the gesture is hidden on purpose.
       actors: [owner]
       seed: base
       given:

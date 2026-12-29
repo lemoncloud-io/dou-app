@@ -28,8 +28,8 @@ scenarios:
       type: happy
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The flask button that opens the dialog (apps/web/src/app/features/mypage/pages/LabPage.tsx) is aria-hidden with no name, label, test id or text. The case also needs a build that starts locked and sets debug.entryCode, and the dialog's copy is not in the translation catalogs.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code and starts with debug mode off; without a code the taps open nothing. The flask button on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog's own strings are in the debug module, not in the app catalogs.
       actors: [owner]
       seed: base
       given:
@@ -62,8 +62,8 @@ scenarios:
       type: happy
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The flask button that opens the dialog (apps/web/src/app/features/mypage/pages/LabPage.tsx) is aria-hidden with no name, label, test id or text. The dialog draws no cancel button; it is dismissed with Escape.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code and starts with debug mode off; without a code the taps open nothing. The flask button on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog draws no cancel button; it is dismissed with Escape.
       actors: [owner]
       seed: base
       given:
@@ -90,8 +90,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The flask button that opens the dialog (apps/web/src/app/features/mypage/pages/LabPage.tsx) is aria-hidden with no name, label, test id or text. The wrong-code message comes from the debug feature's own strings, not the translation catalogs, so it cannot be written as a target.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code and starts with debug mode off; without a code the taps open nothing. The flask button on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The wrong-code message is in the strings of the debug module, not in the app catalogs, so it cannot be written as a target.
       actors: [owner]
       seed: base
       given:

@@ -100,6 +100,16 @@ describe('CloudUsagePage', () => {
         expect(navigate).not.toHaveBeenCalled();
     });
 
+    it('announces the wait for the cloud catalog, and nothing once it answered', () => {
+        owned = { isResolved: false };
+        const { rerender } = render(<CloudUsagePage />);
+        expect(screen.getByRole('status', { name: 'common.loading' })).toBeInTheDocument();
+
+        owned = { cloud: { id: 'CL1', name: 'Lemon' }, isResolved: true };
+        rerender(<CloudUsagePage />);
+        expect(screen.queryByRole('status', { name: 'common.loading' })).not.toBeInTheDocument();
+    });
+
     it('says a day has no hourly values and still shows its amounts', () => {
         hourState = { data: usageOf([dayOf(today, { hour$$: [] })]) };
 

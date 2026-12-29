@@ -17,11 +17,8 @@ scenarios:
       type: happy
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
-          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
-          the app catalogs, and the unlock code is build configuration that is not written here.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code and starts with debug mode off; without a code the taps open nothing. The flask icon tapped on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog's own strings are in the debug module, not in the app catalogs.
       actors:
           - owner
       seed: base
@@ -57,11 +54,8 @@ scenarios:
       type: empty
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
-          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
-          the app catalogs, and the unlock code is build configuration that is not written here.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code; without one the taps open nothing. The flask icon tapped on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog's own strings are in the debug module, not in the app catalogs.
       actors:
           - owner
       seed: base
@@ -85,11 +79,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
-          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
-          the app catalogs, and the unlock code is build configuration that is not written here.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code; without one the taps open nothing. The flask icon tapped on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog's own strings are in the debug module, not in the app catalogs.
       actors:
           - owner
       seed: base
@@ -125,11 +116,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
-          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
-          the app catalogs, and the unlock code is build configuration that is not written here.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code; without one the taps open nothing. The flask icon tapped on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog's own strings are in the debug module, not in the app catalogs.
       actors:
           - owner
       seed: base
@@ -183,11 +171,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
-          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
-          the app catalogs, and the unlock code is build configuration that is not written here.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code; without one the taps open nothing. The flask icon tapped on the lab screen stays without a role or name by design, because the gesture is hidden on purpose.
       actors:
           - owner
       seed: base
@@ -213,11 +198,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
-          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
-          the app catalogs, and the unlock code is build configuration that is not written here.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code and starts with debug mode off; without a code the taps open nothing. The flask icon tapped on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog's own strings are in the debug module, not in the app catalogs.
       actors:
           - owner
       seed: base
@@ -253,11 +235,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
-          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
-          the app catalogs, and the unlock code is build configuration that is not written here.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code; without one the taps open nothing. The flask icon tapped on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog's own strings are in the debug module, not in the app catalogs.
       actors:
           - owner
       seed: base
@@ -285,11 +264,8 @@ scenarios:
       type: restore
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The control tapped ten times is the flask icon on the lab screen, which is hidden from assistive
-          technology and has no name, label or test id. The dialog strings are kept in the debug module, not
-          the app catalogs, and the unlock code is build configuration that is not written here.
+      blocked_by: env
+      note: Needs a build that sets a debug entry code; without one the taps open nothing. The flask icon tapped on the lab screen stays without a role or name by design, because the gesture is hidden on purpose. The dialog's own strings are in the debug module, not in the app catalogs.
       actors:
           - owner
       seed: base

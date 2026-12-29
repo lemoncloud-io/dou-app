@@ -50,7 +50,7 @@ export const CloudHubPage = () => {
                 <PageHeader title={t('mypage.cloudManage.title')} />
             </div>
             {!cloud || !cloudId ? (
-                <div className="flex justify-center pt-20">
+                <div role="status" aria-label={t('common.loading')} className="flex justify-center pt-20">
                     <IconSpinner className="size-6 animate-spin text-muted-foreground" />
                 </div>
             ) : (

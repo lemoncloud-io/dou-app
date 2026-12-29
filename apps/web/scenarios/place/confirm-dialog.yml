@@ -23,8 +23,8 @@ scenarios:
       type: happy
       priority: P0
       status: blocked
-      blocked_by: unnamed
-      note: The spinner that replaces the confirm label in apps/web/src/app/features/place/components/PlaceConfirmDialog.tsx is a bare element with no role and no accessible name, and the button loses its name while it spins. The wait is also too short to observe unless the chat connection is slowed, which the Studio tools cannot do.
+      blocked_by: tool
+      note: The wait for the server is too short to observe unless the chat connection is slowed, which the Studio tools cannot do.
       actors: [member]
       seed: chatting
       given:
@@ -49,6 +49,9 @@ scenarios:
             do: confirm leaving
             target: { role: button, name: 't:placeLeave.dialog.confirm' }
       expect:
+          - actor: member
+            target: { role: button, name: 't:placeLeave.dialog.confirm' }
+            assert: { enabled: false }
           - actor: member
             target: { role: button, name: 't:common.cancel' }
             assert: { enabled: false }

@@ -2897,6 +2897,7 @@
             "inCloudSignOut": "Leave the cloud and continue",
             "requesting": "Making a QR",
             "applying": "Signing in",
+            "qrLabel": "Sign-in QR code",
             "codeLabel": "No camera? Enter this number",
             "renewsIn": "New number in {{time}}",
             "expired": "This QR has expired.",

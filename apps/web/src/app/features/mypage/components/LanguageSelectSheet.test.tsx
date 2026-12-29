@@ -32,6 +32,15 @@ describe('LanguageSelectSheet', () => {
         expect(mockHaptic.mock.calls).toEqual([['selection']]);
     });
 
+    it('marks only the stored choice as pressed', () => {
+        render(<LanguageSelectSheet isOpen onClose={onClose} />);
+
+        expect(screen.getAllByRole('button', { pressed: true })).toEqual([
+            screen.getByRole('button', { name: '한국어' }),
+        ]);
+        expect(screen.getByRole('button', { name: 'English', pressed: false })).toBeTruthy();
+    });
+
     it('closes without a tick when the language already in use is picked', () => {
         render(<LanguageSelectSheet isOpen onClose={onClose} />);
         fireEvent.click(screen.getByText('한국어'));

@@ -82,6 +82,9 @@ not where it is drawn:
   `event.target === event.currentTarget` instead of stopping propagation in its content.
 - **An accessible name.** Text content names a button; an icon-only one gets `aria-label={t(...)}`
   (or `IconButton` with `label`). Names go through i18n like any copy, `common.*` first.
+- **A state on the control, a name on a mark that says something.** A chosen row reports `aria-checked` or
+  `aria-pressed` itself; its tick stays unnamed. A dot, pill or badge that carries information is
+  `role="img"` with a name, a wait is `role="status"`. A default avatar is decoration and gets neither.
 - **`data-testid` at a few key spots**, for what an agent drives on most turns and whose name
   changes with state:
 

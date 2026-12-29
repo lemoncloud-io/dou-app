@@ -182,7 +182,11 @@ const ChannelItem = ({
                     )}
                     <span className="truncate">{name}</span>
                     {showsMemberCount(channelKindOf(channel.stereo)) && (channel.memberNo ?? 0) > 1 && (
-                        <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted-foreground">
+                        <span
+                            role="img"
+                            aria-label={t('join.memberCount', { count: channel.memberNo ?? 0 })}
+                            className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted-foreground"
+                        >
                             {channel.memberNo}
                         </span>
                     )}

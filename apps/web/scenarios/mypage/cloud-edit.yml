@@ -272,8 +272,8 @@ scenarios:
       type: happy
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The avatar (CloudAvatar in libs/design-system/components/mobile/src/avatar/CloudAvatar.tsx, drawn by CloudEditPage.tsx) has no role, name or test id; its only content is the first letter of the name, and its colour cannot be asserted.
+      blocked_by: seed
+      note: Needs a seeded owner with a subscription; without one the management list has no cloud row to press. The avatar is decorative and stays unnamed; its letter is read as text and its colour is not judged.
       actors: [owner]
       seed: base
       given:
@@ -293,6 +293,10 @@ scenarios:
             input: 'Zed'
           - actor: owner
             do: look at the round avatar above the field and check that its letter is now Z
+      expect:
+          - actor: owner
+            target: { text: 'Z' }
+            assert: { visible: true }
 
     - id: web.mypage.cloud-edit.name-max-20
       title: The name is cut at 20 characters and the counter reads 20

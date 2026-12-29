@@ -460,6 +460,22 @@ describe('ChannelList self-chat row', () => {
         expect(screen.queryByText('MY')).not.toBeInTheDocument();
     });
 
+    it('names the member count, on group rows with two or more members only', () => {
+        render(
+            <ChannelList
+                sid="s1"
+                channels={[
+                    makeChannel({ id: 'g1', memberNo: 3, name: 'three' }),
+                    makeChannel({ id: 'g2', memberNo: 1, name: 'alone' }),
+                    makeChannel({ id: 'd1', stereo: 'dm', memberNo: 2 }),
+                ]}
+                isLoading={false}
+            />
+        );
+
+        expect(screen.getByRole('img', { name: 'join.memberCount' })).toHaveTextContent('3');
+    });
+
     it('내가 소유한 채널은 channel.name을 쓰고 내 join.nick은 무시한다', () => {
         render(
             <ChannelList

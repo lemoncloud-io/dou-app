@@ -52,6 +52,7 @@ export const ChoiceSheet = <T extends string>({
                     {options.map(option => (
                         <button
                             key={option}
+                            aria-pressed={selected === option}
                             onClick={() => handleSelect(option)}
                             className={cn(
                                 'flex w-full items-center justify-between rounded-lg px-3 py-4 transition-colors',

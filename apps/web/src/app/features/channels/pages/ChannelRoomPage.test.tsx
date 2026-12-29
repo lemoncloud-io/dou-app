@@ -23,6 +23,7 @@ const mockDeleteMessage = jest.fn();
 const mockUseJoinPositions = jest.fn();
 let mockGaps: { olderNo: number; newerNo: number; missing: number }[] = [];
 const mockFillGap = jest.fn();
+let mockChatLoading = false;
 let mockLoadFailed = false;
 const mockRetryLoad = jest.fn();
 const mockUidInCloud: Record<string, string> = { 'cloud-a': 'uid-a', 'cloud-b': 'uid-b' };
@@ -287,7 +288,7 @@ jest.mock('../hooks', () => ({
     useChats: () => ({
         messages: mockMessages,
         rawChats: [],
-        isLoading: false,
+        isLoading: mockChatLoading,
         isEmpty: !mockLoadFailed && mockMessages.length === 0,
         loadFailed: mockLoadFailed,
         retryLoad: mockRetryLoad,
@@ -378,6 +379,22 @@ beforeEach(() => {
     mockSearchForcedOpen = false;
     mockLoadFailed = false;
     mockRetryLoad.mockReset();
+});
+
+describe('ChannelRoomPage — a room whose first page is on its way', () => {
+    afterEach(() => {
+        mockChatLoading = false;
+    });
+
+    it('announces one loading status in place of the empty-room intro, and drops it once loaded', () => {
+        mockChatLoading = true;
+        const { rerender } = render(<ChannelRoomPage />);
+        expect(screen.getAllByRole('status', { name: 'chat.room.gap.loading' })).toHaveLength(1);
+
+        mockChatLoading = false;
+        rerender(<ChannelRoomPage />);
+        expect(screen.queryByRole('status', { name: 'chat.room.gap.loading' })).not.toBeInTheDocument();
+    });
 });
 
 describe('ChannelRoomPage — a room whose first page did not load', () => {

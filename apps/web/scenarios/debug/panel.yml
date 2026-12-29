@@ -174,10 +174,8 @@ scenarios:
       type: error
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: >-
-          The debug module keeps its own per-language strings, not the app catalogs, so this text cannot be
-          named in a target.
+      blocked_by: env
+      note: A Studio run always has an app shell attached, so the notice never shows there. Its text is in the strings of the debug module, not in the app catalogs, so a run in a browser has to read it from the page.
       actors:
           - owner
       seed: base

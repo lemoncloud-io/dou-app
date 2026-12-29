@@ -24,7 +24,8 @@
   text that reads as "this cloud has no name". `planLoading` holds the plan badge's slot with a pulse so the pill
   does not pop in and push search aside; it is ignored once `planTier` is set. `switcherMenu` makes the left cluster
   a dropdown trigger and Radix owns the open state. `switcherDot` is a presence dot for something behind the
-  switcher (an unread cross-cloud push). `trailing` is off-design by default.
+  switcher (an unread cross-cloud push); `switcherDotLabel` names it (default `Unread`), and the dot describes the
+  switcher button without changing the button's name. `trailing` is off-design by default.
 - `ChatRoomHeader`: `onSearch` adds a search button just before the more button (`searchLabel` names it); none
   is drawn without it, so screens that do not search keep the title's full width. `kind` only picks the fallback avatar glyph (`direct` and `self` share the single-person image;
   only `group` differs). `hideAvatar` is for a depth that is a view of a room, such as a thread, where the room's

@@ -132,7 +132,13 @@ export const SettingsPage = () => {
                 <MenuCard title={t('mypage.settings.sections.app')}>
                     <ListRow
                         title={t('mypage.darkMode')}
-                        trailing={<Switch checked={isDarkTheme} onCheckedChange={handleThemeToggle} />}
+                        trailing={
+                            <Switch
+                                checked={isDarkTheme}
+                                onCheckedChange={handleThemeToggle}
+                                label={t('mypage.darkMode')}
+                            />
+                        }
                     />
                     <ListRow
                         title={t('mypage.languageSettings')}

@@ -1256,7 +1256,9 @@ export const ChannelRoomPage = () => {
                     {isRoomLoading ? (
                         <>
                             <div aria-hidden className="flex-1" />
-                            <RoomSkeleton />
+                            <div role="status" aria-label={t('chat.room.gap.loading')}>
+                                <RoomSkeleton />
+                            </div>
                             {headerSpacer}
                         </>
                     ) : isChatLoadFailed ? (

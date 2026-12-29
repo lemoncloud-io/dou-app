@@ -118,6 +118,9 @@ describe('PairingCodePage', () => {
         expect(screen.getByText('pairing.code.title')).not.toBeNull();
         expect(screen.getByTestId('pairing-code').textContent).toBe('0734 4168');
         expect(screen.getByTestId('pairing-qr').getAttribute('data-value')).toBe('07344168');
+        expect(
+            screen.getByRole('img', { name: 'pairing.code.qrLabel' }).contains(screen.getByTestId('pairing-qr'))
+        ).toBe(true);
         expect(screen.getByTestId('pairing-remaining').textContent).toBe('pairing.code.renewsIn:{"time":"2:05"}');
         expect(screen.getByText('pairing.code.decideTitle')).not.toBeNull();
     });

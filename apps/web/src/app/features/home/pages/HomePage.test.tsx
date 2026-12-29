@@ -66,6 +66,7 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
     SubscriptionBadge: ({ tier }: { tier: string }) => <span data-testid="tier-badge">{tier}</span>,
     SubscriptionBadgeSkeleton: () => <span data-testid="tier-badge-skeleton" />,
 }));
+let mockOtherCloudUnreadTotal = 0;
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
     AppHeader: ({
         kind,
@@ -74,6 +75,8 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
         planTier,
         planLoading,
         className,
+        switcherDot,
+        switcherDotLabel,
     }: {
         kind: string;
         name?: string;
@@ -81,6 +84,8 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
         planTier?: string;
         planLoading?: boolean;
         className?: string;
+        switcherDot?: boolean;
+        switcherDotLabel?: string;
     }) => (
         <header
             data-testid="header"
@@ -91,6 +96,7 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
             data-name={name ?? ''}
         >
             {avatar}
+            {switcherDot && <span role="img" aria-label={switcherDotLabel} />}
         </header>
     ),
     EmptyState: () => <div data-testid="empty-state" />,
@@ -159,7 +165,7 @@ jest.mock('../../../hooks', () => ({
     useInvitedClouds: () => ({ invitedClouds }),
     useJoinSyncRegistration: jest.fn(),
     useMyJoins: () => new Map(),
-    useOtherCloudUnread: () => ({ byCloud: {}, total: 0 }),
+    useOtherCloudUnread: () => ({ byCloud: {}, total: mockOtherCloudUnreadTotal }),
     useScrollRestoration: () => ({ containerRef: { current: null }, onScroll: jest.fn() }),
     useScrollChrome: jest.requireActual('../../../hooks/useScrollChrome').useScrollChrome,
     useOnboarding: () => ({ isFirstRun: false, completeOnboarding: jest.fn() }),
@@ -317,6 +323,7 @@ jest.mock('../../invite/hooks/useCloudMove', () => ({
 }));
 
 beforeEach(() => {
+    mockOtherCloudUnreadTotal = 0;
     jest.clearAllMocks();
     useHomeChatTabStore.setState({ tab: 'all' });
     places = [{ id: 'site-1', stereo: 'group' }];
@@ -346,6 +353,17 @@ beforeEach(() => {
 describe('HomePage — relay mode', () => {
     beforeEach(() => {
         selectedCloudId = 'default';
+    });
+
+    it('names the switcher dot in the app language when another cloud has unread messages', () => {
+        mockOtherCloudUnreadTotal = 1;
+        render(<HomePage />);
+        expect(screen.getByRole('img', { name: 'cloudSessionSheet.unreadBadge' })).toBeInTheDocument();
+    });
+
+    it('draws no switcher dot when nothing is unread elsewhere', () => {
+        render(<HomePage />);
+        expect(screen.queryByRole('img', { name: 'cloudSessionSheet.unreadBadge' })).not.toBeInTheDocument();
     });
 
     it('does not render the Place section', () => {

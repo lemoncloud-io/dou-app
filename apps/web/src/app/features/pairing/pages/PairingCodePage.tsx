@@ -143,6 +143,8 @@ const PairingCodeScreen = () => {
                 {showsCode && (
                     <>
                         <div
+                            role="img"
+                            aria-label={t('pairing.code.qrLabel')}
                             className={cn(
                                 'rounded-2xl border border-input-border bg-white p-[18px]',
                                 state.phase === 'expired' && 'opacity-30'
