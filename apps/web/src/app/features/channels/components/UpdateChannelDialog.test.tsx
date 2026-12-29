@@ -1,4 +1,6 @@
 import '@testing-library/jest-dom';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -137,6 +139,27 @@ describe('UpdateChannelDialog — owner only', () => {
 
         fireEvent.change(nameInput(), { target: { value: '  ' } });
         expect(doneButton()).toBeDisabled();
+    });
+});
+
+describe('UpdateChannelDialog — what a screen reader hears', () => {
+    it('describes the dialog without the counter, before and while typing', () => {
+        mockChannel = { name: '방', desc: '소개', thumbnail: '', isOwner: true, $join: undefined };
+        renderDialog();
+
+        const dialog = screen.getByRole('dialog', { name: 'updateChannel.readOnlyTitle' });
+        expect(dialog).toHaveAccessibleDescription('updateChannel.dialogDescription');
+
+        fireEvent.change(descInput(), { target: { value: '새 소개' } });
+        expect(dialog).toHaveAccessibleDescription('updateChannel.dialogDescription');
+    });
+
+    it.each(['en', 'ko'])('has a %s description with no value to fill in', lang => {
+        const { updateChannel: copy } = JSON.parse(
+            readFileSync(join(__dirname, '../../../../../public/locales', lang, 'translation.json'), 'utf-8')
+        );
+        expect(copy.dialogDescription).toBeTruthy();
+        expect(copy.dialogDescription).not.toContain('{{');
     });
 });
 

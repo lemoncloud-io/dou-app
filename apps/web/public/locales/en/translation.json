@@ -2325,6 +2325,7 @@
     },
     "updateChannel": {
         "readOnlyTitle": "Room Info",
+        "dialogDescription": "Everyone in the room sees the photo, name and description.",
         "nameFieldLabel": "Room name",
         "namePlaceholder": "e.g., UIUX Study Room",
         "selectPhoto": "Select photo",

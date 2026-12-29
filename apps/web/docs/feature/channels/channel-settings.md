@@ -203,6 +203,10 @@ line breaks kept, an emptied description goes out as `desc: ''`, which clears it
 goes out as `thumbnail: ''`. The room settings row shows the description's first non-empty line under
 the room name, truncated.
 
+A screen reader hears the dialog's own sentence (`updateChannel.dialogDescription`), which carries no
+count: the count belongs to the description field's helper line, and a dialog description that changed
+with every letter would be read again while the owner types.
+
 A tap on the photo opens the photo sheet — album, camera, and remove when there is a photo. While the
 keyboard is up (`useKeyboardOpen`) the photo hint folds away and the gaps tighten, the same motion as
 `PlaceEditPage`; Done sits in the top bar, so it stays in view above the keyboard. The picker resizes

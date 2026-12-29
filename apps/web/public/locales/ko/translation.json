@@ -2325,6 +2325,7 @@
     },
     "updateChannel": {
         "readOnlyTitle": "방 정보",
+        "dialogDescription": "사진, 이름, 소개는 방 친구 모두에게 보여요.",
         "nameFieldLabel": "방 이름",
         "namePlaceholder": "예: UIUX 스터디 방",
         "selectPhoto": "사진 선택",
