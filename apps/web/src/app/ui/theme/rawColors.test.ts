@@ -30,6 +30,7 @@ const IDENTITY = 'tells one item from another by its name or its kind';
 const ARTWORK = 'a picture of a system dialog';
 const SCANNED = 'the white ground a QR code is read on';
 const THUMB = 'a thumb over two tracks, set apart by its shadow';
+const SHADE = 'black and white laid over a token to shade it';
 const NOT_DRAWN = 'a mask, an exported file or the browser bar without a skin';
 
 const KEPT: Record<string, [count: number, reason: string]> = {
@@ -58,8 +59,27 @@ const KEPT: Record<string, [count: number, reason: string]> = {
     'apps/web/src/app/features/pairing/pages/PairingCodePage.tsx': [1, SCANNED],
     'libs/design-system/components/mobile/src/switch/Switch.tsx': [1, THUMB],
     'apps/web/src/app/features/channels/utils/bakePhotoEdit.ts': [1, NOT_DRAWN],
+    'libs/design-system/assets/src/icons/IconMyCloud.tsx': [3, SHADE],
     'libs/design-system/assets/src/icons/SwipeActionGlyphs.tsx': [2, NOT_DRAWN],
     'apps/web/src/app/runtime/ThemeApplier.tsx': [2, NOT_DRAWN],
+};
+
+const PICTURE = /from '([^']*\.(?:svg|png|jpe?g|webp|gif)|@chatic\/design-system-assets\/images|@chatic\/assets)'/g;
+const CHARACTER = 'the DoU cloud character, which has no colour of the theme in it';
+const SCREENSHOT = 'a screenshot of the app';
+const KEPT_PICTURES: Record<string, string> = {
+    'apps/web/src/app/features/account/components/DouLogo.tsx': CHARACTER,
+    'apps/web/src/app/features/home/components/cloud-session/DouHomeItem.tsx': CHARACTER,
+    'apps/web/src/app/features/onboarding/hooks/useOnboardingSteps.ts': SCREENSHOT,
+    'apps/web/src/app/ui/components/CloudLogo.tsx': CHARACTER,
+    'libs/design-system/assets/src/images/index.ts': CHARACTER,
+    'libs/design-system/components/mobile/src/brand/BrandMark.tsx': CHARACTER,
+    'libs/design-system/patterns/mobile/src/error/ErrorFallback.tsx': CHARACTER,
+    'libs/design-system/patterns/mobile/src/error/GlobalLoader.tsx': CHARACTER,
+    'libs/design-system/patterns/mobile/src/error/RouterErrorFallback.tsx': CHARACTER,
+    'libs/design-system/patterns/mobile/src/layout/PullToRefresh.tsx': CHARACTER,
+    'apps/web/src/app/features/subscription/pages/CloudGuidePage.tsx': SCREENSHOT,
+    'libs/design-system/components/mobile/src/avatar/ProfileAvatar.tsx': CHARACTER,
 };
 
 const filesUnder = (folder: string): string[] =>
@@ -79,5 +99,12 @@ describe('colours written straight into a screen', () => {
     it('stay only where a skin must not reach, with the reason on record', () => {
         const kept = Object.fromEntries(Object.entries(KEPT).map(([path, [count]]) => [path, count]));
         expect(found).toEqual(kept);
+    });
+
+    it('do not hide in a picture file, which no skin can recolour', () => {
+        const drawn = SOURCES.flatMap(source => filesUnder(join(ROOT, source)))
+            .filter(path => readFileSync(path, 'utf8').match(PICTURE))
+            .map(path => relative(ROOT, path));
+        expect(drawn.sort()).toEqual(Object.keys(KEPT_PICTURES).sort());
     });
 });

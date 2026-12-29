@@ -1,7 +1,7 @@
 import { cn } from '@chatic/design-system-primitives';
 
-import { defaultPlaceAvatar, douHomeAvatar } from '@chatic/design-system-assets/images';
-import { IconGroup, IconPlus, IconUser } from '@chatic/design-system-assets/icons';
+import { douHomeAvatar } from '@chatic/design-system-assets/images';
+import { IconGroup, IconPlaceFace, IconPlus, IconUser } from '@chatic/design-system-assets/icons';
 import { AvatarFrame } from './avatarBase';
 
 const HOME_GLYPH_RATIO = 58 / 86;
@@ -52,7 +52,10 @@ export const ProfileAvatar = ({
                         }}
                     />
                 ) : glyph === 'place' ? (
-                    <img src={defaultPlaceAvatar} alt={alt} className="h-full w-full object-cover" />
+                    <IconPlaceFace
+                        size={size}
+                        {...(alt ? { role: 'img', 'aria-label': alt, 'aria-hidden': undefined } : {})}
+                    />
                 ) : glyph === 'group' ? (
                     <IconGroup size={Math.round(size * 0.56)} className="text-brand-foreground" />
                 ) : (

@@ -62,6 +62,7 @@ const KEPT = [
     { why: 'the thumb of a switch', on: /./, at: /<span size-5 rounded-full bg-white shadow-sm/ },
     { why: 'the logo and button of another company', on: /^\/mypage/, at: /(login|sign-in-row)-(google|apple)/ },
     { why: 'a cloud told apart by its colour', on: /./, at: /rounded-full .*text-white bg-\[#/ },
+    { why: 'shading over the token fill of the cloud picture', on: /^\/subscription\/guide$/, at: /^my-cloud-shade</ },
     { why: 'a mini app told apart by its colour', on: /^\/miniapps/, at: /bg-\[#\w+\] text-\[#\w+\]/ },
 ];
 

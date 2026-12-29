@@ -39,6 +39,8 @@ A skin reaches a screen only through tokens, so two tests hold the screens to th
 - `ui/theme/rawColors.test.ts` counts colours written straight into a source file. The files that may keep one are
   listed there with the reason: photos and video, other companies' sign-in buttons, a QR code's ground, colours that
   tell items apart, the switch's white thumb. The numbers must match, so a removed colour also leaves the list.
+  It also reads the picture files of the design system: a picture that holds a colour never follows a skin, so it is
+  drawn as an icon component with token fills instead, unless it is listed there as a character or a screenshot.
 - `skin-colors.spec.ts` in `apps/web-e2e` opens the screens, swaps every token a skin writes between two values and fails on
   any drawn colour that stays the same, in light and dark.
 
