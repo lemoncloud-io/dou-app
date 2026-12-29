@@ -112,6 +112,12 @@ the selection is still the cloud the reading was taken in: a switch landing betw
 answer would otherwise hand one cloud's `lastNo` to the next cloud's plan. Such a reading is dropped
 and the rooms are read again under the next cloud.
 
+The baseline is the plan's whole snapshot, `{ id, lastNo, minNo: 0, messages: [] }`, not only the cursor.
+With `messages` missing the plan throws on the room's next message, on an edit or delete below the cursor and
+on a short gap, and nothing reports it. The change then arrives only with the read that follows the room's head
+moving: later, at the cost of extra `channel.get` and `chat.feed` calls, and not at all when an edit or delete
+comes from a server that writes no revision notice.
+
 ## Ordering — the same time the row prints
 
 `apps/web/src/app/utils/sortChannels.ts` takes the `useLastActivities` map as `lastChatByChannel` and

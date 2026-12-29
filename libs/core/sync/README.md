@@ -189,6 +189,12 @@ snapshot's shape.
 Per domain the baseline is `{ tick }` for device, an `updatedAt`-shaped value for
 channel / place / profile / join, and `{ id, lastNo, minNo, messages }` for chat.
 
+Send the chat baseline whole; a caller that only knows the cursor sends `minNo: 0, messages: []`. The
+scheduler stores what it is given as the snapshot, and the chat plan reads `messages` off it to append the
+next message, to apply an edit or delete below the cursor and to fill a gap within the cap. With the
+field missing, that read throws, the scheduler swallows the error, and the push is not written; the
+change waits for some later read of the room.
+
 ## Background receive
 
 A cloud the user is not looking at still has a socket (every joined cloud keeps one), but nothing on

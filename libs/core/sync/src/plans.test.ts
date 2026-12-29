@@ -1,3 +1,5 @@
+import { DomainSyncScheduler } from '@lemoncloud/chatic-sockets-lib';
+
 import { logger } from '@chatic/logger';
 
 import { slotKeyOf } from '@chatic/transport/socket/utils/slotKey';
@@ -83,6 +85,66 @@ describe('createSyncPlans — chat 변경 반영 (sockets-lib 0.5.1 onUpdate)', 
 
         expect(mockGraphRequests).toEqual(['cloud-1']);
         expect(mockCacheWrite).toHaveBeenCalledWith(expect.objectContaining({ cid: 'cloud-1' }));
+    });
+});
+
+describe('chat plan — a push after the cache cursor was handed over', () => {
+    const CHANNEL = 'ch-1';
+    const TARGET = { type: 'chat', id: CHANNEL } as const;
+    const request = jest.fn();
+    let written: unknown[];
+    let push: (data: Record<string, unknown>) => Promise<void>;
+    let scheduler: DomainSyncScheduler;
+
+    beforeEach(() => {
+        written = [];
+        request.mockReset();
+        mockScopedContext.current = cid => ({ cid, uid: 'user-1', socketCid: cid });
+        const keep = async (rows: unknown) => void written.push(...[rows].flat());
+        mockRepositories.current = { chat: { cacheWrite: keep, cacheWriteMany: keep } };
+
+        const listeners: ((event: unknown) => void)[] = [];
+        const client = {
+            state: 'connected',
+            onState: () => () => undefined,
+            onMessage: (listener: (event: unknown) => void) => {
+                listeners.push(listener);
+                return () => undefined;
+            },
+            request,
+        };
+        const plans = createSyncPlans(CLOUD_1).filter(plan => plan.domain === 'chat');
+        scheduler = new DomainSyncScheduler({ client: client as never, plans, gateSyncOnAuth: false });
+        scheduler.start(TARGET);
+        scheduler.updateLocalSnapshot(TARGET, { id: CHANNEL, lastNo: 3, minNo: 0, messages: [] });
+        push = async data => {
+            for (const listener of listeners) {
+                listener({ message: { type: 'chat.sync', data: { channelId: CHANNEL, ...data } } });
+            }
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+    });
+
+    afterEach(() => {
+        scheduler.destroy();
+        mockRepositories.current = null;
+    });
+
+    it('writes the next message from the push itself, with no read', async () => {
+        await push({ id: `${CHANNEL}:4`, chatNo: 4, content: 'new' });
+
+        expect(written).toEqual([expect.objectContaining({ id: `${CHANNEL}:4`, content: 'new' })]);
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it('writes an edit and a delete of a message at or below the cursor', async () => {
+        await push({ id: `${CHANNEL}:2`, chatNo: 2, content: 'edited' });
+        await push({ id: `${CHANNEL}:3`, chatNo: 3, hidden: true });
+
+        expect(written).toEqual([
+            expect.objectContaining({ id: `${CHANNEL}:2`, content: 'edited' }),
+            expect.objectContaining({ id: `${CHANNEL}:3`, hidden: true }),
+        ]);
     });
 });
 
