@@ -127,7 +127,7 @@ The handshake is read through `shellCapabilities.supports('OpenSubWebView')`, so
 never asked something it would answer `NOT_FOUND`. A refusal from an app that does have it
 (`NOT_ALLOWED` for a URL off its allowlist, `ALREADY_OPEN`) rejects instead of falling back: it means
 this page asked for something the app will not show, and opening it in the OS browser would hide
-that. `runtime.links.subWebView.onClosed` hears the view close (the mini-app launcher and the debug
+that. `runtime.links.subWebView.onClosed` hears the view close (the mini app tab and the debug
 sub-view screen listen), with its `viewId` and a `reason`: `user`, `host`
 (this page called `appBridge.closeSubWebView(viewId)`), `system` (the shell closed it before a deep
 link or a tapped push sends this page an `OnNavigate`), or `page` (the page finished, and `result`
@@ -138,18 +138,17 @@ carries what it handed back). Handle an unknown reason too: an app released late
 the close then carries `action` (`edit` or `delete`) when the menu closed it. An older app ignores it.
 
 What an app opens depends on its handshake's `subWebViewOpenScope`, read through
-`useSubWebViewOpenScope()`. An app that says nothing opens only the pages under `*.apps.chatic.io`
+`shellCapabilities.subWebViewOpenScope()`. An app that says nothing opens only the pages under `*.apps.chatic.io`
 (`*.apps-dev.chatic.io` in dev), which the app's review pipeline alone deploys to. One that says
 `anyHttps` opens any plain https site as well, in the `external` tier: no manifest, the bar titled
-with its host. The web ships before the app, so a control that opens an arbitrary site — the Lab's
-mini app list ([mypage](../feature/mypage/README.md#the-mini-app-card)) — is drawn only where the
-handshake says `anyHttps`. A push or a page link still reaches only the reviewed pages. The page talks
+with its host. The mini app tab ([miniapps](../feature/miniapps/README.md)) opens such sites and does not
+hide itself where the handshake says less: an open the app refuses is said in a toast. A push or a page link still reaches only the reviewed pages. The page talks
 only to a host of its own with a few messages, and has none of this app's state; the shell's side,
 and what it allows, is [`apps/mobile/docs/webview/sub-webview.md`](../../../mobile/docs/webview/sub-webview.md).
 An app link to a page (`app.chatic.io/apps/<appId>?…`) opens one too, through `OnNavigate` — see
 [push-navigation.md](./push-navigation.md). So does a tap on such a link, or on a page's own address,
 in a chat message (`openExternalUrl`); `bridge/subWebViewLink.ts` reads and opens both, for either
-caller. The Lab opens one for its pages and its mini app card. The debug panel's
+caller. The mini app tab opens one for the hub and for each mini app. The debug panel's
 **Sub WebView (app)** screen opens one and logs how
 it closed; the Bridge screen's `OpenSubWebView` preset sends the same request but shows no close event.
 

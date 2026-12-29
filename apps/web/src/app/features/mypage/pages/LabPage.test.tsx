@@ -1,11 +1,10 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { LabPage } from './LabPage';
 
 const openSubWebView = jest.fn();
 const toast = jest.fn();
 let mockDebugMode = false;
-let mockMiniAppTab = false;
 const mockHaptic = jest.fn();
 const setPlaceInvite = jest.fn();
 const setChatInputLock = jest.fn();
@@ -13,10 +12,7 @@ const setChatInputLock = jest.fn();
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
-        settings: {
-            get: () => 'code',
-            useConfigValue: (key: string) => (key === 'feature.miniApp.tab' ? mockMiniAppTab : undefined),
-        },
+        settings: { get: () => 'code', useConfigValue: () => undefined },
     })
 );
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
@@ -76,13 +72,6 @@ jest.mock('../../../hooks', () => ({
 }));
 jest.mock('../../../ui/components', () => ({ PageHeader: () => null }));
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
-jest.mock('../components/MiniAppCard', () => ({
-    MiniAppCard: ({ children, withLauncher }: { children?: React.ReactNode; withLauncher: boolean }) => (
-        <section aria-label="mini app card" data-launcher={String(withLauncher)}>
-            {children}
-        </section>
-    ),
-}));
 jest.mock('../consts', () => jest.requireActual('../../../bridge/inAppPages'));
 jest.mock('../../debug', () => ({
     DebugUnlockDialog: () => null,
@@ -97,94 +86,25 @@ jest.mock('../../debug', () => ({
     }),
 }));
 
-describe('LabPage — sub WebView pages', () => {
+describe('LabPage — cards', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        mockDebugMode = true;
-        mockMiniAppTab = false;
-        openSubWebView.mockResolvedValue({ via: 'subWebView', viewId: 'view-1' });
-    });
-
-    const miniApps = () => screen.getByRole('region', { name: 'mini app card' });
-    const experiments = () => screen.getByRole('region', { name: 'mypage.lab.experiments' });
-
-    it.each([
-        ['Raise DoU', 'enhanceDou'],
-        ['Closer Word', 'closerWord'],
-        ['Sky 45', 'sky45'],
-    ])('lists %s in the mini app card for everyone, not among the switches', (_name, id) => {
         mockDebugMode = false;
-        render(<LabPage />);
-
-        const row = new RegExp(`^mypage\\.lab\\.inAppPages\\.${id}\\.title `);
-        expect(within(miniApps()).getByRole('button', { name: row })).toBeTruthy();
-        expect(within(experiments()).queryByRole('button', { name: row })).toBeNull();
     });
 
     it('keeps the switches in the Experiments card', () => {
         render(<LabPage />);
 
-        expect(within(experiments()).getByRole('button', { name: /^mypage\.lab\.placeInvite / })).toBeTruthy();
-        expect(within(experiments()).getByRole('button', { name: /^mypage\.lab\.chatInputLock / })).toBeTruthy();
+        const experiments = screen.getByRole('region', { name: 'mypage.lab.experiments' });
+        expect(within(experiments).getByRole('button', { name: /^mypage\.lab\.placeInvite / })).toBeTruthy();
+        expect(within(experiments).getByRole('button', { name: /^mypage\.lab\.chatInputLock / })).toBeTruthy();
     });
 
-    it('asks the mini app card for its launcher', () => {
+    it.each([[false], [true]])('lists no mini app, with debug mode %s', debugMode => {
+        mockDebugMode = debugMode;
         render(<LabPage />);
 
-        expect(miniApps().dataset.launcher).toBe('true');
-    });
-
-    it('keeps only the pages in the mini app card while the mini app tab is on', () => {
-        mockMiniAppTab = true;
-
-        render(<LabPage />);
-
-        expect(miniApps().dataset.launcher).toBe('false');
-        expect(
-            within(miniApps()).getByRole('button', { name: /^mypage\.lab\.inAppPages\.enhanceDou\.title / })
-        ).toBeTruthy();
-    });
-
-    it('draws no debug-only card while every page is a mini app', () => {
-        render(<LabPage />);
-
-        expect(screen.queryByRole('region', { name: 'mypage.lab.inApp' })).toBeNull();
-    });
-
-    it.each([
-        ['enhanceDou', 'https://dou-raise.apps.chatic.io/', 'dou-raise'],
-        ['closerWord', 'https://dou-closer-word.apps.chatic.io/', 'dou-closer-word'],
-        ['sky45', 'https://dou-sky.apps.chatic.io/', 'dou-sky'],
-    ])('opens %s at its own address, named by its app id', async (id, url, appId) => {
-        render(<LabPage />);
-
-        await act(async () => {
-            fireEvent.click(
-                screen.getByRole('button', { name: new RegExp(`^mypage\\.lab\\.inAppPages\\.${id}\\.title `) })
-            );
-        });
-
-        expect(openSubWebView).toHaveBeenCalledWith({ url, appId });
-        expect(toast).not.toHaveBeenCalled();
-    });
-
-    it('says so when the app refuses to open it', async () => {
-        openSubWebView.mockRejectedValue(Object.assign(new Error('nope'), { code: 'NOT_ALLOWED' }));
-        render(<LabPage />);
-
-        await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: /^mypage\.lab\.inAppPages\.enhanceDou\.title / }));
-        });
-
-        expect(toast).toHaveBeenCalledWith(
-            expect.objectContaining({ title: 'mypage.lab.inAppOpenFailed', variant: 'destructive' })
-        );
-    });
-
-    it('draws no debug-only card while debug mode is off', () => {
-        mockDebugMode = false;
-        render(<LabPage />);
-
+        expect(screen.queryByRole('button', { name: /inAppPages/ })).toBeNull();
         expect(screen.queryByRole('region', { name: 'mypage.lab.inApp' })).toBeNull();
     });
 });

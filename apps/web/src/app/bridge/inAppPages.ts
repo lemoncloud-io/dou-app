@@ -29,3 +29,5 @@ export const IN_APP_PAGES: readonly InAppPage[] = [
         surface: 'miniApp',
     },
 ];
+
+export const DOU_MINI_APPS: readonly InAppPage[] = IN_APP_PAGES.filter(page => page.surface === 'miniApp');

@@ -60,29 +60,27 @@ export const MiniAppsPage = () => {
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
+                <button
+                    type="button"
+                    onClick={opener.openHub}
+                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-muted/50"
+                >
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-brand-ink text-white">
+                        <IconNavMiniAppSolid size={22} />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                        <span className="text-[16px] text-foreground">{t('miniApps.hub.title')}</span>
+                        <span className="truncate text-[13px] text-description">{t('miniApps.hub.subtitle')}</span>
+                    </span>
+                    <IconChevronRight className="size-[18px] text-description" />
+                </button>
+
+                <div aria-hidden="true" className="my-2 h-2 bg-muted" />
+
                 {cloudId === null ? (
                     <EmptyState owner={false} />
                 ) : (
                     <>
-                        <button
-                            type="button"
-                            onClick={opener.openHub}
-                            className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-muted/50"
-                        >
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-brand-ink text-white">
-                                <IconNavMiniAppSolid size={22} />
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                                <span className="text-[16px] text-foreground">{t('miniApps.hub.title')}</span>
-                                <span className="truncate text-[13px] text-description">
-                                    {t('miniApps.hub.subtitle')}
-                                </span>
-                            </span>
-                            <IconChevronRight className="size-[18px] text-description" />
-                        </button>
-
-                        <div aria-hidden="true" className="my-2 h-2 bg-muted" />
-
                         <div className="flex h-12 items-center gap-1.5 px-4">
                             <h2 className="truncate text-[18px] font-bold text-foreground">{cloudName}</h2>
                             {!miniApps.isLoading && !miniApps.isError && (
