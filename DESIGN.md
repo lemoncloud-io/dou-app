@@ -208,20 +208,26 @@ Component-level details, measured against Figma:
 - Unread pill: 11px semibold, tabular nums, in an 18px pill. Only DM rows count (reply debt); channel rows, place tiles and cloud tiles show a dot.
 - Avatar fallback initial: `text-caption` semibold in a 36px avatar.
 
-### Mobile web scale (`apps/web/tailwind.config.js`)
+### Mobile web scale (`libs/design-system/tokens/mobile/src/scale.css`)
 
-Only the steps the block renderer needs are defined; everything else sizes with
-utilities. Body is 16px here because a message bubble already uses 16px, and block text
-must not read smaller than the bubble beside it.
+Nine sizes ([ADR-0475](./docs/adr/0475-mobile-sizes-corners-and-shadows-come-from-one-scale.md)). A step sets size and line
+height; the component picks the weight. Body is 16px here because a message bubble already uses 16px, and block text
+must not read smaller than the bubble beside it. Screens are moving to these steps; `rawSizes.test.ts` counts what is
+left, and new code uses a step.
 
-| Class           | Size / leading | Weight |
-| --------------- | -------------- | ------ |
-| `text-title`    | 20 / 28        | 700    |
-| `text-heading`  | 17 / 24        | 600    |
-| `text-body`     | 16 / 24        | 400    |
-| `text-callout`  | 15 / 22        | 400    |
-| `text-caption`  | 14 / 20        | 400    |
-| `text-overline` | 12 / 16        | 600    |
+| Class           | Size | Line height | Used for                            |
+| --------------- | ---- | ----------- | ----------------------------------- |
+| `text-micro`    | 11   | 1.5         | badges, the smallest marks          |
+| `text-tiny`     | 12   | 1.5         | times, author names                 |
+| `text-caption`  | 13   | 1.5         | secondary lines, hints              |
+| `text-footnote` | 14   | 1.5         | labels, medium buttons              |
+| `text-callout`  | 15   | 1.5         | rows                                |
+| `text-body`     | 16   | 1.5         | messages, block text, large buttons |
+| `text-heading`  | 18   | 1.5         | section and sheet titles            |
+| `text-title`    | 20   | 1.35        | screen titles                       |
+| `text-display`  | 24   | 1.375       | the first line of a flow            |
+
+`text-overline` is 12px uppercase with wide tracking, for the block renderer.
 
 Fixed: page header title 17px semibold; bubble text 16px, line-height 1.28, tracking
 -0.08px; author name `text-xs` muted above a peer bubble; button labels 14px (md) and
@@ -235,6 +241,10 @@ Fixed: page header title 17px semibold; bubble text 16px, line-height 1.28, trac
   `rounded-lg` = radius, `md` = radius − 2, `sm` = radius − 4. Fixed radii: cloud rail
   tiles 14px, the desktop composer box 16px, mobile bubbles 18px with the sender-side top corner squared, mobile buttons
   full pill, mobile cards `rounded-2xl`.
+- **Mobile corners** all follow `--radius`: `sm` 8, `md` 10, `lg` and `xl` 12, `tile` 14, `2xl` 16, `bubble` 18, `panel`
+  20, `3xl` 24.
+- **Mobile shadows**: `shadow-soft` a resting card, `shadow-float` a floating bar, `shadow-raised` a small lifted part,
+  `shadow-dock` a sheet from the bottom edge, `shadow-popup` a menu or dialog.
 - **Elevation** (desktop, builder): three named shadows, low opacity, tinted.
   `shadow-raised` for a card on the ground, `shadow-overlay` for popovers and menus,
   `shadow-well` inset for a recessed control. Nothing else casts a shadow.
