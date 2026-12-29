@@ -2,6 +2,10 @@ export type {
     AgentBackend,
     AgentCloud,
     AgentCoverageGap,
+    AgentImage,
+    AgentImagesPort,
+    AgentImagesRequest,
+    AgentImagesSent,
     AgentIncoming,
     AgentMember,
     AgentMessage,
@@ -27,7 +31,7 @@ export type { AgentEvent, AgentGapEvent, AgentMessageEvent, AgentStatusEvent, Ev
 export { authorize } from './gate';
 export type { Action, Denial } from './gate';
 export { runtimeBackend } from './runtimeBackend';
-export type { RuntimeSurface } from './runtimeBackend';
+export type { RuntimeBackendOptions, RuntimeHold, RuntimeImageChat, RuntimeSurface } from './runtimeBackend';
 export { createLimiter } from './limiter';
 export type { Limiter } from './limiter';
 export { createAgentTools } from './registry';

@@ -1,4 +1,4 @@
-import type { AgentBackend, AgentReplayRefusal, AgentSourceStatus } from './backend';
+import type { AgentBackend, AgentImagesPort, AgentReplayRefusal, AgentSourceStatus } from './backend';
 import { createEventLog } from './events';
 import type { AgentEvent, AgentGapEvent, AgentMessageEvent } from './events';
 import { assertAuthorized } from './gate';
@@ -8,6 +8,7 @@ import type { Settings } from './settings';
 import { createSocketEventLog } from './socketEvents';
 import type { SocketEventLog } from './socketEvents';
 import { eventTools } from './tools/eventTools';
+import { imageTools } from './tools/imageTools';
 import { readTools } from './tools/readTools';
 import { socketTools } from './tools/socketTools';
 import { writeTools } from './tools/writeTools';
@@ -19,6 +20,7 @@ import { wrapUntrusted } from './untrusted';
 export interface AgentToolsOptions {
     backend: AgentBackend;
     getSettings: () => Settings;
+    images?: AgentImagesPort;
     now?: () => number;
     socketEvents?: SocketEventLog;
 }
@@ -57,6 +59,7 @@ export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
 
     const context: ToolContext = {
         backend,
+        ...(options.images ? { images: options.images } : {}),
         events,
         socketEvents: options.socketEvents ?? createSocketEventLog(),
         settings: getSettings,
@@ -78,6 +81,7 @@ export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
     const tools = [
         ...readTools(context).map(annotate(READ_ONLY)),
         ...writeTools(context).map(annotate(POSTS)),
+        ...imageTools(context).map(annotate(POSTS)),
         ...eventTools(context).map(annotate(READ_ONLY)),
         ...socketTools(context).map(annotate(READ_ONLY)),
     ].map(
