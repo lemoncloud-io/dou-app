@@ -110,7 +110,11 @@ export const useChatSyncRegistration = (
             for (const { id, head } of due) {
                 const known = lastNos.get(id);
                 if (known !== undefined) {
-                    runtime.sync.updateSyncSnapshot({ type: 'chat', id }, { id, lastNo: known }, { cid: readCid });
+                    runtime.sync.updateSyncSnapshot(
+                        { type: 'chat', id },
+                        { id, lastNo: known, minNo: 0, messages: [] },
+                        { cid: readCid }
+                    );
                 }
                 const knownNo = known ?? 0;
                 if (head <= knownNo || head <= (requestedNoRef.current.get(id) ?? 0)) continue;

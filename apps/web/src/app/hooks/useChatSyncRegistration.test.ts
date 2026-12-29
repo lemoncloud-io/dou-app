@@ -146,7 +146,7 @@ describe('useChatSyncRegistration', () => {
         expect(updateSyncSnapshot).toHaveBeenCalledTimes(1);
         expect(updateSyncSnapshot).toHaveBeenCalledWith(
             { type: 'chat', id: 'c1' },
-            { id: 'c1', lastNo: 12 },
+            { id: 'c1', lastNo: 12, minNo: 0, messages: [] },
             { cid: 'cloud-a' }
         );
     });
@@ -291,7 +291,7 @@ describe('useChatSyncRegistration', () => {
 
         expect(updateSyncSnapshot).toHaveBeenCalledWith(
             { type: 'chat', id: 'b1' },
-            { id: 'b1', lastNo: 1 },
+            { id: 'b1', lastNo: 1, minNo: 0, messages: [] },
             { cid: 'cloud-b' }
         );
         expect(newestFeed).toHaveBeenCalledWith({ channelId: 'b1', limit: 30 });

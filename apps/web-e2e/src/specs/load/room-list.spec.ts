@@ -1,8 +1,18 @@
 import { loadRoomTitle, manyRooms } from '../../fixtures/load';
 import { roomsSocket } from '../../fixtures/rooms';
 import { roomRow } from '../../support/app';
-import { HEAP_NOTE, heapMB, msOf, msUntilVisible, requestsDuring, scrollUntilVisible } from '../../support/load';
+import {
+    HEAP_NOTE,
+    LOAD_TRACE,
+    heapMB,
+    msOf,
+    msUntilVisible,
+    requestsDuring,
+    scrollUntilVisible,
+} from '../../support/load';
 import { expect, test } from '../../support/test';
+
+test.use({ trace: LOAD_TRACE });
 
 const ROOMS = 200;
 const AFTER_PAINT_WINDOW = 10_000;

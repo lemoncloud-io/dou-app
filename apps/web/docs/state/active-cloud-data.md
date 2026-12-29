@@ -98,7 +98,9 @@ Constraints that keep this cheap and correct:
 - **The cache is read once per room at start and once more each time that room's head moves**, never on
   chat writes: a held-open observation would re-read every room's tail on every message anywhere.
 - **Baseline.** The same read aligns the plan's `lastNo`, or the first push after a cold start looks like a
-  gap and refetches the newest page per room. Only `lastNo` is patched, so an open room's window is intact.
+  gap and refetches the newest page per room. The whole
+  snapshot is sent (`minNo: 0, messages: []`), which resets the plan's in-memory window; rooms read the cache, so
+  nothing on screen depends on it. See [last-chat.md](../feature/home/last-chat.md) for what a partial one breaks.
 - **One head fires at most one walk**, even when the response cannot advance `lastNo` (every new row was a
   reaction or thread reply). A reorder of rooms does not re-register or re-read (keys are sorted).
 - **Cloud safety.** Targets and baselines name the selected cloud and wait for its own slot. A reading is
