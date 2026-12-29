@@ -105,13 +105,13 @@ export const MessageFileCard = ({
                 </span>
                 <span
                     aria-hidden="true"
-                    className="flex min-w-0 items-end text-[14px] font-semibold leading-[1.35] tracking-[-0.28px] text-foreground"
+                    className="flex min-w-0 items-end text-footnote font-semibold leading-[1.35] tracking-[-0.28px] text-foreground"
                 >
                     <span className="line-clamp-2 min-w-0 break-all">{base}</span>
                     {extension && <span className="shrink-0">{extension}</span>}
                 </span>
                 {sub && (
-                    <span className="text-[12px] leading-[1.4] tracking-[-0.12px] text-description tabular-nums">
+                    <span className="text-tiny leading-[1.4] tracking-[-0.12px] text-description tabular-nums">
                         {sub}
                     </span>
                 )}
@@ -195,7 +195,7 @@ export const MessageFileCard = ({
     return (
         <div
             className={cn(
-                'flex w-[240px] max-w-full items-center overflow-hidden rounded-[14px] border border-border bg-card',
+                'flex w-[240px] max-w-full items-center overflow-hidden rounded-tile border border-border bg-card',
                 broken && 'opacity-50',
                 className
             )}

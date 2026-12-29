@@ -88,7 +88,8 @@ steps is in [`DESIGN.md`](../../../DESIGN.md). A step added here is also registe
 
 Two tests in `apps/web/src/app/ui/theme/` hold it: `scale.test.ts` checks the steps, their variables and their
 registration, and `rawSizes.test.ts` counts the sizes still written by hand in each folder. Lower the number there when
-a folder moves to the scale; never raise it.
+a folder moves to the scale; never raise it. The shared components (`components`, `patterns`, `chat`) have moved: what
+they still write by hand is listed there by file with the reason, such as the round end of a three pixel bar.
 
 ## Motion
 

@@ -30,7 +30,7 @@ export const MessageRow = ({
     const meta = (time || unread != null || status) && (
         <div
             className={cn(
-                'flex items-center gap-2 text-[12px] leading-4 tracking-[-0.18px] text-description',
+                'flex items-center gap-2 text-tiny leading-4 tracking-[-0.18px] text-description',
                 mine && 'flex-row-reverse'
             )}
         >

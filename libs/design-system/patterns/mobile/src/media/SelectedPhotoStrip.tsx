@@ -331,12 +331,12 @@ export const SelectedPhotoStrip = ({
                                                 aria-label={selectLabel(at)}
                                                 aria-describedby={photo.edited ? markId : undefined}
                                                 onClick={() => onSelect(photo.id)}
-                                                className="relative block size-full overflow-hidden rounded-[8px]"
+                                                className="relative block size-full overflow-hidden rounded-sm"
                                             >
                                                 {thumbnail}
                                             </button>
                                         ) : (
-                                            <div className="relative size-full overflow-hidden rounded-[8px]">
+                                            <div className="relative size-full overflow-hidden rounded-sm">
                                                 {thumbnail}
                                             </div>
                                         )}

@@ -36,9 +36,30 @@ const LEFT: Record<string, Counts> = {
     'apps/web/src/app/features/share': [20, 2, 0],
     'apps/web/src/app/features/subscription': [79, 9, 6],
     'apps/web/src/app/ui/components': [18, 2, 2],
-    'libs/design-system/chat/mobile': [46, 14, 5],
-    'libs/design-system/components/mobile': [47, 21, 2],
-    'libs/design-system/patterns/mobile': [117, 28, 9],
+};
+
+const HAIRLINE = 'the rounded end of a bar a few pixels thick';
+const SMALL = 'a box too small for the first corner step';
+const CUTOUT = 'the veil or the edge around a cut-out, drawn as a shadow';
+
+const DS = 'libs/design-system';
+const KEPT: Record<string, [...Counts, why: string]> = {
+    [`${DS}/chat/mobile/src/CodeBlock.tsx`]: [1, 0, 0, 'code follows the size of the text around it'],
+    [`${DS}/components/mobile/src/audio/AudioSeekBar.tsx`]: [0, 2, 0, HAIRLINE],
+    [`${DS}/components/mobile/src/audio/PlaybackRateChip.tsx`]: [0, 1, 0, SMALL],
+    [`${DS}/components/mobile/src/badge/CloudStatusBadge.tsx`]: [0, 1, 0, SMALL],
+    [`${DS}/components/mobile/src/input/MessageInput.tsx`]: [0, 1, 0, 'a pill whose corner animates to the 2xl step'],
+    [`${DS}/components/mobile/src/meter/ChartLegend.tsx`]: [0, 1, 0, SMALL],
+    [`${DS}/components/mobile/src/meter/StackedBars.tsx`]: [0, 1, 0, HAIRLINE],
+    [`${DS}/patterns/mobile/src/error/NotFoundPage.tsx`]: [1, 0, 0, 'the 404 is a picture made of digits'],
+    [`${DS}/patterns/mobile/src/media/GridScrubber.tsx`]: [0, 0, 1, CUTOUT],
+    [`${DS}/patterns/mobile/src/media/PhotoCropStage.tsx`]: [0, 0, 1, CUTOUT],
+    [`${DS}/patterns/mobile/src/media/PhotoEditor.tsx`]: [0, 1, 0, SMALL],
+    [`${DS}/patterns/mobile/src/media/Waveform.tsx`]: [0, 1, 0, HAIRLINE],
+    [`${DS}/patterns/mobile/src/navigation/FloatingTabBar.tsx`]: [0, 0, 2, 'the lit inner edge of the glass bar'],
+    [`${DS}/patterns/mobile/src/overlay/BottomSheet.tsx`]: [0, 1, 0, HAIRLINE],
+    [`${DS}/patterns/mobile/src/overlay/DocumentViewer.tsx`]: [0, 1, 0, 'the corner of a sheet of paper'],
+    [`${DS}/patterns/mobile/src/overlay/RisingSheet.tsx`]: [0, 1, 0, HAIRLINE],
 };
 
 const filesUnder = (folder: string): string[] =>
@@ -53,16 +74,27 @@ const groupOf = (path: string): string => {
     return parts.slice(0, parts[0] === 'apps' ? 6 : 4).join('/');
 };
 
+const countsIn = (path: string): Counts => {
+    const source = readFileSync(path, 'utf8');
+    return Object.values(RAW).map(pattern => source.match(pattern)?.length ?? 0) as Counts;
+};
+const FILES = SOURCES.flatMap(source => filesUnder(join(ROOT, source)));
+
 describe('sizes written straight into a mobile screen', () => {
     it('match the count left in each folder', () => {
         const found: Record<string, Counts> = {};
-        for (const path of SOURCES.flatMap(source => filesUnder(join(ROOT, source)))) {
-            const source = readFileSync(path, 'utf8');
-            const counts = Object.values(RAW).map(pattern => source.match(pattern)?.length ?? 0);
-            if (counts.every(count => count === 0)) continue;
+        for (const path of FILES) {
+            const counts = countsIn(path);
+            if (relative(ROOT, path) in KEPT || counts.every(count => count === 0)) continue;
             const group = groupOf(path);
             found[group] = (found[group] ?? [0, 0, 0]).map((sum, index) => sum + counts[index]) as Counts;
         }
         expect(found).toEqual(LEFT);
+    });
+
+    it('stay on purpose only in the files listed with a reason', () => {
+        const found = Object.fromEntries(Object.keys(KEPT).map(path => [path, countsIn(join(ROOT, path))]));
+        const listed = Object.fromEntries(Object.entries(KEPT).map(([path, kept]) => [path, kept.slice(0, 3)]));
+        expect(found).toEqual(listed);
     });
 });

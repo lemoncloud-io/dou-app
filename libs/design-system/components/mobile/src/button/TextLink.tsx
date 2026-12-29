@@ -10,7 +10,7 @@ export interface TextLinkProps extends React.ButtonHTMLAttributes<HTMLButtonElem
 }
 
 const TEXT_LINK_CLASS =
-    'inline-flex items-center justify-center gap-0.5 text-[15px] font-medium tracking-[0.075px] text-label transition-colors disabled:opacity-50';
+    'inline-flex items-center justify-center gap-0.5 text-callout font-medium tracking-[0.075px] text-label transition-colors disabled:opacity-50';
 
 export const TextLink = React.forwardRef<HTMLButtonElement, TextLinkProps>(
     ({ withChevron = false, type = 'button', href, className, children, ...props }, ref) => {

@@ -55,7 +55,7 @@ export const CodeBlock = ({
         {(lang || onCopy) && (
             <span
                 className={cn(
-                    'flex min-h-7 items-center justify-between gap-2 border-b pl-3 pr-1 text-[12px] leading-none',
+                    'flex min-h-7 items-center justify-between gap-2 border-b pl-3 pr-1 text-tiny leading-none',
                     HEADER_RULE
                 )}
             >
@@ -79,7 +79,7 @@ export const CodeBlock = ({
             </span>
         )}
         <span className="block overflow-x-auto px-3 py-2">
-            <code className="block whitespace-pre font-mono text-[13px] leading-[1.5]">{code}</code>
+            <code className="block whitespace-pre font-mono text-caption leading-[1.5]">{code}</code>
         </span>
     </span>
 );

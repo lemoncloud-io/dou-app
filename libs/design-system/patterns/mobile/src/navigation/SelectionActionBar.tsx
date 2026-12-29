@@ -45,7 +45,7 @@ export const SelectionActionBar = ({
                 type="button"
                 onClick={secondary.onClick}
                 disabled={secondary.disabled}
-                className="h-12 flex-1 rounded-xl bg-action-soft text-[15px] font-semibold text-nav-ink transition-[opacity,transform] duration-150 active:scale-[0.98] disabled:opacity-40 motion-reduce:transition-none"
+                className="h-12 flex-1 rounded-xl bg-action-soft text-callout font-semibold text-nav-ink transition-[opacity,transform] duration-150 active:scale-[0.98] disabled:opacity-40 motion-reduce:transition-none"
             >
                 {secondary.label}
             </button>
@@ -53,7 +53,7 @@ export const SelectionActionBar = ({
                 type="button"
                 onClick={destructive.onClick}
                 disabled={destructive.disabled}
-                className="h-12 flex-1 rounded-xl bg-alert-red text-[15px] font-semibold text-notice-foreground transition-[opacity,transform] duration-150 active:scale-[0.98] disabled:opacity-40 motion-reduce:transition-none"
+                className="h-12 flex-1 rounded-xl bg-alert-red text-callout font-semibold text-notice-foreground transition-[opacity,transform] duration-150 active:scale-[0.98] disabled:opacity-40 motion-reduce:transition-none"
             >
                 {destructive.label}
             </button>

@@ -21,7 +21,7 @@ export const CloudStatusBadge = ({ label, variant, className }: CloudStatusBadge
     return (
         <span
             className={cn(
-                'inline-flex shrink-0 items-center gap-1 rounded-[6px] px-2 py-1 text-[12px] font-medium leading-4 tracking-[-0.06px]',
+                'inline-flex shrink-0 items-center gap-1 rounded-[6px] px-2 py-1 text-tiny font-medium leading-4 tracking-[-0.06px]',
                 VARIANT_CLASS[variant],
                 className
             )}

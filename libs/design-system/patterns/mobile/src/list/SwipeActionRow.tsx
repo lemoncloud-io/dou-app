@@ -450,7 +450,7 @@ export const SwipeActionRow = ({
                             </span>
                             <span
                                 className={cn(
-                                    'max-w-full truncate px-1 text-[11px] font-medium leading-[14px]',
+                                    'max-w-full truncate px-1 text-micro font-medium leading-[14px]',
                                     LABEL_CLASS[tone]
                                 )}
                             >
