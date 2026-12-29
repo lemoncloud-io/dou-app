@@ -5,7 +5,6 @@ import { X } from 'lucide-react';
 
 import { logger } from '@chatic/logger';
 import { draftAvatar, recordAvatar, runtime, type AvatarRef } from '@chatic/runtime-react';
-import { Button } from '@chatic/design-system-primitives/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -13,7 +12,7 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
+import { Button, IconButton, ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
 import { pickImageErrorKey, type PickImageError } from '../../../utils/pickImageError';
@@ -164,16 +163,14 @@ export const JoinNickDialog = ({
                 <DialogDescription className="sr-only">Edit my name for this room</DialogDescription>
                 <div className="flex items-center justify-between bg-background px-1.5 py-3">
                     <div className="h-11 w-11" />
-                    <DialogTitle className="text-[16px] font-semibold leading-[1.625] tracking-[0.005em] text-foreground">
+                    <DialogTitle className="text-body font-semibold leading-[1.625] tracking-[0.005em] text-foreground">
                         {t(`${copy}.title`)}
                     </DialogTitle>
-                    <button
-                        aria-label={t('common.close')}
+                    <IconButton
                         onClick={() => onOpenChange(false)}
-                        className="flex h-11 w-11 items-center justify-center"
-                    >
-                        <X className="h-6 w-6 text-foreground" />
-                    </button>
+                        label={t('common.close')}
+                        icon={<X className="h-6 w-6 text-foreground" />}
+                    />
                 </div>
 
                 <form
@@ -186,13 +183,13 @@ export const JoinNickDialog = ({
                     <div className="flex flex-col gap-6 pt-6">
                         {isDm && (
                             <div className="flex flex-col gap-5">
-                                <p className="px-4 text-[14px] leading-[1.45] tracking-[-0.07px] text-description">
+                                <p className="px-4 text-footnote leading-[1.45] tracking-[-0.07px] text-description">
                                     {t(`${copy}.privateNote`)}
                                 </p>
                                 <div className="flex flex-col items-center gap-2">
                                     <RecordAvatar avatar={peerAvatar} alt={placeholderName ?? ''} size={86} />
                                     {peerHasLeft && (
-                                        <p className="text-[14px] leading-[1.45] tracking-[-0.07px] text-description">
+                                        <p className="text-footnote leading-[1.45] tracking-[-0.07px] text-description">
                                             {t('chat.settings.leftRoom')}
                                         </p>
                                     )}
@@ -212,7 +209,7 @@ export const JoinNickDialog = ({
                                     )}
                                 </runtime.avatar.AvatarSource>
                                 {imageError && (
-                                    <Text className="text-[12px] text-destructive">
+                                    <Text className="text-tiny text-destructive">
                                         {t(pickImageErrorKey(imageError, 'placeEdit.imageSizeError'))}
                                     </Text>
                                 )}
@@ -240,20 +237,16 @@ export const JoinNickDialog = ({
                     <div className="mt-auto">
                         <div className="flex flex-col gap-4 px-4 pb-4 pt-5">
                             {isDm && onReinvite && (
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="outline"
+                                    size="lg"
                                     onClick={onReinvite}
-                                    className="flex h-[50px] items-center justify-center gap-1.5 rounded-full border border-input-border text-[16px] font-semibold text-foreground"
+                                    trailingIcon={<IconChevronRight className="size-[18px]" />}
                                 >
                                     {t(`${copy}.reinvite`)}
-                                    <IconChevronRight className="size-[18px]" />
-                                </button>
+                                </Button>
                             )}
-                            <Button
-                                type="submit"
-                                disabled={!canSubmit}
-                                className="flex h-[50px] items-center justify-center gap-1.5 rounded-full bg-primary px-6 py-3 text-[16px] font-semibold leading-[1.375] tracking-[0.005em] text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground"
-                            >
+                            <Button type="submit" size="lg" disabled={!canSubmit}>
                                 {isSaving ? t(`${copy}.saving`) : t(`${copy}.done`)}
                             </Button>
                         </div>

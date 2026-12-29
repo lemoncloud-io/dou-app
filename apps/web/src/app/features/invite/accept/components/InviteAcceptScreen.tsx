@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { BrandMark, Button, ProfileAvatar, Text } from '@chatic/design-system-components-mobile';
+import { BrandMark, Button, ProfileAvatar, Text, IconButton } from '@chatic/design-system-components-mobile';
 import { IconClose } from '@chatic/design-system-assets/icons';
 
 import { InviteGlassSurface } from './InviteGlassSurface';
@@ -49,7 +49,7 @@ export const InviteAcceptScreen = ({
 
     const heading = inviterName ? (
         <>
-            <span className="text-[24px] font-bold">{inviterName}</span>
+            <span className="text-display font-bold">{inviterName}</span>
             {t('inviteAccept.invitedBy')}
         </>
     ) : (
@@ -60,14 +60,11 @@ export const InviteAcceptScreen = ({
         <InviteGlassSurface>
             <header className="relative z-10 flex items-center justify-between bg-transparent px-4 pb-2 pt-[calc(var(--safe-top,0px)+0.5rem)]">
                 <BrandMark height={40} />
-                <button
-                    type="button"
+                <IconButton
                     onClick={onClose}
-                    aria-label={t('inviteAccept.close')}
-                    className="flex size-11 items-center justify-center"
-                >
-                    <IconClose className="size-[26px] text-foreground" />
-                </button>
+                    label={t('inviteAccept.close')}
+                    icon={<IconClose className="size-[26px] text-foreground" />}
+                />
             </header>
 
             <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-2">
@@ -76,11 +73,11 @@ export const InviteAcceptScreen = ({
                     <div className="flex flex-col items-center gap-1 px-4 text-center">
                         <Text
                             as="h1"
-                            className="whitespace-pre-line break-keep [overflow-wrap:anywhere] text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-brand-ink dark:text-foreground"
+                            className="whitespace-pre-line break-keep [overflow-wrap:anywhere] text-title font-semibold leading-[1.35] tracking-[-0.1px] text-brand-ink dark:text-foreground"
                         >
                             {heading}
                         </Text>
-                        <Text className="break-keep text-[14px] font-medium leading-[1.45] text-label">
+                        <Text className="break-keep text-footnote font-medium leading-[1.45] text-label">
                             {t('inviteAccept.description')}
                         </Text>
                     </div>

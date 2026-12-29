@@ -10,9 +10,12 @@ export const socialMethodOf = (linked: LinkedAccounts): SignInMethod | null => {
     return SOCIAL.find(method => method === provider) ?? null;
 };
 
+const isPhoneAttached = (linked: LinkedAccounts): boolean =>
+    linked.phone === 'linked' || linked.registeredWith === 'phone';
+
 export const attachedMethods = (linked: LinkedAccounts): SignInMethod[] => {
     const social = socialMethodOf(linked);
-    return [...(social ? [social] : []), ...(linked.phone === 'linked' ? (['phone'] as const) : [])];
+    return [...(social ? [social] : []), ...(isPhoneAttached(linked) ? (['phone'] as const) : [])];
 };
 
 export const primaryMethod = (linked: LinkedAccounts): SignInMethod | null => attachedMethods(linked)[0] ?? null;
@@ -28,6 +31,7 @@ export type AttachRowState =
     | { kind: 'attached'; hint?: string }
     | { kind: 'attachable' }
     | { kind: 'otherSocial'; provider: SignInMethod }
+    | { kind: 'registeredSocial' }
     | { kind: 'mobileOnly' };
 
 export const attachRowState = (
@@ -36,11 +40,12 @@ export const attachRowState = (
     canSignInWithProvider: boolean
 ): AttachRowState => {
     if (method === 'phone') {
-        return linked.phone === 'linked' ? { kind: 'attached', hint: linked.phoneHint } : { kind: 'attachable' };
+        return isPhoneAttached(linked) ? { kind: 'attached', hint: linked.phoneHint } : { kind: 'attachable' };
     }
     const social = socialMethodOf(linked);
     if (social === method) return { kind: 'attached' };
     if (social) return { kind: 'otherSocial', provider: social };
     if (linked.social === 'linked') return { kind: 'attached' };
+    if (linked.registeredWith === 'social') return { kind: 'registeredSocial' };
     return canSignInWithProvider ? { kind: 'attachable' } : { kind: 'mobileOnly' };
 };

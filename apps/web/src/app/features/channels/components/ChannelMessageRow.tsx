@@ -47,7 +47,7 @@ import { ThreadFooter, type ThreadSearchMatch } from './ThreadFooter';
 
 const MAX_MESSAGE_LENGTH = 200;
 const NO_TALLIES: ReactionTally[] = [];
-const EDITED_MARK_CLASS = 'shrink-0 self-end pb-0.5 text-[11px] leading-none text-muted-foreground';
+const EDITED_MARK_CLASS = 'shrink-0 self-end pb-0.5 text-micro leading-none text-muted-foreground';
 
 export interface MessageReadInfo {
     show: boolean;
@@ -396,12 +396,12 @@ export const ChannelMessageRow = ({
                         tabIndex={-1}
                         aria-hidden
                         onClick={openProfile}
-                        className="text-left text-xs text-muted-foreground"
+                        className="text-left text-tiny leading-4 text-muted-foreground"
                     >
                         {ownerDisplayName}
                     </button>
                 ) : (
-                    <span className="text-xs text-muted-foreground">{ownerDisplayName}</span>
+                    <span className="text-tiny leading-4 text-muted-foreground">{ownerDisplayName}</span>
                 ))}
             <div className={cn('flex w-full min-w-0 items-center gap-1.5', mine && 'justify-end')}>
                 {message.isFailed && mine && !audioOnlyFailed && (
@@ -432,7 +432,7 @@ export const ChannelMessageRow = ({
                         {...pressHandlers}
                     >
                         {drawnBlocks ? (
-                            <div className="min-w-0 max-w-full rounded-[10px] border border-hairline bg-card p-4">
+                            <div className="min-w-0 max-w-full rounded-md border border-hairline bg-card p-4">
                                 <BlockKitMessage
                                     blocks={drawnBlocks}
                                     raw={content}
@@ -501,7 +501,7 @@ export const ChannelMessageRow = ({
                     motionGate={motionGate}
                 />
             )}
-            {reactionFailed && <span className="text-[11px] text-destructive">{t('chat.room.reactionFailed')}</span>}
+            {reactionFailed && <span className="text-micro text-destructive">{t('chat.room.reactionFailed')}</span>}
             {threadMeta && onOpenThread && (
                 <ThreadFooter
                     meta={threadMeta}

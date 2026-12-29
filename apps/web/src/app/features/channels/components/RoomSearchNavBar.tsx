@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 
 import { cn } from '@chatic/design-system-primitives';
-import { IconButton } from '@chatic/design-system-components-mobile';
+import { Button, IconButton } from '@chatic/design-system-components-mobile';
 
 interface RoomSearchNavBarProps {
     total: number;
@@ -62,7 +62,7 @@ export const RoomSearchNavBar = ({
         >
             <span
                 role="status"
-                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-[14px] text-description"
+                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-footnote text-description"
             >
                 <span
                     key={`${index ?? 'none'}:${status}`}
@@ -78,19 +78,19 @@ export const RoomSearchNavBar = ({
                 {index !== null && isThreadReply && <span className="sr-only">{t('chat.search.threadReplyStep')}</span>}
             </span>
             {index !== null && isThreadReply && onOpenThread && (
-                <button
-                    type="button"
+                <Button
+                    size="sm"
                     onClick={onOpenThread}
                     data-testid="room-search-open-thread"
                     className={cn(
-                        'flex h-9 shrink-0 items-center gap-0.5 rounded-full bg-primary pl-3 pr-2 text-[13px] font-semibold text-primary-foreground active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                        'h-9 shrink-0 gap-0.5 pl-3 pr-2 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                         SPRING_IN,
                         'zoom-in-90'
                     )}
+                    trailingIcon={<ChevronRight size={16} aria-hidden />}
                 >
                     {t('chat.search.openInThread')}
-                    <ChevronRight size={16} aria-hidden />
-                </button>
+                </Button>
             )}
             <IconButton
                 icon={<ChevronUp size={20} />}

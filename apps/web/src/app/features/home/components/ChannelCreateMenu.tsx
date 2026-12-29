@@ -7,7 +7,7 @@ import {
     DropdownMenuTrigger,
 } from '@chatic/design-system-primitives/components/ui/dropdown-menu';
 
-import { SubscriptionBadge } from '@chatic/design-system-components-mobile';
+import { SubscriptionBadge, IconButton } from '@chatic/design-system-components-mobile';
 import { IconChatAdd } from '@chatic/design-system-assets/icons';
 
 export interface ChannelCreateMenuProps {
@@ -32,27 +32,23 @@ export const ChannelCreateMenu = ({
     const { t } = useTranslation();
     if (onCreate) {
         return (
-            <button
-                type="button"
-                aria-label={createLabel ?? t('channelList.createChat')}
+            <IconButton
                 onClick={onCreate}
-                className="flex size-6 items-center justify-center text-foreground"
-            >
-                <IconChatAdd className="size-[18px]" />
-            </button>
+                label={createLabel ?? t('channelList.createChat')}
+                icon={<IconChatAdd className="size-[18px]" />}
+                size={24}
+            />
         );
     }
     if (!showGroupCreate && !showOneOnOneCreate) return null;
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <button
-                    type="button"
-                    aria-label={t('channelList.createChat')}
-                    className="flex size-6 items-center justify-center text-foreground"
-                >
-                    <IconChatAdd className="size-[18px]" />
-                </button>
+                <IconButton
+                    label={t('channelList.createChat')}
+                    icon={<IconChatAdd className="size-[18px]" />}
+                    size={24}
+                />
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
@@ -62,7 +58,7 @@ export const ChannelCreateMenu = ({
                 {showOneOnOneCreate && (
                     <DropdownMenuItem
                         onClick={onCreateOneOnOne}
-                        className="cursor-pointer whitespace-nowrap rounded-[10px] px-3 py-2.5 text-[14px] font-medium leading-4 tracking-[-0.14px]"
+                        className="cursor-pointer whitespace-nowrap rounded-md px-3 py-2.5 text-footnote font-medium leading-4 tracking-[-0.14px]"
                     >
                         {t('channelList.createDirect')}
                     </DropdownMenuItem>
@@ -70,7 +66,7 @@ export const ChannelCreateMenu = ({
                 {showGroupCreate && (
                     <DropdownMenuItem
                         onClick={onCreateGroup}
-                        className="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 text-[14px] font-medium leading-4 tracking-[-0.14px]"
+                        className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2.5 text-footnote font-medium leading-4 tracking-[-0.14px]"
                     >
                         <span className="whitespace-nowrap">{t('channelList.createGroup')}</span>
                         {!isPro && <SubscriptionBadge tier="pro" size="xs" />}

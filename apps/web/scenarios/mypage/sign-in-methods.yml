@@ -119,12 +119,12 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.mypage.sign-in-methods.nothing-attached
-      title: An account with nothing attached shows every row as not linked
+      title: An account with nothing attached shows every row with a link button
       type: empty
       priority: P1
       status: blocked
       blocked_by: seed
-      note: 'Needs an account with no attached sign-in method; the seeded owner has one.'
+      note: 'Needs an account with no attached sign-in method; the seeded owner has one. The server sends no link state for it, so the rows do not say "not linked".'
       actors: [owner]
       seed: base
       given:
@@ -141,8 +141,14 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { text: 't:mypage.accountScreens.signIns.notAttached' }
+            target: { testid: sign-in-attach-phone }
             assert: { visible: true }
+          - actor: owner
+            target: { testid: sign-in-attach-google }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.accountScreens.signIns.notAttached' }
+            assert: { count: 0 }
           - actor: owner
             target: { text: 't:mypage.accountScreens.signIns.attached' }
             assert: { count: 0 }
@@ -397,17 +403,17 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.mypage.sign-in-methods.link-unknown-renders-nothing
-      title: When the link state is unknown the list does not show
+      title: Until the account profile has loaded the list does not show
       type: empty
       priority: P2
       status: blocked
-      blocked_by: seed
-      note: 'Needs an account whose profile comes back without the link state; the seeds always return it.'
+      blocked_by: env
+      note: 'Needs the profile request held; web-e2e account-screens.spec.ts does it.'
       actors: [owner]
       seed: base
       given:
           - feature.auth.accountScreens is on
-          - owner is signed in and the account profile carries no link state
+          - owner is signed in, no link state is stored on the device, and the account profile request has not answered
       steps:
           - actor: owner
             do: open the sign-in methods screen by address

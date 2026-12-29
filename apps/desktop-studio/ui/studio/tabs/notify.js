@@ -23,6 +23,9 @@ const TEXT = {
             ({ inapp: '인앱 배너로 보냈다', os: 'OS 알림으로 보냈다', off: '알림이 꺼져 있어 로그에만 남겼다' })[
                 route
             ] || route,
+        sentWhileOff: 'OS 알림으로 보냈지만 macOS에서 알림이 꺼져 있다',
+        osOff: 'macOS에서 DoU Studio 알림이 꺼져 있다. OS 알림이 보이지 않는다.',
+        openSettings: '시스템 설정 열기',
         needTitle: '제목을 입력해야 한다',
         recent: '최근 수신',
         none: '아직 받은 푸시가 없다',
@@ -55,6 +58,9 @@ const TEXT = {
                 os: 'Sent as an OS notification',
                 off: 'Notifications are off, so it was only logged',
             })[route] || route,
+        sentWhileOff: 'Sent as an OS notification, but notifications are off in macOS',
+        osOff: 'Notifications for DoU Studio are off in macOS, so OS notifications do not show.',
+        openSettings: 'Open System Settings',
         needTitle: 'Add a title',
         recent: 'Recent',
         none: 'No pushes yet',
@@ -70,17 +76,36 @@ const draft = { title: '', body: '', roomId: '', cid: '', sid: '' };
 const time = (at, lang) =>
     new Date(at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 
+const warnsOsOff = view => view.osNotifications === 'off' && ['auto', 'os'].includes(view.state.notify.mode);
+
+let shown = null;
+let listening = false;
+const listenForReturn = invoke => {
+    if (listening) return;
+    listening = true;
+    invoke('plugin:event|listen', {
+        event: 'tauri://focus',
+        target: { kind: 'Any' },
+        handler: window.__TAURI_INTERNALS__.transformCallback(() => shown?.()),
+    }).catch(() => {
+        listening = false;
+    });
+};
+
 export const render = async (container, context) => {
     const k = kit(context);
     const T = k.pick(TEXT);
     const { el } = k;
     const view = await k.get();
     const mode = view.state.notify.mode;
-    const page = await k.invoke('studio_events', { cursor: 0 }).catch(() => ({ events: [] }));
-    const pushes = page.events
-        .filter(e => e.kind === 'push')
-        .slice(-8)
-        .reverse();
+    const readPushes = async () => {
+        const page = await k.invoke('studio_events', { cursor: 0 }).catch(() => ({ events: [] }));
+        return page.events
+            .filter(e => e.kind === 'push')
+            .slice(-8)
+            .reverse();
+    };
+    const pushes = await readPushes();
 
     const input = (name, label) => {
         const node = el('input', {
@@ -108,17 +133,63 @@ export const render = async (container, context) => {
             sid: clean(draft.sid),
         })
             .then(result => {
-                context.notice(T.sent(result.delivered));
+                context.notice(result.osNotifications === 'off' ? T.sentWhileOff : T.sent(result.delivered));
                 render(container, context);
             })
             .catch(k.fail);
     };
+
+    const openSettings = () => k.invoke('studio_notification_settings').catch(k.fail);
+    const osNotice = off =>
+        off
+            ? [
+                  el(
+                      'div',
+                      { class: 'banner warn', role: 'status' },
+                      el('p', {}, T.osOff),
+                      el('button', { type: 'button', class: 'action', onclick: openSettings }, T.openSettings)
+                  ),
+              ]
+            : [];
+    const recent = list =>
+        list.length === 0
+            ? el('p', { class: 'empty' }, T.none)
+            : el(
+                  'ul',
+                  { class: 'card log-list' },
+                  list.map(entry =>
+                      el(
+                          'li',
+                          {},
+                          el('span', { class: 'at' }, time(entry.at, k.lang)),
+                          el('span', { class: 'tag on' }, entry.data.test ? T.testTag : T.realTag),
+                          el('span', { class: 'what' }, entry.data.title || '—'),
+                          el('span', { class: 'tag' }, T.routes[entry.data.route] || entry.data.route)
+                      )
+                  )
+              );
+
+    let warned = warnsOsOff(view);
+    const noticeSlot = el('div', {}, osNotice(warned));
+    const recentSlot = el('div', {}, recent(pushes));
+    shown = async () => {
+        if (!k.live(noticeSlot)) return;
+        const [now, list] = await Promise.all([k.get(), readPushes()]).catch(() => []);
+        if (!now || !k.live(noticeSlot)) return;
+        if (warnsOsOff(now) !== warned) {
+            warned = !warned;
+            noticeSlot.replaceChildren(...osNotice(warned));
+        }
+        recentSlot.replaceChildren(recent(list));
+    };
+    listenForReturn(k.invoke);
 
     container.replaceChildren(
         ...k.head(T.title, T.lead),
         el('h2', {}, T.mode),
         k.seg(T.mode, Object.entries(T.modes), mode, value => k.quietSet('notify.mode', value)),
         el('p', { class: 'note muted' }, T.hints[mode]),
+        noticeSlot,
         el('p', { class: 'note muted' }, T.restart),
         el('h2', {}, T.test),
         el(
@@ -135,21 +206,6 @@ export const render = async (container, context) => {
             )
         ),
         el('h2', {}, T.recent),
-        pushes.length === 0
-            ? el('p', { class: 'empty' }, T.none)
-            : el(
-                  'ul',
-                  { class: 'card log-list' },
-                  pushes.map(entry =>
-                      el(
-                          'li',
-                          {},
-                          el('span', { class: 'at' }, time(entry.at, k.lang)),
-                          el('span', { class: 'tag on' }, entry.data.test ? T.testTag : T.realTag),
-                          el('span', { class: 'what' }, entry.data.title || '—'),
-                          el('span', { class: 'tag' }, T.routes[entry.data.route] || entry.data.route)
-                      )
-                  )
-              )
+        recentSlot
     );
 };

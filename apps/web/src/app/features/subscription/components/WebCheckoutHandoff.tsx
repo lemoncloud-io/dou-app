@@ -26,7 +26,7 @@ export const WebCheckoutHandoff = ({ children }: { children: ReactNode }) => {
         <div role="status" className="flex h-screen flex-col items-center justify-center gap-3">
             <IconSpinner className="size-6 animate-spin text-muted-foreground" />
             {handOff && (
-                <span className="text-[15px] text-muted-foreground">{t('mypage.subscription.toWebCheckout')}</span>
+                <span className="text-callout text-muted-foreground">{t('mypage.subscription.toWebCheckout')}</span>
             )}
         </div>
     );

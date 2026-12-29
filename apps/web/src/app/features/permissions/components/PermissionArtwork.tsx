@@ -18,7 +18,7 @@ const Pick = ({ order, className }: { order: number; className?: string }) => (
     <span
         data-guide-part="pick"
         className={cn(
-            'flex size-[18px] items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground',
+            'flex size-[18px] items-center justify-center rounded-full bg-primary text-micro font-semibold text-primary-foreground',
             className
         )}
     >
@@ -29,7 +29,7 @@ const Pick = ({ order, className }: { order: number; className?: string }) => (
 const CameraArt = () => (
     <div
         data-guide-part="viewfinder"
-        className="relative flex h-[130px] w-[150px] items-end justify-center overflow-hidden rounded-[14px] bg-gradient-to-br from-glyph-cyan/50 to-glyph-green/30 pb-2.5"
+        className="relative flex h-[130px] w-[150px] items-end justify-center overflow-hidden rounded-tile bg-gradient-to-br from-glyph-cyan/50 to-glyph-green/30 pb-2.5"
     >
         <span data-guide-part="shutter" className="size-[30px] rounded-full bg-white ring-[3px] ring-black/20" />
         <span data-guide-part="flash" className="absolute inset-0 bg-white opacity-0" />
@@ -42,7 +42,7 @@ const PhotosArt = () => (
             <span
                 key={tile}
                 data-guide-part="tile"
-                className={cn('relative size-14 rounded-[9px] bg-gradient-to-br', tile)}
+                className={cn('relative size-14 rounded-sm bg-gradient-to-br', tile)}
             >
                 {PICKED_TILES[at] && <Pick order={PICKED_TILES[at]} className="absolute right-1 top-1" />}
             </span>
@@ -51,7 +51,7 @@ const PhotosArt = () => (
 );
 
 const MicrophoneArt = () => (
-    <div className="flex h-14 items-center gap-[5px] rounded-[20px] bg-brand-ink px-[18px]">
+    <div className="flex h-14 items-center gap-[5px] rounded-panel bg-brand-ink px-[18px]">
         {BARS.map((height, at) => (
             <span
                 key={`${at}-${height}`}
@@ -66,7 +66,7 @@ const MicrophoneArt = () => (
 const NotificationsArt = ({ sender, message }: { sender: string; message: string }) => (
     <div
         data-guide-part="card"
-        className="w-[230px] rounded-[14px] bg-background px-3.5 py-3 text-[14px] leading-[1.5] shadow-[0_4px_16px_rgba(0,0,0,0.12)]"
+        className="w-[230px] rounded-tile bg-background px-3.5 py-3 text-footnote leading-[1.5] shadow-popup"
     >
         <p className="truncate font-semibold text-foreground">{sender}</p>
         <p className="truncate text-description">{message}</p>
@@ -79,7 +79,7 @@ const ContactsArt = () => (
             <span
                 key={person}
                 data-guide-part="person"
-                className="flex items-center gap-2.5 rounded-[12px] bg-background px-3 py-2"
+                className="flex items-center gap-2.5 rounded-lg bg-background px-3 py-2"
             >
                 <span className={cn('size-7 shrink-0 rounded-full', person)} />
                 <span className="h-2 flex-1 rounded-full bg-muted" />

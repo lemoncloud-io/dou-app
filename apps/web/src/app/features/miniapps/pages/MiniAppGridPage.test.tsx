@@ -80,6 +80,14 @@ beforeEach(() => {
 });
 
 describe('MiniAppGridPage — what is in the grid', () => {
+    it('opens the search from the header, on the Default Cloud too', async () => {
+        mockV2.selection = { selectedCloudId: null, selectedSiteId: 'p1' };
+        renderAt(<MiniAppGridPage />, '/miniapps');
+
+        fireEvent.click(screen.getByRole('button', { name: 'miniApps.search.entry' }));
+        expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps/search');
+    });
+
     it('puts the DoU pages first with the DoU badge, then the cloud mini apps newest first', async () => {
         await show([OLD, NEW]);
 

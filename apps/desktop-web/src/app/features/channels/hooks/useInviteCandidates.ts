@@ -61,6 +61,16 @@ export const useInviteCandidates = (
         [userRepository]
     );
 
+    const membersOfTarget = useCallback(
+        (rosters: { channelId: string; users: DomainUser[] }[]) =>
+            new Set(
+                targetMemberIds.length > 0
+                    ? targetMemberIds
+                    : rosters.find(roster => roster.channelId === targetChannelId)?.users.map(user => user.id)
+            ),
+        [targetMemberIds, targetChannelId]
+    );
+
     const loadPlaceMembers = useCallback(async (): Promise<{
         members: InviteCandidate[] | null;
         refreshedTarget: boolean;
@@ -79,10 +89,7 @@ export const useInviteCandidates = (
                 ? [...myChannelIds, targetChannelId]
                 : myChannelIds
         );
-        const excluded = new Set([
-            ...(rosters.find(r => r.channelId === targetChannelId)?.users.map(u => u.id) ?? []),
-            ...targetMemberIds,
-        ]);
+        const excluded = membersOfTarget(rosters);
         const viaById = new Map<string, string[]>();
         for (const { channelId, users } of rosters) {
             if (channelId === targetChannelId) continue;
@@ -115,7 +122,7 @@ export const useInviteCandidates = (
         targetChannelId,
         myChannelIds,
         readRosters,
-        targetMemberIds,
+        membersOfTarget,
         channelNameById,
         myUid,
         sessionUid,
@@ -151,10 +158,7 @@ export const useInviteCandidates = (
 
             const rosters = await readRosters(channelIds);
 
-            const excluded = new Set([
-                ...(rosters.find(r => r.channelId === targetChannelId)?.users.map(u => u.id) ?? []),
-                ...targetMemberIds,
-            ]);
+            const excluded = membersOfTarget(rosters);
 
             const byId = new Map<string, InviteCandidate>();
             for (const { channelId, users } of rosters) {
@@ -179,7 +183,7 @@ export const useInviteCandidates = (
             myChannelIds,
             personalRoomIds,
             channelNameById,
-            targetMemberIds,
+            membersOfTarget,
             myUid,
             sessionUid,
         ]

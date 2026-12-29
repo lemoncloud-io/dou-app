@@ -53,6 +53,21 @@ describe('useChannelMembers — 멤버 적재 + active 파생', () => {
         expect(syncChannelUsers).not.toHaveBeenCalled();
     });
 
+    it('asks again when the roster changes while the room is open, not when it first arrives', async () => {
+        const { rerender } = renderHook(
+            ({ memberIds }: { memberIds?: string[] }) => useChannelMembers({ channelId: 'c1', memberIds, joins: [] }),
+            { initialProps: { memberIds: undefined as string[] | undefined } }
+        );
+        await waitFor(() => expect(syncChannelUsers).toHaveBeenCalledTimes(1));
+
+        rerender({ memberIds: ['me', 'u1'] });
+        expect(syncChannelUsers).toHaveBeenCalledTimes(1);
+
+        rerender({ memberIds: ['me'] });
+        expect(syncChannelUsers).toHaveBeenCalledTimes(2);
+        expect(syncChannelUsers).toHaveBeenLastCalledWith({ channelId: 'c1', since: 42 });
+    });
+
     describe('멤버십 축', () => {
         it('user 캐시가 비어도 로스터만으로 멤버를 만든다 (self 방: 나 혼자)', () => {
             seedUsers([]);

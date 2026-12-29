@@ -14,7 +14,7 @@ import type { PermissionGuide } from '../stores/usePermissionStore';
 import { PermissionArtwork } from './PermissionArtwork';
 
 const SWAP = 'transition-[opacity,transform] duration-base ease-emphasized motion-reduce:transition-none';
-const HEADLINE = 'text-balance text-[24px] font-bold leading-[1.35] tracking-[-0.3px] text-foreground';
+const HEADLINE = 'text-balance text-display font-bold leading-[1.35] tracking-[-0.3px] text-foreground';
 
 export interface PermissionGuideScreenProps {
     guide: PermissionGuide;
@@ -107,7 +107,7 @@ export const PermissionGuideScreen = ({
                                 <div
                                     data-guide-part="art"
                                     aria-hidden
-                                    className="relative mb-6 flex h-[190px] items-center justify-center overflow-hidden rounded-[18px] bg-muted"
+                                    className="relative mb-6 flex h-[190px] items-center justify-center overflow-hidden rounded-bubble bg-muted"
                                 >
                                     <PermissionArtwork
                                         kind={kind}
@@ -164,7 +164,7 @@ export const PermissionGuideScreen = ({
                                     <div className={cn(SWAP, isGranted && 'opacity-0')}>
                                         <ol
                                             data-guide-part="steps"
-                                            className="mt-5 divide-y divide-border rounded-[12px] border border-border text-[15px] text-foreground"
+                                            className="mt-5 divide-y divide-border rounded-lg border border-border text-callout text-foreground"
                                         >
                                             <li className="flex min-h-11 items-center px-3.5 py-2">
                                                 {t('permissions.steps.openApp')}

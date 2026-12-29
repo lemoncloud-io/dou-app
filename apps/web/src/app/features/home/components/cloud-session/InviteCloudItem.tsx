@@ -48,13 +48,13 @@ export const InviteCloudItem = ({
             <CloudAvatar name={displayName} size="lg" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex min-w-0 items-center gap-[6px]">
-                    <span className="truncate text-[15px] font-medium leading-[1.19] tracking-[-0.02em] text-foreground">
+                    <span className="truncate text-callout font-medium leading-[1.19] tracking-[-0.02em] text-foreground">
                         {displayName}
                     </span>
                     {hasUnread && <CloudUnreadBadge />}
                 </div>
                 {subtitle && (
-                    <span className="truncate text-left text-[14px] font-normal leading-[1.19] tracking-[-0.01em] text-description">
+                    <span className="truncate text-left text-footnote font-normal leading-[1.19] tracking-[-0.01em] text-description">
                         {subtitle}
                     </span>
                 )}

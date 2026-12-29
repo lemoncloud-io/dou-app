@@ -6,6 +6,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { logger } from '@chatic/logger';
 import { recordAvatar, runtime, type AvatarRef, type DomainPlace } from '@chatic/runtime-react';
 import { RecordAvatar } from '../../../ui/components/RecordAvatar';
+import { useStackNavigate } from '../../../navigation';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { Divider, Switch } from '@chatic/design-system-components-mobile';
 import { GroupLabel, ListRow } from '@chatic/design-system-patterns-mobile';
@@ -73,6 +74,7 @@ interface SelectedMember {
 
 export const ChannelSettingsPage = () => {
     const navigate = useNavigateWithTransition();
+    const enterStack = useStackNavigate();
     const { t } = useTranslation();
     const setMyPlaceProfile = useSetMyPlaceProfile();
     const { channelId } = useParams<{ channelId: string }>();
@@ -252,7 +254,7 @@ export const ChannelSettingsPage = () => {
             await leaveChannel({ channelId });
             closeDialog();
             toast({ title: t('chat.settings.leftRoomToast') });
-            navigate(ROUTES.root, { replace: true });
+            enterStack('eviction', ROUTES.root);
         } catch (error) {
             logger.error('CHAT', 'Failed to leave room', { error, data: { channelId } });
             toast({ title: t('chat.settings.leaveFailed'), variant: 'destructive' });
@@ -266,7 +268,7 @@ export const ChannelSettingsPage = () => {
             await deleteChannel({ channelId });
             closeDialog();
             toast({ title: t('chat.settings.deletedRoom') });
-            navigate(ROUTES.root, { replace: true });
+            enterStack('eviction', ROUTES.root);
         } catch (error) {
             logger.error('CHAT', 'Failed to delete room', { error, data: { channelId } });
             toast({ title: t('chat.settings.deleteFailed'), variant: 'destructive' });
@@ -277,8 +279,11 @@ export const ChannelSettingsPage = () => {
         return (
             <div className="flex h-screen items-center justify-center bg-background">
                 <div className="text-center">
-                    <div className="text-sm text-destructive">{t('chat.settings.error')}</div>
-                    <button onClick={() => navigate(-1)} className="mt-2 text-sm text-primary underline">
+                    <div className="text-footnote leading-5 text-destructive">{t('chat.settings.error')}</div>
+                    <button
+                        onClick={() => navigate(-1)}
+                        className="mt-2 text-footnote leading-5 text-primary underline"
+                    >
                         {t('chat.settings.goBack')}
                     </button>
                 </div>
@@ -324,7 +329,9 @@ export const ChannelSettingsPage = () => {
     );
 
     const memberList = isMembersLoading ? (
-        <div className="py-4 text-center text-sm text-muted-foreground">{t('chat.settings.loading')}</div>
+        <div className="py-4 text-center text-footnote leading-5 text-muted-foreground">
+            {t('chat.settings.loading')}
+        </div>
     ) : members.length > 0 ? (
         members.map(member => {
             const memberId = member.id ?? '';
@@ -358,7 +365,7 @@ export const ChannelSettingsPage = () => {
             );
         })
     ) : (
-        <div className="py-4 text-center text-sm text-muted-foreground">
+        <div className="py-4 text-center text-footnote leading-5 text-muted-foreground">
             {t('chat.settings.noMembers', 'No members')}
         </div>
     );
@@ -390,7 +397,7 @@ export const ChannelSettingsPage = () => {
                             title={t('chat.settings.roomNotification')}
                             trailing={
                                 <span className="flex items-center gap-1">
-                                    <span className="text-[14px] text-description">
+                                    <span className="text-footnote text-description">
                                         {t(NOTIFY_LEVEL_LABEL_KEY[notifyLevel])}
                                     </span>
                                     <IconChevronRight className="size-[18px] text-description" />

@@ -60,13 +60,17 @@ started (`navigate(-2)`), or home when the app has nothing behind them.
   says the approving device decides how much opens, and that signing out there signs this device out too.
 - **After a sign-in** the screen becomes the done screen (`PairingDoneView`): a "signed in" chip, the
   account's name for an approval that includes the account (the approver's name — it is the same
-  account), DoU Home and the clouds that opened, each marked "my cloud" or "invited cloud", an ⓘ saying
+  account), DoU Home and the clouds that opened, each named one marked "my cloud" or "invited cloud", an ⓘ saying
   it signs out with the device that signed it in, and "Get started", which leaves the way the toast used to. The clouds are
   the created ones from the catalog plus the clouds the approval named (the claim answer's `targets`),
-  named through `usePairingCloudName`. "My cloud" and "invited cloud" wait for the catalog to be read, so a
+  named through `useKnownPairingCloudName`. "My cloud" and "invited cloud" wait for the catalog to be read, so a
   created cloud is never marked joined while it loads. A cloud-only approval names its clouds instead and
   lists them without DoU Home, unmarked. With one cloud the title names it; with several it counts them
-  ("3 clouds are linked") and the line below says which one the device entered first. A phone signed in this way gets the same screen;
+  ("3 clouds are linked") and the line below says which one the device entered first. The screen never shows a
+  cloud's id. It opens as soon as the approval is applied, usually before the entered cloud's name is read, so
+  until then the title, the line and the row use wording without a name ("Your cloud is linked"), and the name
+  replaces it in place. Clouds with no known name share one last row that counts them ("2 more clouds"): the
+  other clouds of a cloud-only approval stay there, because a name is read only on entering a cloud. A phone signed in this way gets the same screen;
   it replaces the old "secondary device" toast.
 - Leaving the screen stops the polling. A pending pairing expires on the server after three minutes;
   there is no cancel call.
@@ -229,9 +233,11 @@ instead, which lists those devices in its summary and revokes the approvals it s
 ## Naming a cloud
 
 The approval screen names a cloud through `useCloudName` (`src/app/hooks`): the cached name, then the
-relay catalog's, then the id. The devices list, the sign-out confirm and the computer's done screen use
+relay catalog's, then the id. The devices list and the sign-out confirm use
 `usePairingCloudName` (same folder), which looks in the server's joined list and the invited cache
-first, because a joined cloud is in neither the catalog nor the name cache until it is opened. The cache
+first, because a joined cloud is in neither the catalog nor the name cache until it is opened, and last,
+before the id, in the names read for paired clouds (`runtime.session.usePairedCloudNames`). The done screen uses
+`useKnownPairingCloudName`: the same sources, but an empty string instead of the id. The cache
 comes first because an invited cloud is not in the catalog at all, and because an owned cloud's cached
 name is the fresh one right after a rename. Naming is not narrowed to the clouds this session can
 switch to — an approval made earlier can point at an invited cloud this session no longer lists, and it

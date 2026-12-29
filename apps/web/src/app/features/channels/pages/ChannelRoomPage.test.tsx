@@ -15,6 +15,8 @@ const mockScrollToBottom = jest.fn();
 const mockLandAtBottom = jest.fn();
 let mockSelectedCloudId = 'cloud-a';
 let mockChannelId = 'ch1';
+let mockIsRefused = false;
+let mockEvictionLanding = false;
 let mockActiveMemberIds: string[] = [];
 let mockMembers: { id: string; name?: string }[] = [];
 const mockSendMessage = jest.fn();
@@ -76,6 +78,7 @@ jest.mock('@chatic/runtime-react', () =>
 );
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 jest.mock('@chatic/design-system-components-mobile', () => ({
+    IconButton: jest.requireActual('@chatic/design-system-components-mobile').IconButton,
     AvatarGroup: () => null,
     ComposerLockButton: ({ onClick, label }: any) => <button aria-label={label} onClick={onClick} />,
     DefaultAvatar: () => null,
@@ -135,7 +138,11 @@ jest.mock('@chatic/design-system-chat-mobile', () => ({
 jest.mock('../../../bridge', () => ({ appBridge: {} }));
 jest.mock('../../../runtime/logging/pushEntryRegistry', () => ({ pushEntryRegistry: { consume: () => null } }));
 const mockEnterStack = jest.fn();
-jest.mock('../../../navigation', () => ({ useStackNavigate: () => mockEnterStack, useScreenBack: () => jest.fn() }));
+jest.mock('../../../navigation', () => ({
+    useStackNavigate: () => mockEnterStack,
+    useScreenBack: () => jest.fn(),
+    isEvictionLanding: () => mockEvictionLanding,
+}));
 const mockFollowFooter = jest.fn();
 jest.mock('../../../ui/hooks/useChromeInsets', () => ({
     useChromeInsets: () => ({
@@ -257,7 +264,13 @@ jest.mock('../hooks', () => ({
     useStartDm: () => mockUseStartDm(),
     useRoomOpenTrace: () => undefined,
     useRoomSyncTrace: () => undefined,
-    useChannel: () => ({ channel: mockChannel, isLoading: false, isError: false, isForbidden: false }),
+    useChannel: () => ({
+        channel: mockChannel,
+        isLoading: false,
+        isError: false,
+        isForbidden: false,
+        isRefused: mockIsRefused,
+    }),
     useChannelJoins: () => ({
         joins: [],
         myJoin: mockMyJoin,
@@ -347,6 +360,8 @@ const failedRow = (over: Partial<ClientChatView> = {}): Partial<ClientChatView> 
 
 beforeEach(() => {
     mockVoiceCanRecord = true;
+    mockIsRefused = false;
+    mockEvictionLanding = false;
     mockChannel = { id: 'ch1', cid: 'cloud-b', stereo: 'private', memberIds: ['peer'] };
     mockMessages = [];
     mockMyJoin = null;
@@ -920,6 +935,24 @@ describe('ChannelRoomPage — leaving a room I am not in', () => {
 
         expect(mockEnterStack).toHaveBeenCalledTimes(1);
         expect(toast).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves a group the server refused whose roster no longer lists me', () => {
+        mockIsRefused = true;
+
+        render(<ChannelRoomPage />);
+
+        expect(mockEnterStack).toHaveBeenCalledWith('eviction', '/');
+    });
+
+    it('stays quiet while an eviction from above is passing through', () => {
+        mockIsRefused = true;
+        mockEvictionLanding = true;
+
+        render(<ChannelRoomPage />);
+
+        expect(toast).not.toHaveBeenCalled();
+        expect(mockEnterStack).not.toHaveBeenCalled();
     });
 
     it('stays in a room I am in', () => {

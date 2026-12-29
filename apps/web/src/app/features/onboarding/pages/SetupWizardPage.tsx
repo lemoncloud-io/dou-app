@@ -143,10 +143,10 @@ export const SetupWizardPage = () => {
                 <WizardProgress step={step} total={TOTAL_STEPS} />
 
                 <div className="flex flex-col items-center gap-2 px-4 text-center">
-                    <h1 className="whitespace-pre-line text-[20px] font-bold leading-[1.35] tracking-[-0.02em] text-foreground">
+                    <h1 className="whitespace-pre-line text-title font-bold leading-[1.35] tracking-[-0.02em] text-foreground">
                         {t(`setupWizard.${stepKey}.title`, { place: draft.placeName })}
                     </h1>
-                    <p className="whitespace-pre-line text-[14px] leading-[1.5] text-description">
+                    <p className="whitespace-pre-line text-footnote leading-[1.5] text-description">
                         {t(`setupWizard.${stepKey}.subtitle`)}
                     </p>
                 </div>

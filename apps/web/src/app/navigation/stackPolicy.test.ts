@@ -118,6 +118,36 @@ describe('resolveEntryAction — eviction (leaving a room I am not in)', () => {
     it('replaces when the target carries a query', () => {
         expect(act('eviction', evict([HOME, ROOM], 1, '/?tab=chat'))).toBe('replace');
     });
+
+    describe('from a screen above the room', () => {
+        const SETTINGS = '/channels/c1/settings';
+        const evictSettings = (stack: (string | null)[], depth: number) =>
+            resolveEntryAction('eviction', { from: SETTINGS, to: HOME, depth, stack });
+
+        it('rewinds every screen of the room onto the home underneath', () => {
+            expect(evictSettings([HOME, ROOM, SETTINGS], 2)).toEqual({ kind: 'back', steps: 2 });
+            expect(evictSettings([HOME, ROOM, '/channels/c1/thread/3', ROOM, SETTINGS], 4)).toEqual({
+                kind: 'back',
+                steps: 4,
+            });
+        });
+
+        it('puts home in the place of the lowest screen of the room when home is not underneath', () => {
+            expect(evictSettings([HOME, '/search', ROOM, SETTINGS], 3)).toEqual({
+                kind: 'rewind-then-replace',
+                steps: 1,
+            });
+            expect(evictSettings([ROOM, SETTINGS], 1)).toEqual({ kind: 'rewind-then-replace', steps: 1 });
+        });
+
+        it('leaves the screens of another room alone', () => {
+            expect(evictSettings([HOME, '/channels/c0/room', SETTINGS], 2)).toEqual({ kind: 'replace' });
+        });
+
+        it('replaces only itself when a reload hid what is underneath', () => {
+            expect(evictSettings([null, null, SETTINGS], 2)).toEqual({ kind: 'replace' });
+        });
+    });
 });
 
 describe('resolveEntryAction — never rewinds without a readable index', () => {

@@ -158,7 +158,11 @@ export const RoomFilesPage = () => {
     const [viewerAt, setViewerAt] = useState<number | null>(null);
     const listRef = useRef<HTMLDivElement>(null);
 
-    const nameOf = useRoomSenderName(channel, uid);
+    const nameOf = useRoomSenderName(
+        channel,
+        uid,
+        files.entries.map(entry => entry.chat.ownerId)
+    );
     const shown = useMemo(
         () =>
             files.entries
@@ -419,9 +423,9 @@ export const RoomFilesPage = () => {
                 }}
             >
                 {files.loading ? (
-                    <p className="py-16 text-center text-[14px] text-description">{t('chat.files.searching')}</p>
+                    <p className="py-16 text-center text-footnote text-description">{t('chat.files.searching')}</p>
                 ) : shown.length === 0 && !files.searching ? (
-                    <p className="py-16 text-center text-[14px] text-description">
+                    <p className="py-16 text-center text-footnote text-description">
                         {query ? t('chat.files.noMatch') : t(emptyKey)}
                     </p>
                 ) : (
@@ -509,7 +513,7 @@ export const RoomFilesPage = () => {
                             type="button"
                             onClick={() => void files.findOlder()}
                             disabled={files.searching}
-                            className="h-10 rounded-full bg-action-soft px-5 text-[14px] font-medium text-foreground disabled:opacity-60"
+                            className="h-10 rounded-full bg-action-soft px-5 text-footnote font-medium text-foreground disabled:opacity-60"
                         >
                             {files.searching ? t('chat.files.searching') : t('chat.files.findOlder')}
                         </button>

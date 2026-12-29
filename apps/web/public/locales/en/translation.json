@@ -927,6 +927,7 @@
                 "attach": "Link",
                 "mobileOnly": "You can link it in the phone app",
                 "otherSocial": "Can't link alongside {{provider}}",
+                "registeredSocial": "This account already signs in with a social account",
                 "failed": "Couldn't link it. Please try again in a moment."
             },
             "attach": {
@@ -2324,6 +2325,7 @@
     },
     "updateChannel": {
         "readOnlyTitle": "Room Info",
+        "dialogDescription": "Everyone in the room sees the photo, name and description.",
         "nameFieldLabel": "Room name",
         "namePlaceholder": "e.g., UIUX Study Room",
         "selectPhoto": "Select photo",
@@ -2916,9 +2918,15 @@
             "titleUnnamed": "You're in with your account",
             "body": "All the clouds you use on the device that signed you in are here.",
             "cloudTitle": "The {{cloud}} cloud is linked",
+            "cloudTitleUnnamed": "Your cloud is linked",
             "cloudBody": "Only the cloud you picked on that device is here.",
             "cloudsTitle": "{{count}} clouds are linked",
             "cloudsBody": "You entered {{cloud}} first. The others show up when you switch clouds from Home.",
+            "cloudsBodyUnnamed": "You entered one of them first. The others show up when you switch clouds from Home.",
+            "unnamedCloud": "Linked cloud",
+            "unnamedClouds": "{{count}} clouds",
+            "moreClouds_one": "{{count}} more cloud",
+            "moreClouds_other": "{{count}} more clouds",
             "home": "DoU Home",
             "owned": "My cloud",
             "joined": "Invited cloud",
@@ -3195,6 +3203,21 @@
                 "title": "Delete {{name}}?",
                 "body": "This can't be undone.",
                 "confirm": "Delete"
+            }
+        },
+        "search": {
+            "entry": "Search mini apps",
+            "placeholder": "Search DoU mini apps",
+            "clear": "Clear search",
+            "recent": "Recent searches",
+            "clearAll": "Clear all",
+            "remove": "Remove {{keyword}} from recent searches",
+            "results": "Search results",
+            "count_one": "{{count}} result",
+            "count_other": "{{count}} results",
+            "empty": {
+                "title": "No DoU mini apps match “{{query}}”",
+                "hint": "Try a different search"
             }
         }
     },

@@ -170,17 +170,17 @@ scenarios:
             assert: { count: 0 }
 
     - id: web.invite.sign-in-sheet.already-joined-account
-      title: An account that is already in the cloud enters with a toast after signing in
+      title: An account that already used the invite enters with a toast after signing in
       type: permission
       priority: P1
       status: blocked
       blocked_by: env
-      note: Needs the app shell's provider sign-in, which the local run does not have, and an account that already joined the invited cloud.
+      note: Needs the app shell's provider sign-in, which the local run does not have, and an account that already used the invite.
       actors: [member]
       seed: chatting
       given:
           - member is not signed in on this device and their account already joined the invited cloud
-          - member has the link of an unused cloud room invite into that cloud
+          - member has the link of the cloud room invite that account used
       steps:
           - actor: member
             do: open the cloud invite link

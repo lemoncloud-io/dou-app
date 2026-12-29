@@ -64,7 +64,7 @@ export const PhoneVerifyFields = ({ state, autoFocusPhone = false }: PhoneVerify
                     }
                     helperTrailing={
                         state.codeSent && (
-                            <span className="flex items-center gap-[6px] text-[12px] font-medium leading-[18px]">
+                            <span className="flex items-center gap-[6px] text-tiny font-medium leading-[18px]">
                                 <span
                                     className={cn(
                                         secondsLeft <= IMMINENT_SECONDS ? 'text-destructive' : 'text-point-blue'
@@ -84,11 +84,9 @@ export const PhoneVerifyFields = ({ state, autoFocusPhone = false }: PhoneVerify
                 />
 
                 {state.showDevSwitches && (
-                    <div className="mx-4 flex flex-col gap-2 rounded-[10px] border border-dashed border-input-border p-3">
-                        <span className="text-[12px] font-semibold text-description">
-                            {t('phoneVerify.devDelivery')}
-                        </span>
-                        <label className="flex items-center gap-2 text-[13px] text-label">
+                    <div className="mx-4 flex flex-col gap-2 rounded-md border border-dashed border-input-border p-3">
+                        <span className="text-tiny font-semibold text-description">{t('phoneVerify.devDelivery')}</span>
+                        <label className="flex items-center gap-2 text-caption text-label">
                             <input
                                 aria-label={t('phoneVerify.devDryRun')}
                                 id="dev-delivery-dry-run"
@@ -98,7 +96,7 @@ export const PhoneVerifyFields = ({ state, autoFocusPhone = false }: PhoneVerify
                             />
                             {t('phoneVerify.devDryRun')}
                         </label>
-                        <label className="flex items-center gap-2 text-[13px] text-label">
+                        <label className="flex items-center gap-2 text-caption text-label">
                             <input
                                 aria-label={t('phoneVerify.devSlack')}
                                 id="dev-delivery-slack"
@@ -112,7 +110,7 @@ export const PhoneVerifyFields = ({ state, autoFocusPhone = false }: PhoneVerify
                             type="button"
                             onClick={state.onDevBypass}
                             disabled={!state.canDevBypass}
-                            className="mt-1 h-9 rounded-[8px] border border-input-border text-[13px] font-semibold text-label disabled:opacity-40"
+                            className="mt-1 h-9 rounded-sm border border-input-border text-caption font-semibold text-label disabled:opacity-40"
                         >
                             {t('phoneVerify.devBypass')}
                         </button>

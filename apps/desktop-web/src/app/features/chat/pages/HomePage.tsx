@@ -758,7 +758,7 @@ export const HomePage = () => {
         error: membersError,
         syncError: membersSyncError,
         retry: retryMembers,
-    } = useChannelMembers(selectedChannel?.id ?? null, selectedChannel?.ownerId);
+    } = useChannelMembers(selectedChannel?.id ?? null, selectedChannel?.ownerId, selectedChannel?.memberIds);
 
     const markRead = useReadCursorStore(s => s.markRead);
     const selectedLastChatNo = selectedChannel ? lastChatNoOf(selectedChannel) : 0;

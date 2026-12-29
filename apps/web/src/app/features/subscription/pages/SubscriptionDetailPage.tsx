@@ -45,9 +45,7 @@ import { useRestoredSignal } from '../stores/useRestoredSignal';
 const BANNER_ICON = 'size-6 shrink-0 text-brand-glyph dark:text-foreground';
 
 const SectionTitle = ({ children }: { children: string }) => (
-    <h2 className="px-4 py-2 text-[16px] font-semibold leading-[18px] tracking-[-0.08px] text-foreground">
-        {children}
-    </h2>
+    <h2 className="px-4 py-2 text-body font-semibold leading-[18px] tracking-[-0.08px] text-foreground">{children}</h2>
 );
 
 export const SubscriptionDetailPage = () => {
@@ -254,11 +252,11 @@ export const SubscriptionDetailPage = () => {
                                     <div className="flex flex-col gap-2 pb-4 pt-3">
                                         <div className="flex items-center gap-2 px-4">
                                             <IconClockSolid className={BANNER_ICON} />
-                                            <span className="flex-1 text-[16px] font-semibold leading-[1.44] text-foreground">
+                                            <span className="flex-1 text-body font-semibold leading-[1.44] text-foreground">
                                                 {t('mypage.subscription.detail.pendingHeader')}
                                             </span>
                                         </div>
-                                        <p className="px-4 text-[14px] font-medium leading-[1.5] text-point-blue">
+                                        <p className="px-4 text-footnote font-medium leading-[1.5] text-point-blue">
                                             {t('mypage.subscription.detail.pendingDescription', {
                                                 date: validUntil,
                                                 product: planDisplayName(pendingPlan, isKo) ?? summary.pendingProductId,
@@ -318,7 +316,7 @@ export const SubscriptionDetailPage = () => {
                             {bannerNode}
                             {currentCard}
                             {summary.trialDaysLeft != null && (
-                                <span className="self-start rounded-full bg-primary/20 px-3 py-1 text-[13px] font-semibold text-main-accent">
+                                <span className="self-start rounded-full bg-primary/20 px-3 py-1 text-caption font-semibold text-main-accent">
                                     {t('mypage.subscription.trialRemaining', { days: summary.trialDaysLeft })}
                                 </span>
                             )}
@@ -356,7 +354,7 @@ export const SubscriptionDetailPage = () => {
                                 )}
                             </>
                         ) : (
-                            <p className="text-center text-[14px] text-description">
+                            <p className="text-center text-footnote text-description">
                                 {webBilled
                                     ? t('mypage.subscription.detail.webBilled')
                                     : sellsInStore || platformKey

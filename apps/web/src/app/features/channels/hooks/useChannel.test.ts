@@ -295,6 +295,26 @@ describe('useChannel', () => {
             expect(result.current.channel?.id).toBe('ch-1');
             expect(result.current.isForbidden).toBe(false);
         });
+
+        it('calls a seeded room refused once the cache has answered that it holds no such room', () => {
+            (runtime.sync.isChannelRefused as jest.Mock).mockReturnValue(true);
+
+            const { result } = renderHook(() => useChannel('ch-1', { seed: channelRow() }));
+            act(() => emit(null));
+
+            expect(result.current.isForbidden).toBe(true);
+        });
+
+        it('keeps a seeded room the cache lacks while the server has refused nothing', () => {
+            jest.useFakeTimers();
+            const { result } = renderHook(() => useChannel('ch-1', { seed: channelRow() }));
+            act(() => emit(null));
+            act(() => void jest.advanceTimersByTime(10_000));
+
+            expect(result.current.channel?.id).toBe('ch-1');
+            expect(result.current.isForbidden).toBe(false);
+            expect(result.current.isError).toBe(false);
+        });
     });
 
     describe('isOwner', () => {

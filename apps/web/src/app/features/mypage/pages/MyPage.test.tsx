@@ -32,6 +32,7 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 jest.mock('@chatic/design-system-components-mobile', () => ({
+    IconButton: jest.requireActual('@chatic/design-system-components-mobile').IconButton,
     DefaultAvatar: () => null,
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({

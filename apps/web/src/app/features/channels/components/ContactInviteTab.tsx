@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ContactInfo } from '@chatic/bridge-messages';
 import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
-import { Button, FloatingButton, SearchInput } from '@chatic/design-system-components-mobile';
+import { Button, FloatingButton, SearchInput, IconButton } from '@chatic/design-system-components-mobile';
 import { CollapsePresence, SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';
 import { IconLink } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -220,20 +220,18 @@ export const ContactInviteTab = ({
                         label={t('inviteFriends.searchPlaceholder')}
                         trailing={
                             <div className="flex shrink-0 items-center gap-2">
-                                <button
-                                    type="button"
-                                    aria-label={t('inviteFriends.sendLink')}
+                                <IconButton
                                     onClick={onRequestLink}
-                                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground"
-                                >
-                                    <IconLink className="size-5" strokeWidth={2} />
-                                </button>
+                                    label={t('inviteFriends.sendLink')}
+                                    icon={<IconLink className="size-5" strokeWidth={2} />}
+                                    className="bg-secondary"
+                                />
                             </div>
                         }
                     />
 
                     <div className="flex items-center justify-between gap-2 pt-4">
-                        <span className="flex items-center gap-2 text-[18px] font-semibold leading-[25px] tracking-[-0.5px] text-foreground">
+                        <span className="flex items-center gap-2 text-heading font-semibold leading-[25px] tracking-[-0.5px] text-foreground">
                             {t('inviteFriends.selectTitle')}
                             <span className="text-placeholder">
                                 <span className={hasSelection ? 'text-foreground' : undefined}>{selectedIds.size}</span>
@@ -244,14 +242,14 @@ export const ContactInviteTab = ({
                             type="button"
                             onClick={clearSelection}
                             disabled={!hasSelection}
-                            className="shrink-0 text-[15px] font-medium leading-[25px] tracking-[-0.5px] text-foreground underline disabled:text-placeholder"
+                            className="shrink-0 text-callout font-medium leading-[25px] tracking-[-0.5px] text-foreground underline disabled:text-placeholder"
                         >
                             {t('inviteFriends.deselectAll')}
                         </button>
                     </div>
 
                     {hasSelection && (
-                        <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-[8px] bg-secondary">
+                        <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-sm bg-secondary">
                             <SelectedAvatarRow
                                 items={selectedItems}
                                 onRemove={removeSelected}
@@ -266,7 +264,7 @@ export const ContactInviteTab = ({
             {showContactList && (
                 <div className="flex flex-1 flex-col overflow-y-auto overscroll-none px-2 pt-2">
                     {!isListEmpty && (
-                        <p className="px-4 pb-1 text-[14px] leading-[1.4] text-description">
+                        <p className="px-4 pb-1 text-footnote leading-[1.4] text-description">
                             {t(query ? 'inviteFriends.searchResultCount' : 'inviteFriends.contactCount', {
                                 count: listedCount,
                             })}
@@ -274,7 +272,7 @@ export const ContactInviteTab = ({
                     )}
                     {isListEmpty ? (
                         <div className="flex flex-1 items-center justify-center">
-                            <p className="text-center text-[16px] text-description">
+                            <p className="text-center text-body text-description">
                                 {t(query ? 'inviteFriends.noSearchResults' : 'inviteFriends.noInvitableContacts')}
                             </p>
                         </div>
@@ -303,11 +301,11 @@ export const ContactInviteTab = ({
                     <CollapsePresence show={showGuide} className="flex flex-col">
                         {isOnMobileApp && loadFailed ? (
                             <div role="alert" className="mx-5 mt-5 flex items-center justify-between gap-3">
-                                <p className="text-[15px] text-foreground">{t('inviteFriends.loadFailed.title')}</p>
+                                <p className="text-callout text-foreground">{t('inviteFriends.loadFailed.title')}</p>
                                 <button
                                     type="button"
                                     onClick={() => setReadCount(count => count + 1)}
-                                    className="min-h-11 shrink-0 text-[15px] font-semibold text-point-blue"
+                                    className="min-h-11 shrink-0 text-callout font-semibold text-point-blue"
                                 >
                                     {t('inviteFriends.loadFailed.retry')}
                                 </button>
@@ -320,10 +318,10 @@ export const ContactInviteTab = ({
                             />
                         ) : (
                             <div className="flex flex-col gap-1 px-5 pb-2 pt-5">
-                                <span className="text-[17px] font-medium tracking-[-0.34px] text-foreground">
+                                <span className="text-heading font-medium tracking-[-0.34px] text-foreground">
                                     {t('inviteFriends.webGuide.title')}
                                 </span>
-                                <p className="text-[14px] leading-[1.5] tracking-[-0.07px] text-description">
+                                <p className="text-footnote leading-[1.5] tracking-[-0.07px] text-description">
                                     {webGuideDescription ?? t('inviteFriends.webGuide.description')}
                                 </p>
                             </div>

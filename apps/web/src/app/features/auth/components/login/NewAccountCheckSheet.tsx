@@ -38,7 +38,7 @@ export const NewAccountCheckSheet = ({
             closeLabel={t('common.close')}
         >
             <div className="flex flex-col gap-5 px-4 pb-4 pt-1" data-testid="new-account-check">
-                <p className="break-keep text-[15px] leading-[23px] text-description">
+                <p className="break-keep text-callout leading-[23px] text-description">
                     {t(check === 'social' ? 'newAccountCheck.body' : 'newAccountCheck.bodyQr')}
                 </p>
                 <div className="flex flex-col gap-2.5">
@@ -78,7 +78,7 @@ export const NewAccountCheckSheet = ({
                 <TextLink className="self-center" disabled={busy} onClick={onContinueWithPhone}>
                     {t('newAccountCheck.firstTime')}
                 </TextLink>
-                <p className="break-keep text-center text-[13px] leading-[19px] text-description">
+                <p className="break-keep text-center text-caption leading-[19px] text-description">
                     {t('newAccountCheck.cannotMerge')}
                 </p>
             </div>

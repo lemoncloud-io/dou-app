@@ -85,19 +85,19 @@ export const ChannelWebhooksSection = ({ channelId }: ChannelWebhooksSectionProp
                 onClick={() => setIssueOpen(true)}
             />
             {status === 'loading' && (
-                <div className="py-4 text-center text-sm text-muted-foreground" role="status">
+                <div className="py-4 text-center text-footnote leading-5 text-muted-foreground" role="status">
                     {t('chat.settings.webhooks.loading')}
                 </div>
             )}
             {status === 'error' && (
                 <ListRow
                     title={<span className="text-destructive">{t('chat.settings.webhooks.loadFailed')}</span>}
-                    trailing={<span className="text-[14px] text-primary">{t('chat.settings.webhooks.retry')}</span>}
+                    trailing={<span className="text-footnote text-primary">{t('chat.settings.webhooks.retry')}</span>}
                     onClick={retry}
                 />
             )}
             {status === 'ready' && webhooks.length === 0 && (
-                <div className="py-4 text-center text-sm text-muted-foreground">
+                <div className="py-4 text-center text-footnote leading-5 text-muted-foreground">
                     {t('chat.settings.webhooks.empty')}
                 </div>
             )}
@@ -108,7 +108,9 @@ export const ChannelWebhooksSection = ({ channelId }: ChannelWebhooksSectionProp
                         title={nameOf(webhook)}
                         subtitle={subtitleOf(webhook)}
                         trailing={
-                            stateOf(webhook) && <span className="text-[13px] text-destructive">{stateOf(webhook)}</span>
+                            stateOf(webhook) && (
+                                <span className="text-caption text-destructive">{stateOf(webhook)}</span>
+                            )
                         }
                         onClick={() => setSheetId(webhook.id)}
                     />

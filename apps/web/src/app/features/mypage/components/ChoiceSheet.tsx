@@ -42,7 +42,7 @@ export const ChoiceSheet = <T extends string>({
         <Sheet open={isOpen} onOpenChange={open => !open && onClose()}>
             <SheetContent side="bottom" className="rounded-t-2xl p-0 pb-safe-bottom" hideClose>
                 <div className="flex min-h-[48px] items-center justify-between border-b border-border px-4 py-3">
-                    <SheetTitle className="text-lg font-semibold text-foreground">{title}</SheetTitle>
+                    <SheetTitle className="text-heading leading-7 font-semibold text-foreground">{title}</SheetTitle>
                     <button aria-label={t('common.close')} onClick={onClose} className="p-1">
                         <X size={24} className="text-muted-foreground" />
                     </button>
@@ -59,7 +59,7 @@ export const ChoiceSheet = <T extends string>({
                                 selected === option ? 'bg-accent/10' : 'active:bg-muted'
                             )}
                         >
-                            <span className="text-[15px] text-foreground">{labelOf(option)}</span>
+                            <span className="text-callout text-foreground">{labelOf(option)}</span>
                             {selected === option && <Check size={20} className="text-primary" />}
                         </button>
                     ))}

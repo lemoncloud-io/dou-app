@@ -27,12 +27,12 @@ const SignedOutGuestClouds = () => {
     return (
         <MenuCard>
             <div data-testid="guest-cloud-signed-out-list">
-                <p className="px-4 pb-1 pt-3 text-[14px] font-medium text-description">
+                <p className="px-4 pb-1 pt-3 text-footnote font-medium text-description">
                     {t('guestCloud.myPageSignedOut', { count: clouds.length })}
                 </p>
                 {clouds.map(cloud => (
                     <div key={cloud.id} className="flex min-h-[52px] items-center gap-2 pl-4">
-                        <span className="min-w-0 flex-1 truncate text-[16px] text-foreground">
+                        <span className="min-w-0 flex-1 truncate text-body text-foreground">
                             {cloud.name || cloud.id}
                         </span>
                         <GuestCloudRowActions cloudId={cloud.id} cloudName={cloud.name} />
@@ -82,7 +82,7 @@ const DeviceOnlyCloudsCardBody = () => {
             <MenuCard>
                 <section data-testid="device-only-clouds" className="flex flex-col">
                     <div className="flex items-center gap-1 px-4 pb-1 pt-2">
-                        <h2 className="text-[15px] font-semibold text-foreground">
+                        <h2 className="text-callout font-semibold text-foreground">
                             {t('mypage.accountScreens.deviceOnly.title', { count: clouds.length })}
                         </h2>
                         <InfoHint
@@ -93,7 +93,7 @@ const DeviceOnlyCloudsCardBody = () => {
                     </div>
                     {clouds.map(cloud => (
                         <div key={cloud.id} className="flex min-h-[52px] items-center gap-2 px-4">
-                            <span className="min-w-0 flex-1 truncate text-[16px] text-foreground">
+                            <span className="min-w-0 flex-1 truncate text-body text-foreground">
                                 {cloud.name || cloud.id}
                             </span>
                             <Button
@@ -109,7 +109,7 @@ const DeviceOnlyCloudsCardBody = () => {
                     ))}
                 </section>
             </MenuCard>
-            <p className="break-keep px-1 text-[13px] leading-[1.5] text-description">
+            <p className="break-keep px-1 text-caption leading-[1.5] text-description">
                 {t('mypage.accountScreens.deviceOnly.leaveHint')}
             </p>
             {moving && (

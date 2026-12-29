@@ -17,7 +17,7 @@ export const OnboardingHeader = ({ currentStep, totalSteps, isLastStep, onSkip }
                 onClick={onSkip}
                 disabled={isLastStep}
                 className={cn(
-                    'text-[15px] font-medium',
+                    'text-callout font-medium',
                     isLastStep ? 'cursor-not-allowed text-muted' : 'text-muted-foreground'
                 )}
             >

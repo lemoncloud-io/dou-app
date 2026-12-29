@@ -32,14 +32,14 @@ export const ShareSheetFooter = ({
             aria-label={placeholder}
             rows={1}
             disabled={isSending}
-            className="w-full resize-none rounded-2xl bg-secondary px-4 py-3 text-[15px] text-foreground placeholder:text-placeholder focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
+            className="w-full resize-none rounded-2xl bg-secondary px-4 py-3 text-callout text-foreground placeholder:text-placeholder focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
         />
         <button
             type="button"
             onClick={onSend}
             disabled={!canSend}
             aria-busy={isSending}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-[16px] font-semibold text-primary-foreground disabled:opacity-40"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-body font-semibold text-primary-foreground disabled:opacity-40"
         >
             {isSending && <IconSpinner className="size-5 animate-spin" />}
             {sendLabel}

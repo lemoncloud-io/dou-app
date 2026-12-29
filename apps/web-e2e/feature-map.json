@@ -13,9 +13,11 @@
             "composer-ime-caret.spec.ts",
             "composer-lists.spec.ts",
             "room-description.spec.ts",
+            "room-leave-back.spec.ts",
             "emoji-sheet.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
+            "room-reinvite-left-member.spec.ts",
             "room-search.spec.ts",
             "send-feedback.spec.ts",
             "chaos/offline-send.spec.ts",
@@ -58,7 +60,12 @@
             "invite-accept-cases.spec.ts",
             "relay-invite-entry.spec.ts"
         ],
-        "miniapps": ["mini-app-home.spec.ts", "mini-app-register.spec.ts", "mini-app-run-menu.spec.ts"],
+        "miniapps": [
+            "mini-app-home.spec.ts",
+            "mini-app-register.spec.ts",
+            "mini-app-run-menu.spec.ts",
+            "mini-app-search.spec.ts"
+        ],
         "mypage": [
             "account-screens.spec.ts",
             "account-sign-in-method.spec.ts",

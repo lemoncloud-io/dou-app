@@ -80,8 +80,12 @@ invite — the inviter's row carried an owner badge in a room of two equals.
 The notification level and my private name write `join.update`; the room's shared name and photo
 write `channel.update`; a kick and a leave are both `leaveChannel` (with and without a `userId`); a
 delete is `deleteChannel`. Removing a member from the room's place is `place.leave` with their id,
-through `PlaceRepository.removeMember` — the same call the place's member screen sends. Leaving or
-deleting replaces the route with the root.
+through `PlaceRepository.removeMember` — the same call the place's member screen sends.
+
+Leaving and deleting both go home as an **eviction** through the history-stack policy, which takes the
+room's screens off the stack with this one. Replacing only the settings entry left the room underneath,
+and one back from home reopened it. The rule, including a room opened from a push or a link with no
+home underneath, is in [history-stack-rules.md](../../shell/history-stack-rules.md).
 
 ### The notification level
 
@@ -202,6 +206,10 @@ changes asks first. Only the changed fields are sent; the description is trimmed
 line breaks kept, an emptied description goes out as `desc: ''`, which clears it, and a removed photo
 goes out as `thumbnail: ''`. The room settings row shows the description's first non-empty line under
 the room name, truncated.
+
+A screen reader hears the dialog's own sentence (`updateChannel.dialogDescription`), which carries no
+count: the count belongs to the description field's helper line, and a dialog description that changed
+with every letter would be read again while the owner types.
 
 A tap on the photo opens the photo sheet — album, camera, and remove when there is a photo. While the
 keyboard is up (`useKeyboardOpen`) the photo hint folds away and the gaps tighten, the same motion as

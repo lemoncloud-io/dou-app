@@ -6,7 +6,13 @@ import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
 import { prepareImage, REPORT_PHOTO } from '@chatic/host-web-browser';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
-import { FloatingButton, PhotoAttachField, TextField, Textarea } from '@chatic/design-system-components-mobile';
+import {
+    FloatingButton,
+    PhotoAttachField,
+    TextField,
+    Textarea,
+    IconButton,
+} from '@chatic/design-system-components-mobile';
 import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import { IconBack } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -79,14 +85,11 @@ export const FeedbackPage = () => {
                 <ModalTopBar
                     title={t('feedback.title')}
                     leftSlot={
-                        <button
-                            type="button"
+                        <IconButton
                             onClick={() => navigate(-1)}
-                            aria-label={t('common.back')}
-                            className="flex h-11 w-11 items-center justify-center"
-                        >
-                            <IconBack className="size-[26px] text-foreground" />
-                        </button>
+                            label={t('common.back')}
+                            icon={<IconBack className="size-[26px] text-foreground" />}
+                        />
                     }
                 />
             }
@@ -101,10 +104,10 @@ export const FeedbackPage = () => {
         >
             <div className="flex flex-col gap-10 pt-4">
                 <div className="flex flex-col gap-4 px-4">
-                    <p className="whitespace-pre-line text-center text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-foreground">
+                    <p className="whitespace-pre-line text-center text-title font-semibold leading-[1.35] tracking-[-0.1px] text-foreground">
                         {t('feedback.heading')}
                     </p>
-                    <ul className="list-inside list-disc text-center text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-description">
+                    <ul className="list-inside list-disc text-center text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-description">
                         <li>{t('feedback.noticePurpose')}</li>
                         <li>{t('feedback.noticeNoReply')}</li>
                     </ul>

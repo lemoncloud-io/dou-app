@@ -1,4 +1,11 @@
-import { hasLeftChannel, isChannelMember, isDmPeerMissing, isNotMyChannel, isSomeoneElsesSelfChat } from './membership';
+import {
+    hasLeftChannel,
+    isChannelMember,
+    isDmPeerMissing,
+    isNotMyChannel,
+    isRefusedNonMember,
+    isSomeoneElsesSelfChat,
+} from './membership';
 
 const join = (over: Record<string, unknown> = {}) => ({ joined: 0, ...over }) as never;
 
@@ -135,6 +142,22 @@ describe('isDmPeerMissing', () => {
         it('신원을 모르면 답하지 않는다', () => {
             expect(isNotMyChannel(dm(['other']), null, null)).toBe(false);
             expect(isNotMyChannel(null, null, 'me')).toBe(false);
+        });
+    });
+
+    describe('isRefusedNonMember', () => {
+        const group = { memberIds: ['other'] };
+
+        it('answers yes for a refused room whose roster no longer lists me', () => {
+            expect(isRefusedNonMember(group, true, 'me')).toBe(true);
+        });
+
+        it('says nothing on the roster alone, on the refusal alone, or before either is known', () => {
+            expect(isRefusedNonMember(group, false, 'me')).toBe(false);
+            expect(isRefusedNonMember({ memberIds: ['me', 'other'] }, true, 'me')).toBe(false);
+            expect(isRefusedNonMember({ memberIds: [] }, true, 'me')).toBe(false);
+            expect(isRefusedNonMember(null, true, 'me')).toBe(false);
+            expect(isRefusedNonMember(group, true, null)).toBe(false);
         });
     });
 });

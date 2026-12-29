@@ -1,4 +1,5 @@
 import { ChevronLeft, HelpCircle, Loader2, X } from 'lucide-react';
+import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,7 +9,6 @@ import { KeyboardAwareLayout } from '../../../ui/layouts';
 import { VerificationCodeInput } from '../../../ui/components/VerificationCodeInput';
 import { formatCountdown, VERIFICATION_CODE_LENGTH, VERIFICATION_TIMER_SECONDS } from '../../../utils';
 import { DouLogo } from './DouLogo';
-import { FloatingButton } from './FloatingButton';
 
 interface VerifyCodePageProps {
     translationPrefix: string;
@@ -79,9 +79,11 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
         <KeyboardAwareLayout
             header={
                 <header className="flex items-center px-[6px]">
-                    <button aria-label={t('common.back')} onClick={() => navigate(-1)} className="rounded-full p-[9px]">
-                        <ChevronLeft size={26} strokeWidth={2} />
-                    </button>
+                    <IconButton
+                        onClick={() => navigate(-1)}
+                        label={t('common.back')}
+                        icon={<ChevronLeft size={26} strokeWidth={2} />}
+                    />
                 </header>
             }
             footer={
@@ -101,7 +103,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                         <h1 className="text-[22px] font-bold leading-[1.35] tracking-[0.11px]">
                             {t(`${translationPrefix}.verificationTitle`)}
                         </h1>
-                        <p className="text-[16px] font-medium leading-[1.45] tracking-[-0.24px] text-description">
+                        <p className="text-body font-medium leading-[1.45] tracking-[-0.24px] text-description">
                             {t(`${translationPrefix}.verificationDescription`)}
                         </p>
                     </div>
@@ -111,7 +113,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
 
                         <div className="flex items-center justify-between px-6">
                             <div className="flex items-center gap-px">
-                                <div className="flex items-center gap-[2px] text-[14px] font-medium tracking-[-0.28px] text-label">
+                                <div className="flex items-center gap-[2px] text-footnote font-medium tracking-[-0.28px] text-label">
                                     <span>{t(`${translationPrefix}.timeRemaining`)}</span>
                                     <span className="w-[40px]">{formatCountdown(timeLeft)}</span>
                                 </div>
@@ -128,7 +130,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                                 type="button"
                                 onClick={handleResend}
                                 disabled={loadingState === 'resending'}
-                                className="text-[15px] font-semibold text-main-accent underline disabled:opacity-50"
+                                className="text-callout font-semibold text-main-accent underline disabled:opacity-50"
                             >
                                 {loadingState === 'resending' ? (
                                     <Loader2 size={16} className="animate-spin" />
@@ -143,7 +145,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
 
             {showTooltip && (
                 <div className="mx-6 mt-4">
-                    <div className="relative rounded-[8px] bg-card px-[10px] py-[10px] pr-[16px] shadow-[0px_0px_3px_0px_rgba(0,0,0,0.18)]">
+                    <div className="relative rounded-sm bg-card px-[10px] py-[10px] pr-[16px] shadow-raised">
                         <div className="absolute -top-[7px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[8px] border-b-[8px] border-x-transparent border-b-card" />
                         <button
                             aria-label={t('common.close')}
@@ -153,7 +155,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                         >
                             <X size={16} />
                         </button>
-                        <p className="whitespace-pre-line text-[13px] font-medium leading-[1.45] tracking-[-0.325px] text-label">
+                        <p className="whitespace-pre-line text-caption font-medium leading-[1.45] tracking-[-0.325px] text-label">
                             {t(`${translationPrefix}.tooltip`)}
                         </p>
                     </div>

@@ -146,7 +146,7 @@ export const EmailVerifyDialog = ({ open, onOpenChange, onVerified, verifyEmail,
                     }
                 >
                     <div className="flex flex-col gap-6 pt-4">
-                        <p className="whitespace-pre-line px-4 text-[15px] leading-[1.5] text-muted-foreground">
+                        <p className="whitespace-pre-line px-4 text-callout leading-[1.5] text-muted-foreground">
                             {t('addAccount.emailSubtitle')}
                         </p>
 
@@ -197,7 +197,7 @@ export const EmailVerifyDialog = ({ open, onOpenChange, onVerified, verifyEmail,
                                 codeSent && (
                                     <span
                                         className={cn(
-                                            'text-[12px] font-medium leading-[18px]',
+                                            'text-tiny font-medium leading-[18px]',
                                             timeLeft <= IMMINENT_SECONDS ? 'text-destructive' : 'text-point-blue'
                                         )}
                                     >

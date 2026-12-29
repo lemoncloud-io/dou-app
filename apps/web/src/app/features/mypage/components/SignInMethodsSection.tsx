@@ -18,7 +18,7 @@ const ICON: Record<SignInMethod, ReactNode> = {
     google: <GoogleIcon />,
     apple: <AppleIcon />,
     phone: (
-        <span aria-hidden className="text-[13px] font-bold text-foreground">
+        <span aria-hidden className="text-caption font-bold text-foreground">
             #
         </span>
     ),
@@ -35,7 +35,8 @@ export const SignInMethodsSection = () => {
     const [busy, setBusy] = useState(false);
     const [logoutOpen, setLogoutOpen] = useState(false);
 
-    if (linked.social === 'unknown' || linked.phone === 'unknown') return null;
+    const isUnknown = (method: SignInMethod) => (method === 'phone' ? linked.phone : linked.social) === 'unknown';
+    if ((isUnknown('phone') || isUnknown('google')) && !linked.isProfileLoaded) return null;
 
     const providerSignIn = runtime.signIn.providerSignIn;
     const offersApple = providerSignIn ? providerSignIn.providers.includes('apple') : true;
@@ -46,16 +47,28 @@ export const SignInMethodsSection = () => {
     ];
     const name = (method: SignInMethod) => t(`mypage.accountScreens.signIns.method.${method}`);
 
+    const finishAttach = (method: SignInMethod) => {
+        setFlow({ method, phase: 'done' });
+        linked.refresh();
+    };
+
     const continueAttach = async (method: SignInMethod) => {
         if (method === 'phone') return setFlow({ method, phase: 'phone' });
         setBusy(true);
         try {
             const outcome = await attachProvider(method);
-            if (outcome === 'linked') return setFlow({ method, phase: 'done' });
+            if (outcome === 'linked') return finishAttach(method);
             if (outcome === 'elsewhere') return setFlow({ method, phase: 'blocked' });
             if (outcome === 'cancelled') return;
             setFlow(null);
-            toast({ title: t('mypage.accountScreens.signIns.failed'), variant: 'destructive' });
+            toast({
+                title: t(
+                    outcome === 'typeLinked'
+                        ? 'mypage.accountInfo.social.typeAlreadyLinked'
+                        : 'mypage.accountScreens.signIns.failed'
+                ),
+                variant: 'destructive',
+            });
         } finally {
             setBusy(false);
         }
@@ -70,12 +83,16 @@ export const SignInMethodsSection = () => {
                     : undefined
                 : state.kind === 'otherSocial'
                   ? t('mypage.accountScreens.signIns.otherSocial', { provider: name(state.provider) })
-                  : state.kind === 'mobileOnly'
-                    ? t('mypage.accountScreens.signIns.mobileOnly')
-                    : t('mypage.accountScreens.signIns.notAttached');
+                  : state.kind === 'registeredSocial'
+                    ? t('mypage.accountScreens.signIns.registeredSocial')
+                    : state.kind === 'mobileOnly'
+                      ? t('mypage.accountScreens.signIns.mobileOnly')
+                      : isUnknown(method)
+                        ? undefined
+                        : t('mypage.accountScreens.signIns.notAttached');
         const trailing =
             state.kind === 'attached' ? (
-                <span className="text-[13px] font-medium text-foreground">
+                <span className="text-caption font-medium text-foreground">
                     {t('mypage.accountScreens.signIns.attached')}
                 </span>
             ) : state.kind === 'attachable' ? (
@@ -110,10 +127,10 @@ export const SignInMethodsSection = () => {
     return (
         <div className="flex flex-col gap-3.5">
             <div className="flex flex-col gap-1 px-1">
-                <p className="break-keep text-[15px] leading-[23px] text-foreground">
+                <p className="break-keep text-callout leading-[23px] text-foreground">
                     {t('mypage.accountScreens.signIns.intro')}
                 </p>
-                <p className="break-keep text-[13px] leading-[19px] text-description">
+                <p className="break-keep text-caption leading-[19px] text-description">
                     {t('mypage.accountScreens.signIns.introHint')}
                 </p>
             </div>
@@ -137,11 +154,7 @@ export const SignInMethodsSection = () => {
                 />
             )}
             {flow?.phase === 'phone' && (
-                <PhoneVerifySheet
-                    mode="link"
-                    onVerified={() => setFlow({ method: 'phone', phase: 'done' })}
-                    onClose={() => setFlow(null)}
-                />
+                <PhoneVerifySheet mode="link" onVerified={() => finishAttach('phone')} onClose={() => setFlow(null)} />
             )}
             <AccountLogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
         </div>

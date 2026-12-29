@@ -6,7 +6,7 @@ import { rootsFor } from '../profile/folders';
 import { runEngines } from '../commands/engines';
 import { enginesArgs } from '../commands/enginesArgs';
 import { engineStarter } from '../hub/engineStart';
-import { listEngines, stopEngine, STUDIO_HOSTED } from './control';
+import { answeringEngine, listEngines, stopEngine, STUDIO_HOSTED } from './control';
 import type { EngineProbe } from './control';
 import { engineOwner, engineRecordFile, readEngineRecord, writeEngineRecord } from './record';
 import type { EngineRecord } from './record';
@@ -89,6 +89,19 @@ describe('listEngines', () => {
             ['prod-2', false, false, null],
         ]);
         expect(existsSync(engineRecordFile(second))).toBe(false);
+    });
+});
+
+describe('answeringEngine', () => {
+    it('waits for the engine that answers and gives up after the limit', async () => {
+        const dir = profileIn(home(), 'prod');
+        let asked = 0;
+        const probe: EngineProbe = { alive: async () => (asked += 1) > 1, pidAlive: () => true };
+        writeEngineRecord(dir, record(11, 'studio'));
+        await expect(answeringEngine(dir, { probe, waitMs: 5_000 })).resolves.toEqual(record(11, 'studio'));
+        expect(asked).toBe(2);
+        const silent: EngineProbe = { alive: async () => false, pidAlive: () => true };
+        await expect(answeringEngine(dir, { probe: silent, waitMs: 0 })).resolves.toBeNull();
     });
 });
 

@@ -139,11 +139,11 @@ export const NotificationsPage = () => {
                                 tick();
                                 selection.exit();
                             }}
-                            className="absolute left-0 text-[15px] font-semibold text-description"
+                            className="absolute left-0 text-callout font-semibold text-description"
                         >
                             {t('notifications.inbox.cancel')}
                         </button>
-                        <h1 className="text-[17px] font-bold text-foreground">
+                        <h1 className="text-heading font-bold text-foreground">
                             {t('notifications.inbox.selectedCount', { count: picked.ids.length })}
                         </h1>
                     </div>
@@ -168,7 +168,7 @@ export const NotificationsPage = () => {
                                     tick();
                                     selection.enter();
                                 }}
-                                className="text-[15px] font-semibold text-description"
+                                className="text-callout font-semibold text-description"
                             >
                                 {t('notifications.inbox.select')}
                             </button>
@@ -228,7 +228,7 @@ export const NotificationsPage = () => {
                                 type="button"
                                 disabled={!tabUnread}
                                 onClick={() => actions.markRead(inTab.filter(item => !item.read).map(item => item.id))}
-                                className="text-[13px] font-semibold text-tab-idle disabled:opacity-40"
+                                className="text-caption font-semibold text-tab-idle disabled:opacity-40"
                             >
                                 {t('notifications.inbox.markAllRead')}
                             </button>
@@ -241,7 +241,7 @@ export const NotificationsPage = () => {
                             key={group.dayStart}
                             className="duration-200 animate-in fade-in-0 motion-reduce:animate-none"
                         >
-                            <h2 className="px-4 pb-1.5 pt-3.5 text-[12px] leading-[14px] text-description">
+                            <h2 className="px-4 pb-1.5 pt-3.5 text-tiny leading-[14px] text-description">
                                 {formatDayHeading(group.day, group.dayStart, t, locale)}
                             </h2>
                             {group.items.map(item => (

@@ -128,8 +128,8 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
     if (!isLoading && candidateIds.length === 0) {
         return (
             <div className="flex flex-1 flex-col items-center justify-center gap-1 px-8">
-                <p className="text-center text-[16px] text-description">{t('inviteFriends.noPlaceCandidates')}</p>
-                <p className="text-center text-[14px] text-placeholder">{t('inviteFriends.noPlaceCandidatesHint')}</p>
+                <p className="text-center text-body text-description">{t('inviteFriends.noPlaceCandidates')}</p>
+                <p className="text-center text-footnote text-placeholder">{t('inviteFriends.noPlaceCandidatesHint')}</p>
             </div>
         );
     }
@@ -145,7 +145,7 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
                 />
 
                 <div className="flex items-center justify-between gap-2 pt-4">
-                    <span className="flex items-center gap-2 text-[18px] font-semibold leading-[25px] tracking-[-0.5px] text-foreground">
+                    <span className="flex items-center gap-2 text-heading font-semibold leading-[25px] tracking-[-0.5px] text-foreground">
                         {t('inviteFriends.selectTitle')}
                         <span className="text-placeholder">
                             <span className={hasSelection ? 'text-foreground' : undefined}>{selectedIds.size}</span>/
@@ -156,14 +156,14 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
                         type="button"
                         onClick={() => setSelectedIds(new Set())}
                         disabled={!hasSelection}
-                        className="shrink-0 text-[15px] font-medium leading-[25px] tracking-[-0.5px] text-foreground underline disabled:text-placeholder"
+                        className="shrink-0 text-callout font-medium leading-[25px] tracking-[-0.5px] text-foreground underline disabled:text-placeholder"
                     >
                         {t('inviteFriends.deselectAll')}
                     </button>
                 </div>
 
                 {hasSelection && (
-                    <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-[8px] bg-secondary">
+                    <div className="mb-2 mt-4 h-[90px] overflow-hidden rounded-sm bg-secondary">
                         <SelectedAvatarRow
                             items={selected.map((c, index) => ({
                                 id: c.id,
@@ -182,7 +182,7 @@ export const PlaceInviteTab = ({ channelId, sid, maxSelection, onLimitReached }:
                 {visible.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center">
                         {!isLoading && search.trim() && (
-                            <p className="text-center text-[16px] text-description">
+                            <p className="text-center text-body text-description">
                                 {t('inviteFriends.noSearchResults')}
                             </p>
                         )}

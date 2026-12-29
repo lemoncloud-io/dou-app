@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
 import { routeStackTracker } from './stackTracker';
+import { isEvictionLanding } from './stackDepth';
 import { useStackNavigate } from './useStackNavigate';
 
 jest.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
@@ -135,6 +136,36 @@ describe('useStackNavigate — collapsing a feature graph', () => {
         });
 
         expect(navigate).toHaveBeenCalledTimes(2);
+    });
+
+    it('rewinds an evicted room and its settings together onto home', () => {
+        observed(['/', '/channels/A/room', '/channels/A/settings']);
+        standingAt('/channels/A/settings', 2);
+
+        enter('eviction', '/');
+        act(() => void jest.advanceTimersByTime(600));
+
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate).toHaveBeenCalledWith(-2);
+    });
+
+    it('replaces the room an eviction rewound to when home is not underneath', () => {
+        observed(['/channels/A/room', '/channels/A/settings']);
+        standingAt('/channels/A/settings', 1);
+
+        enter('eviction', '/');
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate).toHaveBeenCalledWith(-1);
+        expect(isEvictionLanding()).toBe(true);
+
+        act(() => {
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            jest.advanceTimersByTime(600);
+        });
+
+        expect(navigate).toHaveBeenCalledTimes(2);
+        expect(navigate).toHaveBeenLastCalledWith('/', { replace: true });
+        expect(isEvictionLanding()).toBe(false);
     });
 
     it('falls back to replace when the tracker lost its index', () => {

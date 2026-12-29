@@ -168,12 +168,14 @@ descending through a channel the reader has left. That rule is the reason `stack
 reconstruction is load-bearing rather than diagnostic, and ADR-0110 records what that costs.
 
 The other rule that looks below the top is an **eviction** — the app itself sending the reader off a
-screen they cannot stay on, today only a room they are no longer a member of. The room is dead
-either way; what matters is the screen it leaves for. When that destination is the entry directly
-underneath — a push tap pushes a room above the home the reader was on — the rule rewinds, because
+screen they cannot stay on, today only the screens of a room they are no longer a member of: the room
+itself, or its settings right after a leave or a delete. Every screen of that room at the top of the
+stack is dead; what matters is the screen it leaves for. When that destination is the entry directly
+underneath them — a push tap pushes a room above the home the reader was on — the rule rewinds, because
 replacing the room with home would leave home above home and the first back press would do nothing
 visible. Anywhere else, or when the entry underneath is unknown (the first entry, a hole in the
-reconstruction, a destination with a query the pathname-only tracker cannot match), it replaces.
+reconstruction, a destination with a query the pathname-only tracker cannot match), the lowest known
+screen of the room is replaced with home.
 
 The last column is why this is eight files and not one: exactly three may reach for the router, and
 that line is checkable by grep only while they are separate files.

@@ -53,6 +53,42 @@ test('S12: signed in, My page groups the account, the clouds and the other devic
     await evidence.shot('Sign-in methods');
 });
 
+test('an account whose profile carries no link state can still start linking from Sign-in methods', async ({
+    page,
+    backend,
+    evidence,
+}) => {
+    let answerProfile: () => void = () => undefined;
+    const profileHeld = new Promise<void>(resolve => (answerProfile = resolve));
+    backend.useSocket({
+        'user.profile': async () => {
+            await profileHeld;
+            const profile = guestProfile(backend.deviceId);
+            const account$ = { id: 'E.e2e', stereo: 'email', name: 'mina@example.test' };
+            return {
+                ...profile,
+                roles: ['user'],
+                $user: { ...profile.$user, name: 'Mina', userRole: 'user', account$ },
+            };
+        },
+    });
+    await openMyPage(page);
+    await page.getByRole('button', { name: /Sign-in methods/ }).click();
+    await expect.poll(() => currentPath(page)).toBe('/mypage/account/sign-ins');
+    await expect(page.getByRole('heading', { name: 'Sign-in methods' })).toBeVisible();
+    await expect(page.getByTestId('sign-in-row-phone')).toHaveCount(0);
+
+    answerProfile();
+    await expect(page.getByTestId('sign-in-attach-google')).toBeVisible();
+    await expect(page.getByTestId('sign-in-attach-phone')).toBeVisible();
+    await expect(page.getByText('Not linked', { exact: true })).toHaveCount(0);
+    await evidence.shot('Sign-in methods with no link state');
+
+    await page.getByTestId('sign-in-attach-phone').click();
+    await expect(page.getByRole('dialog', { name: 'Link a phone number to this account?' })).toBeVisible();
+    await evidence.shot('Linking a phone starts from there');
+});
+
 test('S8: logout lists what stays and logs out on confirm', async ({ page, shell, backend, evidence }) => {
     await openMyPage(page);
 

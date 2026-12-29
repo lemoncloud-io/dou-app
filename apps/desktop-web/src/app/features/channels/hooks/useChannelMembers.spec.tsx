@@ -59,6 +59,16 @@ describe('useChannelMembers sync failures', () => {
         expect(result.current.members.map(m => m.id)).toEqual(['u1']);
     });
 
+    it('asks again when the roster changes while the room is open', () => {
+        const { rerender } = renderHook(({ memberIds }) => useChannelMembers('C1', undefined, memberIds), {
+            initialProps: { memberIds: ['me', 'u1'] },
+        });
+        expect(userMocks.syncChannelUsers).toHaveBeenCalledTimes(1);
+
+        rerender({ memberIds: ['me'] });
+        expect(userMocks.syncChannelUsers).toHaveBeenCalledTimes(2);
+    });
+
     it('does not advance the delta cursor after a failure', async () => {
         userMocks.syncChannelUsers.mockRejectedValueOnce(new Error('offline'));
         const { result } = renderMembers();

@@ -23,19 +23,19 @@ const CredentialRow = ({ label, icon, linkedLabel, isLinked, isBusy, onLink }: C
 
     return (
         <div className="flex w-full items-center justify-between py-3 pl-4 pr-3">
-            <span className="flex items-center gap-2 text-[15px] font-medium text-foreground">
+            <span className="flex items-center gap-2 text-callout font-medium text-foreground">
                 {icon}
                 {label}
             </span>
             {isLinked ? (
-                <span className="text-[14px] text-muted-foreground">
+                <span className="text-footnote text-muted-foreground">
                     {linkedLabel ?? t('mypage.accountInfo.social.linked')}
                 </span>
             ) : (
                 <button
                     onClick={onLink}
                     disabled={isBusy}
-                    className="text-[14px] font-medium text-primary disabled:opacity-50"
+                    className="text-footnote font-medium text-primary disabled:opacity-50"
                 >
                     {t('mypage.accountInfo.social.link')}
                 </button>
@@ -61,10 +61,10 @@ export const AccountLinkSection = () => {
     return (
         <div className="flex flex-col gap-2">
             {hasNoCredential && (
-                <p className="px-1 text-[13px] text-muted-foreground">{t('mypage.accountInfo.social.bannerTitle')}</p>
+                <p className="px-1 text-caption text-muted-foreground">{t('mypage.accountInfo.social.bannerTitle')}</p>
             )}
 
-            <div className="rounded-[18px] bg-card px-0.5 py-2 shadow-[0px_2px_12px_0px_rgba(0,0,0,0.08)] dark:border dark:border-border dark:shadow-none">
+            <div className="rounded-bubble bg-card px-0.5 py-2 shadow-float dark:border dark:border-border dark:shadow-none">
                 <CredentialRow
                     label={t('mypage.accountInfo.social.phone')}
                     linkedLabel={

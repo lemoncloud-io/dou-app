@@ -56,7 +56,7 @@ export const AudioDetailPage = () => {
         return found?.audio ? found : undefined;
     }, [chat, cid, idx]);
     const files = useFileDownloads({ cid: chat?.cid || cid, chatId: chat?.id });
-    const nameOf = useRoomSenderName(channel, uid);
+    const nameOf = useRoomSenderName(channel, uid, [chat?.ownerId]);
     const senderName = chat ? nameOf(chat) : '';
     const rootNo = chat?.parentId ? threadRootNo(chat.parentId) : undefined;
     const track =
@@ -131,11 +131,11 @@ export const AudioDetailPage = () => {
     if (!file || !track) {
         return (
             <div className="flex h-full flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-                <p className="text-[15px] text-description">
+                <p className="text-callout text-description">
                     {loading ? t('chat.attach.audio.detailLoading') : t('chat.attach.audio.detailMissing')}
                 </p>
                 {!loading && (
-                    <button type="button" onClick={back} className="text-[15px] font-semibold text-foreground">
+                    <button type="button" onClick={back} className="text-callout font-semibold text-foreground">
                         {t('chat.attach.audio.back')}
                     </button>
                 )}

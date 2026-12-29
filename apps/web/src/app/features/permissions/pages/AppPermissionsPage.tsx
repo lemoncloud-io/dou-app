@@ -46,7 +46,9 @@ const PermissionRow = ({ kind }: { kind: PermissionKind }) => {
             trailing={
                 <span className="flex shrink-0 items-center gap-1">
                     <span
-                        className={isOff ? 'text-[14px] font-semibold text-foreground' : 'text-[14px] text-description'}
+                        className={
+                            isOff ? 'text-footnote font-semibold text-foreground' : 'text-footnote text-description'
+                        }
                     >
                         {label && t(label)}
                     </span>

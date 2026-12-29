@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
+import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { KeyboardAwareLayout } from '../../../ui/layouts';
 import { isValidEmail } from '../../../utils';
 import { DouLogo } from './DouLogo';
-import { FloatingButton } from './FloatingButton';
 
 interface EmailInputPageProps {
     translationPrefix: string;
@@ -44,9 +44,11 @@ export const EmailInputPage = ({
         <KeyboardAwareLayout
             header={
                 <header className="flex items-center px-[6px]">
-                    <button aria-label={t('common.back')} onClick={() => navigate(-1)} className="rounded-full p-[9px]">
-                        <ChevronLeft size={26} strokeWidth={2} />
-                    </button>
+                    <IconButton
+                        onClick={() => navigate(-1)}
+                        label={t('common.back')}
+                        icon={<ChevronLeft size={26} strokeWidth={2} />}
+                    />
                 </header>
             }
             footer={
@@ -64,7 +66,7 @@ export const EmailInputPage = ({
 
                     <div className="flex w-full flex-col gap-6">
                         <div className="flex flex-col gap-2">
-                            <label className="text-[14px] font-semibold text-label">
+                            <label className="text-footnote font-semibold text-label">
                                 {t(`${translationPrefix}.emailLabel`)}
                             </label>
                             <div className="relative">
@@ -76,7 +78,7 @@ export const EmailInputPage = ({
                                     onBlur={() => setTouched(true)}
                                     placeholder={t(`${translationPrefix}.emailPlaceholder`)}
                                     className={cn(
-                                        'w-full rounded-[10px] border bg-surface p-3 px-4 pr-10 text-[16px] text-foreground outline-none transition-colors placeholder:text-placeholder',
+                                        'w-full rounded-md border bg-surface p-3 px-4 pr-10 text-body text-foreground outline-none transition-colors placeholder:text-placeholder',
                                         hasError
                                             ? 'border-[1.5px] border-destructive'
                                             : 'border-input-border focus:border-[1.5px] focus:border-focus-border'
@@ -93,12 +95,7 @@ export const EmailInputPage = ({
                                     </button>
                                 )}
                             </div>
-                            <p
-                                className={cn(
-                                    'pl-[2px] text-[12px]',
-                                    hasError ? 'text-destructive' : 'text-description'
-                                )}
-                            >
+                            <p className={cn('pl-[2px] text-tiny', hasError ? 'text-destructive' : 'text-description')}>
                                 {t(`${translationPrefix}.emailDescription`)}
                             </p>
                         </div>

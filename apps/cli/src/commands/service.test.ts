@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import type { CommandContext } from '../cli';
+import type { EngineOwner, EngineRecord } from '../engine/record';
 import type { ServiceHost } from '../service/host';
 import { renderPlist } from '../service/launchd';
 import { decodeTask, encodeTask, renderTask, taskFile } from '../service/windows';
@@ -26,8 +27,13 @@ const setup = (loaded: Set<string> = new Set()) => {
         calls.push([file, args]);
         const [verb, target = ''] = args;
         const label = target.split('/').pop() ?? '';
-        if (verb === 'print') return { code: loaded.has(label) ? 0 : 113, stdout: '', stderr: '' };
+        if (verb === 'print') {
+            return loaded.has(label)
+                ? { code: 0, stdout: '\tstate = running\n\tpid = 42\n', stderr: '' }
+                : { code: 113, stdout: '', stderr: '' };
+        }
         if (verb === 'bootout') loaded.delete(label);
+        if (verb === 'bootstrap') loaded.add(basename(args[2] ?? '', '.plist'));
         return { code: 0, stdout: '', stderr: '' };
     };
     const host: ServiceHost = {
@@ -51,6 +57,10 @@ const setup = (loaded: Set<string> = new Set()) => {
     const plist = join(agents, 'io.chatic.dou.prod.plist');
     return { root, home, profile, calls, host, out, err, context, agents, plist };
 };
+
+const engineOf =
+    (pid: number, startedBy: EngineOwner = 'terminal') =>
+    async (): Promise<EngineRecord> => ({ pid, startedBy, startedAt: '', stage: 'prod', version: '' });
 
 const prompterAnswering = (answer: string): Prompter => ({ ask: jest.fn(async () => answer), close: jest.fn() });
 
@@ -77,7 +87,7 @@ posix('service commands', () => {
     it('start writes the plist and bootstraps it', async () => {
         const s = setup();
         roots.push(s.root);
-        await expect(startCommand(s.context(), s.host)).resolves.toBe(0);
+        await expect(startCommand(s.context(), s.host, engineOf(42))).resolves.toBe(0);
         expect(readFileSync(s.plist, 'utf8')).toBe(
             renderPlist({
                 label: 'io.chatic.dou.prod',
@@ -92,6 +102,7 @@ posix('service commands', () => {
         expect(s.calls).toEqual([
             [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
             [LAUNCHCTL, ['bootstrap', 'gui/501', s.plist]],
+            [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
         ]);
         expect(s.out).toEqual([JSON.stringify({ started: true, label: 'io.chatic.dou.prod', plist: s.plist })]);
     });
@@ -99,12 +110,37 @@ posix('service commands', () => {
     it('start boots out a loaded agent before bootstrapping again', async () => {
         const s = setup(new Set(['io.chatic.dou.prod']));
         roots.push(s.root);
-        await expect(startCommand(s.context(), s.host)).resolves.toBe(0);
+        await expect(startCommand(s.context(), s.host, engineOf(42))).resolves.toBe(0);
         expect(s.calls).toEqual([
             [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
             [LAUNCHCTL, ['bootout', 'gui/501/io.chatic.dou.prod']],
+            [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
             [LAUNCHCTL, ['bootstrap', 'gui/501', s.plist]],
+            [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
         ]);
+    });
+
+    it('start loads the new agent only once the old one is gone', async () => {
+        const s = setup();
+        roots.push(s.root);
+        let printsUntilGone = Infinity;
+        const exec: Exec = async (_file, [verb]) => {
+            if (verb === 'bootout') printsUntilGone = 2;
+            if (verb === 'print') {
+                const code = printsUntilGone > 0 ? 0 : 113;
+                printsUntilGone -= 1;
+                return { code, stdout: '', stderr: '' };
+            }
+            if (verb === 'bootstrap' && printsUntilGone >= 0) {
+                return { code: 5, stdout: '', stderr: 'Bootstrap failed: 5: Input/output error' };
+            }
+            return { code: 0, stdout: '', stderr: '' };
+        };
+        await expect(startCommand(s.context(), { ...s.host, exec }, async () => null)).resolves.toBe(0);
+        expect(s.err).toEqual([
+            'The background service is loaded but does not answer yet. See logs/cli.log in the profile.',
+        ]);
+        expect(JSON.parse(s.out[0] ?? '')).toMatchObject({ started: true, answering: false });
     });
 
     it('start replaces another agent that serves the same profile', async () => {
@@ -122,14 +158,57 @@ posix('service commands', () => {
                 logFile: '/l',
             })
         );
-        await expect(startCommand(s.context(), s.host)).resolves.toBe(0);
+        await expect(startCommand(s.context(), s.host, engineOf(42))).resolves.toBe(0);
         expect(existsSync(old)).toBe(false);
         expect(s.err).toEqual([`Replaced ${old}, which served the same profile.`]);
         expect(s.calls).toEqual([
             [LAUNCHCTL, ['bootout', 'gui/501/local.dou-prod-agent']],
+            [LAUNCHCTL, ['print', 'gui/501/local.dou-prod-agent']],
             [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
             [LAUNCHCTL, ['bootstrap', 'gui/501', s.plist]],
+            [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
         ]);
+    });
+
+    it('start changes no plist when a running agent does not stop in time', async () => {
+        const s = setup();
+        roots.push(s.root);
+        mkdirSync(s.agents, { recursive: true });
+        const old = join(s.agents, 'local.dou-prod-agent.plist');
+        const program = ['/x/dou'];
+        writeFileSync(
+            old,
+            renderPlist({ label: 'local.dou-prod-agent', program, profile: s.profile, stage: 'prod', logFile: '/l' })
+        );
+        const verbs: string[] = [];
+        const exec: Exec = async (_file, [verb = '']) => {
+            verbs.push(verb);
+            return { code: 0, stdout: '', stderr: '' };
+        };
+        await expect(startCommand(s.context(), { ...s.host, exec, unloadWaitMs: 0 })).resolves.toBe(1);
+        expect(s.err).toEqual([
+            'The running service local.dou-prod-agent did not stop in time. Run the same command again in a moment.',
+        ]);
+        expect(existsSync(old)).toBe(true);
+        expect(existsSync(s.plist)).toBe(false);
+        expect(verbs).not.toContain('bootstrap');
+    });
+
+    it.each([
+        [
+            'studio' as const,
+            'DoU Studio runs its own engine for this profile. Quit DoU Studio and the background service takes over by itself, then open Studio again.',
+        ],
+        [
+            'terminal' as const,
+            'Another dou (pid 7) serves this profile. The background service takes over by itself once that one stops.',
+        ],
+    ])('start says so when an engine of %s keeps the profile', async (owner, line) => {
+        const s = setup();
+        roots.push(s.root);
+        await expect(startCommand(s.context(), s.host, engineOf(7, owner))).resolves.toBe(1);
+        expect(s.err).toEqual([line]);
+        expect(s.out).toEqual([JSON.stringify({ started: false, label: 'io.chatic.dou.prod', plist: s.plist })]);
     });
 
     it('start refuses a translocated app and writes nothing', async () => {
@@ -188,7 +267,7 @@ posix('service commands', () => {
         await expect(stopCommand(s.context(), s.host)).resolves.toBe(0);
         expect(existsSync(join(s.profile, 'stopped'))).toBe(true);
         expect(s.err.at(-1)).toContain('profile_start');
-        await expect(startCommand(s.context(), s.host)).resolves.toBe(0);
+        await expect(startCommand(s.context(), s.host, engineOf(42))).resolves.toBe(0);
         expect(existsSync(join(s.profile, 'stopped'))).toBe(false);
     });
 
