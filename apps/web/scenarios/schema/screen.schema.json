@@ -31,6 +31,19 @@
                 },
                 "kind": { "enum": ["route", "overlay"] },
                 "route": { "type": "string", "pattern": "^/" },
+                "also_routes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["route", "reason"],
+                        "properties": {
+                            "route": { "type": "string", "pattern": "^/" },
+                            "reason": { "type": "string", "minLength": 10 }
+                        }
+                    }
+                },
                 "sources": {
                     "type": "array",
                     "minItems": 1,
@@ -40,7 +53,7 @@
                 "overlays": {
                     "type": "array",
                     "uniqueItems": true,
-                    "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+                    "items": { "type": "string", "pattern": "^([a-z][A-Za-z0-9]*\\.)?[a-z][a-z0-9-]*$" }
                 },
                 "docs": { "$ref": "#/definitions/repoPath" },
                 "not_applicable": {
@@ -58,7 +71,7 @@
             },
             "if": { "properties": { "kind": { "const": "route" } } },
             "then": { "required": ["route"] },
-            "else": { "not": { "required": ["route"] } }
+            "else": { "not": { "anyOf": [{ "required": ["route"] }, { "required": ["also_routes"] }] } }
         },
         "translated": {
             "type": "object",

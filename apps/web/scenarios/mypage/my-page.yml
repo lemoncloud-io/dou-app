@@ -6,6 +6,8 @@ screen:
         - apps/web/src/app/features/mypage/pages/MyPage.tsx
         - apps/web/src/app/features/mypage/components/MyPageAccountSections.tsx
         - apps/web/src/app/features/invite/components/GuestCloudSaveRow.tsx
+        - apps/web/src/app/features/invite/components/GuestCloudRowActions.tsx
+        - apps/web/src/app/features/invite/components/InfoHint.tsx
     docs: apps/web/docs/feature/mypage/README.md
     not_applicable:
         - { type: boundary, reason: The screen has no length or count limit. }

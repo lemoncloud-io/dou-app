@@ -20,6 +20,7 @@ screen:
         - subscription-required-dialog
         - room-removal-confirm
         - cloud-session-sheet
+        - permissions.permission-guide
     docs: apps/web/docs/feature/home/README.md
 scenarios:
     - id: web.home.home.open-room
