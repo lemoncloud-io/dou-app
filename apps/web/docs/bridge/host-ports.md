@@ -60,8 +60,8 @@ that moves one port to the page, or a host that does the work a third way, chang
   `onClosed`) are `null` in a browser. Read by `openExternalUrl`, the clipboard copies (the room files' link copy and the invite code card
   among them), the subscription pages' policy links, share intake
   (`bridge/shareIntake.ts`), sub web views (`bridge/subWebView.ts`), contact and SMS invites, invite
-  links, link previews and the licenses page's link. `subWebView.onClosed` is heard by the mini-app
-  launcher (`useMiniAppLauncher`, which answers the hub it opened) and the debug sub-view screen; in a
+  links, link previews and the licenses page's link. `subWebView.onClosed` is heard by the mini app
+  tab (`useMiniAppOpener`, which answers the hub it opened) and the debug sub-view screen; in a
   browser there is no close to hear, since the page opens in a tab.
 - **appShell** — `ownsWindow` and `reportsKeyboardHeight` (the keyboard in the attach panel), and the
   phone app's `haptics`, `preferences` (its own store: the theme and language sync, the preference

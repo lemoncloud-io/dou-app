@@ -8,13 +8,10 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import { Button } from '@chatic/design-system-components-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
-import { IN_APP_PAGES } from '../../../bridge/inAppPages';
-import { openSubWebView } from '../../../bridge/subWebView';
-import { resolveSubWebViewAppUrl } from '../../../bridge/subWebViewApps';
+import { DOU_MINI_APPS } from '../../../bridge/inAppPages';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ROUTES } from '../../../routes/paths';
 import { BottomNavSpacer } from '../../../ui/components/BottomNavSpacer';
-import { isDevBuild } from '../../../utils/buildEnv';
 import { MiniAppConsentDialog } from '../components/MiniAppConsentDialog';
 import { MiniAppEditSheet } from '../components/MiniAppEditSheet';
 import { MiniAppGridTile, MiniAppIconTile, type MiniAppShownCard } from '../components/MiniAppIconTile';
@@ -23,8 +20,6 @@ import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppOpener, type MiniAppOpenOutcome } from '../hooks/useMiniAppOpener';
 
 const ICON_URL_MAX = 2048;
-
-const DOU_PAGES = IN_APP_PAGES.filter(page => page.surface === 'miniApp');
 
 export const MiniAppGridPage = () => {
     const { t } = useTranslation();
@@ -66,16 +61,6 @@ export const MiniAppGridPage = () => {
             if (action === 'delete') void removeFromMenu(app);
         },
     });
-
-    const openDouPage = async (appId: string) => {
-        try {
-            const url = await resolveSubWebViewAppUrl({ appId, query: '' }, isDevBuild() ? 'dev' : 'prod');
-            if (!url) throw new Error(`No page for ${appId}`);
-            await openSubWebView({ url, appId });
-        } catch {
-            toast({ title: t('miniApps.openFailed'), variant: 'destructive' });
-        }
-    };
 
     const press = (app: DomainMiniApp, { name, icon }: MiniAppShownCard) => {
         const shownIcon = icon && icon.startsWith('https://') && icon.length <= ICON_URL_MAX ? icon : undefined;
@@ -141,13 +126,13 @@ export const MiniAppGridPage = () => {
                     aria-busy={miniApps.isLoading || undefined}
                     aria-label={miniApps.isLoading ? t('miniApps.state.loading') : t('miniApps.all')}
                 >
-                    {DOU_PAGES.map((page, index) => (
+                    {DOU_MINI_APPS.map((page, index) => (
                         <li key={page.appId} className={cn('min-w-0', ENTER)} style={enterDelay(index)}>
                             <MiniAppGridTile
                                 tileId={page.appId}
                                 name={t(page.titleKey)}
                                 badge="dou"
-                                onPress={() => void openDouPage(page.appId)}
+                                onPress={() => void opener.openDouMiniApp(page.appId)}
                             />
                         </li>
                     ))}
@@ -158,7 +143,7 @@ export const MiniAppGridPage = () => {
                             <li
                                 key={app.id}
                                 className={cn('min-w-0', ENTER)}
-                                style={enterDelay(DOU_PAGES.length + index)}
+                                style={enterDelay(DOU_MINI_APPS.length + index)}
                             >
                                 <MiniAppIconTile
                                     cloudId={cloudId}

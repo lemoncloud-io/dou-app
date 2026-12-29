@@ -347,8 +347,8 @@ query, through the main web, which resolves the id — see
 [../system/deeplink.md](../system/deeplink.md#sub-webview-page-links). The shell only checks the link's
 shape: which page an id is, it leaves to the web, so a page can move without its links changing.
 Where the app is not installed, the landing site offers the app and the store, never the page in a
-browser. A link opens any page the web resolves and the allowlist takes, whatever debug mode or the
-Lab says: the allowlist and the review are the gate, not where the link came from.
+browser. A link opens any page the web resolves and the allowlist takes, whatever debug mode
+says: the allowlist and the review are the gate, not where the link came from.
 
 ## A registered mini app's bar, and the loading and failure screens
 
@@ -612,8 +612,8 @@ an import the other way ties the main WebView to a screen it should only know th
 ## Checking it by hand
 
 Any page deployed on a subdomain of `apps-dev.chatic.io` (or `apps.chatic.io`) will do — nothing else
-opens. The game `https://dou-raise.apps.chatic.io/` is the page kept for trying it: the web's Lab
-page (Settings → Lab) lists it under Experiments for everyone, and a tap opens it. The debug screen's
+opens. The game `https://dou-raise.apps.chatic.io/` is the page kept for trying it: the web's
+mini app tab lists it for everyone (in the mini app home, or on the tab itself where it is a grid). The debug screen's
 URL field starts at its development host, `https://dou-raise.apps-dev.chatic.io/`, and takes any other
 page. The allowlist takes `apps-dev.chatic.io` in every build, so an unlocked store build opens a
 development page too. A page reaches

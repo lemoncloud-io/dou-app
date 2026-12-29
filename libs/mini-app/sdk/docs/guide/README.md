@@ -13,13 +13,13 @@ codes are in the package `README.md`; this guide does not repeat them.
 You need a computer, Node.js and an AI coding tool; a phone only to see the page in the app. Each line
 says how to tell it is ready.
 
-| What                       | What it is                                                                                                                                 | Ready when                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| A computer                 | macOS, Windows or Linux, and a terminal: Terminal on macOS, PowerShell or Windows Terminal on Windows                                      | You can type into the terminal window                                                        |
-| Node.js                    | The LTS version from nodejs.org, 20.19 or later; npm comes with it                                                                         | `node -v` prints v20.19 or later, and `npm -v` a version number                              |
-| An AI coding tool          | One that can read and edit the files of a project folder and run commands in it, such as Claude Code, Codex or Cursor; any of them will do | Opened in an empty folder and asked to run `node -v`, it tells you the result                |
-| A phone, optional          | The DoU app and a cloud you own, only to see the page in the app                                                                           | **My → Settings → Lab** shows in the app (see [Trying it in the app](#trying-it-in-the-app)) |
-| A server account, optional | Only if the page needs a server: [Do you need a server?](#do-you-need-a-server) helps decide                                               | —                                                                                            |
+| What                       | What it is                                                                                                                                 | Ready when                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| A computer                 | macOS, Windows or Linux, and a terminal: Terminal on macOS, PowerShell or Windows Terminal on Windows                                      | You can type into the terminal window                                                                               |
+| Node.js                    | The LTS version from nodejs.org, 20.19 or later; npm comes with it                                                                         | `node -v` prints v20.19 or later, and `npm -v` a version number                                                     |
+| An AI coding tool          | One that can read and edit the files of a project folder and run commands in it, such as Claude Code, Codex or Cursor; any of them will do | Opened in an empty folder and asked to run `node -v`, it tells you the result                                       |
+| A phone, optional          | The DoU app and a cloud you own, only to see the page in the app                                                                           | The app's **Mini apps** tab shows a **Manage mini apps** button (see [Trying it in the app](#trying-it-in-the-app)) |
+| A server account, optional | Only if the page needs a server: [Do you need a server?](#do-you-need-a-server) helps decide                                               | —                                                                                                                   |
 
 ### When you are stuck
 
@@ -360,7 +360,7 @@ DoU — whether you need one, what it must do, how the page calls it, and how to
 1. **Keep every secret on the server.** The page's bundle and every `VITE_*` variable can be read by
    anyone who opens the page.
 2. **Allow only the mini app's origin** (`https://<name>.apps.chatic.io`) and the tunnel you test through
-   in CORS, never `*`. A page opened from Lab as an outside page has the tunnel's address as its origin.
+   in CORS, never `*`. A page opened as an outside page has the tunnel's address as its origin.
 3. **Take the user key from the request header and keep data under it.** The key is not a sign-in.
 4. **Turn off a server you no longer use.** One left running can cost money.
 
@@ -402,7 +402,7 @@ Keep every call to the server in one file, `src/api.ts`; the rest of the page ca
 - **The server's address comes from `import.meta.env.VITE_API_URL`**, set in `.env.development` and
   `.env.production`.
 - **The user key is asked for once**, with `apps.getUserKey()`, and sent as the `X-User-Key` header.
-- **Where there is no key** — `NOT_IN_APP` in a browser, `NOT_SUPPORTED` in a page opened from Lab — a
+- **Where there is no key** — `NOT_IN_APP` in a browser, `NOT_SUPPORTED` in a page opened as an outside page — a
   fixed development key stands in, in development only.
 
 The paths and bodies are the server's own; this only shows the shape:
@@ -454,7 +454,7 @@ The manifest asks for `userKey`, so the page can call `apps.getUserKey()`.
 
 - **The proxy runs only under `npm run dev`; the built zip has none.** Before real users get the page,
   deploy the server and put its address in `.env.production`.
-- **Opened from Lab, `getUserKey` fails with `NOT_SUPPORTED`**, so the page sends the development key
+- **Opened as an outside page, `getUserKey` fails with `NOT_SUPPORTED`**, so the page sends the development key
   while you try it this way. The real key comes once the page is reviewed. This works only under
   `npm run dev` through the tunnel: a build on a static host is not in development, so there the page
   gets no key and cannot call the server.
@@ -480,13 +480,14 @@ your development server an https address and add it to a cloud you own as a mini
     export default defineConfig({ server: { allowedHosts: ['.trycloudflare.com'] } });
     ```
 
-2. In the DoU app on the phone, with a cloud you own selected, go to **My → Settings → Lab → Mini
-   apps** and tap **Add mini app**: a name, and that address (`https://…`, no port). The list is kept
-   on that phone only. Then tap **Open mini apps** and choose it on the mini app home. The first time,
+2. In the DoU app on the phone, with a cloud you own selected, open the **Mini apps** tab, tap **Manage
+   mini apps** and then **Add a mini app**: a name, and that address (`https://…`, no port). Everyone in
+   the cloud sees the list, so use a cloud of your own for trying things. Then go back to the tab and
+   tap the mini app. The first time,
    DoU asks before it hands the page your name, your id in the cloud, the cloud and the place you have
    open.
-3. The tunnel's address changes each time it starts: tap the mini app in the same list to edit its
-   address.
+3. The tunnel's address changes each time it starts: tap the mini app under **Manage mini
+   apps** to edit its address.
 
 A tunnel's address lasts as long as the tunnel. For one that stays, put a build on any static host
 with https (a preview deployment on Vercel, Netlify or the like) and add that address instead: it opens

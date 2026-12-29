@@ -40,7 +40,7 @@ features/miniapps/
 ## Behind a toggle
 
 Everything here sits behind `feature.miniApp.tab`: on in every build, production included. Turned off
-locally, a build is as it was before the tab — three tabs, no routes, and the Lab's mini app card.
+locally, a build is as it was before the tab — three tabs, no routes, and no way in to a mini app but a link.
 
 - **The tab.** `BottomNavigation` adds mini apps as the second tab (chat · mini apps · notifications ·
   MY), and `UnifiedLayout` adds `/miniapps` to the paths that show the nav. Both read the toggle; the
@@ -48,9 +48,6 @@ locally, a build is as it was before the tab — three tabs, no routes, and the 
 - **The routes.** `miniapps/*` is registered in `routes/PrivateRoutes.tsx` whatever the toggle says,
   and the routes read it themselves: with it off, any address under `/miniapps` goes home. Hiding only
   the tab would leave the screens one typed address away.
-- **The Lab card.** While the toggle is on, `LabPage` leaves the launcher out of its mini app card,
-  which keeps only DoU's own pages (Raise DoU, Closer Word, Sky 45). It reads the setting only; one
-  feature does not import another.
 - The toggle's `persist` is `session`: one turned off from the debug panel comes back at the next
   session.
 
@@ -69,15 +66,15 @@ uses.
   none, as there is no list to add to.
 - **All** is one three-column grid of tiles: an icon, a name, a badge.
     - DoU's own pages (Raise DoU, Closer Word, Sky 45) come first, badged **DoU**. They open by app id
-      the way the Lab's card opens them, and are drawn whatever the cloud — also while the list loads
-      or cannot be read. The list is `bridge/inAppPages.ts`, which the Lab reads too.
+      (`useMiniAppOpener`'s `openDouMiniApp`), and are drawn whatever the cloud — also while the list loads
+      or cannot be read. The list is `DOU_MINI_APPS` in `bridge/inAppPages.ts`.
     - Then the cloud's mini apps, **newest first**: the server answers in registration order and the
       grid reverses it.
     - A member sees the active ones and their own that are off or on hold; the owner sees every one. A
       tile that is not active is dimmed and carries its chip.
     - **Mine** marks a mini app whose `addedBy` is my id in this cloud. An answer that names nobody
       gets no badge.
-- **Pressing a tile** opens an active mini app at once, by the rules of [Opening](#opening--the-same-rules-as-the-lab-card).
+- **Pressing a tile** opens an active mini app at once, by the rules of [Opening](#opening).
   One of mine that is not active goes to the mini apps I registered; another member's cannot be
   pressed. There is no hub row; the hub's "add a mini app" answer, should one arrive, goes to
   registration.
@@ -128,9 +125,10 @@ longer in my list. The list under the first toggle sends none of this.
 
 - **The header** is the title, and for the cloud's owner a button (labelled "Manage mini apps") to the
   management screen.
-- **The hub row** opens DoU's hub for the cloud. The hub is handed the **active** mini apps only, as
-  each one's id, name and host — never an address, and never one its owner turned off or an admin
-  holds.
+- **The hub row** opens DoU's hub, on every cloud. The hub draws the mini apps it is handed, in that
+  order: DoU's own (`DOU_MINI_APPS`: Raise DoU, Closer Word, Sky 45), then the cloud's **active** ones,
+  each as an id, a name and a host — never an address, and never one its owner turned off or an admin
+  holds. A new page of DoU's own appears there once it is in that list; the hub needs no change.
 - **The list** is headed by the cloud's name and how many rows it shows. A member sees the active
   mini apps; the owner sees every one in the server's order, the ones members do not see marked
   **Off** (grey) or **On hold** (red) before the name, with a note that members do not see them.
@@ -140,8 +138,9 @@ longer in my list. The list under the first toggle sends none of this.
 - **States.** While the list loads, two placeholder rows; when it cannot be read, a line and **Try
   again**; an empty list says so differently to a member (the owner adds them) and to the owner (with
   **Add a mini app**, which opens the add sheet here).
-- **The Default Cloud** (Home) is the relay's, with no owner and no list: the tab shows a member's
-  empty list there, and asks the relay nothing.
+- **The Default Cloud** (Home) is the relay's, with no owner and no list: under the hub row the tab
+  shows a member's empty list, and asks the relay nothing. The hub opened there is told the cloud is
+  DoU Home and lists DoU's own mini apps alone.
 - The list query is keyed by the cloud (`[...cloudsKeys.detail(cloudId), 'miniApps']`) and re-read
   each time the tab opens (`staleTime: 0`), so a change made on another device shows on the next
   visit. A switch never shows the previous cloud's rows for a frame: their key is a different query,
@@ -179,23 +178,25 @@ Nothing is sent to the server, which keeps only the registered name, address and
 - **What it does not change.** The hub is still handed the registered names, the consent question and the
   management screen use them too, and pressing a row opens it exactly as before.
 
-## Opening — the same rules as the Lab card
+## Opening
 
-`useMiniAppOpener` keeps the Lab card's rules, copied here rather than shared: the card still runs in
-production, where its code is not to change. Both go when the tab opens in production and the card is
-deleted.
+`useMiniAppOpener` holds the rules for both shapes of the tab.
 
 - The trust tier is the shell's (`subWebViewTrustOf`), the page is opened with `openSubWebView`, and
-  its params are `buildMiniAppLaunchParams` — the hub gets `isOwner` and the active list, any other
+  its params are `buildMiniAppLaunchParams` — the hub gets `isOwner` and the list, any other
   page neither.
+- **DoU's own mini apps** open by app id with no params and no question, from a grid tile and from the
+  hub's result alike.
+- **The hub refuses params with a blank name.** For the hub alone, a person with no name yet is called
+  "DoU user" and an open place with no name is left out. Any other page gets what the session knows.
 - **A site DoU does not run** (`external`) is asked about the first time: "Open the '<name>' mini app?
   This mini app receives your name and your details in this cloud.", Cancel or Open. A yes is kept
-  per account and host under the Lab card's own key, `dou.miniAppConsent.<accountId>.<host>`, so a
-  site agreed to in either place is not asked about again, and another mini app on the same host is
-  not asked about at all.
+  per account and host under `dou.miniAppConsent.<accountId>.<host>`, so another mini app on the same
+  host is not asked about at all. The Lab's old mini app card wrote the same key, so a yes given there
+  still counts.
 - **The hub's result** counts only for the view this screen opened on it, and only while the same
-  cloud is open. `openMiniApp` is looked up among the active mini apps by id, so the hub can only
-  name one members may open. `openMiniAppLinkSettings` takes the owner to the management screen with
+  cloud is open. `openMiniApp` is looked up by id among DoU's own mini apps and then the active ones, so the
+  hub can only name one members may open. `openMiniAppLinkSettings` takes the owner to the management screen with
   the add sheet open (location state `{ add: true }`).
 - One open at a time; switching clouds drops a consent question still waiting, so agreeing cannot
   hand one cloud's site the next cloud's names.
@@ -250,7 +251,7 @@ deleted.
 ## The sheet
 
 Add or edit: the name, the address, and **Show to members**; editing adds **Delete mini app**, which
-removes at once, without asking (as the Lab does). A held mini app says at the top that an admin holds
+removes at once, without asking. A held mini app says at the top that an admin holds
 it, and its switch is locked. An edit sends only the fields that changed, and never a held mini app's
 switch.
 
@@ -274,14 +275,14 @@ still treat the cloud's owner as the one who manages the list, so an owner who i
 the cloud server can meet it on another person's mini app. Deleting still says "Couldn't delete the
 mini app" and the switch "Couldn't change it", whatever the reason.
 
-The copy says the list is seen by everyone in the cloud — never "kept on this phone", as the Lab's did.
+The copy says the list is seen by everyone in the cloud.
 
 ## Not here
 
 - The desktop web, which keeps the cloud's single mini app link (`fetchMiniAppUrl` / `saveMiniAppUrl`).
 - The native shell: the tab is web. It is not hidden by the shell's `subWebViewOpenScope`.
-- Removing the Lab card, its launcher, or the lists kept on phones (`dou.miniAppLinks.<cloudId>`):
-  this tab neither reads nor writes them, and they go when the tab opens in production.
+- The lists the Lab's old mini app card kept on phones (`dou.miniAppLinks.<cloudId>`): nothing reads,
+  moves or removes them.
 - Reordering and search.
 - What the icon grid's design also draws and the server cannot keep yet: a detail screen, favourites,
   uploaded images and descriptions, a private mini app, and paging past the cap of 10.
