@@ -551,7 +551,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'page_type',
             annotations: PAGE_INPUT,
-            description: `Type text into a text field of this profile's DoU page, as input events the app sees as typing. Without a target it types into the focused field, and fails with not_editable when no text field is focused. clear true replaces what is there; otherwise the text is added at the end. It does not press Enter; page_key does, and Enter in a composer sends the message as the person. Answers { typed, field, value }. ${PAGE_TARGET} ${STUDIO_PERMS}`,
+            description: `Type text into a text field of this profile's DoU page, as input events the app sees as typing. Without a target it types into the focused field, and fails with not_editable when no text field is focused. clear true replaces what is there, and with an empty text empties the field; otherwise the text is added at the end and must not be empty. It does not press Enter; page_key does, and Enter in a composer sends the message as the person. Answers { typed, field, value }. ${PAGE_TARGET} ${STUDIO_PERMS}`,
             inputSchema: object(
                 { ...targetProperties, text: { type: 'string' }, clear: { type: 'boolean' } },
                 { required: ['text'] }
@@ -560,11 +560,14 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
                 allow(true);
                 const input = asParams(params);
                 const { text, clear } = input;
-                if (typeof text !== 'string' || !text) {
-                    throw new AgentToolError('bad_params', 'text must be a non-empty string');
-                }
                 if (clear !== undefined && typeof clear !== 'boolean') {
                     throw new AgentToolError('bad_params', 'clear must be a boolean');
+                }
+                if (typeof text !== 'string' || (!text && !clear)) {
+                    throw new AgentToolError(
+                        'bad_params',
+                        'text must be a non-empty string, or empty with clear true to empty the field'
+                    );
                 }
                 return page('page.type', withTarget(input, false, clear === undefined ? { text } : { text, clear }));
             },

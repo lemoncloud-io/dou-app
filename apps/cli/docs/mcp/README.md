@@ -180,7 +180,7 @@ A local app that wants every event the engine sees subscribes on `mcp.sock` inst
 | `page_navigate`  | `page.navigate` (`path` required, starts with one `/`) — `{ path }`                                            | write                     |
 | `page_scroll`    | `page.scroll` (`by` or `to`, target optional) — `{ container, before, after }`                                 | write                     |
 | `page_click`     | `page.click` (target required) — `{ clicked, at }`                                                             | write                     |
-| `page_type`      | `page.type` (`text` required, `clear`, target optional) — `{ typed, field, value }`                            | write                     |
+| `page_type`      | `page.type` (`text` required, `''` only with `clear: true`; target optional) — `{ typed, field, value }`       | write                     |
 | `page_key`       | `page.key` (`key`: one character or a named key, `modifiers`, target optional)                                 | write                     |
 | `page_eval`      | `page.eval` (`script` required, `timeoutMs` 1 to 30000, default 5000) — `{ result }`, untrusted JSON           | write                     |
 
