@@ -316,7 +316,7 @@ export const HomePage = () => {
                 <DropdownMenuItem
                     disabled={!hasActivePlace}
                     onClick={() => selectedSiteId && navigate(ROUTES.place.settings(selectedSiteId))}
-                    className="cursor-pointer px-4 py-2 text-base font-semibold"
+                    className="cursor-pointer px-4 py-2 text-body font-semibold"
                 >
                     {t('homePage.menuPlaceSettings')}
                 </DropdownMenuItem>
@@ -324,7 +324,7 @@ export const HomePage = () => {
                     <DropdownMenuItem
                         disabled={placeInviteGate === 'disabled'}
                         onClick={() => selectedSiteId && navigate(ROUTES.invite.place(selectedSiteId))}
-                        className="cursor-pointer px-4 py-2 text-base font-semibold"
+                        className="cursor-pointer px-4 py-2 text-body font-semibold"
                     >
                         {t('homePage.menuPlaceInvite')}
                     </DropdownMenuItem>
@@ -346,7 +346,7 @@ export const HomePage = () => {
         ) : (
             <div role="status" className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-description">
                 <Loader2 aria-hidden className="size-7 animate-spin" />
-                <p className="text-sm">{t('homePage.loadingCloud')}</p>
+                <p className="text-footnote leading-5">{t('homePage.loadingCloud')}</p>
             </div>
         );
     const homeBanners = (
@@ -471,7 +471,7 @@ export const HomePage = () => {
                                     haptics.play('selection');
                                     requestFindMeSheet();
                                 }}
-                                className="flex w-full items-center gap-1 px-4 py-2.5 text-[13px] font-medium leading-[17px] tracking-[-0.26px] text-point-blue duration-200 animate-in fade-in-0 slide-in-from-top-1 active:opacity-70 motion-reduce:animate-none"
+                                className="flex w-full items-center gap-1 px-4 py-2.5 text-caption font-medium leading-[17px] tracking-[-0.26px] text-point-blue duration-200 animate-in fade-in-0 slide-in-from-top-1 active:opacity-70 motion-reduce:animate-none"
                             >
                                 {t('homePage.findMe', { count: findMeCount })}
                                 <IconChevronRight aria-hidden className="size-4" />

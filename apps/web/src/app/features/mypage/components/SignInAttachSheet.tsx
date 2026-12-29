@@ -89,12 +89,12 @@ export const SignInAttachSheet = ({
             }
         >
             <div className="flex flex-col gap-3 px-4 pt-2" data-testid={`sign-in-attach-${phase}`}>
-                {body && <p className="break-keep text-[14px] leading-[21px] text-description">{body}</p>}
+                {body && <p className="break-keep text-footnote leading-[21px] text-description">{body}</p>}
                 <p
                     className={
                         phase === 'done'
-                            ? 'break-keep text-[13px] leading-[19px] text-description'
-                            : 'break-keep text-[13px] font-medium leading-[19px] text-destructive'
+                            ? 'break-keep text-caption leading-[19px] text-description'
+                            : 'break-keep text-caption font-medium leading-[19px] text-destructive'
                     }
                 >
                     {note}
@@ -102,7 +102,7 @@ export const SignInAttachSheet = ({
                 {phase === 'blocked' && (
                     <p
                         role="note"
-                        className="break-keep rounded-[10px] bg-foreground px-3 py-2.5 text-[12px] leading-[18px] text-background"
+                        className="break-keep rounded-md bg-foreground px-3 py-2.5 text-tiny leading-[18px] text-background"
                     >
                         {t(k('blockedTip'))}
                     </p>

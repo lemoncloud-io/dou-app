@@ -69,7 +69,7 @@ export const VerificationCodeInput = ({ value, onChange, hasError = false }: Ver
                         onPaste={handlePaste}
                         autoFocus={isFocusTarget && index === 0}
                         className={cn(
-                            'flex h-[50px] w-[46px] items-center justify-center rounded-[10px] text-center text-[24px] font-bold outline-none transition-all',
+                            'flex h-[50px] w-[46px] items-center justify-center rounded-md text-center text-display font-bold outline-none transition-all',
                             hasError
                                 ? 'border-0 bg-destructive/10 text-destructive'
                                 : isFilled

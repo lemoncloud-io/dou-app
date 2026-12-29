@@ -16,12 +16,12 @@ export const AccountInfoPage = () => {
             <PageHeader title={t('mypage.accountInfo.title')} />
 
             <div className="flex flex-col gap-[18px] px-4 pt-4">
-                <div className="rounded-[18px] bg-card px-0.5 py-2 shadow-[0px_2px_12px_0px_rgba(0,0,0,0.08)] dark:border dark:border-border dark:shadow-none">
+                <div className="rounded-bubble bg-card px-0.5 py-2 shadow-float dark:border dark:border-border dark:shadow-none">
                     <button
                         onClick={() => navigate(ROUTES.mypage.account.edit)}
                         className="flex w-full items-center justify-between py-3 pl-4 pr-3"
                     >
-                        <span className="text-[15px] font-medium text-foreground">
+                        <span className="text-callout font-medium text-foreground">
                             {t('mypage.accountInfo.profileEdit')}
                         </span>
                         <ChevronRight size={18} className="text-muted-foreground" />

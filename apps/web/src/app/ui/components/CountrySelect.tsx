@@ -24,7 +24,7 @@ export const CountrySelect = ({ value, onChange, disabled = false }: CountrySele
                 onClick={() => setOpen(true)}
                 disabled={disabled}
                 aria-label={t('phoneInput.countrySheetTitle')}
-                className="flex items-center gap-1 text-[16px] font-medium text-foreground disabled:text-placeholder"
+                className="flex items-center gap-1 text-body font-medium text-foreground disabled:text-placeholder"
             >
                 {value ? (
                     <span>{dialCode ?? value}</span>

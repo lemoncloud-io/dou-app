@@ -46,12 +46,12 @@ export const PhoneVerifyScreen = (props: PhoneVerifyScreenProps) => {
 
                     <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto">
                         <div className="flex flex-col gap-4 px-4">
-                            <h2 className="whitespace-pre-line text-center text-[20px] font-bold leading-[27px] text-foreground">
+                            <h2 className="whitespace-pre-line text-center text-title font-bold leading-[27px] text-foreground">
                                 {context === 'invite-accept'
                                     ? t('phoneVerify.descriptionInviteAccept')
                                     : t('phoneVerify.descriptionInviteCreate')}
                             </h2>
-                            <p className="whitespace-pre-line text-center text-[14px] font-medium leading-[20px] text-description">
+                            <p className="whitespace-pre-line text-center text-footnote font-medium leading-[20px] text-description">
                                 {t('phoneVerify.privacyNote')}
                             </p>
                         </div>

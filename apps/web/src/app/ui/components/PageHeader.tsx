@@ -40,7 +40,7 @@ export const PageHeader = ({ title, onBack, rightAction, hideBack = false, safeA
                 </button>
             )}
 
-            <h1 className="text-[17px] font-semibold text-foreground truncate max-w-[60%]">{title || '\u200B'}</h1>
+            <h1 className="text-heading font-semibold text-foreground truncate max-w-[60%]">{title || '\u200B'}</h1>
 
             {rightAction && <div className="absolute right-4">{rightAction}</div>}
         </header>

@@ -30,13 +30,13 @@ export const InviteExpiryCard = ({ countdown }: InviteExpiryCardProps) => {
         <InviteCard className="w-auto gap-2 px-8 py-[18px]">
             <div className="flex items-center gap-1.5">
                 <IconClockSolid size={20} className="text-description" />
-                <Text as="p" className="text-[16px] font-semibold leading-[1.4] text-foreground">
+                <Text as="p" className="text-body font-semibold leading-[1.4] text-foreground">
                     {t('inviteAccept.expiry.label')}
                 </Text>
             </div>
             <Text
                 as="p"
-                className={`text-[14px] font-medium leading-[1.4] ${spent ? 'text-destructive' : 'text-label'}`}
+                className={`text-footnote font-medium leading-[1.4] ${spent ? 'text-destructive' : 'text-label'}`}
             >
                 {t('inviteAccept.expiry.remaining', { time: remaining })}
             </Text>

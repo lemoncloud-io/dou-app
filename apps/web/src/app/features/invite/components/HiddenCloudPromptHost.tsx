@@ -41,7 +41,7 @@ const HiddenCloudPromptBody = () => {
             closeLabel={t('common.close')}
         >
             <div className="flex flex-col gap-4 px-4 pb-6 pt-2" data-testid="hidden-cloud-sign-in">
-                <p className="break-keep text-[14px] leading-[1.45] text-description">
+                <p className="break-keep text-footnote leading-[1.45] text-description">
                     {t('guestCloud.hidden.signIn.description')}
                 </p>
                 <GuestSignInButtons

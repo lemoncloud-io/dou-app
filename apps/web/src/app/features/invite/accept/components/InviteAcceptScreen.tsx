@@ -49,7 +49,7 @@ export const InviteAcceptScreen = ({
 
     const heading = inviterName ? (
         <>
-            <span className="text-[24px] font-bold">{inviterName}</span>
+            <span className="text-display font-bold">{inviterName}</span>
             {t('inviteAccept.invitedBy')}
         </>
     ) : (
@@ -73,11 +73,11 @@ export const InviteAcceptScreen = ({
                     <div className="flex flex-col items-center gap-1 px-4 text-center">
                         <Text
                             as="h1"
-                            className="whitespace-pre-line break-keep [overflow-wrap:anywhere] text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-brand-ink dark:text-foreground"
+                            className="whitespace-pre-line break-keep [overflow-wrap:anywhere] text-title font-semibold leading-[1.35] tracking-[-0.1px] text-brand-ink dark:text-foreground"
                         >
                             {heading}
                         </Text>
-                        <Text className="break-keep text-[14px] font-medium leading-[1.45] text-label">
+                        <Text className="break-keep text-footnote font-medium leading-[1.45] text-label">
                             {t('inviteAccept.description')}
                         </Text>
                     </div>

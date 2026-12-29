@@ -37,7 +37,7 @@ export const PhoneVerifySheet = (props: PhoneVerifyShellProps) => {
             <div className="flex flex-col gap-8 pt-2">
                 <p
                     aria-hidden
-                    className="whitespace-pre-line px-4 text-[15px] font-semibold leading-[22px] text-foreground"
+                    className="whitespace-pre-line px-4 text-callout font-semibold leading-[22px] text-foreground"
                 >
                     {t('phoneVerify.sheetDescription')}
                 </p>

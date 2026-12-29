@@ -39,9 +39,9 @@ const CopyRow = ({ label, value }: { label: string; value: string }) => {
     };
     return (
         <div className="flex flex-col gap-1">
-            <span className="text-[12px] text-description">{label}</span>
+            <span className="text-tiny text-description">{label}</span>
             <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 select-all break-all font-mono text-[14px] text-foreground">{value}</span>
+                <span className="min-w-0 select-all break-all font-mono text-footnote text-foreground">{value}</span>
                 <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={handleCopy}>
                     {t('chat.settings.webhooks.copy')}
                 </Button>
@@ -83,7 +83,7 @@ export const IssueWebhookDialog = ({ open, onOpenChange, onIssue }: IssueWebhook
 
     return (
         <Dialog open={open} onOpenChange={next => !pending && onOpenChange(next)}>
-            <DialogContent closeLabel={t('chat.settings.close')} className="max-w-[340px] rounded-[12px]">
+            <DialogContent closeLabel={t('chat.settings.close')} className="max-w-[340px] rounded-lg">
                 {issued ? (
                     <div className="flex flex-col gap-4">
                         <DialogTitle>{t('chat.settings.webhooks.createdTitle')}</DialogTitle>
@@ -92,7 +92,7 @@ export const IssueWebhookDialog = ({ open, onOpenChange, onIssue }: IssueWebhook
                         {issued.location ? (
                             <CopyRow label={t('chat.settings.webhooks.endpointLabel')} value={issued.location} />
                         ) : (
-                            <p className="text-[12px] text-description">{t('chat.settings.webhooks.noEndpoint')}</p>
+                            <p className="text-tiny text-description">{t('chat.settings.webhooks.noEndpoint')}</p>
                         )}
                         <DialogFooter>
                             <Button type="button" onClick={() => onOpenChange(false)}>
@@ -105,9 +105,7 @@ export const IssueWebhookDialog = ({ open, onOpenChange, onIssue }: IssueWebhook
                         <DialogTitle>{t('chat.settings.webhooks.issueTitle')}</DialogTitle>
                         <DialogDescription className="sr-only">{t('chat.settings.webhooks.hint')}</DialogDescription>
                         <label className="flex flex-col gap-1">
-                            <span className="text-[12px] text-description">
-                                {t('chat.settings.webhooks.nameLabel')}
-                            </span>
+                            <span className="text-tiny text-description">{t('chat.settings.webhooks.nameLabel')}</span>
                             <Input
                                 value={name}
                                 onChange={e => setName(e.target.value)}
@@ -117,14 +115,14 @@ export const IssueWebhookDialog = ({ open, onOpenChange, onIssue }: IssueWebhook
                             />
                         </label>
                         <label className="flex flex-col gap-1">
-                            <span className="text-[12px] text-description">
+                            <span className="text-tiny text-description">
                                 {t('chat.settings.webhooks.expiryLabel')}
                             </span>
                             <select
                                 value={expiry}
                                 onChange={e => setExpiry(e.target.value as WebhookExpiryPresetId)}
                                 disabled={pending}
-                                className="h-10 rounded-md border border-input bg-background px-2 text-[14px]"
+                                className="h-10 rounded-md border border-input bg-background px-2 text-footnote"
                             >
                                 {WEBHOOK_EXPIRY_PRESETS.map(preset => (
                                     <option key={preset.id} value={preset.id}>

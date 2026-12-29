@@ -17,14 +17,14 @@ export const MiniAppCardRow = ({ app, onPress }: { app: DomainMiniApp; onPress: 
                     <MiniAppStatusChip status={app.status} />
                     <span
                         className={cn(
-                            'truncate text-[16px]',
+                            'truncate text-body',
                             app.status === 'active' ? 'text-foreground' : 'text-description'
                         )}
                     >
                         {app.name}
                     </span>
                 </span>
-                <span className="truncate text-[13px] text-description">{hostOf(app.url)}</span>
+                <span className="truncate text-caption text-description">{hostOf(app.url)}</span>
             </span>
         </button>
     );

@@ -5,7 +5,7 @@ export interface ChannelEmptyStateProps {
     onOpenPlaceInfo?: () => void;
 }
 
-const LINE = 'text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-description';
+const LINE = 'text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-description';
 
 export const ChannelEmptyState = ({ variant, onOpenPlaceInfo }: ChannelEmptyStateProps) => {
     const { t } = useTranslation();
@@ -22,7 +22,7 @@ export const ChannelEmptyState = ({ variant, onOpenPlaceInfo }: ChannelEmptyStat
                     <button
                         type="button"
                         onClick={onOpenPlaceInfo}
-                        className="text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground underline underline-offset-2 transition-opacity active:opacity-60"
+                        className="text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground underline underline-offset-2 transition-opacity active:opacity-60"
                     >
                         {t('channelList.emptyInvitedPlaceInfo')}
                     </button>

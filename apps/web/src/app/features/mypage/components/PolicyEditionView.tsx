@@ -9,11 +9,11 @@ import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpace
 const SectionBody = ({ section, level }: { section: runtime.data.PolicyTextSection; level: number }) => (
     <div>
         {level === 0 ? (
-            <h2 className="mb-3 text-lg font-semibold text-foreground">{section.title}</h2>
+            <h2 className="mb-3 text-heading leading-7 font-semibold text-foreground">{section.title}</h2>
         ) : (
-            <h3 className="mb-2 text-base font-semibold text-foreground">{section.title}</h3>
+            <h3 className="mb-2 text-body font-semibold text-foreground">{section.title}</h3>
         )}
-        <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+        <div className="space-y-2 text-footnote leading-relaxed text-muted-foreground">
             {section.content.split('\n').map((para, i) => (
                 <p key={i}>{para}</p>
             ))}
@@ -49,7 +49,7 @@ export const PolicyEditionView = ({
                 <div className="mx-auto max-w-reading">
                     {data ? (
                         <>
-                            <p className="mb-6 text-right text-sm text-muted-foreground">
+                            <p className="mb-6 text-right text-footnote leading-5 text-muted-foreground">
                                 {t('mypage.policy.effectiveDate')}: {data.effectiveDate}
                             </p>
                             <div className="space-y-8">
@@ -59,12 +59,14 @@ export const PolicyEditionView = ({
                             </div>
                         </>
                     ) : isPending ? (
-                        <p role="status" className="py-12 text-center text-sm text-muted-foreground">
+                        <p role="status" className="py-12 text-center text-footnote leading-5 text-muted-foreground">
                             {t('common.loading')}
                         </p>
                     ) : (
                         <div role="alert" className="flex flex-col items-center gap-4 py-12 text-center">
-                            <p className="text-sm text-muted-foreground">{t('mypage.policy.loadFailed')}</p>
+                            <p className="text-footnote leading-5 text-muted-foreground">
+                                {t('mypage.policy.loadFailed')}
+                            </p>
                             <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
                                 {t('mypage.policy.retry')}
                             </Button>

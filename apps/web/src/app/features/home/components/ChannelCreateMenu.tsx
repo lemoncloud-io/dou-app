@@ -58,7 +58,7 @@ export const ChannelCreateMenu = ({
                 {showOneOnOneCreate && (
                     <DropdownMenuItem
                         onClick={onCreateOneOnOne}
-                        className="cursor-pointer whitespace-nowrap rounded-[10px] px-3 py-2.5 text-[14px] font-medium leading-4 tracking-[-0.14px]"
+                        className="cursor-pointer whitespace-nowrap rounded-md px-3 py-2.5 text-footnote font-medium leading-4 tracking-[-0.14px]"
                     >
                         {t('channelList.createDirect')}
                     </DropdownMenuItem>
@@ -66,7 +66,7 @@ export const ChannelCreateMenu = ({
                 {showGroupCreate && (
                     <DropdownMenuItem
                         onClick={onCreateGroup}
-                        className="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 text-[14px] font-medium leading-4 tracking-[-0.14px]"
+                        className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2.5 text-footnote font-medium leading-4 tracking-[-0.14px]"
                     >
                         <span className="whitespace-nowrap">{t('channelList.createGroup')}</span>
                         {!isPro && <SubscriptionBadge tier="pro" size="xs" />}

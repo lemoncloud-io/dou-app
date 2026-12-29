@@ -7,11 +7,11 @@ interface OnboardingContentProps {
 export const OnboardingContent = ({ step }: OnboardingContentProps) => {
     return (
         <div className="mx-auto flex h-full w-full max-w-reading flex-col px-6 pt-4">
-            <h1 className="mb-2 text-[24px] font-bold leading-[1.3] tracking-[-0.02em] text-foreground">
+            <h1 className="mb-2 text-display font-bold leading-[1.3] tracking-[-0.02em] text-foreground">
                 {step.title}
             </h1>
 
-            <p className="mb-6 whitespace-pre-line text-[15px] leading-[1.5] tracking-[-0.01em] text-muted-foreground">
+            <p className="mb-6 whitespace-pre-line text-callout leading-[1.5] tracking-[-0.01em] text-muted-foreground">
                 {step.description}
             </p>
 

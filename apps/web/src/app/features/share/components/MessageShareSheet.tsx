@@ -109,12 +109,12 @@ export const MessageShareSheet = ({
                 onOpenChange={close}
                 title={t('share.message.title')}
                 subtitle={
-                    <span className="inline-flex max-w-full items-center rounded-full bg-muted px-2 py-0.5 text-[12px] text-foreground">
+                    <span className="inline-flex max-w-full items-center rounded-full bg-muted px-2 py-0.5 text-tiny text-foreground">
                         <span className="truncate">{cloudName}</span>
                     </span>
                 }
                 trailing={
-                    <span className="shrink-0 text-[14px] font-medium tabular-nums text-description">
+                    <span className="shrink-0 text-footnote font-medium tabular-nums text-description">
                         {t('share.count', { count: selected.length, max: SHARE_DESTINATION_MAX })}
                     </span>
                 }
@@ -130,7 +130,7 @@ export const MessageShareSheet = ({
                         onSend={() => void share({ destinations: selected, note })}
                         attachments={
                             plan.leftOut > 0 ? (
-                                <p className="text-[13px] text-description">
+                                <p className="text-caption text-description">
                                     {t('share.message.leftOut', { count: plan.leftOut })}
                                 </p>
                             ) : undefined
@@ -140,7 +140,7 @@ export const MessageShareSheet = ({
             >
                 {message && (
                     <figure className="mx-4 mb-2 mt-1 flex flex-col gap-1.5 rounded-2xl bg-secondary px-4 py-3">
-                        <figcaption className="flex min-w-0 items-center gap-1.5 text-[13px] text-description">
+                        <figcaption className="flex min-w-0 items-center gap-1.5 text-caption text-description">
                             <span className="truncate font-medium text-foreground">
                                 {authorName || message.ownerName}
                             </span>
@@ -154,7 +154,7 @@ export const MessageShareSheet = ({
                             )}
                         </figcaption>
                         {text && (
-                            <p className="line-clamp-4 whitespace-pre-wrap break-words text-[15px] text-foreground">
+                            <p className="line-clamp-4 whitespace-pre-wrap break-words text-callout text-foreground">
                                 {text}
                             </p>
                         )}
@@ -168,7 +168,7 @@ export const MessageShareSheet = ({
                                         className="size-12 rounded-lg object-cover"
                                     />
                                 ))}
-                                <span className="text-[13px] text-description">
+                                <span className="text-caption text-description">
                                     {t('share.message.attachments', { count: plan.accepted.length })}
                                 </span>
                             </div>

@@ -36,19 +36,19 @@ interface InputFieldProps {
 
 const InputField = ({ label, value, onChange, placeholder, maxLength, type = 'text' }: InputFieldProps) => (
     <div className="flex flex-col gap-2">
-        <label className="text-[14px] font-semibold leading-[1.286] tracking-[0.005em] text-muted-foreground">
+        <label className="text-footnote font-semibold leading-[1.286] tracking-[0.005em] text-muted-foreground">
             {label}
         </label>
-        <div className="flex items-center rounded-[10px] border border-border bg-background px-3 py-3">
+        <div className="flex items-center rounded-md border border-border bg-background px-3 py-3">
             <input
                 aria-label={label}
                 value={value}
                 onChange={e => onChange(e.target.value.slice(0, maxLength))}
                 placeholder={placeholder}
                 type={type}
-                className="flex-1 text-[16px] font-normal leading-[1.45] tracking-[-0.015em] text-foreground placeholder:text-muted-foreground outline-none bg-transparent"
+                className="flex-1 text-body font-normal leading-[1.45] tracking-[-0.015em] text-foreground placeholder:text-muted-foreground outline-none bg-transparent"
             />
-            <span className="text-[13px] font-medium tracking-[0.019em] text-muted-foreground opacity-74 shrink-0">
+            <span className="text-caption font-medium tracking-[0.019em] text-muted-foreground opacity-74 shrink-0">
                 {value.length}/{maxLength}
             </span>
         </div>
@@ -133,12 +133,12 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent
                 side="bottom"
-                className="rounded-t-[20px] p-0 border-0 bg-background max-h-[85dvh] flex flex-col"
+                className="rounded-t-panel p-0 border-0 bg-background max-h-[85dvh] flex flex-col"
                 hideClose
                 style={{ transform: 'translateY(calc(-1 * var(--keyboard-height, 0px)))' }}
             >
                 <div className="shrink-0 flex items-center justify-between px-4 py-[14px]">
-                    <span className="text-[16px] font-medium leading-[1.5] tracking-[-0.02em] text-foreground">
+                    <span className="text-body font-medium leading-[1.5] tracking-[-0.02em] text-foreground">
                         {t('addFriend.title')}
                     </span>
                     <IconButton
@@ -153,10 +153,10 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
                 <div className="flex-1 overflow-y-auto overscroll-none">
                     <div className="flex flex-col gap-[26px] px-4">
                         <div className="flex flex-col gap-[2px]">
-                            <span className="text-[20px] font-semibold leading-[1.35] tracking-[-0.025em] text-foreground">
+                            <span className="text-title font-semibold leading-[1.35] tracking-[-0.025em] text-foreground">
                                 {heading?.[0] ?? t('addFriend.subtitle1')}
                             </span>
-                            <span className="text-[20px] font-semibold leading-[1.35] tracking-[-0.025em] text-foreground">
+                            <span className="text-title font-semibold leading-[1.35] tracking-[-0.025em] text-foreground">
                                 {heading?.[1] ?? t('addFriend.subtitle2')}
                             </span>
                         </div>
@@ -170,11 +170,11 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
                         />
 
                         <div className="flex flex-col gap-2">
-                            <label className="text-[14px] font-semibold leading-[1.286] tracking-[0.005em] text-muted-foreground">
+                            <label className="text-footnote font-semibold leading-[1.286] tracking-[0.005em] text-muted-foreground">
                                 {t('addFriend.phoneLabel')}
                             </label>
                             <div
-                                className={`flex items-center gap-3 rounded-[10px] border bg-background px-3 py-3 ${phoneError ? 'border-destructive' : 'border-border'}`}
+                                className={`flex items-center gap-3 rounded-md border bg-background px-3 py-3 ${phoneError ? 'border-destructive' : 'border-border'}`}
                             >
                                 <CountrySelect value={country} onChange={handleCountryChange} />
                                 <input
@@ -183,10 +183,10 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
                                     onChange={e => handlePhoneChange(e.target.value)}
                                     placeholder={t('addFriend.phonePlaceholder')}
                                     type="tel"
-                                    className="min-w-0 flex-1 text-[16px] font-normal leading-[1.45] tracking-[-0.015em] text-foreground placeholder:text-muted-foreground outline-none bg-transparent"
+                                    className="min-w-0 flex-1 text-body font-normal leading-[1.45] tracking-[-0.015em] text-foreground placeholder:text-muted-foreground outline-none bg-transparent"
                                 />
                             </div>
-                            {phoneError && <span className="text-[12px] text-destructive">{phoneError}</span>}
+                            {phoneError && <span className="text-tiny text-destructive">{phoneError}</span>}
                         </div>
                     </div>
                 </div>
@@ -196,7 +196,7 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
                         <button
                             onClick={handleShare}
                             disabled={isDisabled}
-                            className="w-full rounded-full py-3 text-[16px] font-semibold leading-[1.375] tracking-[0.005em] text-center transition-colors
+                            className="w-full rounded-full py-3 text-body font-semibold leading-[1.375] tracking-[0.005em] text-center transition-colors
                                 disabled:bg-muted disabled:text-muted-foreground
                                 enabled:bg-primary enabled:text-primary-foreground"
                         >

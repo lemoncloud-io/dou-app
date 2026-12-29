@@ -62,14 +62,14 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                     <h1 className="text-[22px] font-bold leading-[1.35] tracking-[0.11px]">
                         {t(`${translationPrefix}.passwordTitle`)}
                     </h1>
-                    <p className="mt-[6px] text-[16px] font-medium leading-[1.45] tracking-[-0.24px] text-description">
+                    <p className="mt-[6px] text-body font-medium leading-[1.45] tracking-[-0.24px] text-description">
                         {t(`${translationPrefix}.passwordDescription`)}
                     </p>
                 </div>
 
                 <div className="flex flex-col gap-5">
                     <div className="flex flex-col gap-2">
-                        <label className="text-[14px] font-semibold text-label">
+                        <label className="text-footnote font-semibold text-label">
                             {t(`${translationPrefix}.passwordLabel`)}
                         </label>
                         <div className="relative">
@@ -79,7 +79,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                                 value={password}
                                 onChange={e => setPassword(e.target.value)}
                                 placeholder={t(`${translationPrefix}.passwordPlaceholder`)}
-                                className="w-full rounded-[10px] border border-input-border bg-surface p-3 px-4 pr-11 text-[16px] text-foreground outline-none transition-colors placeholder:text-placeholder focus:border-[1.5px] focus:border-focus-border"
+                                className="w-full rounded-md border border-input-border bg-surface p-3 px-4 pr-11 text-body text-foreground outline-none transition-colors placeholder:text-placeholder focus:border-[1.5px] focus:border-focus-border"
                             />
                             <button
                                 type="button"
@@ -93,7 +93,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                     </div>
 
                     <div className="flex flex-col gap-2">
-                        <label className="text-[14px] font-semibold text-label">
+                        <label className="text-footnote font-semibold text-label">
                             {t(`${translationPrefix}.confirmPasswordLabel`)}
                         </label>
                         <div className="relative">
@@ -105,7 +105,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                                 onBlur={() => setTouched(true)}
                                 placeholder={t(`${translationPrefix}.confirmPasswordPlaceholder`)}
                                 className={cn(
-                                    'w-full rounded-[10px] border bg-surface p-3 px-4 pr-11 text-[16px] text-foreground outline-none transition-colors placeholder:text-placeholder',
+                                    'w-full rounded-md border bg-surface p-3 px-4 pr-11 text-body text-foreground outline-none transition-colors placeholder:text-placeholder',
                                     showMismatch
                                         ? 'border-[1.5px] border-destructive'
                                         : 'border-input-border focus:border-[1.5px] focus:border-focus-border'
@@ -121,7 +121,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                             </button>
                         </div>
                         {showMismatch && (
-                            <p className="pl-[2px] text-[12px] text-destructive">
+                            <p className="pl-[2px] text-tiny text-destructive">
                                 {t(`${translationPrefix}.passwordMismatch`)}
                             </p>
                         )}

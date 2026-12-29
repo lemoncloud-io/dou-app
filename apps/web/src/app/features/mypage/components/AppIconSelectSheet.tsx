@@ -50,7 +50,7 @@ export const AppIconSelectSheet = ({
         <Sheet open={isOpen} onOpenChange={open => !open && !isPending && onClose()}>
             <SheetContent side="bottom" className="rounded-t-2xl p-0 pb-safe-bottom" hideClose>
                 <div className="flex min-h-[48px] items-center justify-between border-b border-border px-4 py-3">
-                    <SheetTitle className="text-lg font-semibold text-foreground">
+                    <SheetTitle className="text-heading leading-7 font-semibold text-foreground">
                         {t('mypage.appIcon.title')}
                     </SheetTitle>
                     <button aria-label={t('common.close')} onClick={onClose} disabled={isPending} className="p-1">
@@ -109,7 +109,7 @@ export const AppIconSelectSheet = ({
                                             <Sparkles size={18} />
                                         )}
                                     </div>
-                                    <span className="text-[15px] font-medium text-foreground">{label}</span>
+                                    <span className="text-callout font-medium text-foreground">{label}</span>
                                 </div>
                                 {isCurrent && <Check size={20} className="text-primary" />}
                             </button>

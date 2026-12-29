@@ -26,14 +26,14 @@ export const PhoneVerifyBanner = ({ onClose }: PhoneVerifyBannerProps) => {
                 <button
                     type="button"
                     onClick={handleGoToSocialLogin}
-                    className="flex w-full items-center gap-2.5 rounded-[10px] bg-secondary px-4 py-3 text-left"
+                    className="flex w-full items-center gap-2.5 rounded-md bg-secondary px-4 py-3 text-left"
                 >
                     <UserRound className="size-5 shrink-0 text-main-accent" />
                     <div className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-[14px] font-semibold leading-[1.4] text-foreground">
+                        <span className="text-footnote font-semibold leading-[1.4] text-foreground">
                             {t('phoneVerify.socialFirstTitle')}
                         </span>
-                        <span className="text-[12px] font-medium leading-[1.4] text-description">
+                        <span className="text-tiny font-medium leading-[1.4] text-description">
                             {t('phoneVerify.socialFirstDescription')}
                         </span>
                     </div>

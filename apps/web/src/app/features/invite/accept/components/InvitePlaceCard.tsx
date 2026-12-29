@@ -20,7 +20,7 @@ export const InvitePlaceCard = ({ name, intro, thumbnail }: InvitePlaceCardProps
             {name && (
                 <Text
                     as="p"
-                    className="break-keep [overflow-wrap:anywhere] text-[16px] font-semibold leading-[1.4] text-foreground"
+                    className="break-keep [overflow-wrap:anywhere] text-body font-semibold leading-[1.4] text-foreground"
                 >
                     {name}
                 </Text>
@@ -28,7 +28,7 @@ export const InvitePlaceCard = ({ name, intro, thumbnail }: InvitePlaceCardProps
             {intro && (
                 <Text
                     as="p"
-                    className="break-keep [overflow-wrap:anywhere] text-[14px] font-medium leading-[1.4] text-label"
+                    className="break-keep [overflow-wrap:anywhere] text-footnote font-medium leading-[1.4] text-label"
                 >
                     {intro}
                 </Text>

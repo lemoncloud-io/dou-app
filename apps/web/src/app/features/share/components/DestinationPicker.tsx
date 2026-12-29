@@ -57,7 +57,7 @@ const PickedChips = ({
     return (
         <div
             ref={listRef}
-            className="mt-3 flex gap-2 overflow-x-auto rounded-[8px] bg-secondary px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-3 flex gap-2 overflow-x-auto rounded-sm bg-secondary px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
             {items.map(item => (
                 <div
@@ -78,7 +78,7 @@ const PickedChips = ({
                             className="absolute -right-1 -top-1 border border-background bg-control-idle/90 transition-transform active:scale-90"
                         />
                     </div>
-                    <span className="w-full truncate text-center text-[13px] font-medium leading-[18px] text-foreground">
+                    <span className="w-full truncate text-center text-caption font-medium leading-[18px] text-foreground">
                         {item.title}
                     </span>
                 </div>
@@ -172,7 +172,7 @@ export const DestinationPicker = ({
                                 <span className="sr-only">{t('share.loadingDestinations')}</span>
                             </div>
                         ) : (
-                            <p className="text-center text-[16px] text-description">
+                            <p className="text-center text-body text-description">
                                 {query.trim() ? t('share.noResults') : t('share.noDestinations')}
                             </p>
                         )}

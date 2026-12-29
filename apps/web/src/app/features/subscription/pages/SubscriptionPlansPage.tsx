@@ -100,7 +100,7 @@ export const SubscriptionPlansPage = () => {
                 <div className="flex flex-col gap-6 pb-6 pt-2">
                     {hasCurrent && (
                         <section className="flex flex-col gap-2">
-                            <h2 className="px-4 py-2 text-[16px] font-semibold text-foreground">
+                            <h2 className="px-4 py-2 text-body font-semibold text-foreground">
                                 {t('mypage.subscription.currentPlan')}
                             </h2>
                             <div className="px-4">
@@ -116,21 +116,21 @@ export const SubscriptionPlansPage = () => {
 
                     <section className="flex flex-col gap-3 px-4">
                         <div className="flex flex-col gap-1 py-2">
-                            <h2 className="text-[16px] font-semibold text-foreground">
+                            <h2 className="text-body font-semibold text-foreground">
                                 {t('mypage.subscription.picker.productsTitle')}
                             </h2>
-                            <p className="whitespace-pre-line text-[14px] leading-[1.45] text-description">
+                            <p className="whitespace-pre-line text-footnote leading-[1.45] text-description">
                                 {t('mypage.subscription.picker.intro')}
                             </p>
                         </div>
                         {isLoading ? (
                             <div className="flex flex-col gap-3">
                                 {Array.from({ length: 3 }).map((_, i) => (
-                                    <div key={i} className="h-[97px] animate-pulse rounded-[16px] bg-muted" />
+                                    <div key={i} className="h-[97px] animate-pulse rounded-2xl bg-muted" />
                                 ))}
                             </div>
                         ) : options.length === 0 ? (
-                            <span className="py-6 text-center text-[15px] text-muted-foreground">
+                            <span className="py-6 text-center text-callout text-muted-foreground">
                                 {sellsInStore
                                     ? t('mypage.subscription.noProducts')
                                     : t('mypage.subscription.mobileOnly')}

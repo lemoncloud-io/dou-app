@@ -68,13 +68,15 @@ export const CountrySelectSheet = ({ open, onOpenChange, value, onSelect }: Coun
                         >
                             <span
                                 className={cn(
-                                    'min-w-0 flex-1 truncate text-[16px] font-medium text-foreground',
+                                    'min-w-0 flex-1 truncate text-body font-medium text-foreground',
                                     value === option.code && 'text-point-blue'
                                 )}
                             >
                                 {option.name}
                             </span>
-                            <span className="shrink-0 text-[15px] font-medium text-description">{option.dialCode}</span>
+                            <span className="shrink-0 text-callout font-medium text-description">
+                                {option.dialCode}
+                            </span>
                             {value === option.code && (
                                 <IconCheck className="size-[18px] shrink-0 text-point-blue" strokeWidth={2.5} />
                             )}
@@ -85,7 +87,7 @@ export const CountrySelectSheet = ({ open, onOpenChange, value, onSelect }: Coun
 
             {open && filtered.length === 0 && (
                 <div className="flex flex-col pb-2">
-                    <p className="px-4 py-10 text-center text-[14px] text-description">{t('phoneInput.noResults')}</p>
+                    <p className="px-4 py-10 text-center text-footnote text-description">{t('phoneInput.noResults')}</p>
                 </div>
             )}
         </BottomSheet>

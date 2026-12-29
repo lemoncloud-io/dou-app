@@ -57,7 +57,7 @@ export const MiniAppManagePage = () => {
                     }
                 >
                     {miniApps.isError ? (
-                        <p className="px-4 py-3 text-[14px] text-description">{t('miniApps.state.loadFailed')}</p>
+                        <p className="px-4 py-3 text-footnote text-description">{t('miniApps.state.loadFailed')}</p>
                     ) : (
                         apps.map(app => (
                             <ManageRow
@@ -77,13 +77,13 @@ export const MiniAppManagePage = () => {
                             onClick={() => editor.edit('new')}
                             className="flex min-h-14 w-full items-center gap-2 px-4 text-left active:bg-muted/50"
                         >
-                            <span className="flex-1 text-[16px] text-foreground">{t('miniApps.add')}</span>
+                            <span className="flex-1 text-body text-foreground">{t('miniApps.add')}</span>
                             <IconChevronRight className="size-[18px] text-description" />
                         </button>
                     </MenuCard>
                 )}
 
-                <p className="mx-1.5 text-[13px] leading-[1.5] text-description">{t('miniApps.manageNote')}</p>
+                <p className="mx-1.5 text-caption leading-[1.5] text-description">{t('miniApps.manageNote')}</p>
             </div>
             <SafeAreaBottomSpacer />
 
@@ -136,9 +136,9 @@ const ManageRow = ({
             >
                 <span className="flex min-w-0 items-center gap-1.5">
                     <MiniAppStatusChip status={app.status} />
-                    <span className="truncate text-[16px] text-foreground">{app.name}</span>
+                    <span className="truncate text-body text-foreground">{app.name}</span>
                 </span>
-                <span className="truncate text-[13px] text-description">{hostOf(app.url)}</span>
+                <span className="truncate text-caption text-description">{hostOf(app.url)}</span>
             </button>
             <Switch
                 checked={held ? false : (sending ?? app.enabled)}

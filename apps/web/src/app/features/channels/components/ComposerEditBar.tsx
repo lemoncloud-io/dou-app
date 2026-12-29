@@ -40,11 +40,11 @@ export const ComposerEditBar = ({ edit, inputRef }: ComposerEditBarProps) => {
         >
             <Pencil aria-hidden size={16} className="shrink-0 text-main-accent" />
             <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[12px] font-semibold text-main-accent">{t('chat.room.editMessage')}</span>
+                <span className="text-tiny font-semibold text-main-accent">{t('chat.room.editMessage')}</span>
                 <span
                     aria-live="polite"
                     className={cn(
-                        'flex min-w-0 items-center gap-1.5 text-[12px]',
+                        'flex min-w-0 items-center gap-1.5 text-tiny',
                         status === 'failed' ? 'text-destructive' : 'text-muted-foreground'
                     )}
                 >

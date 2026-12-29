@@ -16,7 +16,7 @@ const KindTooltip = ({ kind, trigger }: { kind: CloudKind; trigger: ReactElement
             <PopoverTrigger asChild>{trigger}</PopoverTrigger>
             <PopoverContent
                 data-testid="cloud-kind-tooltip"
-                className="max-w-[280px] break-keep border-0 bg-foreground text-[13px] leading-[1.45] text-background"
+                className="max-w-[280px] break-keep border-0 bg-foreground text-caption leading-[1.45] text-background"
                 sideOffset={4}
                 collisionPadding={16}
             >
@@ -45,7 +45,7 @@ export const CloudKindTag = ({ kind, className }: { kind: CloudKind; className?:
                     data-testid={`cloud-kind-tag-${kind}`}
                     onClick={event => event.stopPropagation()}
                     className={cn(
-                        'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-[6px] py-[3px] pl-2 pr-1 text-[12px] font-medium leading-4',
+                        'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-[6px] py-[3px] pl-2 pr-1 text-tiny font-medium leading-4',
                         CLOUD_KINDS[kind].tagClass,
                         className
                     )}

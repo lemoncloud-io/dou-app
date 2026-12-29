@@ -102,7 +102,7 @@ const MiniAppForm = ({ existing, onClose, onSubmit, onRemove }: { existing: Doma
             {held && (
                 <p
                     role="note"
-                    className="rounded-[12px] bg-destructive/10 px-3.5 py-3 text-[14px] leading-[1.5] text-destructive"
+                    className="rounded-lg bg-destructive/10 px-3.5 py-3 text-footnote leading-[1.5] text-destructive"
                 >
                     {t('miniApps.sheet.heldNotice')}
                 </p>
@@ -134,10 +134,10 @@ const MiniAppForm = ({ existing, onClose, onSubmit, onRemove }: { existing: Doma
             />
             <div className="flex min-h-[52px] items-center gap-3">
                 <span className="flex flex-1 flex-col gap-0.5">
-                    <span className={held ? 'text-[16px] text-description' : 'text-[16px] text-foreground'}>
+                    <span className={held ? 'text-body text-description' : 'text-body text-foreground'}>
                         {t('miniApps.sheet.visible')}
                     </span>
-                    <span className="text-[13px] text-description">{t(visibleHint)}</span>
+                    <span className="text-caption text-description">{t(visibleHint)}</span>
                 </span>
                 <Switch
                     checked={held ? false : enabled}

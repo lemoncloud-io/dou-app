@@ -133,7 +133,7 @@ export const MyPage = () => {
 
                     {pairingEnabled && sessionScope === 'device' && isPairedSession && (
                         <p
-                            className="px-1 text-[13px] leading-[1.5] text-description"
+                            className="px-1 text-caption leading-[1.5] text-description"
                             data-testid="mypage-secondary-device"
                         >
                             {t('pairing.secondary.notice')}
