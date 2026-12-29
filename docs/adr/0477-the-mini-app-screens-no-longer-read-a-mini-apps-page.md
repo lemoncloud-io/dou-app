@@ -1,4 +1,4 @@
-# ADR-0476: The mini app screens no longer read a mini app's page
+# ADR-0477: The mini app screens no longer read a mini app's page
 
 > Status: Accepted · Decided: 2026-12-29 · Implemented: `feat/mini-app-screens-without-meta`
 > · Supersedes: [ADR-0442](./0442-the-mini-app-tab-shows-a-card-read-from-each-mini-apps-meta-tags.md)

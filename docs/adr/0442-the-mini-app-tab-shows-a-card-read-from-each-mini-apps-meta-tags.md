@@ -1,6 +1,6 @@
 # ADR-0442: The mini app tab shows a card read from each mini app's meta tags
 
-> Status: Superseded by [ADR-0476](./0476-the-mini-app-screens-no-longer-read-a-mini-apps-page.md) · Decided: 2026-12-21 · Implemented: `feat/mini-app-meta-card`
+> Status: Superseded by [ADR-0477](./0477-the-mini-app-screens-no-longer-read-a-mini-apps-page.md) · Decided: 2026-12-21 · Implemented: `feat/mini-app-meta-card`
 > · Scope: `libs/mini-app/host` (`fetchMiniAppMeta`, `miniAppCardOf`, `checkMiniAppIcon`), the web's mini app
 > tab (`apps/web/src/app/features/miniapps`)
 > · Follows: [ADR-0434](./0434-the-shells-read-a-mini-apps-meta-tags-before-its-manifest.md)

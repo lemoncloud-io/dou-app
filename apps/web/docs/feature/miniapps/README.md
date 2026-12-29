@@ -78,7 +78,7 @@ uses.
   pressed. There is no hub row; the hub's "add a mini app" answer, should one arrive, goes to
   registration.
 - A tile is the registered name over the first character of it. The mini app's page is not read
-  ([ADR-0476](../../../../../docs/adr/0476-the-mini-app-screens-no-longer-read-a-mini-apps-page.md)).
+  ([ADR-0477](../../../../../docs/adr/0477-the-mini-app-screens-no-longer-read-a-mini-apps-page.md)).
 
 ### Registering — `/miniapps/register`
 
