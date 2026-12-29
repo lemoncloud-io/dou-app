@@ -80,6 +80,7 @@ scenarios:
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the shell's engine says who registered a mini app, as DoU Studio 0.9.0 and later do with their own engine
       steps:
           - actor: owner
             do: open the registration screen
@@ -137,6 +138,7 @@ scenarios:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
           - member is signed in and the cloud they were invited to is the open cloud
           - member has registered no mini apps
+          - the shell's engine says who registered a mini app, as DoU Studio 0.9.0 and later do with their own engine
       steps:
           - actor: owner
             do: open the registration screen
@@ -196,6 +198,7 @@ scenarios:
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the shell's engine says who registered a mini app, as DoU Studio 0.9.0 and later do with their own engine
       steps:
           - actor: owner
             do: open the registration screen
@@ -268,6 +271,7 @@ scenarios:
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the shell's engine says who registered a mini app, as DoU Studio 0.9.0 and later do with their own engine
       steps:
           - actor: owner
             do: open the registration screen
@@ -551,6 +555,7 @@ scenarios:
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the shell's engine says who registered a mini app, as DoU Studio 0.9.0 and later do with their own engine
       steps:
           - actor: owner
             do: open the registration screen
@@ -618,6 +623,7 @@ scenarios:
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the shell's engine says who registered a mini app, as DoU Studio 0.9.0 and later do with their own engine
       steps:
           - actor: owner
             do: open the registration screen
@@ -816,6 +822,7 @@ scenarios:
       seed: base
       given:
           - owner is signed in and their cloud, which has no mini apps, is the open cloud
+          - the shell's engine says who registered a mini app, as DoU Studio 0.9.0 and later do with their own engine
       steps:
           - actor: owner
             do: open the registration screen

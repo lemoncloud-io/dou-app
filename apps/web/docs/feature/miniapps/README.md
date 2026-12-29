@@ -113,6 +113,17 @@ A row opens the edit sheet: the name, the link disabled with a note that it cann
 registering, and **Show to members**. A save sends only what changed, never the link and never a held
 mini app's switch. **Delete mini app** asks first, naming it. A server refusal to delete says who may.
 
+**The runtime that holds the session decides whether anything is listed.** The server names the registrant as
+`uid`, and that runtime reads it into `addedBy`. In a browser, and in a phone app launch where the page owns the
+session, it is this page's own. Elsewhere it ships with the shell, and one built before the field was read drops it:
+
+- **DoU Studio** before 0.9.0, or any Studio attached to a separately started `dou` (0.5.0 and earlier drop it).
+- **The phone app** before 0.34.0, when [its own runtime holds the session](../../../../mobile/docs/runtime/README.md#who-owns-the-session).
+
+There the registrant too sees an empty list, no **Mine** badge, none of their own off or held mini apps in the
+tab (the cloud's owner still sees every one), and no edit or delete in the running mini app's menu, however new
+the web is. The web does not guess an owner for such an answer; updating that shell or `dou` brings the list back.
+
 ### The menu over a running mini app
 
 Pressing a tile sends the shell the card's name, the icon once it has been read and checked, and `mine`
