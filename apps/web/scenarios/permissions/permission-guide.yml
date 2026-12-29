@@ -1,0 +1,219 @@
+screen:
+    id: web.permissions.permission-guide
+    kind: overlay
+    sources:
+        - apps/web/src/app/features/permissions/components/PermissionGuideScreen.tsx
+        - apps/web/src/app/features/permissions/components/PermissionGuideHost.tsx
+        - apps/web/src/app/features/permissions/components/PermissionArtwork.tsx
+        - apps/web/src/app/features/permissions/components/PermissionResumeRunner.tsx
+        - apps/web/src/app/features/permissions/hooks/useNotificationReason.ts
+        - apps/web/src/app/features/permissions/lib/permissionGate.ts
+        - apps/web/src/app/features/permissions/lib/permissionMemory.ts
+    docs: apps/web/docs/feature/permissions/README.md
+    not_applicable:
+        - type: empty
+          reason: The guide has fixed wording for each permission.
+        - type: error
+          reason: The guide calls no server; a refusal is its normal case.
+        - type: boundary
+          reason: The guide has no input and no list that grows.
+        - type: offline
+          reason: The guide makes no server call.
+        - type: multi
+          reason: "The permissions belong to this phone; no other person's action reaches the guide."
+scenarios:
+    - id: web.permissions.permission-guide.home-reason-then-prompt
+      title: 'Home explains notifications once before the phone asks, and its one button leads to the prompt'
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can answer the phone prompt. This variant has no close button.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - onboarding is complete and notifications were never asked for
+      steps:
+          - actor: owner
+            do: open the home screen and wait for the reason screen
+            path: /
+          - actor: owner
+            do: press continue and allow in the phone prompt
+            target: { role: button, name: 't:permissions.actions.continue' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.notifications.firstTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: bottom-tab-chat }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/device-permissions.spec.ts
+
+    - id: web.permissions.permission-guide.granted-in-settings-closes
+      title: Turning the permission on in the settings says so and closes the guide
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can change the phone settings. The guide holds the good news for 600 ms and then slides away.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in the Android app'
+          - the camera guide is open over the app permissions screen after the last refusal
+      steps:
+          - actor: owner
+            do: 'press open settings, allow the camera and come back to the app'
+            target: { role: button, name: 't:permissions.actions.openSettings' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.camera.granted' }
+            assert: { visible: true }
+            within_ms: 2000
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: heading, name: 't:permissions.page.title' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.permissions.permission-guide.still-off-stays
+      title: Coming back from the settings with nothing changed leaves the guide as it was
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can see the settings app.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in the Android app'
+          - the camera guide is open over the app permissions screen after the last refusal
+      steps:
+          - actor: owner
+            do: press open settings and come back without changing anything
+            target: { role: button, name: 't:permissions.actions.openSettings' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:permissions.actions.openSettings' }
+            assert: { visible: true }
+
+    - id: web.permissions.permission-guide.later-closes
+      title: Later closes the guide and leaves the permission off
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, to open the guide from this screen. The close button at the top does the same.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in the Android app'
+          - the camera guide is open over the app permissions screen after the last refusal
+      steps:
+          - actor: owner
+            do: press later
+            target: { role: button, name: 't:permissions.alternatives.later' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:permissions.page.title' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.status.off' }
+            assert: { visible: true }
+
+    - id: web.permissions.permission-guide.leaves-with-its-screen
+      title: The guide closes when the screen that opened it goes away
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a real push to press while the guide is open.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - 'owner is signed in, in the Android app'
+          - the camera guide is open over the app permissions screen after the last refusal
+      steps:
+          - actor: owner
+            do: press a notification that opens a room
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+
+    - id: web.permissions.permission-guide.reason-once-a-launch
+      title: After a refusal the notification reason does not come back when home is opened again
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can answer the phone prompt. The screen shows once a launch; a refusal is also kept on the device, so it does not come back in a later launch either. The refusal must be one the phone can ask about again, or the guide turns to the settings instead of closing.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - onboarding is complete and notifications were never asked for
+      steps:
+          - actor: owner
+            do: open the home screen and wait for the reason screen
+            path: /
+          - actor: owner
+            do: press continue and refuse in the phone prompt
+            target: { role: button, name: 't:permissions.actions.continue' }
+          - actor: owner
+            do: open the MY tab
+            target: { testid: bottom-tab-my }
+          - actor: owner
+            do: go back to the home tab
+            target: { testid: bottom-tab-chat }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.notifications.firstTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.permissions.permission-guide.restart-says-on
+      title: An iPhone restarted by the settings change says the permission is on and opens nothing else
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, on an iPhone and on a tool that can change its settings. The app returns to the room the guide was opened in.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - 'owner is signed in, in the iPhone app'
+          - the camera guide is open in a room and its open settings button was pressed
+      steps:
+          - actor: owner
+            do: 'allow the camera in the settings, which ends the app, and start the app again within ten minutes'
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.camera.granted' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: composer-input }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/device-permissions.spec.ts

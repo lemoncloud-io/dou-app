@@ -2,6 +2,9 @@ screen:
     id: web.place.detail
     kind: route
     route: /place/:placeId/settings/detail
+    also_routes:
+        - route: /place/:placeId
+          reason: The short address draws the same PlaceDetailPage; two-routes-same-screen checks it.
     sources:
         - apps/web/src/app/features/place/pages/PlaceDetailPage.tsx
         - apps/web/src/app/features/place/hooks/usePlaceOwnerProfile.ts

@@ -109,6 +109,18 @@ function expectedScreenId(relativeFile) {
     return `web.${parts[0]}.${parts[1].replace(/\.ya?ml$/, '')}`;
 }
 
+const routeKey = route => route.replace(/:[^/]+/g, ':').replace(/(.)\/+$/, '$1');
+
+function checkRoutes(screen) {
+    const errors = [];
+    const seen = new Set(screen.route ? [routeKey(screen.route)] : []);
+    for (const { route } of screen.also_routes ?? []) {
+        if (seen.has(routeKey(route))) errors.push(`screen.also_routes: "${route}" is already a route of this screen`);
+        seen.add(routeKey(route));
+    }
+    return errors;
+}
+
 function checkStrings(doc, catalogs) {
     const errors = [];
     eachString(doc, (value, trail) => {
@@ -238,6 +250,7 @@ function checkScreenFile({ relativeFile, text, validate, catalogs, repoRoot }) {
         errors.push(`screen.id "${doc.screen.id}" does not match its path (expected "${expected}")`);
     }
     errors.push(...checkScenarios(doc), ...checkCaseTypes(doc), ...checkPaths(doc, repoRoot));
+    errors.push(...checkRoutes(doc.screen));
     errors.push(...checkStrings(doc, catalogs));
     return { doc, errors };
 }
@@ -249,13 +262,17 @@ function checkBook({ repoRoot = DEFAULT_REPO_ROOT, scenariosDir, schemaPath } = 
     const catalogs = loadCatalogs(repoRoot);
     const files = listScreenFiles(dir);
     const problems = [];
+    const screens = [];
+    const unreadable = [];
     const statuses = {};
     const screenIds = new Map();
     let scenarios = 0;
     for (const relativeFile of files) {
         const text = fs.readFileSync(path.join(dir, relativeFile), 'utf8');
         const { doc, errors } = checkScreenFile({ relativeFile, text, validate, catalogs, repoRoot });
-        if (doc) {
+        if (!doc) unreadable.push(relativeFile);
+        else {
+            screens.push({ file: relativeFile, doc });
             if (screenIds.has(doc.screen.id)) {
                 errors.push(`screen.id "${doc.screen.id}" is also in ${screenIds.get(doc.screen.id)}`);
             }
@@ -268,7 +285,7 @@ function checkBook({ repoRoot = DEFAULT_REPO_ROOT, scenariosDir, schemaPath } = 
         }
         for (const message of errors) problems.push({ file: relativeFile, message });
     }
-    return { files, scenarios, statuses, problems };
+    return { files, screens, unreadable, scenarios, statuses, problems };
 }
 
 function main() {
@@ -289,4 +306,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { CASE_TYPES, checkBook, expectedScreenId };
+module.exports = { CASE_TYPES, DEFAULT_REPO_ROOT, checkBook, expectedScreenId, routeKey };

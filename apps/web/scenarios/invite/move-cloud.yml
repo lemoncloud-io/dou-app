@@ -5,6 +5,7 @@ screen:
     sources:
         - apps/web/src/app/features/invite/pages/CloudMoveSignInPage.tsx
         - apps/web/src/app/features/invite/components/GuestSignInButtons.tsx
+        - apps/web/src/app/features/invite/components/InfoHint.tsx
         - apps/web/src/app/features/invite/components/HomeCloudMoveCard.tsx
         - apps/web/src/app/features/invite/components/GuestCloudSaveRunner.tsx
     docs: apps/web/docs/feature/invite/cloud-invite-and-save.md

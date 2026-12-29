@@ -5,7 +5,8 @@ Every screen of `apps/web` gets one YAML file that lists its cases. An agent run
 A scenario is not a script — `do` says what to achieve, `target` is a hint for finding the element.
 
 ```sh
-npx nx run web:scenario-check   # schema, ids, case types, i18n keys, paths (its tests run in web:test)
+npx nx run web:scenario-check      # schema, ids, case types, i18n keys, paths (its tests run in web:test)
+npx nx run web:scenario-coverage   # every route and page of the code has a screen file
 ```
 
 ## Layout
@@ -18,15 +19,47 @@ npx nx run web:scenario-check   # schema, ids, case types, i18n keys, paths (its
 
 ## Screen fields
 
-| Field            | Rule                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `id`             | `web.<feature>.<screen>`                                                                 |
-| `kind`           | `route` or `overlay` (dialog, sheet, menu, full-screen mode)                             |
-| `route`          | The path pattern; required for `route`, absent for `overlay`                             |
-| `sources`        | Files that draw the screen; a change to one of them puts the screen's scenarios in scope |
-| `overlays`       | Overlay screens opened from here, by their `<screen>` name                               |
-| `docs`           | The module doc that explains the screen                                                  |
-| `not_applicable` | `[{ type, reason }]` — case types that do not apply here, each with the reason           |
+| Field            | Rule                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `id`             | `web.<feature>.<screen>`                                                                    |
+| `kind`           | `route` or `overlay` (dialog, sheet, menu, full-screen mode)                                |
+| `route`          | The path pattern; required for `route`, absent for `overlay`                                |
+| `also_routes`    | `[{ route, reason }]` — other addresses this screen answers for, each with the reason       |
+| `sources`        | Files that draw the screen; a change to one of them puts the screen's scenarios in scope    |
+| `overlays`       | Overlay screens opened from here: `<screen>` in the same feature, else `<feature>.<screen>` |
+| `docs`           | The module doc that explains the screen                                                     |
+| `not_applicable` | `[{ type, reason }]` — case types that do not apply here, each with the reason              |
+
+## Coverage
+
+`coverage.js` compares the book with the code. The routes come from `ROUTES` in `routes/paths.ts` and from the route
+arrays and `<Route>` elements under `src/app`, read as syntax; the pages are the files named `*Page.tsx`. Nobody keeps
+a list of screens. It fails (`ERROR`) on:
+
+- a declared route that no `screen.route` or `also_routes` claims — parameter names and query strings do not matter,
+- a page file in no `screen.sources`,
+- a case type with neither a scenario nor a `not_applicable` reason,
+- an `overlays` entry that names no overlay file,
+- a route it finds but cannot read (a computed path, a spread it cannot follow, a mount with no `<Route>` elements).
+
+When a screen serves a second address, or a declared address has no screen of its own, claim it in `also_routes` of the
+screen that answers for it, with the reason. A redirect whose behaviour is worth checking gets its own file instead,
+as `help/topic-link.yml` does. A wildcard that only redirects needs neither; one that draws a page does.
+An address the book claims and the code does not declare is a `NOTE`.
+
+**Overlays are only searched for.** A `.tsx` file named like a dialog, sheet, menu, popover, drawer or viewer, or one
+that renders such an element, that is in no `sources` is printed as a `CANDIDATE` and does not fail the check. The book
+is the reference for overlays: the search cannot see one built from other parts, nor one drawn inside a file that some
+screen already lists.
+
+| Flag                 | Prints                                                                     |
+| -------------------- | -------------------------------------------------------------------------- |
+| `--table`            | The screen x case-type table too: a count, `n/a`, or `-` for an empty cell |
+| `--changed <file>..` | Only the screens whose `sources` hold one of the files; nothing is checked |
+
+```sh
+git diff --name-only origin/develop | xargs node apps/web/scenarios/coverage.js --changed   # tracked files only
+```
 
 ## Case types
 

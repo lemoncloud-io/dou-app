@@ -1,0 +1,651 @@
+screen:
+    id: web.place.profile-edit
+    kind: route
+    route: /place/:placeId/settings/profile/edit
+    sources:
+        - apps/web/src/app/features/place/pages/PlaceProfileEditPage.tsx
+        - apps/web/src/app/features/place/components/WorkEmailField.tsx
+        - apps/web/src/app/features/place/components/WorkEmailLoadError.tsx
+        - apps/web/src/app/ui/components/PlaceProfileForm.tsx
+        - apps/web/src/app/ui/components/EditScreen.tsx
+        - apps/web/src/app/hooks/usePlaceProfileAbsent.ts
+        - apps/web/src/app/hooks/useSetMyPlaceProfile.ts
+        - libs/runtime/react/src/data/hooks/useMyWorkEmail.ts
+    docs: apps/web/docs/feature/place/README.md
+    not_applicable:
+        - type: permission
+          reason: "The form is the same for every role and always edits the signed-in person's own profile, which web.place.profile.own-profile-only checks."
+scenarios:
+    - id: web.place.profile-edit.save-work-email
+      title: A work email saved on its own shows on my profile and leaves the nickname alone
+      type: happy
+      priority: P0
+      status: ready
+      note: 'This assumes the local backend answers the work email calls; where a server has none, the field is absent. Editing the nickname and the photo is in web.place.profile, which was written before this file.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - owner has no work email in this cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: type a work email
+            target: { label: 't:workEmail.fieldLabel' }
+            input: 'w${run}@example.test'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:placeProfileEdit.successToast' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: heading, name: 't:placeProfileEdit.header' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 'w${run}@example.test' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:workEmail.fieldLabel' }
+            assert: { count: 0 }
+      cleanup:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: 'clear the work email, or stop here if it is already empty'
+            target: { label: 't:workEmail.fieldLabel' }
+            input: ''
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      e2e:
+          - apps/web-e2e/src/specs/profile-work-email.spec.ts
+
+    - id: web.place.profile-edit.delete-work-email
+      title: Clearing the work email and saving deletes it
+      type: happy
+      priority: P1
+      status: ready
+      note: 'This assumes the local backend answers the work email calls; where a server has none, the field is absent.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: type a work email
+            target: { label: 't:workEmail.fieldLabel' }
+            input: 'w${run}@example.test'
+          - actor: owner
+            do: save and wait for my profile
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: open the edit screen again
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: press the clear button of the work email
+            target: { role: button, name: 't:workEmail.clear' }
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 'w${run}@example.test' }
+            assert: { count: 0 }
+            within_ms: 10000
+          - actor: owner
+            target: { text: 't:workEmail.register' }
+            assert: { visible: true }
+            within_ms: 10000
+      e2e:
+          - apps/web-e2e/src/specs/profile-work-email.spec.ts
+
+    - id: web.place.profile-edit.no-work-email-empty-field
+      title: Without a work email the field is empty and done is off
+      type: empty
+      priority: P1
+      status: ready
+      note: 'This assumes the local backend answers the work email calls; where a server has none, the field is absent.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - owner has no work email in this cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the edit screen of my profile by address
+            path: /place/:placeId/settings/profile/edit
+      expect:
+          - actor: owner
+            target: { label: 't:workEmail.fieldLabel' }
+            assert: { value: '' }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: false }
+          - actor: owner
+            target: { role: button, name: 't:workEmail.clear' }
+            assert: { count: 0 }
+
+    - id: web.place.profile-edit.malformed-email-refused
+      title: A malformed work email keeps done off and says so once the field is left
+      type: error
+      priority: P1
+      status: ready
+      note: 'This assumes the local backend answers the work email calls; where a server has none, the field is absent.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the edit screen of my profile by address
+            path: /place/:placeId/settings/profile/edit
+          - actor: owner
+            do: type a work email with no domain
+            target: { label: 't:workEmail.fieldLabel' }
+            input: 'w${run}'
+          - actor: owner
+            do: move to the nickname field
+            target: { label: 't:placeProfileEdit.nameLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:workEmail.invalid' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+
+    - id: web.place.profile-edit.email-save-failed
+      title: A work email that fails to save says it was the email and keeps the form open
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: 'The work email goes over the chat connection, which the Studio offline switch does not cut, and nothing in the UI can make the server refuse it.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the server refuses the work email
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the edit screen of my profile by address
+            path: /place/:placeId/settings/profile/edit
+          - actor: owner
+            do: type a work email
+            target: { label: 't:workEmail.fieldLabel' }
+            input: 'w${run}@example.test'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:placeProfileEdit.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:workEmail.saveError' }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: owner
+            target: { label: 't:workEmail.fieldLabel' }
+            assert: { value: 'w${run}@example.test' }
+
+    - id: web.place.profile-edit.email-over-254-refused
+      title: A work email over 254 characters keeps done off
+      type: boundary
+      priority: P2
+      status: ready
+      note: 'This assumes the local backend answers the work email calls; where a server has none, the field is absent. The nickname limit is web.place.profile.nick-length-hint.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the edit screen of my profile by address
+            path: /place/:placeId/settings/profile/edit
+          - actor: owner
+            do: type a work email of 255 characters
+            target: { label: 't:workEmail.fieldLabel' }
+            input: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.test'
+          - actor: owner
+            do: move to the nickname field
+            target: { label: 't:placeProfileEdit.nameLabel' }
+      expect:
+          - actor: owner
+            target: { text: 't:workEmail.invalid' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: false }
+      cleanup:
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+
+    - id: web.place.profile-edit.email-read-failed-retry
+      title: 'When the work email cannot be read the form says so, offers a retry and stays editable'
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: 'The work email goes over the chat connection, which the Studio offline switch does not cut, and nothing in the UI can make the server refuse it.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - the chat connection is down for longer than eight seconds
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the edit screen of my profile by address
+            path: /place/:placeId/settings/profile/edit
+      expect:
+          - actor: owner
+            target: { text: 't:workEmail.loadError' }
+            assert: { visible: true }
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 't:workEmail.retry' }
+            assert: { visible: true }
+          - actor: owner
+            target: { label: 't:workEmail.fieldLabel' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { visible: true }
+
+    - id: web.place.profile-edit.changed-on-other-device
+      title: My nickname is changed on another device while this form is open
+      type: multi
+      priority: P2
+      status: undefined
+      note: The form keeps the nickname it opened with and the later save wins without a word; no policy says whether it should show or protect the other change.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - owner has the edit screen open here and saves another nickname on a second device
+      steps:
+          - actor: owner
+            do: change the nickname on the screen that was open and save
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+
+    - id: web.place.profile-edit.open-by-address
+      title: The address opens the form with nothing to save yet
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - owner has a profile in this place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the edit screen of my profile by address
+            path: /place/:placeId/settings/profile/edit
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:workEmail.editTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:placeProfileEdit.done' }
+            assert: { enabled: false }
+
+    - id: web.place.profile-edit.add-row-opens-form
+      title: Adding a work email from my profile opens this form at the work email
+      type: navigation
+      priority: P1
+      status: ready
+      note: 'This assumes the local backend answers the work email calls; where a server has none, the field is absent. The field also takes the focus, which no assertion can check.'
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+          - owner has no work email in this cloud
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press the add a work email row
+            target: { text: 't:workEmail.register' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:workEmail.editTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:workEmail.fieldLabel' }
+            assert: { visible: true }
+            within_ms: 10000
+      e2e:
+          - apps/web-e2e/src/specs/profile-work-email.spec.ts
+
+    - id: web.place.profile-edit.back-unchanged
+      title: Back without a change returns to my profile with no question
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit and wait for the form
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:placeProfileEdit.header' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeProfileEdit.exitTitle' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { count: 0 }
+
+    - id: web.place.profile-edit.keep-editing
+      title: Choosing to keep setting up closes the question and keeps what was typed
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the edit screen of my profile by address
+            path: /place/:placeId/settings/profile/edit
+          - actor: owner
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: choose to keep setting up
+            target: { role: button, name: 't:placeProfileEdit.exitContinue' }
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeProfileEdit.exitTitle' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { value: 'n${run}' }
+      cleanup:
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+
+    - id: web.place.profile-edit.phone-back-asks
+      title: The back of the phone asks before an edit is lost
+      type: navigation
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: "Checking this needs the browser's back action, which the page tools do not offer."
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: open the edit screen of my profile by address
+            path: /place/:placeId/settings/profile/edit
+          - actor: owner
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'n${run}'
+          - actor: owner
+            do: go back once in the browser history
+      expect:
+          - actor: owner
+            target: { role: alertdialog, name: 't:placeProfileEdit.exitTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+      cleanup:
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+
+    - id: web.place.profile-edit.unsaved-not-kept
+      title: An unsaved edit is gone when the form is opened again
+      type: restore
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner is signed in and the seeded place is the active place
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the profile menu in the home header
+            target: { role: button, name: 't:homePage.profile' }
+          - actor: owner
+            do: choose place settings
+            target: { role: menuitem, name: 't:homePage.menuPlaceSettings' }
+          - actor: owner
+            do: press the my profile row
+            target: { role: button, name: 't:placeSettings.myProfile' }
+          - actor: owner
+            do: press edit on the profile screen
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: replace the nickname
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 's${run}'
+          - actor: owner
+            do: save and wait for my profile
+            target: { role: button, name: 't:placeProfileEdit.done' }
+          - actor: owner
+            do: open the edit screen again
+            target: { role: button, name: 't:workEmail.edit' }
+          - actor: owner
+            do: replace the nickname without saving
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            input: 'u${run}'
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: leave without saving
+            target: { role: button, name: 't:placeProfileEdit.exitLeave' }
+          - actor: owner
+            do: open the edit screen once more
+            target: { role: button, name: 't:workEmail.edit' }
+      expect:
+          - actor: owner
+            target: { label: 't:placeProfileEdit.nameLabel' }
+            assert: { value: 's${run}' }
+            within_ms: 10000
+
+    - id: web.place.profile-edit.cloud-switch-drops-email
+      title: A cloud switched under the open form drops the typed work email
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'The switch has to come from outside the page while the form is open, which the Studio tools cannot do; the second cloud is assumed to hold no work email.'
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and has two clouds
+          - the edit screen is open with a work email typed and not saved
+      steps:
+          - actor: owner
+            do: switch to the other cloud while the form is open
+      expect:
+          - actor: owner
+            target: { label: 't:workEmail.fieldLabel' }
+            assert: { value: '' }
+            within_ms: 10000
