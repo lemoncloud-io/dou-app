@@ -79,6 +79,10 @@ the shared `useLeaveLogin`.
   frosted bar is `sticky`: left in the flow it would scroll away with the notch strip, and rows would pass
   the status bar unblurred. The same pages pass `headerSafeArea={false}` where they use `PageHeader` (see
   [chrome-and-focus-notes.md](../../shell/chrome-and-focus-notes.md)).
+- Settings keeps its scroll offset, so coming back from a page it opened lands on the row that was pressed
+  ([scroll-and-back.md](../../shell/scroll-and-back.md)). Entering it from the hub starts at the top: the saved
+  offset outlives a trip out to the hub, so an entry that is not a `POP` drops it, in a layout effect declared
+  before `useScrollRestoration`, which claims the offset on mount.
 - The version row shows an update status on iOS only, from the live `updateAvailable` check, not from the
   boot-time version info, which is always false on a cold start. The row opens the store only when an update
   is pending; the debug unlock deliberately lives on the Lab screen so this row has no hidden side effect.
@@ -97,6 +101,10 @@ back to the app's own label.
 The hook asks for the icon and the list only once the shell's capability report includes `FetchAppIcon`. The
 report arrives after the first render, so the hook waits for it instead of reading it once on mount. A shell
 without the handler is asked nothing: the row stays hidden and no failure is logged.
+
+The answer is kept in `useAppIconStore`, outside the screen. Settings unmounts whenever it opens another page, and
+a status that started over on each mount would add the icon row a moment after the scroll offset is restored,
+leaving the reader one row off. The hook still asks on every mount, so the store only covers the wait.
 
 ## Mini app launcher
 

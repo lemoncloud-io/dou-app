@@ -1,21 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
-import type { AppIconOption } from '@chatic/bridge-messages';
 import { runtime } from '@chatic/runtime-react';
 
 import { useShellSupports } from '../../../bridge/shellCapabilities';
 import { recordAppIconChange } from '../../../runtime/telemetry/appIcon';
+import { useAppIconStore } from '../stores/useAppIconStore';
 
 export const isDefaultAppIcon = (id: string | null): boolean => id === null || id === 'default' || id === 'DefaultIcon';
 
 export const useAppIcon = () => {
     const { t } = useTranslation();
     const shellHasAppIcon = useShellSupports('FetchAppIcon');
-    const [isSupported, setIsSupported] = useState(false);
-    const [currentIcon, setCurrentIcon] = useState<string | null>('default');
-    const [availableIcons, setAvailableIcons] = useState<AppIconOption[]>([]);
+    const { isSupported, currentIcon, availableIcons } = useAppIconStore();
 
     useEffect(() => {
         const appIcon = runtime.appShell.appIcon;
@@ -25,8 +23,7 @@ export const useAppIcon = () => {
             .current()
             .then(status => {
                 if (status) {
-                    setIsSupported(status.supported);
-                    setCurrentIcon(status.iconName);
+                    useAppIconStore.setState({ isSupported: status.supported, currentIcon: status.iconName });
                 }
             })
             .catch(err => {
@@ -37,7 +34,7 @@ export const useAppIcon = () => {
             .options()
             .then(icons => {
                 if (icons) {
-                    setAvailableIcons(icons);
+                    useAppIconStore.setState({ availableIcons: icons });
                 }
             })
             .catch(err => {
@@ -52,7 +49,7 @@ export const useAppIcon = () => {
             const applied = await appIcon.change(iconId);
             if (applied) {
                 recordAppIconChange(currentIcon, applied.iconName ?? iconId);
-                setCurrentIcon(applied.iconName ?? 'default');
+                useAppIconStore.setState({ currentIcon: applied.iconName ?? 'default' });
                 return true;
             }
         } catch (err) {

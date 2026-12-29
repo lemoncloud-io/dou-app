@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigationType } from 'react-router-dom';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
@@ -20,7 +21,7 @@ import {
     PairingLogoutDialog,
 } from '../components';
 import { useAppIcon, useClearLocalCaches, useFontChoice, useLanguagePreference } from '../hooks';
-import { useIsAccountGuest, useOnboarding, useTheme } from '../../../hooks';
+import { takeScroll, useIsAccountGuest, useOnboarding, useScrollRestoration, useTheme } from '../../../hooks';
 import { useAppUpdateStatus } from '../../appUpdate';
 import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
@@ -33,9 +34,17 @@ import { useAccountScreensEnabled } from '../../../hooks/useAccountScreensEnable
 
 const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
 
+const SCROLL_KEY = 'mypage-settings';
+
 export const SettingsPage = () => {
     useScreenRenderTrace(MEASURED_SCREENS.settings, { readsCache: false });
     const navigate = useNavigateWithTransition();
+    const navigationType = useNavigationType();
+    const enteredFresh = useRef(navigationType !== 'POP');
+    useLayoutEffect(() => {
+        if (enteredFresh.current) takeScroll(SCROLL_KEY);
+    }, []);
+    const { containerRef, onScroll } = useScrollRestoration(SCROLL_KEY, true);
     const { t } = useTranslation();
     const { isGuest: isProfileGuest } = runtime.session.useRuntimeProfile();
     const guestCloudSave = useGuestCloudSaveEnabled();
@@ -93,7 +102,12 @@ export const SettingsPage = () => {
     const versionRowGoesToStore = showUpdateStatus && updateAvailable;
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
+        <div
+            ref={containerRef}
+            data-testid="settings-scroll-area"
+            onScroll={onScroll}
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background"
+        >
             <div className="sticky top-0 z-20 shrink-0">
                 <PageHeader title={t('mypage.settings.title')} />
             </div>
