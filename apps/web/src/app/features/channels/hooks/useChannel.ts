@@ -52,7 +52,18 @@ export const useChannel = (channelId: string | null, options?: { seed?: DomainCh
             setIsError(true);
         }, CHANNEL_RESOLVE_TIMEOUT_MS);
 
+        let held: DomainChannel | null = null;
+        let hasAskedRoster = false;
+        const askRosterOnRefusal = () => {
+            if (hasAskedRoster || !held?.sid || !runtime.sync.isChannelRefused(channelId)) return;
+            hasAskedRoster = true;
+            void channelRepository.refreshOne(channelId, held.sid).catch(() => undefined);
+        };
+        const unsubscribeRefusals = runtime.sync.subscribeRefusedChannels(askRosterOnRefusal);
+
         const unsubscribe = channelRepository.observeItem(channelId, item => {
+            held = item;
+            askRosterOnRefusal();
             setIsMissing(!item);
             if (item) {
                 hasResolvedRef.current = true;
@@ -69,6 +80,7 @@ export const useChannel = (channelId: string | null, options?: { seed?: DomainCh
 
         return () => {
             clearTimeout(timer);
+            unsubscribeRefusals();
             unsubscribe();
         };
     }, [channelRepository, channelId]);

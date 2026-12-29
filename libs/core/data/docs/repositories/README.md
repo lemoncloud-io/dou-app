@@ -30,7 +30,8 @@ The third, `refresh*` / `cache*`, is not a UI contract; it is the sync path.
 | `cache*`                                     | sync orchestrator / tests      | `cacheWrite(item)`, `cacheClear()`               |
 
 A UI calling `refresh*` directly can collide with sync timing. Where it is necessary, keep it to a
-user-event path.
+user-event path. The web's `useChannel` is the exception: it calls `channel.refreshOne` once when the
+server refuses a room it holds, and reads the answer from the cache like any other.
 
 ## What `BaseRepository` provides
 

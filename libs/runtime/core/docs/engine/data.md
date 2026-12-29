@@ -158,7 +158,8 @@ a sync cursor outliving the storage it described; see
 
 **A rejected `channel.sync-users` is read as a membership verdict.** The socket factory wraps that one
 call. A `403` records the room as refused (`recordRefusedChannel`, which `isChannelRefused` answers
-from); a success clears the entry, since a re-invite makes the room readable again. It is the only call
+from); a success clears the entry, since a re-invite makes the room readable again. How the channel
+plan treats the entry is in the [`@chatic/sync` README](../../../../core/sync/README.md). `channel.sync-users` is the only call
 that answers the question: right after the account left a 1:1, `channel.get` and the message read
 still succeed, so the sync scheduler never classes the room as gone and the room has nothing to go on
 but a timeout, while `sync-users` says in as many words that the account is not a member. Only a 403

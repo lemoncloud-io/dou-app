@@ -14,7 +14,7 @@ import { slotKeyOf } from '@chatic/transport';
 import type { ISocketManager, SlotKey } from '@chatic/transport';
 import { UNREGISTER_GRACE_MS } from './constants';
 import { createSyncPlans } from './plans';
-import { clearRefusedChannels } from './refusedChannels';
+import { clearRefusedChannel, clearRefusedChannels } from './refusedChannels';
 import type {
     ISyncManager,
     SyncManagerDeps,
@@ -238,11 +238,16 @@ export class SyncManager implements ISyncManager {
             this.graceTimers.delete(key);
             const entry = this.watchEntries.get(key);
             if (!entry || entry.refs > 0) return;
-            this.watchEntries.delete(key);
+            this.retireEntry(key, entry);
             this.stopTarget(entry);
         }, UNREGISTER_GRACE_MS);
         unrefTimer(timer);
         this.graceTimers.set(key, timer);
+    }
+
+    private retireEntry(key: string, { target }: SyncWatchEntry): void {
+        this.watchEntries.delete(key);
+        if (target.type === 'channel' && target.id) clearRefusedChannel(target.id);
     }
 
     private cancelGraceStop(key: string): void {
@@ -276,7 +281,7 @@ export class SyncManager implements ISyncManager {
                 continue;
             }
             this.cancelGraceStop(key);
-            this.watchEntries.delete(key);
+            this.retireEntry(key, entry);
         }
     }
 

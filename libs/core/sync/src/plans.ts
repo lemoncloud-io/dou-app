@@ -74,6 +74,11 @@ const reportRefusal = <TPlan extends DomainSyncPlan<any>>(plan: TPlan): TPlan =>
     return plan;
 };
 
+const SERVER_ROSTER_CAP = 100;
+
+const leavesOut = ({ memberIds }: ChannelView, uid: string | undefined): boolean =>
+    !!uid && !!memberIds?.length && memberIds.length < SERVER_ROSTER_CAP && !memberIds.includes(uid);
+
 const keepChatCursorForward = <TView extends ChatMessageLike>(
     plan: ChatSyncPlan<TView>,
     getUid: () => string | undefined
@@ -112,7 +117,7 @@ export const createSyncPlans = (slot: SlotKey): DomainSyncPlan[] => {
                 new ChannelSyncPlan<ChannelView>({
                     ...KEEP_SNAPSHOT_ON_RECONNECT,
                     onUpdate: (target, view) => {
-                        if (target.id) clearRefusedChannel(target.id);
+                        if (target.id && !leavesOut(view, getContext().uid)) clearRefusedChannel(target.id);
                         const { channel } = getRepositories();
                         persist('channel update', () => channel.cacheWrite(toDomainChannel(view, getContext())));
                     },

@@ -4,7 +4,7 @@ import { logger } from '@chatic/logger';
 
 import { slotKeyOf } from '@chatic/transport/socket/utils/slotKey';
 import { createSyncPlans } from './plans';
-import { clearRefusedChannels, isChannelRefused } from './refusedChannels';
+import { clearRefusedChannels, isChannelRefused, recordRefusedChannel } from './refusedChannels';
 
 const mockCacheWrite = jest.fn();
 const mockScopedContext: { current: (cid: string) => { cid: string; uid?: string; socketCid?: string } } = {
@@ -439,6 +439,65 @@ describe('createSyncPlans — 채널 거절 관찰이 중단 시점을 바꾸지
         policy.decide!(failure('transient', 0, 'ch-2'));
 
         expect(isChannelRefused('ch-2')).toBe(false);
+    });
+});
+
+describe('channel plan onUpdate — a refusal outlives an answer that leaves me out', () => {
+    const answer = (view: Record<string, unknown>, uid: string | undefined = 'me') => {
+        mockRepositories.current = { channel: { cacheWrite: mockCacheWrite } };
+        mockScopedContext.current = cid => ({ cid, uid: uid || undefined, socketCid: cid });
+        const plan = createSyncPlans(CLOUD_1).find(candidate => candidate.domain === 'channel');
+        const { onUpdate } = (plan as unknown as { options: { onUpdate: (target: object, view: object) => void } })
+            .options;
+        onUpdate({ type: 'channel', id: 'ch-1' }, { id: 'ch-1', ...view });
+    };
+
+    beforeEach(() => {
+        mockCacheWrite.mockClear();
+        recordRefusedChannel('ch-1');
+    });
+    afterEach(() => {
+        clearRefusedChannels();
+        mockRepositories.current = null;
+        mockScopedContext.current = cid => ({ cid, uid: 'user-1', socketCid: cid });
+    });
+
+    it('keeps the refusal when the roster no longer lists me, and still writes the roster', () => {
+        answer({ memberIds: ['mina'] });
+
+        expect(isChannelRefused('ch-1')).toBe(true);
+        expect(mockCacheWrite).toHaveBeenCalledWith(expect.objectContaining({ id: 'ch-1', memberIds: ['mina'] }));
+    });
+
+    it('still trusts a roster one short of the server cap', () => {
+        answer({ memberIds: Array.from({ length: 99 }, (_, index) => `u-${index}`) });
+
+        expect(isChannelRefused('ch-1')).toBe(true);
+    });
+
+    it('clears the refusal when it does not know who I am', () => {
+        answer({ memberIds: ['mina'] }, '');
+
+        expect(isChannelRefused('ch-1')).toBe(false);
+    });
+
+    it('clears the refusal when the roster lists me again', () => {
+        answer({ memberIds: ['mina', 'me'] });
+
+        expect(isChannelRefused('ch-1')).toBe(false);
+    });
+
+    it.each([
+        { name: 'no roster', view: {} },
+        { name: 'an empty roster', view: { memberIds: [] } },
+        {
+            name: 'a roster at the server cap, which may be cut short',
+            view: { memberIds: Array.from({ length: 100 }, (_, index) => `u-${index}`) },
+        },
+    ])('clears the refusal on an answer with $name', ({ view }) => {
+        answer(view);
+
+        expect(isChannelRefused('ch-1')).toBe(false);
     });
 });
 
