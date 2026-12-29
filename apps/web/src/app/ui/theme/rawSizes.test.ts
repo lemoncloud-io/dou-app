@@ -20,7 +20,7 @@ const LEFT: Record<string, Counts> = {
     'apps/web/src/app/features/account': [16, 5, 1],
     'apps/web/src/app/features/appUpdate': [6, 1, 1],
     'apps/web/src/app/features/auth': [24, 3, 0],
-    'apps/web/src/app/features/channels': [123, 13, 3],
+    'apps/web/src/app/features/channels': [122, 13, 3],
     'apps/web/src/app/features/feedback': [2, 0, 0],
     'apps/web/src/app/features/help': [8, 0, 0],
     'apps/web/src/app/features/home': [37, 8, 3],

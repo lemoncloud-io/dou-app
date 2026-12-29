@@ -313,7 +313,7 @@ export const ChannelMessageRow = ({
     }
 
     const receiptLine = sendingInReceipt ? (
-        <span className="flex items-center gap-1.5 whitespace-nowrap p-1 text-[10px] font-medium text-description">
+        <span className="flex items-center gap-1.5 whitespace-nowrap p-1 text-micro font-medium leading-[15px] text-description">
             <Clock size={11} />
             {t('chat.room.sending')}
         </span>

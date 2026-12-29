@@ -28,7 +28,8 @@ export const ReadReceipt = ({
     const hasUnread = unreadCount > 0;
 
     if (mode === 'readers') {
-        const line = 'flex items-center gap-1.5 whitespace-nowrap p-1 text-micro font-medium text-description';
+        const line =
+            'flex items-center gap-1.5 whitespace-nowrap p-1 text-micro font-medium leading-[15px] text-description';
         if (!hasUnread) {
             return (
                 <span aria-label={allReadLabel} className={cn(line, className)}>
