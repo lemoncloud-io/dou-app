@@ -1,7 +1,8 @@
 # What real runs showed
 
 Learned from running about 255 scenarios on Studio 0.8.0 in December 2026. "Code" means the current source says the
-same; "run" means it was only seen in a run. Drop a line when it stops being true.
+same; "run" means it was only seen in a run. Drop a line when it stops being true. On a newer Studio, recheck the "run"
+lines and those that name a version the first time you meet them.
 
 ## Studio's window
 
@@ -12,7 +13,11 @@ same; "run" means it was only seen in a run. Drop a line when it stops being tru
 - **Turn the debug button off and set the language**, once per profile, before the first scenario (code; both reload the
   page): `studio_set { key: "batch", value: [{ key: "app.debug.overlayEnabled", value: false }, { key: "app.ui.language",
 value: "ko" }] }`. The button is on by default on a local or dev web and covers what is under it. Put both back at the
-  end of the run, in one `batch`: the value `studio_get` gave in `app`, or `null` when it gave none.
+  end of the run, in one `batch`: the value `studio_get` gave in `app`, or `null` when it gave none. A scenario that opens
+  the debug panel (Quick invite, a feature switch) needs the button: set `app.debug.overlayEnabled` to `true` before its
+  `given` and to `false` after its cleanup.
+- **A pane can draw the page wider than its device** (run, Studio 0.9.0): with two wide panes the page was 636 px although
+  `screen.device` said `iphone-15`; with three it was 393.
 
 ## Before the first scenario
 
@@ -27,10 +32,12 @@ patterns` in its output.
 
 ## Finding and pressing
 
-- **Press only after `page_expect` answers `enabled: true`** (run).
+- **Press only after `page_expect` answers `enabled: true` and `visible: true`** (run).
 - **A place chip ignores a press while a place switch is in progress, by design, and still answers `enabled: true`**
   (code: `PlaceChipRow.tsx`). Wait until the room list is drawn before the press. After it, read the chip's `pressed` with
   `page_query`; when it is still `false`, press once more. That is not a failure.
+- **Choosing the cloud you are already in does nothing and leaves the cloud sheet open** (code: its row is disabled).
+  Close the sheet with its close button and go on; the step is done.
 - **Only `page_type` with `text: ""` and `clear: true` empties a field**; script Backspace does not edit (code). Studio
   0.8.0 and the `dou` of that time still refuse the empty `text` with `bad_params`.
 - **A search field reads as `textbox`**, not `searchbox` (code: every text `<input>` without a `role` does).
