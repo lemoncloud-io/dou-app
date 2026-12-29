@@ -17,9 +17,39 @@ const ALIASES = Object.fromEntries(
         ),
     ].map(([, alias, token]) => [alias, token])
 );
+const RETIRED: Record<string, string> = {
+    'action-soft': 'muted',
+    'control-surface': 'muted',
+    'chip-surface': 'muted',
+    'avatar-ring': 'muted',
+    description: 'muted-foreground',
+    'dialog-subtitle': 'muted-foreground',
+    'tab-idle': 'muted-foreground',
+    'notify-name': 'foreground',
+    'notify-ink': 'label',
+    'notify-muted': 'muted-foreground',
+    input: 'border',
+    hairline: 'border',
+    'chip-border': 'border',
+    'avatar-stroke': 'border',
+    'tile-ring': 'border-strong',
+    'point-blue': 'link',
+    verified: 'link',
+    'alert-red': 'notice',
+    'point-pink': 'notice',
+    'point-orange': 'mention',
+    'brand-ink': 'brand',
+    'chip-ink': 'brand',
+    'nav-ink': 'brand-glyph',
+    'glyph-green': 'glyph-photos',
+    'glyph-indigo': 'glyph-camera',
+    'glyph-cyan': 'glyph-files',
+    well: 'bk-well',
+};
+const TOKEN_OF = { ...RETIRED, ...ALIASES };
 const UTILITY =
     'bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|from|via|to|divide|outline|shadow|caret|placeholder|decoration|accent';
-const NAMES = Object.keys(ALIASES)
+const NAMES = Object.keys(TOKEN_OF)
     .sort((a, b) => b.length - a.length)
     .join('|');
 const ALIAS_USE = new RegExp(`(?<![\\w-])(?:(?:${UTILITY})-|--)(${NAMES})(?![\\w-])`, 'g');
@@ -33,15 +63,15 @@ const filesUnder = (folder: string): string[] =>
 const usesIn = (path: string): string[] =>
     [...readFileSync(path, 'utf8').matchAll(ALIAS_USE)].map(([, name]) => name ?? '');
 
-describe('the colour names only the shared primitives use', () => {
-    it('are not written in a mobile screen or component, which names the token itself', () => {
+describe('the colour names a mobile file does not use', () => {
+    it('are not written in a screen or component, which names the token itself', () => {
         const found = SOURCES.flatMap(source => filesUnder(join(ROOT, source)))
             .filter(path => path !== __filename)
-            .flatMap(path => usesIn(path).map(name => `${relative(ROOT, path)}: ${name} is ${ALIASES[name]}`));
+            .flatMap(path => usesIn(path).map(name => `${relative(ROOT, path)}: ${name} is ${TOKEN_OF[name]}`));
         expect(found).toEqual([]);
     });
 
-    it('are each still used by a primitive', () => {
+    it('stay in primitives.css only while a primitive uses them', () => {
         const used = new Set(filesUnder(PRIMITIVES).flatMap(usesIn));
         expect(Object.keys(ALIASES).filter(name => !used.has(name))).toEqual([]);
     });

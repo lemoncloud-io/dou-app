@@ -39,6 +39,14 @@ describe('sign-in methods', () => {
     });
 });
 
+describe('attachedMethods', () => {
+    it('counts the phone an account was registered with, even when no link state names it', () => {
+        expect(
+            attachedMethods({ phone: 'unknown', social: 'linked', socialProvider: 'google', registeredWith: 'phone' })
+        ).toEqual(['google', 'phone']);
+    });
+});
+
 describe('currentSignInMethod', () => {
     const phoneOnly = { phone: 'linked', social: 'absent' } as const;
 

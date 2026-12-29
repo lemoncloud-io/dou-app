@@ -26,6 +26,7 @@ describe('UserRepository', () => {
             cacheWrite: jest.fn(),
             cacheWriteMany: jest.fn(),
             cacheDelete: jest.fn(),
+            cacheSetChannelMembers: jest.fn(),
             cacheClear: jest.fn(),
         };
         const joinLocalDataSource = {

@@ -5,6 +5,7 @@ import { runtime, isFeedVisible, isOwnSystemChat, type DomainChat, type DomainUs
 import type { ClientChatView } from '../types';
 import { useChannelHeadRefresh } from './useChannelHeadRefresh';
 import { useForegroundChatRefresh } from './useForegroundChatRefresh';
+import { useUserRecords } from './useUserRecords';
 
 export { chatGapKey, type ChatGap, type ChatGapSide } from '@chatic/runtime-react';
 export type LoadMoreOptions = runtime.data.LoadMoreOptions;
@@ -35,11 +36,17 @@ export const useChats = ({ channelChatNo, ...params }: UseChatsParams) => {
         return userRepository.observeList({ channelId }, result => setUsers(result?.list ?? []));
     }, [userRepository, channelId]);
 
+    const departedAuthorIds = useMemo(() => {
+        const present = new Set(users.map(user => user.id));
+        return [...new Set(chats.map(chat => chat.ownerId ?? ''))].filter(id => id && !present.has(id)).sort();
+    }, [chats, users]);
+    const departedAuthors = useUserRecords(departedAuthorIds);
+
     const userMap = useMemo(() => {
-        const map = new Map<string, DomainUser>();
+        const map = new Map<string, DomainUser>(departedAuthors);
         for (const user of users) if (user.id) map.set(user.id, user);
         return map;
-    }, [users]);
+    }, [departedAuthors, users]);
 
     const messages = useMemo<ClientChatView[]>(
         () =>

@@ -27,6 +27,8 @@ export const useChannelMembers = ({
     const [isLoading, setIsLoading] = useState(!!channelId);
 
     const usersSinceRef = useRef(0);
+    const memberKey = (memberIds ?? []).join(',');
+    const askedWithoutRosterRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (!channelId) {
@@ -50,7 +52,9 @@ export const useChannelMembers = ({
     }, [channelId]);
 
     useEffect(() => {
-        if (!channelId || !isVerified) return;
+        const awaitedRoster = askedWithoutRosterRef.current;
+        askedWithoutRosterRef.current = channelId && isVerified && !memberKey ? channelId : null;
+        if (!channelId || !isVerified || (memberKey && awaitedRoster === channelId)) return;
         const userRepoWithSync = userRepository as unknown as {
             syncChannelUsers(payload: { channelId: string; since?: number }): Promise<number>;
         };
@@ -60,7 +64,7 @@ export const useChannelMembers = ({
                 usersSinceRef.current = syncedAt;
             })
             .catch(() => undefined);
-    }, [userRepository, channelId, detail, isVerified]);
+    }, [userRepository, channelId, detail, isVerified, memberKey]);
 
     const members = useMemo<ChannelMember[]>(() => {
         const userById = new Map<string, DomainUser>();

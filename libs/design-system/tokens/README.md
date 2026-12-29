@@ -81,7 +81,7 @@ translucent bars: the composer draws it at 0.92, the glass headers (`ChatRoomHea
 
 A mobile screen or component names the token itself. `libs/design-system/primitives` draws on desktop too, where
 `popover`, `accent` or `input-border` have values of their own, so `primitives.css` gives it those names on mobile;
-`colorNames.test.ts` fails when a mobile file uses one.
+`colorNames.test.ts` fails when a mobile file uses one, or an old name that no longer has a colour.
 
 ## Mobile: sizes, corners and shadows
 

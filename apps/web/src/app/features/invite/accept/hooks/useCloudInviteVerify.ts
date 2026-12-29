@@ -35,8 +35,10 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
     const [acceptAfterSignIn, setAcceptAfterSignIn] = useState(false);
 
     const needsPhone = runtime.session.needsInvitePhoneVerify(info, verifyEnabled);
-    const alreadyJoined = !!info?.cloudId && !!joined?.some(cloud => cloud.id === info.cloudId);
-    const pairedBlocked = paired && !alreadyJoined;
+    const joinedCloud = info?.cloudId ? joined?.find(cloud => cloud.id === info.cloudId) : undefined;
+    const roomNeedsAccept = !!info?.channelId && !info.checkedAt && !joinedCloud?.isOwner;
+    const entersDirectly = !!joinedCloud && !roomNeedsAccept;
+    const pairedBlocked = paired && !entersDirectly;
 
     const flow = useInviteAcceptVerify({
         cloudId: info?.cloudId,
@@ -55,7 +57,7 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
         setAcceptAfterSignIn(false);
         if (pairedBlocked) return;
         if (!verifyEnabled) return void invite.accept();
-        if (alreadyJoined) {
+        if (entersDirectly) {
             logger.info('invite.already_joined', 'entering a cloud the account already joined', {
                 data: { cloudId: info?.cloudId },
             });
@@ -64,7 +66,7 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
         }
         setActive(true);
         void flow.start();
-    }, [pairedBlocked, verifyEnabled, alreadyJoined, invite, flow, info?.cloudId, toast, t]);
+    }, [pairedBlocked, verifyEnabled, entersDirectly, invite, flow, info?.cloudId, toast, t]);
 
     // ratchet-allow useEffect -- a sign-in from the invite screen resumes the accept once the account and its joined list land
     useEffect(() => {

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
 let mockAccountId: string | null = null;
-let mockJoined: { id: string }[] | undefined;
+let mockJoined: { id: string; isOwner?: boolean }[] | undefined;
 let mockJoinedFailed = false;
 let mockPaired = false;
 const mockHoldSheet = jest.fn();
@@ -36,10 +36,11 @@ import { useCloudInviteVerify } from './useCloudInviteVerify';
 import type { InviteInfo } from '../types';
 
 const INFO = { cloudId: 'c1', last4: '0002', channelId: 'ch1' } as InviteInfo;
+const USED = { ...INFO, checkedAt: 1 } as InviteInfo;
 
-const setup = (enterJoined = jest.fn()) => {
+const setup = (enterJoined = jest.fn(), info = INFO) => {
     const invite = { accept: jest.fn(), enterJoined } as never;
-    return renderHook(() => useCloudInviteVerify(INFO, invite));
+    return renderHook(() => useCloudInviteVerify(info, invite));
 };
 
 const signIn = (result: { current: ReturnType<typeof useCloudInviteVerify> }) => act(() => result.current.onSignedIn());
@@ -81,7 +82,7 @@ describe('useCloudInviteVerify — sign in first (S7)', () => {
 
     it('enters directly when the signed-in account already joined the cloud', () => {
         const enterJoined = jest.fn();
-        const { result, rerender } = setup(enterJoined);
+        const { result, rerender } = setup(enterJoined, USED);
         act(() => result.current.onSignedIn());
 
         mockAccountId = 'acc-1';
@@ -91,6 +92,19 @@ describe('useCloudInviteVerify — sign in first (S7)', () => {
         expect(enterJoined).toHaveBeenCalledTimes(1);
         expect(mockStart).not.toHaveBeenCalled();
         expect(mockToast).toHaveBeenCalledWith({ title: 'inviteAcceptVerify.alreadyIn' });
+    });
+
+    it('resumes the accept of an unused room invite though the account already joined the cloud', () => {
+        const enterJoined = jest.fn();
+        const { result, rerender } = setup(enterJoined);
+        signIn(result);
+
+        mockAccountId = 'acc-1';
+        mockJoined = [{ id: 'c1', isOwner: false }];
+        rerender();
+
+        expect(mockStart).toHaveBeenCalledTimes(1);
+        expect(enterJoined).not.toHaveBeenCalled();
     });
 
     it('does not offer sign-in first to a signed-in person', () => {
@@ -136,6 +150,39 @@ describe('useCloudInviteVerify — sign in first (S7)', () => {
     });
 });
 
+describe('useCloudInviteVerify — an account already in the cloud', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockAccountId = 'acc-1';
+        mockJoined = [{ id: 'c1', isOwner: false }];
+        mockJoinedFailed = false;
+        mockPaired = false;
+    });
+
+    const press = (info: InviteInfo) => {
+        const enterJoined = jest.fn();
+        const { result } = setup(enterJoined, info);
+        act(() => result.current.accept());
+        return { accepted: mockStart.mock.calls.length, entered: enterJoined.mock.calls.length };
+    };
+
+    it('accepts an unused room invite, since only the accept puts the person into the room', () => {
+        expect(press(INFO)).toEqual({ accepted: 1, entered: 0 });
+        expect(mockToast).not.toHaveBeenCalled();
+    });
+
+    it('enters directly with an invite that was used, or one that names no room', () => {
+        expect(press(USED)).toEqual({ accepted: 0, entered: 1 });
+        expect(press({ ...INFO, channelId: undefined })).toEqual({ accepted: 0, entered: 1 });
+    });
+
+    it('enters directly for the owner, whom the server refuses as an invitee', () => {
+        mockJoined = [{ id: 'c1', isOwner: true }];
+
+        expect(press(INFO)).toEqual({ accepted: 0, entered: 1 });
+    });
+});
+
 describe('useCloudInviteVerify — paired session', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -162,11 +209,22 @@ describe('useCloudInviteVerify — paired session', () => {
         expect(result.current.pairedBlocked).toBe(true);
     });
 
-    it('enters a cloud the paired account already joined', () => {
+    it('asks to log out for a new room in a cloud the paired account already joined', () => {
         mockAccountId = 'approver';
         mockJoined = [{ id: 'c1' }];
         const enterJoined = jest.fn();
         const { result } = setup(enterJoined);
+
+        expect(result.current.pairedBlocked).toBe(true);
+        act(() => result.current.accept());
+        expect(enterJoined).not.toHaveBeenCalled();
+    });
+
+    it('enters a cloud the paired account already joined with an invite that was used', () => {
+        mockAccountId = 'approver';
+        mockJoined = [{ id: 'c1' }];
+        const enterJoined = jest.fn();
+        const { result } = setup(enterJoined, USED);
 
         expect(result.current.pairedBlocked).toBe(false);
         act(() => result.current.accept());

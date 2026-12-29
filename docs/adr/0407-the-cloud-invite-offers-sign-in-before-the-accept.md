@@ -1,6 +1,7 @@
 # ADR-0407: The cloud invite offers sign-in before the accept
 
-> Status: Accepted · Decided: 2026-12-08 · Amends: [ADR-0401](./0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md)
+> Status: Accepted · Decided: 2026-12-08 · Amended: 2026-12-29 (decisions 2 and 4: an unused invite to a room is accepted
+> even in a joined cloud) · Amends: [ADR-0401](./0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md)
 > decision 2 and its rejected alternative "Ask for sign-in before accepting" · Scope: `apps/web`
 > `features/invite` (`accept/`), `libs/runtime/react` (`useRelaySessionUser`) · The module docs are
 > [apps/web cloud invite and save](../../apps/web/docs/feature/invite/cloud-invite-and-save.md) and
@@ -27,8 +28,10 @@ and mixes the approving account's clouds with a new account on one device.
    Decline and "Accept without signing in". Accepting without signing in stays, and leads to the room and
    the sign-in card as ADR-0401 decisions 2 and 3 describe.
 2. **A sign-in from invite confirm carries on with the accept.** The accept waits for the account and its
-   joined list (or for that list to fail), then enters a cloud the account already joined or runs the
-   signed-in accept with its phone step. The Accept button shows as busy while it waits. The save screen
+   joined list (or for that list to fail), then runs the signed-in accept with its phone step. It enters
+   a cloud the account already joined without the accept only when the invite was used, names no room, or
+   the account owns the cloud: the server puts a person into the invited room only in the accept, so
+   skipping it for every joined cloud left them in the place without the room. The Accept button shows as busy while it waits. The save screen
    that a sign-in opens waits until the person leaves invite confirm.
 3. **The phone sign-in on invite confirm fills no number.** The invite preview carries the whole invited
    number, and anyone holding the link can open this screen, so the app shows only its last four digits
@@ -36,7 +39,8 @@ and mixes the approving account's clouds with a new account on one device.
    the invited number.
 4. **A paired session is asked to log out.** Invite confirm offers no sign-in and no accept; one line says
    the device is signed in through another device and the invite needs a log-out first, and the button is
-   Log out. A cloud the paired account already joined is entered as before.
+   Log out. A cloud the paired account already joined is entered as before, unless the invite is an
+   unused one to a room: that needs the accept, which the server refuses.
 5. **Only the mobile and web app change.** The desktop app keeps ADR-0401's order for now.
 
 ## Alternatives

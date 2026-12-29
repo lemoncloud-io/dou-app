@@ -75,7 +75,11 @@ jest.mock('@chatic/design-system-chat-mobile', () => ({
 }));
 jest.mock('../../../bridge', () => ({ appBridge: {} }));
 jest.mock('../../../runtime/logging/pushEntryRegistry', () => ({ pushEntryRegistry: { consume: () => null } }));
-jest.mock('../../../navigation', () => ({ useStackNavigate: () => jest.fn(), useScreenBack: () => jest.fn() }));
+jest.mock('../../../navigation', () => ({
+    useStackNavigate: () => jest.fn(),
+    useScreenBack: () => jest.fn(),
+    isEvictionLanding: () => false,
+}));
 jest.mock('../../../ui/hooks/useChromeInsets', () => ({
     useChromeInsets: () => ({
         headerRef: { current: null },

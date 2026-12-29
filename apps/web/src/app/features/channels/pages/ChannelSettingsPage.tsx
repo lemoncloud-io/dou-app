@@ -6,6 +6,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { logger } from '@chatic/logger';
 import { recordAvatar, runtime, type AvatarRef, type DomainPlace } from '@chatic/runtime-react';
 import { RecordAvatar } from '../../../ui/components/RecordAvatar';
+import { useStackNavigate } from '../../../navigation';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { Divider, Switch } from '@chatic/design-system-components-mobile';
 import { GroupLabel, ListRow } from '@chatic/design-system-patterns-mobile';
@@ -73,6 +74,7 @@ interface SelectedMember {
 
 export const ChannelSettingsPage = () => {
     const navigate = useNavigateWithTransition();
+    const enterStack = useStackNavigate();
     const { t } = useTranslation();
     const setMyPlaceProfile = useSetMyPlaceProfile();
     const { channelId } = useParams<{ channelId: string }>();
@@ -252,7 +254,7 @@ export const ChannelSettingsPage = () => {
             await leaveChannel({ channelId });
             closeDialog();
             toast({ title: t('chat.settings.leftRoomToast') });
-            navigate(ROUTES.root, { replace: true });
+            enterStack('eviction', ROUTES.root);
         } catch (error) {
             logger.error('CHAT', 'Failed to leave room', { error, data: { channelId } });
             toast({ title: t('chat.settings.leaveFailed'), variant: 'destructive' });
@@ -266,7 +268,7 @@ export const ChannelSettingsPage = () => {
             await deleteChannel({ channelId });
             closeDialog();
             toast({ title: t('chat.settings.deletedRoom') });
-            navigate(ROUTES.root, { replace: true });
+            enterStack('eviction', ROUTES.root);
         } catch (error) {
             logger.error('CHAT', 'Failed to delete room', { error, data: { channelId } });
             toast({ title: t('chat.settings.deleteFailed'), variant: 'destructive' });
