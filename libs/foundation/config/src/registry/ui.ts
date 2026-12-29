@@ -131,6 +131,15 @@ export const uiModule: ConfigRegistryModule = {
         writableBy: ['local'],
         persist: 'local',
     },
+    'ui.recentMiniAppSearches': {
+        title: 'Recent mini app searches',
+        description: 'The list of recently entered search terms in the mini app search.',
+        type: 'json',
+        defaultValue: [],
+        surface: 'internal',
+        writableBy: ['local'],
+        persist: 'local',
+    },
     'ui.permissionsRefused': {
         title: 'Refused device permissions',
         description: 'The device permissions the person refused at the OS prompt, until each one is on.',

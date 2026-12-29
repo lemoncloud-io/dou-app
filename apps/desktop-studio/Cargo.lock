@@ -1089,6 +1089,7 @@ dependencies = [
  "oauth",
  "objc2",
  "objc2-app-kit",
+ "os-notify",
  "qrcode",
  "reqwest 0.12.28",
  "serde",
@@ -3082,6 +3083,8 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9df9128cbbfef73cda168416ccf7f837b62737d748333bfe9ab71c245d76613e"
 dependencies = [
+ "bitflags 2.13.2",
+ "block2",
  "objc2",
  "objc2-foundation",
 ]
@@ -3153,6 +3156,15 @@ checksum = "9aa2b01e1d916879f73a53d01d1d6cee68adbb31d6d9177a8cfce093cced1d50"
 dependencies = [
  "futures-core",
  "pin-project-lite",
+]
+
+[[package]]
+name = "os-notify"
+version = "0.0.0"
+dependencies = [
+ "block2",
+ "objc2-foundation",
+ "objc2-user-notifications",
 ]
 
 [[package]]

@@ -3196,6 +3196,21 @@
                 "body": "This can't be undone.",
                 "confirm": "Delete"
             }
+        },
+        "search": {
+            "entry": "Search mini apps",
+            "placeholder": "Search DoU mini apps",
+            "clear": "Clear search",
+            "recent": "Recent searches",
+            "clearAll": "Clear all",
+            "remove": "Remove {{keyword}} from recent searches",
+            "results": "Search results",
+            "count_one": "{{count}} result",
+            "count_other": "{{count}} results",
+            "empty": {
+                "title": "No DoU mini apps match “{{query}}”",
+                "hint": "Try a different search"
+            }
         }
     },
     "inviteAcceptVerify": {

@@ -11,14 +11,18 @@ connected cloud (`@chatic/data-*`'s [mini app](../../../../../libs/core/data/doc
 ```text
 features/miniapps/
 ├── index.ts                   MiniAppRoutes, for PrivateRoutes
-├── routes/index.tsx           /miniapps, /miniapps/manage and /miniapps/register, behind the toggles
+├── routes/index.tsx           /miniapps and the addresses under it, behind the toggles
 ├── pages/
 │   ├── MiniAppsPage.tsx       the tab as a list — /miniapps
 │   ├── MiniAppManagePage.tsx  the owner's list — /miniapps/manage
 │   ├── MiniAppGridPage.tsx    the tab as an icon grid — /miniapps
+│   ├── MiniAppSearchPage.tsx  finding a mini app by name — /miniapps/search
 │   ├── MiniAppRegisterPage.tsx  two-step registration — /miniapps/register
 │   └── MyMiniAppsPage.tsx     the mini apps I registered — /miniapps/manage
 ├── components/
+│   ├── MiniAppGrid.tsx        the three-column tiles, their placeholders, the failed-read line
+│   ├── MiniAppLauncherDialogs.tsx  what a press or the running menu may raise: consent, the edit sheet
+│   ├── RecentMiniAppSearches.tsx   the kept keywords under an empty search box
 │   ├── MiniAppGridTile.tsx    one tile of the grid: the initial, name, the DoU or Mine badge
 │   ├── MiniAppEditSheet.tsx   editing one I registered: the link locked, delete after a question
 │   ├── MiniAppSheet.tsx       add / edit / remove, with the save errors under their fields
@@ -27,10 +31,12 @@ features/miniapps/
 │   └── MiniAppParts.tsx       the initial tile, the off / on hold chip, the host under a name
 ├── hooks/
 │   ├── useCloudMiniApps.ts    the list query, who owns the cloud, the three writes
+│   ├── useMiniAppLauncher.ts  the grid's tiles and what pressing one does, for the tab and the search
 │   ├── useMiniAppOpener.ts    opening the hub and a mini app, the consent, the hub's result
 │   ├── useMiniAppEditor.ts    the owner's sheet: what it edits, what a save sends
 │   └── useMiniAppRegister.ts  the two steps: checking the link, then the name and the save
 ├── utils/
+│   ├── matchMiniAppName.ts    whether a name has the typed keyword
 │   ├── saveError.ts           a refusal → its field and message
 │   └── forgetMiniAppMeta.ts   removing the card values an earlier version kept on the device
 └── testing/                   the page tests' router + query client harness, and the grid screens' mocks
@@ -52,15 +58,15 @@ locally, a build is as it was before the tab — three tabs, no routes, and no w
 
 ## The icon grid, behind a second toggle
 
-`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the three
+`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the four
 addresses draw the screens in this section; with it off, they draw the list, the owner's list and no
-registration address, exactly as the sections below describe. The first toggle still decides whether
+registration or search address, exactly as the sections below describe. The first toggle still decides whether
 there is a tab at all. Nothing here needs a server change: the screens use the four calls the list
 uses.
 
 ### The tab — `/miniapps`
 
-- **The header** is the title and, in a cloud, a button to the mini apps I registered.
+- **The header** is the title, a search button and, in a cloud, a button to the mini apps I registered.
 - **The banner** under it goes to registration. Every member sees it; on the Default Cloud there is
   none, as there is no list to add to.
 - **All** is one three-column grid of tiles: an icon, a name, a badge.
@@ -80,6 +86,25 @@ uses.
 - A tile is the registered name over the first character of it. The mini app's page is not read
   ([ADR-0477](../../../../../docs/adr/0477-the-mini-app-screens-no-longer-read-a-mini-apps-page.md)).
 
+### Searching — `/miniapps/search`
+
+- **What is searched** is what the tab's grid holds, in its order: DoU's own pages, then the open cloud's
+  mini apps newest first, with the same badges, chips and dimming. No request of its own is sent; the list
+  query is the tab's.
+- **A match** is a name that contains the keyword, whatever the case, the spaces and the Unicode form
+  (`matchMiniAppName`). Spaces alone are no keyword.
+- **Pressing a result** does what pressing it on the tab does: both screens take their tiles, the consent
+  question and the running menu's edit and delete from `useMiniAppLauncher`.
+- **Until the list is read** neither the count nor "no match" is said, since the cloud's mini apps are not
+  known yet; DoU's own that match are drawn. A failed read offers **Try again** in the same place.
+- **"No match" fades in after a quarter second**, so it does not flash between two syllables being typed.
+- **Recent searches** show while the box is empty, newest first, ten at most, and nothing is drawn without
+  any. A keyword is kept on Enter or when a result is pressed, never while typing. They are the
+  `ui.recentMiniAppSearches` config row on this device, apart from the main search's `ui.recentSearches`;
+  `useRecentKeywords` (`app/hooks`) serves both.
+- **The keyword is in `?q=`**, written with `replace`, so coming back from the mini apps I registered finds
+  the same results. The box takes the focus only when the screen opens without one.
+
 ### Registering — `/miniapps/register`
 
 1. **The link.** **Next** checks the address with `checkMiniAppUrl` and says what is wrong under the
@@ -94,7 +119,7 @@ was typed. On the Default Cloud the address returns to the tab.
 
 ### Motion
 
-`components/motion.ts` holds the class strings the three screens share, all from `tailwindcss-animate`, none
+`components/motion.ts` holds the class strings these screens share, all from `tailwindcss-animate`, none
 driven by script. Grid tiles and the rows of the registered list fade and rise in one after another, 35ms
 apart and capped at the twelfth so a long list does not wait. Tiles, the banner and the entry button shrink
 slightly while pressed. A badge pops in after its tile. In registration a bar fills from half to full, the
@@ -251,7 +276,7 @@ The copy says the list is seen by everyone in the cloud.
 - The native shell: the tab is web. It is not hidden by the shell's `subWebViewOpenScope`.
 - The lists the Lab's old mini app card kept on phones (`dou.miniAppLinks.<cloudId>`): nothing reads,
   moves or removes them.
-- Reordering and search.
+- Reordering, and searching by description: the server keeps no description yet.
 - What the icon grid's design also draws and the server cannot keep yet: a detail screen, favourites,
   uploaded images and descriptions, and a private mini app.
 - Drawing the bar and menu over a running mini app, or its loading and failure screens: the native

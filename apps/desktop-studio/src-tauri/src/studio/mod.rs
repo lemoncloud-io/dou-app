@@ -291,6 +291,7 @@ pub fn view(host: &ProfileHost) -> Value {
         "server": server_view(host, &source),
         "engine": engine_view(host),
         "devices": state::DEVICES,
+        "osNotifications": crate::os_notifications::current().name(),
         "sandboxAllowed": sandbox_allowed(),
         "panel": { "expanded": panel::is_expanded(app) },
         "tokens": {
@@ -831,13 +832,15 @@ pub fn push(host: &ProfileHost, params: &Value, origin: Origin) -> Result<Value,
     }
     let push = marked_as_test(push_of(params)?, crate::locale::current(host.app()));
     let title = push.title.clone();
-    let route = crate::shell_host::deliver_push(host, push, true);
+    let delivery = crate::shell_host::deliver_push(host, push, true);
     record(
         host,
         "push",
-        json!({ "test": true, "title": title, "route": route, "origin": origin.name() }),
+        delivery.noted(
+            json!({ "test": true, "title": title, "route": delivery.route, "origin": origin.name() }),
+        ),
     );
-    Ok(json!({ "delivered": route }))
+    Ok(delivery.noted(json!({ "delivered": delivery.route })))
 }
 
 pub fn handle_sock(host: &ProfileHost, method: &str, params: &Value) -> Result<Value, StudioError> {

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -10,6 +10,7 @@ import { bootNode } from './boot';
 import type { Boot } from './boot';
 import { runCli } from './cli';
 import { listenMcp } from './mcp/socket';
+import { launchAgentsDir, plistPath, renderPlist } from './service/launchd';
 
 const pairNode = jest.fn();
 jest.mock('@chatic/host-node', () => ({
@@ -97,6 +98,33 @@ describe('dou commands', () => {
             activeServer: { kind: 'cloud', cloudId: 'cloud-9', siteId: 's1' },
         });
         expect(h.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not open the profile while the background service is still closing', async () => {
+        const h = harness();
+        const home = mkdtempSync(join(tmpdir(), 'dou-cli-pause-'));
+        const profile = join(home, 'profile');
+        mkdirSync(launchAgentsDir(home), { recursive: true });
+        writeFileSync(
+            plistPath(home, 'prod'),
+            renderPlist({ label: 'x', program: ['/x/dou'], profile, stage: 'prod', logFile: '/l' })
+        );
+        const verbs: string[] = [];
+        const exec = async (_file: string, [verb = '']: string[]) => {
+            verbs.push(verb);
+            return { code: 0, stdout: '', stderr: '' };
+        };
+        const service = { ...h.service, platform: 'darwin' as NodeJS.Platform, home, exec, unloadWaitMs: 0 };
+        try {
+            await expect(runCli(['--profile', profile, 'logout'], { ...h, service })).resolves.toBe(1);
+            expect(h.err.at(-1)).toBe(
+                'The running service io.chatic.dou.prod did not stop in time. Run dou start in a moment to bring it back, then run this command again.'
+            );
+            expect(h.boot).not.toHaveBeenCalled();
+            expect(verbs).toEqual(['print', 'bootout', 'print']);
+        } finally {
+            rmSync(home, { recursive: true, force: true });
+        }
     });
 
     it('mcp pipes to the running server without booting the runtime', async () => {

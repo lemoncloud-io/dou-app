@@ -2,6 +2,7 @@ const BUILD: &str = include_str!("../build.rs");
 const LIB: &str = include_str!("lib.rs");
 const STUDIO_CAPABILITY: &str = include_str!("../capabilities/studio.json");
 const START_CAPABILITY: &str = include_str!("../capabilities/start.json");
+const STUDIO: &str = include_str!("studio/mod.rs");
 const BRIDGE: &str = include_str!("bridge.rs");
 
 fn quoted(text: &str) -> Vec<String> {
@@ -75,6 +76,7 @@ fn every_agent_and_studio_command_is_granted_to_the_studio_webview() {
         "studio_set",
         "studio_events",
         "studio_push",
+        "studio_notification_settings",
         "studio_perms_set",
     ] {
         assert!(
@@ -96,6 +98,35 @@ fn the_studio_webview_cannot_reach_the_bridge() {
             .iter()
             .any(|name| name == "bridge_request" || name.starts_with("start_"))
     );
+}
+
+#[test]
+fn opening_the_notification_settings_is_not_served_to_agents() {
+    for served in [
+        include_str!("shell_sock.rs"),
+        include_str!("shell_host.rs"),
+        STUDIO,
+        include_str!("bridge.rs"),
+    ] {
+        assert!(!served.contains("notification_settings"));
+        assert!(!served.contains("settings_url"));
+    }
+}
+
+#[test]
+fn the_studio_view_and_the_test_push_event_carry_the_notification_setting() {
+    let view = STUDIO
+        .split("pub fn view(host: &ProfileHost)")
+        .nth(1)
+        .and_then(|rest| rest.split("\n}").next())
+        .expect("view in studio/mod.rs");
+    assert!(view.contains("\"osNotifications\": crate::os_notifications::current().name()"));
+    let push = STUDIO
+        .split("pub fn push(host: &ProfileHost")
+        .nth(1)
+        .and_then(|rest| rest.split("\n}").next())
+        .expect("push in studio/mod.rs");
+    assert_eq!(push.matches("delivery.noted(").count(), 2);
 }
 
 #[test]

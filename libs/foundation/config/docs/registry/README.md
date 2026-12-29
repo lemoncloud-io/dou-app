@@ -17,7 +17,7 @@ libs/foundation/config/src/registry/
 ├── system.ts   2  the two keys the lane machinery itself needs
 ├── env.ts     13  read-only build facts
 ├── net.ts     14  endpoints, deeplink schemes, HTTP retry
-├── ui.ts      19  user preferences — theme, font, blur, push mute, pin, sort, rail order, home sections, recent searches, photo grid columns, photo send grouping, phone country, device permission records
+├── ui.ts      20  user preferences — theme, font, blur, push mute, pin, sort, rail order, home sections, recent searches, recent mini app searches, photo grid columns, photo send grouping, phone country, device permission records
 ├── log.ts     11  collection and upload levers, plus upload tuning
 ├── auth.ts    10  session, credential refresh and retry timing
 ├── debug.ts    6  the debug panel's own controls
@@ -30,7 +30,7 @@ libs/foundation/config/src/registry/
 └── checkout.ts 1  the web checkout's sandbox, a developer lever
 ```
 
-132 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
+133 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
 what proves it:
 
 ```bash
@@ -47,7 +47,7 @@ refuses to stop the boot.
 
 **A duplicate key does not throw.** `merge` keeps the **first** declaration, drops the later one, and
 calls `onDuplicateKey`. The reason to reject one is real — two domains reading the same key
-differently is a genuine bug — but 101 of 132 keys are developer-facing, and one mistake among those
+differently is a genuine bug — but 101 of 133 keys are developer-facing, and one mistake among those
 must not keep every user's app from starting. The check moved to a test instead. Merge order is fixed
 in `modules.ts`, so two devices never disagree about which declaration survived.
 
@@ -89,15 +89,15 @@ Measured from the source, and asserted in `allModules.spec.ts`.
 | `user`     |    5 | Settings and its notification sub-page. A hand-built row per key, not a generated one                                     |
 | `labs`     |    2 | The Lab page's Experiments card. A hand-built row per key, like `user`; `feature.placeInvite` and `feature.chatInputLock` |
 | `dev`      |  101 | The web debug overlay's `ConfigScreen`, which lists them all and edits the ones this device may write                     |
-| `internal` |   24 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                 |
+| `internal` |   25 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                 |
 
 **Declaring a surface does not create a screen.** There is no renderer that walks the registry and
 produces Settings rows. `ConfigScreen` is the one generic viewer and it covers `dev` only.
 
 The `internal` keys are the interesting boundary. `ui.channelSort`, `ui.pinnedChannels`, `ui.railOrder`,
-`ui.homeSectionsCollapsed`, `ui.recentSearches`, `ui.photoGridColumns`, `ui.photoSendGrouped` and
+`ui.homeSectionsCollapsed`, `ui.recentSearches`, `ui.recentMiniAppSearches`, `ui.photoGridColumns`, `ui.photoSendGrouped` and
 `ui.phoneCountry` are changed by a person constantly — but through a sort picker, a pin gesture, a drag on
-the rails, a section header, a search box, a pinch on the photo grid, the grid's "send as one message" box
+the rails, a section header, the two search boxes, a pinch on the photo grid, the grid's "send as one message" box
 and a phone field's country picker, not through a settings screen.
 `internal` is what stops a generic panel from drawing a second, competing control for them.
 
@@ -247,7 +247,7 @@ the value. `isOverridden` is true for rows 1 to 4 only, so the boot-time state l
 - **`feature.placeInvite` ships opt-in.** A place invite cannot be taken back once issued and the invitee appears in no member list, so it is not on everyone's home menu by default. `feature.chatInputLock` (the per-room composer lock) is opt-in for the same reason: nobody knows yet whether a per-room lock is wanted.
 - **`ui.language` uses `shell`** so the choice reaches the native app and survives a WebView storage wipe. `apps/web` resolves the language before `config.init()` runs, so it reads the boot envelope and the local mirror itself, in the resolver's order. `ui.phoneCountry` is `local` rather than `shell`: it is a convenience of this browser, and the device locale is a fine fallback.
 - **`ui.permissionsRefused` and `ui.permissionResume` are records, not choices.** The web keeps a refused device permission until it reads as on, and where to return after an iPhone restarts the app from Settings. Both stay on the device.
-- **`ui.channelSort`, `pinnedChannels`, `homeSectionsCollapsed`, `recentSearches`, `photoGridColumns` and `photoSendGrouped` are `internal`** even though a person changes them, because they change through a picker, a gesture or a header rather than a settings screen, and a generic settings UI must not render a row for them.
+- **`ui.channelSort`, `pinnedChannels`, `homeSectionsCollapsed`, `recentSearches`, `recentMiniAppSearches`, `photoGridColumns` and `photoSendGrouped` are `internal`** even though a person changes them, because they change through a picker, a gesture or a header rather than a settings screen, and a generic settings UI must not render a row for them.
 
 ### What not to do
 

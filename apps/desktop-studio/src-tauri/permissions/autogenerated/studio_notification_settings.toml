@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-notification-settings"
+description = "Enables the studio_notification_settings command without any pre-configured scope."
+commands.allow = ["studio_notification_settings"]
+
+[[permission]]
+identifier = "deny-studio-notification-settings"
+description = "Denies the studio_notification_settings command without any pre-configured scope."
+commands.deny = ["studio_notification_settings"]

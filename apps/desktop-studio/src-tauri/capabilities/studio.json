@@ -29,6 +29,7 @@
         "allow-studio-set",
         "allow-studio-events",
         "allow-studio-push",
+        "allow-studio-notification-settings",
         "allow-studio-perms-set",
         "allow-studio-skin-export",
         "allow-studio-logs",
