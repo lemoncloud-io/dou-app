@@ -71,7 +71,7 @@ describe('InviteConfirmScreen — S4 layout', () => {
     it('sits on the invite gradient, with no backdrop-filter layer', () => {
         const { container } = setup();
 
-        expect(container.querySelector('[class*="bg-[#eef1e8]"]')).not.toBeNull();
+        expect(container.querySelector('[class*="bg-muted dark:bg-background"]')).not.toBeNull();
         expect(container.querySelector('[class*="backdrop-blur"]')).toBeNull();
     });
 

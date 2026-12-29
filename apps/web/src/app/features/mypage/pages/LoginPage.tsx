@@ -176,7 +176,7 @@ const ClassicLoginPage = () => {
                         onClick={() => setIsPhoneOpen(true)}
                         disabled={isLoading}
                         data-testid="login-phone"
-                        className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50 dark:border-[#3A3A3A]"
+                        className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50"
                     >
                         <Smartphone size={20} aria-hidden />
                         {t('mypageLogin.continueWithPhone')}
@@ -187,7 +187,7 @@ const ClassicLoginPage = () => {
                             onClick={() => navigate(ROUTES.mypage.loginEmail, { state: location.state })}
                             disabled={isLoading}
                             data-testid="login-email"
-                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50 dark:border-[#3A3A3A]"
+                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50"
                         >
                             <Mail size={20} aria-hidden />
                             {t('mypageLogin.continueWithEmail')}
@@ -199,7 +199,7 @@ const ClassicLoginPage = () => {
                             onClick={() => navigate(ROUTES.mypage.pairing.code, { state: location.state })}
                             disabled={isLoading}
                             data-testid="login-pairing"
-                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50 dark:border-[#3A3A3A]"
+                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50"
                         >
                             <MonitorSmartphone size={20} aria-hidden />
                             {t('pairing.entry.login')}

@@ -68,7 +68,7 @@ export const SegmentedTabs = ({
                 <button key={item.id} {...common} className="flex shrink-0 flex-col items-center gap-2 pt-2">
                     <span
                         className={cn(
-                            'flex items-center gap-1 whitespace-nowrap text-[14px] leading-normal tracking-[-0.28px] transition-colors duration-200 motion-reduce:transition-none',
+                            'flex items-center gap-1 whitespace-nowrap text-footnote leading-normal tracking-[-0.28px] transition-colors duration-200 motion-reduce:transition-none',
                             isActive ? 'text-foreground' : 'font-medium text-tab-idle'
                         )}
                     >
@@ -93,7 +93,7 @@ export const SegmentedTabs = ({
                 key={item.id}
                 {...common}
                 className={cn(
-                    'flex-1 border-b-2 px-4 py-3 text-[15px] font-semibold leading-[1.4] tracking-[-0.075px] transition-colors',
+                    'flex-1 border-b-2 px-4 py-3 text-callout font-semibold leading-[1.4] tracking-[-0.075px] transition-colors',
                     isActive
                         ? 'border-foreground text-foreground'
                         : 'border-transparent text-placeholder active:text-label'

@@ -13,12 +13,12 @@ export const MenuCard = ({ title, children, className }: MenuCardProps) => {
         <div
             className={cn(
                 'shrink-0',
-                'overflow-hidden rounded-[18px] bg-card px-0.5 py-2 shadow-[0px_2px_12px_0px_rgba(0,0,0,0.08)] dark:border dark:border-border dark:shadow-none',
+                'overflow-hidden rounded-bubble bg-card px-0.5 py-2 shadow-float dark:border dark:border-border dark:shadow-none',
                 className
             )}
         >
             {title && (
-                <div className="py-2 pl-4 pr-3 text-[14px] leading-[1.4] tracking-[-0.07px] text-description">
+                <div className="py-2 pl-4 pr-3 text-footnote leading-[1.4] tracking-[-0.07px] text-description">
                     {title}
                 </div>
             )}

@@ -248,7 +248,7 @@ export const useVoiceMessage = ({
                             type="button"
                             onClick={() => void send()}
                             disabled={phase === 'stopping'}
-                            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-ink text-[16px] font-semibold text-white disabled:opacity-40"
+                            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-ink text-[16px] font-semibold text-brand-foreground disabled:opacity-40"
                         >
                             <ArrowUp className="size-[18px]" strokeWidth={2.5} aria-hidden />
                             {t('chat.attach.voice.send')}
@@ -260,7 +260,7 @@ export const useVoiceMessage = ({
                         onClick={() => void start()}
                         disabled={phase === 'starting'}
                         aria-label={t('chat.attach.voice.record')}
-                        className="mt-2 flex size-[72px] items-center justify-center rounded-full bg-destructive text-white transition-opacity active:opacity-80 disabled:opacity-40"
+                        className="mt-2 flex size-[72px] items-center justify-center rounded-full bg-destructive text-destructive-foreground transition-opacity active:opacity-80 disabled:opacity-40"
                     >
                         <Mic className="size-8" strokeWidth={2.25} aria-hidden />
                     </button>

@@ -15,10 +15,8 @@ export const EmptyState = ({ title, description, actionLabel, onAction, classNam
     return (
         <div className={cn('flex w-full flex-col gap-6 px-4 py-2.5', className)}>
             <div className="flex flex-col gap-1.5">
-                <p className="text-[18px] font-semibold leading-[26px] tracking-[-0.09px] text-foreground">{title}</p>
-                {description && (
-                    <p className="text-[16px] leading-[22px] tracking-[-0.08px] text-label">{description}</p>
-                )}
+                <p className="text-heading font-semibold leading-[26px] tracking-[-0.09px] text-foreground">{title}</p>
+                {description && <p className="text-body leading-[22px] tracking-[-0.08px] text-label">{description}</p>}
             </div>
 
             {actionLabel && onAction && (

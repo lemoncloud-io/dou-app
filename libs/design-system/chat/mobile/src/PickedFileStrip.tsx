@@ -52,10 +52,7 @@ export const PickedFileStrip = ({
             role={label ? 'group' : undefined}
             aria-label={label}
             data-picked-files=""
-            className={cn(
-                'w-fit max-w-full rounded-2xl bg-white/80 p-1.5 backdrop-blur-[4px] dark:bg-black/80',
-                className
-            )}
+            className={cn('w-fit max-w-full rounded-2xl bg-background/80 p-1.5 backdrop-blur-[4px]', className)}
         >
             <ul className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
                 {files.map((file, index) => {
@@ -73,13 +70,13 @@ export const PickedFileStrip = ({
                                 <span className="sr-only">{file.name}</span>
                                 <span
                                     aria-hidden="true"
-                                    className="flex min-w-0 text-[13px] font-semibold leading-[1.35] tracking-[-0.26px] text-foreground"
+                                    className="flex min-w-0 text-caption font-semibold leading-[1.35] tracking-[-0.26px] text-foreground"
                                 >
                                     <span className="min-w-0 truncate">{base}</span>
                                     {extension && <span className="shrink-0">{extension}</span>}
                                 </span>
                                 {size && (
-                                    <span className="text-[11px] leading-[1.4] text-description tabular-nums">
+                                    <span className="text-micro leading-[1.4] text-description tabular-nums">
                                         {size}
                                     </span>
                                 )}

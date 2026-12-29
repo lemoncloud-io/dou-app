@@ -409,6 +409,6 @@ describe('AttachPanel', () => {
     it('draws the panel with the rounded top and the upward shadow', () => {
         render(<AttachPanel {...props()} />);
 
-        expect(panel()).toHaveClass('rounded-t-[20px]', 'shadow-[0_-2px_6px_rgba(0,0,0,0.12)]');
+        expect(panel()).toHaveClass('rounded-t-panel', 'shadow-dock');
     });
 });

@@ -39,7 +39,7 @@ export const RoomFilesHeader = ({
             >
                 <IconBack className="size-6" />
             </button>
-            <h1 className="pointer-events-none absolute inset-x-[96px] truncate text-center text-[17px] font-semibold leading-normal text-foreground">
+            <h1 className="pointer-events-none absolute inset-x-[96px] truncate text-center text-heading font-semibold leading-normal text-foreground">
                 {title}
             </h1>
             <div className="flex shrink-0 items-center gap-3">
@@ -58,7 +58,7 @@ export const RoomFilesHeader = ({
                     type="button"
                     onClick={onAction}
                     disabled={actionDisabled}
-                    className="relative whitespace-nowrap text-[15px] font-semibold leading-normal text-foreground transition-opacity before:absolute before:-inset-x-2 before:-inset-y-3 active:opacity-60 disabled:opacity-40"
+                    className="relative whitespace-nowrap text-callout font-semibold leading-normal text-foreground transition-opacity before:absolute before:-inset-x-2 before:-inset-y-3 active:opacity-60 disabled:opacity-40"
                 >
                     {actionLabel}
                 </button>

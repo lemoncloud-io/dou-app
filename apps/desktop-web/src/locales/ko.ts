@@ -1082,6 +1082,7 @@ export const ko: EnTranslation = {
     'agent.tool.message_send': '{{room}}에 글을 올렸어요',
     'agent.tool.thread_reply': '{{room}}의 스레드에 답했어요',
     'agent.tool.mention_send': '{{room}}에서 멘션을 보냈어요',
+    'agent.tool.image_send': '{{room}}에 이미지를 올렸어요',
     'agent.tool.reaction_set': '{{room}}에 반응을 남겼어요',
     'agent.tool.settings_get': '허용받은 범위를 확인했어요',
     'agent.tool.settings_update': '허용 범위 변경을 요청했어요',

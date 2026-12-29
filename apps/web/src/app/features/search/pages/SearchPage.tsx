@@ -35,7 +35,7 @@ const PlaceRowAvatar = ({ avatar }: { avatar?: AvatarRef }) => (
             src ? (
                 <ImageAvatar src={src} alt="" size={AVATAR_SIZE} />
             ) : (
-                <IconImageSolid size={AVATAR_SIZE} className="text-brand-ink dark:text-white/80" />
+                <IconImageSolid size={AVATAR_SIZE} className="text-brand-ink dark:text-foreground/80" />
             )
         }
     </runtime.avatar.AvatarSource>

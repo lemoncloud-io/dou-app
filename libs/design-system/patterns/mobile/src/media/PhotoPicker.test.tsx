@@ -168,7 +168,7 @@ describe('RecentPhotoStrip', () => {
             expect(screen.getByText('최근 사진')).toBeInTheDocument();
             expect(placeholders()).toHaveLength(6);
             for (const tile of placeholders()) {
-                expect(tile).toHaveClass('size-[90px]', 'rounded-[12px]', 'bg-muted', 'motion-safe:animate-pulse');
+                expect(tile).toHaveClass('size-[90px]', 'rounded-lg', 'bg-muted', 'motion-safe:animate-pulse');
                 expect(tile).toHaveAttribute('aria-hidden', 'true');
             }
             expect(row()).toHaveAttribute('aria-busy', 'true');
@@ -883,7 +883,7 @@ describe('PhotoGridSheet', () => {
     it('draws the sheet with the upward shadow', () => {
         render(<PhotoGridSheet {...base()} />);
 
-        expect(screen.getByRole('dialog')).toHaveClass('shadow-[0_-2px_6px_rgba(0,0,0,0.12)]');
+        expect(screen.getByRole('dialog')).toHaveClass('shadow-dock');
     });
 
     it('leads the grid with the camera tile when a camera handler is given', () => {

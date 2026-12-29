@@ -1088,6 +1088,7 @@ export const en = {
     'agent.tool.message_send': 'Posted in {{room}}',
     'agent.tool.thread_reply': 'Replied in a thread in {{room}}',
     'agent.tool.mention_send': 'Sent a mention in {{room}}',
+    'agent.tool.image_send': 'Sent images in {{room}}',
     'agent.tool.reaction_set': 'Reacted in {{room}}',
     'agent.tool.settings_get': 'Checked what it may do',
     'agent.tool.settings_update': 'Asked to change what it may do',

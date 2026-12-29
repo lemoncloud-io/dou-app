@@ -14,8 +14,12 @@ export interface SectionHeaderProps {
 export const SectionHeader = ({ title, count, actions, onClick, expanded, className }: SectionHeaderProps) => {
     const heading = (
         <>
-            <span className="text-[18px] font-semibold leading-[25px] tracking-[-0.09px] text-foreground">{title}</span>
-            {count != null && <span className="text-[18px] font-semibold leading-[25px] text-foreground">{count}</span>}
+            <span className="text-heading font-semibold leading-[25px] tracking-[-0.09px] text-foreground">
+                {title}
+            </span>
+            {count != null && (
+                <span className="text-heading font-semibold leading-[25px] text-foreground">{count}</span>
+            )}
         </>
     );
     return (

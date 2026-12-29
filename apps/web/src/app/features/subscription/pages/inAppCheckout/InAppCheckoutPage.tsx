@@ -159,7 +159,10 @@ export const InAppCheckoutPage = () => {
             }
         >
             {sandbox && (
-                <p role="status" className="bg-amber-500 px-4 py-1 text-center text-[13px] font-medium text-white">
+                <p
+                    role="status"
+                    className="bg-warning px-4 py-1 text-center text-[13px] font-medium text-warning-foreground"
+                >
                     {t('mypage.subscription.inAppCheckout.sandboxBand')}
                 </p>
             )}

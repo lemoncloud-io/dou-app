@@ -18,7 +18,7 @@ const TONE: Record<NotificationTypeChipVariant, string> = {
 export const NotificationTypeChip = ({ variant, label, className }: NotificationTypeChipProps) => (
     <span
         className={cn(
-            'inline-flex shrink-0 items-center gap-[3px] rounded-md border border-input-border px-1 py-0.5 text-[11px] font-medium leading-[1.4]',
+            'inline-flex shrink-0 items-center gap-[3px] rounded-md border border-input-border px-1 py-0.5 text-micro font-medium leading-[1.4]',
             TONE[variant],
             className
         )}

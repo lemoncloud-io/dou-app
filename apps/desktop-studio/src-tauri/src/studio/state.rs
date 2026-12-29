@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::{config, theme};
+use super::{config, skin, theme};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -328,6 +328,8 @@ pub struct Theme {
     pub preset: String,
     pub tokens: Tokens,
     pub saved: BTreeMap<String, Tokens>,
+    pub skin: String,
+    pub skins: BTreeMap<String, skin::Skin>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -588,6 +590,33 @@ fn set_theme(theme_state: &mut Theme, key: &str, value: &Value) -> Result<(), St
             theme_state.preset.clear();
             theme_state.tokens.clear();
         }
+        "theme.skin" => {
+            let name = want_str(key, value, "a skin name")?;
+            let name = if name == "none" { "" } else { name };
+            if !name.is_empty() && !theme_state.skins.contains_key(name) {
+                return Err(StudioError::bad_value(key, "none or a saved skin"));
+            }
+            theme_state.skin = name.to_string();
+        }
+        "theme.skin.import" => {
+            let read = skin::read(key, value)?;
+            if !theme_state.skins.contains_key(&read.name)
+                && theme_state.skins.len() >= skin::SAVED_MAX
+            {
+                return Err(StudioError::bad_value(key, "at most 20 saved skins"));
+            }
+            theme_state.skin = read.name.clone();
+            theme_state.skins.insert(read.name.clone(), read);
+        }
+        "theme.skin.remove" => {
+            let name = want_str(key, value, "a saved skin name")?;
+            if theme_state.skins.remove(name).is_none() {
+                return Err(StudioError::bad_value(key, "a saved skin name"));
+            }
+            if theme_state.skin == name {
+                theme_state.skin.clear();
+            }
+        }
         "theme.save" => {
             let name = want_str(key, value, "a preset name")?;
             if !preset_name_ok(name) {
@@ -791,6 +820,12 @@ pub const KEYS: &[(&str, &str)] = &[
     ("theme.reset", "any"),
     ("theme.save", "preset name"),
     ("theme.remove", "saved preset name"),
+    ("theme.skin", "none | saved skin name"),
+    (
+        "theme.skin.import",
+        "the contents of a .dou-skin.json file; saves and shows it",
+    ),
+    ("theme.skin.remove", "saved skin name"),
     ("app.<config key>", "the key's type, null clears"),
     ("env.source", "prod | dev | URL | folder | default"),
     (
@@ -1110,6 +1145,59 @@ mod tests {
         ] {
             assert!(person(&state, "theme.tokens", bad).is_err());
         }
+    }
+
+    #[test]
+    fn skin_keys_import_choose_and_remove_a_skin() {
+        let state = State::default();
+        let file = json!({
+            "format": "dou-skin", "version": 1, "name": "blackbean",
+            "dark": { "background": "265 18% 9%" }
+        });
+        let (kept, effect) = agent(&state, "theme.skin.import", file.clone()).expect("import");
+        assert_eq!(effect, Effect::Live);
+        assert_eq!(kept.theme.skin, "blackbean");
+        assert_eq!(
+            kept.theme.skins["blackbean"].dark["background"],
+            "265 18% 9%"
+        );
+        let (off, _) = person(&kept, "theme.skin", json!("none")).expect("off");
+        assert_eq!(off.theme.skin, "");
+        assert_eq!(off.theme.skins.len(), 1);
+        assert!(person(&off, "theme.skin", json!("other")).is_err());
+        let mut changed = file.clone();
+        changed["dark"]["background"] = json!("0 0% 0%");
+        let (replaced, _) = person(&off, "theme.skin.import", changed).expect("replace");
+        assert_eq!(replaced.theme.skins.len(), 1);
+        assert_eq!(
+            replaced.theme.skins["blackbean"].dark["background"],
+            "0 0% 0%"
+        );
+        let (reset, _) = person(&replaced, "theme.reset", json!(true)).expect("reset");
+        assert_eq!(reset.theme.skin, "blackbean");
+        let (gone, _) = person(&reset, "theme.skin.remove", json!("blackbean")).expect("remove");
+        assert_eq!(gone.theme, Theme::default());
+        assert!(person(&gone, "theme.skin.remove", json!("blackbean")).is_err());
+        let (off, _) = person(&state, "perms.theme", json!(false)).expect("person");
+        assert!(agent(&off, "theme.skin.import", file).is_err());
+    }
+
+    #[test]
+    fn a_profile_keeps_at_most_twenty_skins() {
+        let file = |name: String| {
+            json!({
+                "format": "dou-skin", "version": 1, "name": name,
+                "light": { "brand": "0 0% 0%" }
+            })
+        };
+        let mut state = State::default();
+        for index in 0..skin::SAVED_MAX {
+            state = person(&state, "theme.skin.import", file(format!("s{index}")))
+                .expect("import")
+                .0;
+        }
+        assert!(person(&state, "theme.skin.import", file("more".into())).is_err());
+        assert!(person(&state, "theme.skin.import", file("s1".into())).is_ok());
     }
 
     #[test]

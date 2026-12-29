@@ -408,9 +408,9 @@ const Field = ({
                 )}
             >
                 {isSendBusy ? (
-                    <Loader2 className="size-[18px] shrink-0 animate-spin text-white" aria-hidden />
+                    <Loader2 className="size-[18px] shrink-0 animate-spin text-brand-foreground" aria-hidden />
                 ) : (
-                    <IconSend className="size-[18px] text-white" strokeWidth={2.5} />
+                    <IconSend className="size-[18px] text-brand-foreground" strokeWidth={2.5} />
                 )}
             </button>
         </div>

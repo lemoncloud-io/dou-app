@@ -28,7 +28,8 @@ export const ReadReceipt = ({
     const hasUnread = unreadCount > 0;
 
     if (mode === 'readers') {
-        const line = 'flex items-center gap-1.5 whitespace-nowrap p-1 text-[10px] font-medium text-description';
+        const line =
+            'flex items-center gap-1.5 whitespace-nowrap p-1 text-micro font-medium leading-[15px] text-description';
         if (!hasUnread) {
             return (
                 <span aria-label={allReadLabel} className={cn(line, className)}>
@@ -56,7 +57,7 @@ export const ReadReceipt = ({
                         </span>
                     ))}
                     {overflow > 0 && (
-                        <span className="flex shrink-0 items-center justify-center rounded-3xl border border-background bg-input-border px-1 py-[3px] text-[10px] leading-none tracking-[0.05px] text-foreground">
+                        <span className="flex shrink-0 items-center justify-center rounded-3xl border border-background bg-input-border px-1 py-[3px] text-micro leading-none tracking-[0.05px] text-foreground">
                             +{overflow}
                         </span>
                     )}
@@ -71,7 +72,7 @@ export const ReadReceipt = ({
             <span
                 aria-label={`${unreadLabel} ${unreadCount}`}
                 className={cn(
-                    'flex items-center text-[12px] font-semibold leading-4 tracking-[-0.18px] text-main-accent',
+                    'flex items-center text-tiny font-semibold leading-4 tracking-[-0.18px] text-main-accent',
                     className
                 )}
             >
@@ -80,7 +81,7 @@ export const ReadReceipt = ({
         );
     }
 
-    const textClass = cn('flex items-center gap-1 text-[12px] font-semibold leading-4 tracking-[-0.18px]', className);
+    const textClass = cn('flex items-center gap-1 text-tiny font-semibold leading-4 tracking-[-0.18px]', className);
 
     if (!hasUnread) {
         return (

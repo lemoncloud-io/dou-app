@@ -252,7 +252,7 @@ export const JoinNickDialog = ({
                             <Button
                                 type="submit"
                                 disabled={!canSubmit}
-                                className="flex h-[50px] items-center justify-center gap-1.5 rounded-full bg-[#B0EA10] px-6 py-3 text-[16px] font-semibold leading-[1.375] tracking-[0.005em] text-[#222325] hover:bg-[#9DD00E] disabled:bg-muted disabled:text-muted-foreground"
+                                className="flex h-[50px] items-center justify-center gap-1.5 rounded-full bg-primary px-6 py-3 text-[16px] font-semibold leading-[1.375] tracking-[0.005em] text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground"
                             >
                                 {isSaving ? t(`${copy}.saving`) : t(`${copy}.done`)}
                             </Button>

@@ -115,11 +115,11 @@ export const NotificationRow = ({
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-3">
-                            <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-[18px] tracking-[-0.15px] text-notify-name">
+                            <span className="min-w-0 flex-1 truncate text-callout font-medium leading-[18px] tracking-[-0.15px] text-notify-name">
                                 {sender}
                             </span>
                             <span className="flex shrink-0 items-center gap-1">
-                                <span className="whitespace-nowrap text-[12px] leading-[18px] tracking-[-0.12px] text-description">
+                                <span className="whitespace-nowrap text-tiny leading-[18px] tracking-[-0.12px] text-description">
                                     {time}
                                 </span>
                                 {unread && (
@@ -132,7 +132,7 @@ export const NotificationRow = ({
                             </span>
                         </div>
                         {(typeChip || location || context) && (
-                            <div className="flex min-w-0 items-center gap-1.5 text-[11px] leading-[11px]">
+                            <div className="flex min-w-0 items-center gap-1.5 text-micro leading-[11px]">
                                 {typeChip}
                                 {location && (
                                     <span className="shrink-0 whitespace-nowrap font-semibold text-notify-ink">
@@ -147,10 +147,10 @@ export const NotificationRow = ({
                     </div>
                     {quote && (
                         <div className="w-full border-l-2 border-input-border py-0.5 pl-2">
-                            <p className="truncate text-[11px] leading-[1.4] text-description">{quote}</p>
+                            <p className="truncate text-micro leading-[1.4] text-description">{quote}</p>
                         </div>
                     )}
-                    <p className="truncate text-[13px] leading-[1.3] tracking-[-0.13px] text-notify-ink">{body}</p>
+                    <p className="truncate text-caption leading-[1.3] tracking-[-0.13px] text-notify-ink">{body}</p>
                 </div>
             </div>
         </div>

@@ -160,6 +160,7 @@ scenarios:
       type: empty
       priority: P1
       status: ready
+      note: The logout row behind the dialog has the same name, so 2 means the row and the dialog button.
       actors: [owner]
       seed: base
       given:
@@ -183,7 +184,7 @@ scenarios:
             assert: { count: 0 }
           - actor: owner
             target: { role: button, name: 't:mypage.logoutDialog.confirm' }
-            assert: { visible: true }
+            assert: { count: 2 }
             within_ms: 5000
           - actor: owner
             target: { text: { t: mypage.accountScreens.logout.pairedDevices, vars: { count: '*' } } }
@@ -379,7 +380,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: 'Needs two approvals that carry the same device name plus one with another name; no seed holds approved pairings.'
+      note: 'Needs two approvals that carry the same device name plus one with another name; no seed holds approved pairings. The logout row behind the dialog has the same name, so 2 means the row and the dialog button.'
       actors: [owner]
       seed: base
       given:
@@ -398,7 +399,7 @@ scenarios:
       expect:
           - actor: owner
             target: { role: button, name: 't:mypage.logoutDialog.confirm' }
-            assert: { visible: true }
+            assert: { count: 2 }
             within_ms: 5000
           - actor: owner
             target: { text: { t: mypage.accountScreens.logout.pairedDevices, vars: { count: 2 } } }
@@ -476,7 +477,7 @@ scenarios:
       type: navigation
       priority: P2
       status: ready
-      note: Leans on the added latency holding the approvals read open, on a host that can approve devices; elsewhere there is no read and the loading label never shows.
+      note: Leans on the added latency holding the approvals read open, on a host that can approve devices; elsewhere there is no read and the loading label never shows. The logout row behind the dialog has the same name, so 2 means the row and the dialog button.
       actors: [owner]
       seed: base
       given:
@@ -501,7 +502,7 @@ scenarios:
             assert: { visible: true }
           - actor: owner
             target: { role: button, name: 't:mypage.logoutDialog.confirm' }
-            assert: { visible: true }
+            assert: { count: 2 }
             within_ms: 10000
       cleanup:
           - actor: owner
