@@ -9,10 +9,13 @@ pub const FORMAT: &str = "dou-skin";
 pub const VERSION: u32 = 1;
 pub const NAME_MAX: usize = 32;
 pub const LABEL_MAX: usize = 40;
+pub const RADIUS_MAX: u8 = 20;
 pub const BYTES_MAX: usize = 64 * 1024;
 pub const SAVED_MAX: usize = 20;
 const RESERVED: &[&str] = &["light", "dark", "none"];
-const FIELDS: &[&str] = &["format", "version", "name", "label", "light", "dark"];
+const FIELDS: &[&str] = &[
+    "format", "version", "name", "label", "radius", "light", "dark",
+];
 
 pub const KNOBS: &[&str] = &[
     "background",
@@ -45,6 +48,8 @@ pub struct Skin {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<u8>,
     #[serde(skip_serializing_if = "Palette::is_empty")]
     pub light: Palette,
     #[serde(skip_serializing_if = "Palette::is_empty")]
@@ -141,12 +146,22 @@ pub fn read(key: &str, value: &Value) -> Result<Skin, StudioError> {
     {
         return Err(refuse(key, "a label of at most 40 characters"));
     }
+    if let Some(radius) = file.get("radius")
+        && !radius
+            .as_u64()
+            .is_some_and(|px| px <= u64::from(RADIUS_MAX))
+    {
+        return Err(refuse(
+            key,
+            "a radius that is a whole number of pixels from 0 to 20",
+        ));
+    }
     check_palette(key, "light", file.get("light"))?;
     check_palette(key, "dark", file.get("dark"))?;
     let skin: Skin = serde_json::from_value(value.clone())
         .map_err(|_| refuse(key, "the contents of a .dou-skin.json file"))?;
-    if skin.light.is_empty() && skin.dark.is_empty() {
-        return Err(refuse(key, "a skin with at least one colour"));
+    if skin.radius.is_none() && skin.light.is_empty() && skin.dark.is_empty() {
+        return Err(refuse(key, "a skin with at least one colour or a radius"));
     }
     Ok(skin)
 }
@@ -168,12 +183,15 @@ mod tests {
 
     const BUILD_THEME: &str = include_str!("../../../../web/src/app/ui/theme/buildTheme.ts");
 
+    const SKIN_TS: &str = include_str!("../../../../web/src/app/ui/theme/skin.ts");
+
     fn file() -> Value {
         json!({
             "format": "dou-skin",
             "version": 1,
             "name": "blackbean",
             "label": "검은콩",
+            "radius": 18,
             "light": { "background": "268 30% 98%" },
             "dark": { "background": "265 18% 9%", "brand": "268 34% 40%" }
         })
@@ -221,6 +239,10 @@ mod tests {
             with("name", json!("dark")),
             with("name", json!("../up")),
             with("label", json!("x".repeat(41))),
+            with("radius", json!(21)),
+            with("radius", json!(-1)),
+            with("radius", json!(7.5)),
+            with("radius", json!("8px")),
             with("light", json!([])),
             with("light", json!({ "border": "0 0% 0%" })),
             with("light", json!({ "brand": 3 })),
@@ -228,6 +250,15 @@ mod tests {
         ] {
             assert!(read("k", &bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn the_corner_alone_makes_a_skin_and_stops_where_the_web_stops() {
+        for radius in [0, RADIUS_MAX] {
+            let bare = json!({ "format": "dou-skin", "version": 1, "name": "a", "radius": radius });
+            assert_eq!(read("k", &bare).expect("skin").radius, Some(radius));
+        }
+        assert!(SKIN_TS.contains(&format!("RADIUS_MAX = {RADIUS_MAX};")));
     }
 
     #[test]

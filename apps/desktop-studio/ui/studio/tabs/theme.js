@@ -42,7 +42,8 @@ const TEXT = {
         savedAs: name => `‘${name}’로 저장했다`,
         both: '덮어쓴 값은 라이트와 다크에 똑같이 적용된다.',
         skins: '스킨',
-        skinsLead: '스킨은 기준색 몇 개로 앱 전체를 다시 칠한다. 라이트와 다크의 색을 따로 갖고, 앱의 모드를 따라간다.',
+        skinsLead:
+            '스킨은 기준색 몇 개로 앱 전체를 다시 칠하고, 모서리의 둥근 정도도 바꾼다. 라이트와 다크의 색을 따로 갖고, 앱의 모드를 따라간다.',
         noSkin: '스킨 없음',
         importSkin: '스킨 가져오기',
         exportSkin: name => `‘${name}’ 내보내기`,
@@ -52,11 +53,11 @@ const TEXT = {
         notJson: 'JSON 파일이 아니다. .dou-skin.json 파일을 고른다',
         tooBig: '스킨 파일은 64 KiB까지다',
         replaceTitle: name => `‘${name}’를 바꿔 쓸까?`,
-        replaceBody: '같은 이름의 스킨이 이미 있다. 가져오면 저장된 색이 사라진다.',
+        replaceBody: '같은 이름의 스킨이 이미 있다. 가져오면 저장된 색과 모서리가 사라진다.',
         replaceYes: '바꿔 쓰기',
         replaceNo: '취소',
         covered: '아래 프리셋이나 바꾼 토큰이 스킨 위에 덮여 있다. 스킨만 보려면 초기화한다.',
-        underSkin: '아래 값은 스킨을 뺀 앱의 기본 색이다. 여기서 바꾼 값은 스킨 위에 덮인다.',
+        underSkin: '아래 값은 스킨을 뺀 앱의 기본값이다. 여기서 바꾼 값은 스킨 위에 덮인다.',
     },
     en: {
         title: 'Theme',
@@ -100,7 +101,7 @@ const TEXT = {
         both: 'An override applies to light and dark alike.',
         skins: 'Skins',
         skinsLead:
-            'A skin repaints the whole app from a few base colours. It holds light and dark colours apart and follows the mode of the app.',
+            'A skin repaints the whole app from a few base colours and can set how round the corners are. It holds light and dark colours apart and follows the mode of the app.',
         noSkin: 'No skin',
         importSkin: 'Import a skin',
         exportSkin: name => `Export ‘${name}’`,
@@ -110,12 +111,11 @@ const TEXT = {
         notJson: 'Not a JSON file. Choose a .dou-skin.json file',
         tooBig: 'A skin file holds at most 64 KiB',
         replaceTitle: name => `Replace ‘${name}’?`,
-        replaceBody: 'A skin with this name is already here. Importing drops its saved colours.',
+        replaceBody: 'A skin with this name is already here. Importing drops its saved colours and corners.',
         replaceYes: 'Replace',
         replaceNo: 'Cancel',
         covered: 'A preset or changed token below covers the skin. Reset to see the skin alone.',
-        underSkin:
-            'The values below are the app’s own colours, without the skin. A value you change goes on top of the skin.',
+        underSkin: 'The values below are the app’s own, without the skin. A value you change goes on top of the skin.',
     },
 };
 

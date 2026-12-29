@@ -27,6 +27,9 @@ being a skin:
 4. **Screens draw with tokens only.** Exceptions are listed with a reason and a count in a unit test, and an e2e test
    swaps every token and fails on a colour that does not move.
 
+5. **A skin may set the corner**, `radius`, a whole number of pixels from 0 to 20 for both modes. The web writes it as
+   `--radius`, which every corner step is computed from. Text sizes stay out: they are about reading, not looks.
+
 ## Consequences
 
 - A skin made before a token exists still colours it, because the token is derived.
