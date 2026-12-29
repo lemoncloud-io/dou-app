@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { writeAtomic } from '../profile/folders';
 import type { Stage } from '../stage/presets';
 import type { ServiceHost } from './host';
 import {
@@ -102,9 +103,7 @@ const startLaunchd = async (host: ServiceHost, { profile, stage }: AgentTarget):
         const held = await unloadService(host, label);
         if (held !== null) return againInAMoment(held);
     }
-    writeFileSync(plist, renderPlist({ label, program, profile, stage, logFile: logFileFor(profile) }), {
-        mode: 0o644,
-    });
+    writeAtomic(plist, renderPlist({ label, program, profile, stage, logFile: logFileFor(profile) }));
     chmodSync(plist, 0o644);
     for (const other of replaced) rmSync(other, { force: true });
     const result = await bootstrap(host.exec, host.uid, plist);

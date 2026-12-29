@@ -190,6 +190,8 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
         logs::KEEP,
     ));
     let served_paths = paths.clone();
+    let service_paths = paths.clone();
+    let home = host.app().path().home_dir().ok();
     let node = locate("serve").map(|spec| {
         Arc::new(sidecar::Sidecar::start(
             spec,
@@ -203,6 +205,10 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
                 })
             },
             Box::new(move || mcp_pipe::is_served(&served_paths)),
+            Box::new(move || {
+                home.as_deref()
+                    .is_some_and(|home| sidecar::service_registered(home, &service_paths))
+            }),
         ))
     });
     match &node {

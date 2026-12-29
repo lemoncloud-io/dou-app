@@ -11,6 +11,7 @@ interface World {
     sites: Array<{ siteId: string; name: string | null }>;
     loginCode?: number;
     loginSendsOnly?: boolean;
+    held?: boolean;
 }
 
 const fakeRun = (world: World) => {
@@ -52,6 +53,11 @@ const fakeRun = (world: World) => {
         }
         if (name === 'start') {
             world.service = true;
+            if (world.held) {
+                io.err('DoU Studio runs its own engine.');
+                io.out(JSON.stringify({ started: false }));
+                return 1;
+            }
             return 0;
         }
         if (name === 'connect') {
@@ -176,6 +182,15 @@ describe('dou setup', () => {
         expect(h.out.map(line => JSON.parse(line))).toContainEqual(
             expect.objectContaining({ step: 'service', skipped: 'not macOS or Windows' })
         );
+    });
+
+    it('goes on to Claude when another engine holds the profile', async () => {
+        const { run } = fakeRun({ ...fresh(), held: true });
+        const err: string[] = [];
+        const io = { out: () => undefined, err: (line: string) => void err.push(line) };
+        await expect(setupCommand({ io, json: false, platform: 'darwin', loginArgs: [], run })).resolves.toBe(0);
+        expect(err.join('\n')).toContain('! DoU Studio runs its own engine.');
+        expect(err.join('\n')).toContain('Connected as dou.');
     });
 
     it('starts the background service on Windows', async () => {

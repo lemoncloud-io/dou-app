@@ -152,15 +152,17 @@ export const setupCommand = async (options: SetupOptions): Promise<number> => {
     } else if (now.service) {
         say({ event: 'step', step: 'service', done: true }, '✓ DoU is running in the background.');
     } else {
-        const started = await quiet(['start']);
-        if (started.code !== 0) {
+        const started = await quiet<{ started?: boolean }>(['start']);
+        const held = started.value?.started === false;
+        if (started.code !== 0 && !held) {
             say(
                 { event: 'stopped', step: 'service', reason: started.err.join(' ') },
                 `Could not start the background service: ${started.err.join(' ')}`
             );
             return started.code;
         }
-        say({ event: 'step', step: 'service' }, '✓ DoU now runs in the background.');
+        if (held) say({ event: 'step', step: 'service', held: true }, `! ${started.err.join(' ')}`);
+        else say({ event: 'step', step: 'service' }, '✓ DoU now runs in the background.');
     }
 
     if ((now.claude ?? []).length > 0) {
