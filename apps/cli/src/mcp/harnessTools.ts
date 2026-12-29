@@ -245,7 +245,7 @@ const STUDIO_KEYS = [
     'net.offline (boolean), net.latencyMs (0-30000) for the web page only;',
     'notify.mode (auto|inapp|os|off);',
     'checkout.mode (none|web), checkout.sandbox (boolean);',
-    'theme.preset (none|light|dark|a saved name), theme.token.<--name> (a CSS value, null removes), theme.tokens ({"--name": value} or null), theme.reset (any value, clears the preset and tokens), theme.save (a name), theme.remove (a saved name); every key needs a value, so an action key like theme.reset takes any value;',
+    'theme.preset (none|light|dark|a saved name), theme.token.<--name> (a CSS value, null removes), theme.tokens ({"--name": value} or null), theme.reset (any value, clears the preset and tokens), theme.save (a name), theme.remove (a saved name), theme.skin.import (the contents of a .dou-skin.json file: { format: "dou-skin", version: 1, name, label?, light?, dark? } with base colours as "H S% L%"; saves and shows it, replacing one with the same name), theme.skin (none|a saved skin name), theme.skin.remove (a saved skin name); studio_get returns saved skins under state.theme.skins; every key needs a value, so an action key like theme.reset takes any value;',
     'app.<config key> (ui.theme, ui.language, debug.*, log.* and the other shell-writable settings; null clears; the page reloads);',
     "env.source (prod, dev, a localhost URL, a folder in a debug build, or default; only this profile's page reopens);",
     'panel.expanded (boolean) opens or closes the Studio panel, so screen changes show in a window screenshot; not in a batch;',
