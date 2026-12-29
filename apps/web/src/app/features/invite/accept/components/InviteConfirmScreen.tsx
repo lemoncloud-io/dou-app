@@ -95,7 +95,7 @@ export const InviteConfirmScreen = ({
                 <ProfileAvatar src={inviterImage} size={72} />
                 <Text
                     as="h1"
-                    className="whitespace-pre-line break-keep text-center text-[22px] font-bold leading-[30px] text-foreground [overflow-wrap:anywhere]"
+                    className="whitespace-pre-line break-keep text-center text-display font-bold text-foreground [overflow-wrap:anywhere]"
                 >
                     {t(headingKey, { name: inviterName })}
                 </Text>

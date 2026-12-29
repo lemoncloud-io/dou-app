@@ -70,7 +70,7 @@ export const MyPage = () => {
                     data-compact={scrolled}
                     className={cn(
                         'font-bold tracking-[-0.11px] text-foreground transition-[font-size] duration-200 ease-out motion-reduce:transition-none',
-                        scrolled ? 'text-[20px]' : 'text-[22px]'
+                        scrolled ? 'text-title' : 'text-display'
                     )}
                 >
                     {t('mypage.title')}

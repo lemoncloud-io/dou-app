@@ -43,7 +43,7 @@ export const RoomSearchResultsSheet = ({
             description={t('search.roomScopeHint')}
             hideHeader
             showHandle
-            className="h-[70vh] rounded-t-[32px]"
+            className="h-[70vh] rounded-t-3xl"
         >
             <div className="flex h-full flex-col" data-testid="room-search-list">
                 <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-8">

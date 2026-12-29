@@ -44,7 +44,7 @@ export const ReactionDetailSheet = ({
             description={t('chat.room.reactionsDescription')}
             hideHeader
             showHandle
-            className="h-[50vh] rounded-t-[32px]"
+            className="h-[50vh] rounded-t-3xl"
         >
             {active && (
                 <div className="flex h-full flex-col">

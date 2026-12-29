@@ -155,8 +155,9 @@ export const NotificationsPage = () => {
                         <h1
                             data-compact={scrolled}
                             className={cn(
-                                'font-bold leading-[25px] tracking-[-0.5px] text-brand transition-[font-size] duration-200 ease-out motion-reduce:transition-none dark:text-foreground',
-                                scrolled ? 'text-[20px]' : 'text-[28px]'
+                                'font-bold tracking-[-0.5px] text-brand transition-[font-size] duration-200 ease-out motion-reduce:transition-none dark:text-foreground',
+                                scrolled ? 'text-title' : 'text-display',
+                                'leading-[25px]'
                             )}
                         >
                             {t('notifications.inbox.title')}
