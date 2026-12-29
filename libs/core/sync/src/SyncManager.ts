@@ -20,6 +20,7 @@ import type {
     SyncManagerDeps,
     SyncRegisterOptions,
     SyncRuntimeOptions,
+    SyncSnapshotOf,
     SyncTargetListing,
     SyncWatchEntry,
 } from './types';
@@ -310,7 +311,11 @@ export class SyncManager implements ISyncManager {
         }
     }
 
-    public updateLocalSnapshot(target: SyncTargetDescriptor, snapshot: unknown, options?: SyncRegisterOptions): void {
+    public updateLocalSnapshot<const TTarget extends SyncTargetDescriptor>(
+        target: TTarget,
+        snapshot: SyncSnapshotOf<TTarget>,
+        options?: SyncRegisterOptions
+    ): void {
         this.runtimeFor(options?.cid ?? this.getCid())?.runtime.updateLocalSnapshot(target, snapshot);
     }
 

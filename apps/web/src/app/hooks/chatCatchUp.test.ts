@@ -31,7 +31,7 @@ describe('catchUpChannel', () => {
 
         expect(feed.fetchNewest).toHaveBeenCalledTimes(1);
         expect(feed.fetchOlder).not.toHaveBeenCalled();
-        expect(result).toEqual({ olderPages: 0, reachedCache: true });
+        expect(result).toEqual({ olderPages: 0, latestNo: 110, reachedCache: true });
     });
 
     it('pages older until the pages meet the newest cached row', async () => {
@@ -43,7 +43,7 @@ describe('catchUpChannel', () => {
             [171, CATCH_UP_OLDER_LIMIT],
             [171 - CATCH_UP_OLDER_LIMIT, 171 - CATCH_UP_OLDER_LIMIT - 101],
         ]);
-        expect(result).toEqual({ olderPages: 2, reachedCache: true });
+        expect(result).toEqual({ olderPages: 2, latestNo: 200, reachedCache: true });
     });
 
     it('treats a page that starts right above the cached row as meeting it', async () => {
@@ -64,7 +64,7 @@ describe('catchUpChannel', () => {
         await expect(feed.fetchOlder.mock.results.at(-1)?.value).resolves.toMatchObject({
             cursorNo: 10_001 - NEWEST_LIMIT - CATCH_UP_MAX_NUMBERS,
         });
-        expect(result).toEqual({ olderPages: 5, reachedCache: false });
+        expect(result).toMatchObject({ olderPages: 5, reachedCache: false });
     });
 
     it('stops at the start of history', async () => {
@@ -73,7 +73,7 @@ describe('catchUpChannel', () => {
         const result = await catchUpChannel({ knownNo: 1, ...feed, shouldContinue: always });
 
         expect(feed.fetchOlder).toHaveBeenCalledTimes(1);
-        expect(result).toEqual({ olderPages: 1, reachedCache: true });
+        expect(result).toMatchObject({ olderPages: 1, reachedCache: true });
     });
 
     it('does not walk a room the cache holds nothing of', async () => {
@@ -83,7 +83,7 @@ describe('catchUpChannel', () => {
 
         expect(feed.fetchNewest).toHaveBeenCalledTimes(1);
         expect(feed.fetchOlder).not.toHaveBeenCalled();
-        expect(result).toEqual({ olderPages: 0, reachedCache: false });
+        expect(result).toMatchObject({ olderPages: 0, reachedCache: false });
     });
 
     it('reads a newest page with no cursor as the start of history', async () => {
@@ -93,7 +93,7 @@ describe('catchUpChannel', () => {
         const result = await catchUpChannel({ knownNo: 100, fetchNewest, fetchOlder, shouldContinue: always });
 
         expect(fetchOlder).not.toHaveBeenCalled();
-        expect(result).toEqual({ olderPages: 0, reachedCache: true });
+        expect(result).toMatchObject({ olderPages: 0, reachedCache: true });
     });
 
     it('asks before every older page and stops when told to', async () => {
@@ -104,7 +104,7 @@ describe('catchUpChannel', () => {
 
         expect(feed.fetchOlder).toHaveBeenCalledTimes(1);
         expect(shouldContinue).toHaveBeenCalledTimes(2);
-        expect(result).toEqual({ olderPages: 1, reachedCache: false });
+        expect(result).toMatchObject({ olderPages: 1, reachedCache: false });
     });
 
     it('stops when an answer does not move the cursor down', async () => {
@@ -114,7 +114,7 @@ describe('catchUpChannel', () => {
         const result = await catchUpChannel({ knownNo: 100, fetchNewest, fetchOlder, shouldContinue: always });
 
         expect(fetchOlder).toHaveBeenCalledTimes(1);
-        expect(result).toEqual({ olderPages: 1, reachedCache: false });
+        expect(result).toMatchObject({ olderPages: 1, reachedCache: false });
     });
 
     it('lets a failed page reject, for the caller to drop', async () => {

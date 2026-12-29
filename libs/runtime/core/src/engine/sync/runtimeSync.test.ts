@@ -33,15 +33,12 @@ describe('the core runtime sync', () => {
     it("passes the cache's baseline on, and lists the targets", async () => {
         const sync = createCoreRuntimeSync();
 
-        sync.updateLocalSnapshot({ type: 'chat', id: 'ch-1' } as never, { lastNo: 9 }, { cid: 'c-1' });
+        const baseline = { id: 'ch-1', lastNo: 9, minNo: 0, messages: [] };
+        sync.updateLocalSnapshot({ type: 'chat', id: 'ch-1' }, baseline, { cid: 'c-1' });
 
-        expect(mockManager.updateLocalSnapshot).toHaveBeenCalledWith(
-            { type: 'chat', id: 'ch-1' },
-            { lastNo: 9 },
-            {
-                cid: 'c-1',
-            }
-        );
+        expect(mockManager.updateLocalSnapshot).toHaveBeenCalledWith({ type: 'chat', id: 'ch-1' }, baseline, {
+            cid: 'c-1',
+        });
         await expect(sync.listTargets()).resolves.toEqual([{ type: 'chat', id: 'ch-1', cid: 'c-1' }]);
     });
 

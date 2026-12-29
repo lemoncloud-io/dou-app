@@ -16,10 +16,11 @@ test("somebody's edit and delete of the last message reach the room's row on hom
     const seeded = room.chats[room.chats.length - 1];
     await expect(row).toContainText(String(seeded.content));
 
+    await expect.poll(() => backend.sent('chat.feed').length).toBeGreaterThan(0);
+    const reads = backend.sent('chat.feed').length;
     const last = pushRoomMessage(backend, room, 'Meet at three', seeded.createdAt + 1_000);
     await expect(row).toContainText('Meet at three');
     await evidence.shot('before: the row shows the last message');
-    const reads = backend.sent('chat.feed').length;
 
     backend.push({ type: 'chat.sync', data: { ...last, content: 'Meet at four instead' } });
     await expect(row).toContainText('Meet at four instead');
