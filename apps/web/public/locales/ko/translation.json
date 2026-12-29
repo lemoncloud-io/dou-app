@@ -1595,8 +1595,7 @@
                     "confirm": "편집 취소"
                 }
             },
-            "limitedNotice": "선택한 사진만 보여요",
-            "limitedMore": "더 선택",
+            "addPhotos": "사진 추가",
             "rejected": {
                 "unsupported": "보낼 수 없는 파일 형식이에요. 사진(JPG·PNG·GIF·WEBP), MP4 동영상, PDF·워드·엑셀·파워포인트·한글·TXT 파일, ZIP 압축 파일을 보낼 수 있어요",
                 "unsupportedImage": "PNG, JPEG, GIF, WEBP 사진만 보낼 수 있어요",

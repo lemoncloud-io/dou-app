@@ -72,7 +72,7 @@ takes none, and React Native rejects a call with the wrong count.
   user shared and reaches the web as `limited`. `ManagePhotoSelection` re-opens the choice: iOS's
   "select more photos" sheet, or Android's permission request, which is how Android 14 offers it. iOS
   would also show its own alert on the first fetch of each launch; `Info.plist` turns that off
-  (`PHPhotoLibraryPreventAutomaticLimitedAccessAlert`) because the grid already has a row for it.
+  (`PHPhotoLibraryPreventAutomaticLimitedAccessAlert`) because the web already has a tile for it.
 - **Media types.** `ListPhotos` and `ListPhotoAlbums` take `mediaTypes` (`image`, `video`); absent,
   empty, or naming neither, the shell lists photos only — exactly what it did before videos, and what
   a shell from before videos does with any request. With videos, one list holds both, newest first in

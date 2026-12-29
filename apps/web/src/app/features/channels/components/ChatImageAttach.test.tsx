@@ -2355,8 +2355,33 @@ describe('useChatImageAttach — the camera inside the app', () => {
             fireEvent.click(choose as HTMLElement);
             expect(picker.manageSelection).toHaveBeenCalled();
         }
-        expect(screen.queryByText('chat.attach.limitedNotice')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'chat.attach.addPhotos' })).not.toBeInTheDocument();
     });
+
+    it.each([
+        ['granted', 'GRANTED', 0],
+        ['limited', 'LIMITED', 1],
+    ] as const)(
+        'with %s access and photos to show, asks for more only when the library is limited (%s)',
+        async (access, status, tiles) => {
+            mockPermission.status.mockResolvedValue(status);
+            const picker: PhotoPicker = {
+                ...unsupportedPicker(),
+                supported: true,
+                access,
+                recentLoaded: true,
+                recent: [{ id: 'p1', src: 'data:p1' }],
+            };
+            render(<Harness sendImages={jest.fn()} picker={picker} />);
+            fireEvent.click(openButton());
+            await flush();
+
+            const add = screen.queryAllByRole('button', { name: 'chat.attach.addPhotos' });
+            expect(add).toHaveLength(tiles);
+            add.forEach(button => fireEvent.click(button));
+            expect(picker.manageSelection).toHaveBeenCalledTimes(tiles);
+        }
+    );
 
     it('does not call the library empty when it could not be read', async () => {
         mockPermission.status.mockResolvedValue('GRANTED');
