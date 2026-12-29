@@ -4,7 +4,7 @@ screen:
     route: /miniapps
     sources:
         - apps/web/src/app/features/miniapps/pages/MiniAppGridPage.tsx
-        - apps/web/src/app/features/miniapps/components/MiniAppIconTile.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppGridTile.tsx
         - apps/web/src/app/features/miniapps/components/MiniAppEditSheet.tsx
         - apps/web/src/app/features/miniapps/hooks/useCloudMiniApps.ts
         - apps/web/src/app/features/miniapps/hooks/useMiniAppOpener.ts
@@ -38,11 +38,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -98,11 +95,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -118,11 +112,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -360,28 +351,6 @@ scenarios:
             target: { text: 't:miniApps.openFailed' }
             assert: { count: 0 }
 
-    - id: web.miniapps.tab.card-from-page-meta
-      title: "A tile shows the name and icon read from the mini app's page"
-      type: happy
-      priority: P1
-      status: blocked
-      blocked_by: env
-      note: Leans on a reachable mini app site that serves card meta tags and allows cross-origin reads; the local environment has none, and the seeds hold no mini app registered at one. The icon is drawn with no accessible name, so only the name is asserted. The tile draws no description or capabilities.
-      actors: [owner]
-      seed: base
-      given:
-          - owner is signed in and their cloud is the open cloud
-          - the cloud has one active mini app, registered as Scenario app, whose page declares the name Card app and an icon
-      steps:
-          - actor: owner
-            do: open the mini app tab
-            path: /miniapps
-      expect:
-          - actor: owner
-            target: { text: 'Card app' }
-            assert: { visible: true }
-            within_ms: 5000
-
     - id: web.miniapps.tab.hub-opens-picked-app
       title: A mini app picked in the hub opens when it is in the active list
       type: happy
@@ -560,11 +529,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -617,11 +583,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -670,11 +633,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -690,11 +650,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -857,11 +814,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -952,28 +906,6 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
 
-    - id: web.miniapps.tab.icon-check-failed-tile
-      title: An icon that fails its check leaves the initial tile
-      type: error
-      priority: P2
-      status: blocked
-      blocked_by: env
-      note: Leans on a reachable mini app site that serves card meta tags and allows cross-origin reads; the local environment has none, and the seeds hold no mini app registered at one. The site must also declare an icon that fails the check. The tile and the icon are both hidden from the accessibility tree, so the outcome needs a named element to assert on.
-      actors: [owner]
-      seed: base
-      given:
-          - owner is signed in and their cloud is the open cloud
-          - the cloud has one active mini app, registered as Scenario app, whose page declares an icon that is not square
-      steps:
-          - actor: owner
-            do: open the mini app tab
-            path: /miniapps
-      expect:
-          - actor: owner
-            target: { text: 'Scenario app' }
-            assert: { visible: true }
-            within_ms: 5000
-
     - id: web.miniapps.tab.owner-off-row-opens-edit
       title: Pressing their own off or on hold tile takes the person to the mini apps they registered
       type: permission
@@ -993,11 +925,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -1048,28 +977,6 @@ scenarios:
             do: confirm the delete
             target: { role: button, name: 't:miniApps.edit.remove.confirm' }
 
-    - id: web.miniapps.tab.description-two-lines
-      title: A description shows in at most two lines
-      type: boundary
-      priority: P2
-      status: blocked
-      blocked_by: env
-      note: Leans on a reachable mini app site that serves card meta tags and allows cross-origin reads; the local environment has none, and the seeds hold no mini app registered at one. The page must declare a description longer than two lines. The cut is visual only, so none of the assert keys can state it.
-      actors: [owner]
-      seed: base
-      given:
-          - owner is signed in and their cloud is the open cloud
-          - the cloud has one active mini app whose page declares a long description
-      steps:
-          - actor: owner
-            do: open the mini app tab
-            path: /miniapps
-      expect:
-          - actor: owner
-            target: { text: 'scenario-book.example' }
-            assert: { visible: true }
-            within_ms: 5000
-
     - id: web.miniapps.tab.one-open-at-a-time
       title: A second press while a mini app is opening opens only one
       type: boundary
@@ -1097,18 +1004,17 @@ scenarios:
             target: { text: 't:miniApps.openFailed' }
             assert: { count: 0 }
 
-    - id: web.miniapps.tab.reread-fails-keeps-kept
-      title: The kept card values stay when reading the page again fails
+    - id: web.miniapps.tab.list-unread-offers-retry
+      title: A list that cannot be read for want of a connection keeps the DoU pages and offers a retry
       type: offline
       priority: P2
       status: blocked
       blocked_by: tool
-      note: "Studio's net.offline only cuts the page's own requests, not the engine connection, so the failure cannot be produced. It also leans on a reachable mini app site that serves card meta tags, which the local environment does not have."
+      note: "Studio's net.offline only cuts the page's own requests, not the engine connection the list is read over, so the failure cannot be produced."
       actors: [owner]
       seed: base
       given:
           - owner is signed in and their cloud is the open cloud
-          - the cloud has one active mini app whose page declares the name Card app, and its card was read more than an hour ago
       steps:
           - actor: owner
             do: cut the network
@@ -1118,9 +1024,12 @@ scenarios:
             path: /miniapps
       expect:
           - actor: owner
-            target: { text: 'Card app' }
+            target: { text: 't:miniApps.state.loadFailed' }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 15000
+          - actor: owner
+            target: { role: button, name: 't:miniApps.state.retry' }
+            assert: { visible: true }
       cleanup:
           - actor: owner
             do: bring the network back
@@ -1148,11 +1057,8 @@ scenarios:
             target: { label: 't:miniApps.register.urlLabel' }
             input: 'https://scenario-book.example/'
           - actor: owner
-            do: press next and wait for the note that the link could not be read
+            do: press next
             target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
           - actor: owner
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
@@ -1274,122 +1180,6 @@ scenarios:
           - actor: owner
             target: { text: 't:miniApps.openedOutside' }
             assert: { visible: true }
-            within_ms: 5000
-
-    - id: web.miniapps.tab.kept-meta-shown-at-once
-      title: Reopening shows the kept card values at once and reads the page again after an hour
-      type: restore
-      priority: P2
-      status: blocked
-      blocked_by: env
-      note: Leans on a reachable mini app site that serves card meta tags and allows cross-origin reads; the local environment has none, and the seeds hold no mini app registered at one. The read after an hour also needs a clock the Studio tools cannot move.
-      actors: [owner]
-      seed: base
-      given:
-          - owner is signed in and their cloud is the open cloud
-          - the cloud has one active mini app whose page declares the name Card app, and the tab has shown its tile once
-      steps:
-          - actor: owner
-            do: reload the app and open the mini app tab
-            path: /miniapps
-      expect:
-          - actor: owner
-            target: { text: 'Card app' }
-            assert: { visible: true }
-            within_ms: 1000
-
-    - id: web.miniapps.tab.stale-address-ignored
-      title: Kept values of a mini app whose address changed are not used
-      type: restore
-      priority: P2
-      status: blocked
-      blocked_by: env
-      note: Leans on a reachable mini app site that serves card meta tags and allows cross-origin reads; the local environment has none, and the seeds hold no mini app registered at one.
-      actors: [owner]
-      seed: base
-      given:
-          - owner is signed in and their cloud is the open cloud
-          - the cloud has one active mini app whose page declares capabilities, and the tab has shown its card once
-      steps:
-          - actor: owner
-            do: open the management screen
-            path: /miniapps/manage
-          - actor: owner
-            do: open the row of the mini app
-            target: { text: 'Scenario app ${run}' }
-          - actor: owner
-            do: change the address to a host that does not answer
-            target: { label: 't:miniApps.sheet.urlLabel' }
-            input: 'https://scenario-book.example/'
-          - actor: owner
-            do: save
-            target: { role: button, name: 't:miniApps.sheet.save' }
-          - actor: owner
-            do: open the mini app tab
-            path: /miniapps
-      expect:
-          - actor: owner
-            target: { text: 'scenario-book.example' }
-            assert: { visible: true }
-            within_ms: 5000
-          - actor: owner
-            target: { testid: mini-app-capabilities }
-            assert: { count: 0 }
-
-    - id: web.miniapps.tab.removed-app-meta-pruned
-      title: Kept values of a mini app no longer in the list are removed
-      type: restore
-      priority: P2
-      status: blocked
-      blocked_by: tool
-      note: The outcome is an entry leaving the device store, which none of the target forms can see; the page looks the same either way.
-      actors: [owner]
-      seed: base
-      given:
-          - owner is signed in and their cloud, which has no mini apps, is the open cloud
-      steps:
-          - actor: owner
-            do: open the registration screen
-            path: /miniapps/register
-          - actor: owner
-            do: type the address
-            target: { label: 't:miniApps.register.urlLabel' }
-            input: 'https://scenario-book.example/'
-          - actor: owner
-            do: press next and wait for the note that the link could not be read
-            target: { role: button, name: 't:miniApps.register.next' }
-          - actor: owner
-            do: choose to enter by hand
-            target: { role: button, name: 't:miniApps.register.manual' }
-          - actor: owner
-            do: type the name
-            target: { label: 't:miniApps.register.nameLabel' }
-            input: 'Scenario app ${run}'
-          - actor: owner
-            do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
-            target: { role: button, name: 't:miniApps.register.submit' }
-          - actor: owner
-            do: open the mini app tab
-            path: /miniapps
-          - actor: owner
-            do: open the mini apps I registered
-            path: /miniapps/manage
-          - actor: owner
-            do: 'open the row Scenario app ${run} if it is still there'
-            target: { text: 'Scenario app ${run}' }
-          - actor: owner
-            do: press delete
-            target: { role: button, name: 't:miniApps.sheet.remove' }
-          - actor: owner
-            do: confirm the delete
-            target: { role: button, name: 't:miniApps.edit.remove.confirm' }
-          - actor: owner
-            do: open the mini app tab
-            path: /miniapps
-      expect:
-          - actor: owner
-            target: { text: 'Scenario app ${run}' }
-            assert: { count: 0 }
             within_ms: 5000
 
     - id: web.miniapps.tab.toggle-off-returns-next-session

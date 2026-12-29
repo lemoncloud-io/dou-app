@@ -99,7 +99,7 @@ export const MiniAppsPage = () => {
                                 <ul>
                                     {visible.map(app => (
                                         <li key={app.id}>
-                                            <MiniAppCardRow cloudId={cloudId} app={app} onPress={() => press(app)} />
+                                            <MiniAppCardRow app={app} onPress={() => press(app)} />
                                         </li>
                                     ))}
                                 </ul>
