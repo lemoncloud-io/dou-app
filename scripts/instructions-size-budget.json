@@ -1,5 +1,5 @@
 {
-    "AGENTS.md": 61,
+    "AGENTS.md": 62,
     "docs/config/skills/dou-chaos/SKILL.md": 19,
     "docs/config/skills/dou-cleanup/SKILL.md": 17,
     "docs/config/skills/dou-deploy/SKILL.md": 30,
@@ -10,7 +10,8 @@
     "docs/config/skills/dou-plan/SKILL.md": 23,
     "docs/config/skills/dou-property/SKILL.md": 16,
     "docs/config/skills/dou-ratchet/SKILL.md": 20,
+    "docs/config/skills/dou-scenario-run/SKILL.md": 20,
     "docs/config/skills/dou-ship/SKILL.md": 20,
     "docs/config/skills/dou-verify/SKILL.md": 26,
-    "skills total": 239
+    "skills total": 259
 }
