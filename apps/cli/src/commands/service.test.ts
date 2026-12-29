@@ -103,8 +103,29 @@ posix('service commands', () => {
         expect(s.calls).toEqual([
             [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
             [LAUNCHCTL, ['bootout', 'gui/501/io.chatic.dou.prod']],
+            [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
             [LAUNCHCTL, ['bootstrap', 'gui/501', s.plist]],
         ]);
+    });
+
+    it('start loads the new agent only once the old one is gone', async () => {
+        const s = setup();
+        roots.push(s.root);
+        let printsUntilGone = Infinity;
+        const exec: Exec = async (_file, [verb]) => {
+            if (verb === 'bootout') printsUntilGone = 2;
+            if (verb === 'print') {
+                const code = printsUntilGone > 0 ? 0 : 113;
+                printsUntilGone -= 1;
+                return { code, stdout: '', stderr: '' };
+            }
+            if (verb === 'bootstrap' && printsUntilGone >= 0) {
+                return { code: 5, stdout: '', stderr: 'Bootstrap failed: 5: Input/output error' };
+            }
+            return { code: 0, stdout: '', stderr: '' };
+        };
+        await expect(startCommand(s.context(), { ...s.host, exec })).resolves.toBe(0);
+        expect(s.err).toEqual([]);
     });
 
     it('start replaces another agent that serves the same profile', async () => {
@@ -127,9 +148,34 @@ posix('service commands', () => {
         expect(s.err).toEqual([`Replaced ${old}, which served the same profile.`]);
         expect(s.calls).toEqual([
             [LAUNCHCTL, ['bootout', 'gui/501/local.dou-prod-agent']],
+            [LAUNCHCTL, ['print', 'gui/501/local.dou-prod-agent']],
             [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
             [LAUNCHCTL, ['bootstrap', 'gui/501', s.plist]],
         ]);
+    });
+
+    it('start changes no plist when a running agent does not stop in time', async () => {
+        const s = setup();
+        roots.push(s.root);
+        mkdirSync(s.agents, { recursive: true });
+        const old = join(s.agents, 'local.dou-prod-agent.plist');
+        const program = ['/x/dou'];
+        writeFileSync(
+            old,
+            renderPlist({ label: 'local.dou-prod-agent', program, profile: s.profile, stage: 'prod', logFile: '/l' })
+        );
+        const verbs: string[] = [];
+        const exec: Exec = async (_file, [verb = '']) => {
+            verbs.push(verb);
+            return { code: 0, stdout: '', stderr: '' };
+        };
+        await expect(startCommand(s.context(), { ...s.host, exec, unloadWaitMs: 0 })).resolves.toBe(1);
+        expect(s.err).toEqual([
+            'The running service local.dou-prod-agent did not stop in time. Run the same command again in a moment.',
+        ]);
+        expect(existsSync(old)).toBe(true);
+        expect(existsSync(s.plist)).toBe(false);
+        expect(verbs).not.toContain('bootstrap');
     });
 
     it('start refuses a translocated app and writes nothing', async () => {

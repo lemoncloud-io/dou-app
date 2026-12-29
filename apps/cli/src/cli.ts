@@ -330,7 +330,13 @@ export const runCli = async (
         SESSION_WRITERS.has(name) && serviceServes(service, stage, profile) && (await loaded(service, stage)) === true;
     if (paused) {
         io.err('Stopping the background service while this command uses the profile.');
-        await pauseService(service, stage, profile);
+        const held = await pauseService(service, stage, profile);
+        if (held !== null) {
+            prompt?.close();
+            const start = stage === 'dev' ? 'dou --dev start' : 'dou start';
+            io.err(`${held} Run ${start} in a moment to bring it back, then run this command again.`);
+            return 1;
+        }
     }
     let booted: Booted | undefined;
     try {

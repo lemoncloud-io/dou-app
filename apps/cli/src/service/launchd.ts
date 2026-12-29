@@ -156,6 +156,23 @@ export const bootout = (exec: Exec, uid: number, label: string): Promise<ExecRes
 export const isLoaded = async (exec: Exec, uid: number, label: string): Promise<boolean> =>
     (await exec(LAUNCHCTL, ['print', `gui/${uid}/${label}`])).code === 0;
 
+const UNLOAD_WAIT_MS = 25_000;
+
+export const unload = async (
+    exec: Exec,
+    uid: number,
+    label: string,
+    { waitMs = UNLOAD_WAIT_MS, everyMs = 100 }: { waitMs?: number; everyMs?: number } = {}
+): Promise<{ gone: boolean; stderr: string }> => {
+    const { stderr } = await bootout(exec, uid, label);
+    const deadline = Date.now() + waitMs;
+    while (await isLoaded(exec, uid, label)) {
+        if (Date.now() >= deadline) return { gone: false, stderr: stderr.trim() };
+        await new Promise(resolve => setTimeout(resolve, everyMs));
+    }
+    return { gone: true, stderr: '' };
+};
+
 export const servesProfile = (plist: string, profile: string): boolean => {
     try {
         return readFileSync(plist, 'utf8').includes(`<string>${xmlEscape(profile)}</string>`);
