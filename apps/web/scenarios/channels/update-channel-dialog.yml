@@ -430,6 +430,39 @@ scenarios:
             target: { role: button, name: 't:updateChannel.done' }
             assert: { enabled: false }
 
+    - id: web.channels.update-channel-dialog.spoken-description
+      title: The dialog's spoken description is one plain sentence with no unfilled placeholder
+      type: happy
+      priority: P1
+      status: ready
+      note: The room name row is named by the room's own name, so no target is written for it. The sentence is for a screen reader and takes no visible room on the screen.
+      actors: [owner]
+      seed: chatting
+      given:
+          - owner owns the seeded group room
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the seeded group room from the room list
+            target: { testid: room-row }
+          - actor: owner
+            do: open the room's settings by address
+            path: /channels/:channelId/settings
+          - actor: owner
+            do: tap the room name row at the top of the list (the row with the chevron)
+      expect:
+          - actor: owner
+            target: { text: 't:updateChannel.dialogDescription' }
+            assert: { count: 1 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: '{{length}}' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/room-description.spec.ts
+
     - id: web.channels.update-channel-dialog.only-changed-sent
       title: Only the fields that changed are sent
       type: boundary

@@ -59,6 +59,7 @@ test('the owner writes a room description, saves it, and room settings shows its
     });
 
     const dialog = await openRoomInfo(page);
+    await expect(dialog).toHaveAccessibleDescription('Everyone in the room sees the photo, name and description.');
     const done = dialog.getByRole('button', { name: 'Done' });
     await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0);
     await expect(dialog.getByRole('textbox', { name: 'Room name' })).toHaveValue(ROOM_NAME);
