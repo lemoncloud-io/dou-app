@@ -111,7 +111,7 @@ export const RouterErrorFallback = ({ onError }: RouterErrorFallbackProps): JSX.
             <div className="flex w-full max-w-[280px] flex-col gap-3">
                 <Button
                     onClick={handleRetry}
-                    className="h-[50px] w-full rounded-full bg-[#B0EA10] text-[16px] font-semibold text-[#222325] hover:bg-[#9DD00E] disabled:bg-muted disabled:text-muted-foreground"
+                    className="h-[50px] w-full rounded-full bg-primary text-[16px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground"
                 >
                     <RefreshCw className="mr-2 h-4 w-4" />
                     {messages.primaryAction}

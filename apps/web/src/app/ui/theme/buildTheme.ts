@@ -37,6 +37,8 @@ export const DERIVED_TOKENS = [
     'brand-foreground',
     'primary-foreground',
     'primary-ink',
+    'main-accent',
+    'code-inline',
     'bubble-mine-foreground',
     'bubble-other-foreground',
     'destructive-foreground',
@@ -213,6 +215,8 @@ const surface = (ground: Hsl, ink: Hsl, dl: number, saturation: number): string 
 const mix = (ink: Hsl, ground: Hsl, t: number, saturation: number): string =>
     format({ h: ink.h, s: ink.s * saturation, l: ink.l + (ground.l - ink.l) * t });
 
+const CODE_INK: Record<ThemeMode, string> = { light: '20 90% 36%', dark: '32 80% 54%' };
+
 const hueDistance = (a: number, b: number): number => {
     const d = Math.abs(a - b) % 360;
     return d > 180 ? 360 - d : d;
@@ -263,6 +267,7 @@ export const buildTheme = (knobs: ThemeKnobs, mode: ThemeMode): BuiltTheme => {
     const toastForeground = onFill(toast, '210 6% 96%');
     const destructive = adjust('destructive', knobs.destructive, [background], MARK_MIN_CONTRAST);
     const primaryHsl = parse(primary);
+    const deepPrimary = format({ h: primaryHsl.h, s: primaryHsl.s + 6, l: primaryHsl.l - 10 });
 
     const tokens: ThemeTokens = {
         background,
@@ -295,14 +300,9 @@ export const buildTheme = (knobs: ThemeKnobs, mode: ThemeMode): BuiltTheme => {
         'control-idle': mix(ink, ground, steps.controlIdle, 0.15),
         'brand-foreground': onFill(brand),
         'primary-foreground': onFill(primary),
-        'primary-ink':
-            mode === 'light'
-                ? fit(
-                      format({ h: primaryHsl.h, s: primaryHsl.s + 6, l: primaryHsl.l - 10 }),
-                      [background, card, muted],
-                      TEXT_MIN_CONTRAST
-                  )
-                : primary,
+        'primary-ink': mode === 'light' ? fit(deepPrimary, [background, card, muted], TEXT_MIN_CONTRAST) : primary,
+        'main-accent': mode === 'light' ? deepPrimary : primary,
+        'code-inline': fit(CODE_INK[mode], [background, bubbleOther], TEXT_MIN_CONTRAST),
         'bubble-mine-foreground': onFill(bubbleMine, WHITE, INK, TEXT_MIN_CONTRAST),
         'bubble-other-foreground': onGround(bubbleOther, foreground),
         'destructive-foreground': onFill(destructive),

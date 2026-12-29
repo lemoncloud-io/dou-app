@@ -7,9 +7,9 @@ The icon set and the brand images, shared by every web surface. Tags: `layer:ui`
 src/icons/    Icon* aliases over lucide-react, plus the Figma-exported glyphs that have no lucide
               equivalent (duotone thread, pin, gallery, tier, nav, notify, swipe, file-kind…), one per file
 src/images/   brand marks and illustrations, exported as bundler-resolved URLs
-              (douLogo, douMark, defaultPlaceAvatar, douHomeAvatar,
-              myCloudIllustration); the DoU wordmark is the glyph IconDouWordmark, so it takes
-              the theme's colour
+              (douLogo, douMark, douHomeAvatar); the DoU wordmark (IconDouWordmark), the cloud
+              house (IconMyCloud) and the default place face (IconPlaceFace) are glyphs, so
+              they take the theme's colours
 ```
 
 | Import                                | Gives            |

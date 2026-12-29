@@ -18,7 +18,7 @@ export const IconCheckCircleSolid = ({ size = 28, className, ...props }: IconChe
         <circle cx="14" cy="14" r="14" fill="currentColor" />
         <path
             d="M8.5 14.5L12.3 18L19.5 10.5"
-            className="stroke-white"
+            className="stroke-background"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"

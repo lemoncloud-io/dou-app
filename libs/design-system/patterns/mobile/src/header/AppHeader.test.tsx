@@ -108,7 +108,7 @@ describe('AppHeader', () => {
         render(<AppHeader logo={<span>DoU</span>} onSwitcher={jest.fn()} switcherDot />);
 
         const switcher = screen.getByRole('button', { name: 'Switch' });
-        expect(switcher.querySelector('.bg-red-500')).not.toBeNull();
+        expect(switcher.querySelector('.bg-notice')).not.toBeNull();
         expect(switcher).toHaveAttribute('aria-describedby', screen.getByRole('img', { name: 'Unread' }).id);
     });
 
@@ -116,13 +116,13 @@ describe('AppHeader', () => {
         render(<AppHeader logo={<span>DoU</span>} onSwitcher={jest.fn()} />);
 
         const switcher = screen.getByRole('button', { name: 'Switch' });
-        expect(switcher.querySelector('.bg-red-500')).toBeNull();
+        expect(switcher.querySelector('.bg-notice')).toBeNull();
         expect(switcher).not.toHaveAttribute('aria-describedby');
     });
 
     it('never renders the dot without a switcher, even if switcherDot is set', () => {
         const { container } = render(<AppHeader logo={<span>DoU</span>} switcherDot />);
 
-        expect(container.querySelector('.bg-red-500')).toBeNull();
+        expect(container.querySelector('.bg-notice')).toBeNull();
     });
 });

@@ -101,7 +101,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                         <h1 className="text-[22px] font-bold leading-[1.35] tracking-[0.11px]">
                             {t(`${translationPrefix}.verificationTitle`)}
                         </h1>
-                        <p className="text-[16px] font-medium leading-[1.45] tracking-[-0.24px] text-[#9FA2A7]">
+                        <p className="text-[16px] font-medium leading-[1.45] tracking-[-0.24px] text-description">
                             {t(`${translationPrefix}.verificationDescription`)}
                         </p>
                     </div>
@@ -128,7 +128,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                                 type="button"
                                 onClick={handleResend}
                                 disabled={loadingState === 'resending'}
-                                className="text-[15px] font-semibold text-[#90C304] underline disabled:opacity-50"
+                                className="text-[15px] font-semibold text-main-accent underline disabled:opacity-50"
                             >
                                 {loadingState === 'resending' ? (
                                     <Loader2 size={16} className="animate-spin" />
@@ -149,7 +149,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                             aria-label={t('common.close')}
                             type="button"
                             onClick={() => setShowTooltip(false)}
-                            className="absolute right-[6px] top-[7px] text-[#9FA2A7]"
+                            className="absolute right-[6px] top-[7px] text-description"
                         >
                             <X size={16} />
                         </button>

@@ -37,6 +37,7 @@ declare global {
         CHATIC_APP_FIREBASE_INSTALLATION_ID?: string;
         CHATIC_APP_CAPABILITIES?: unknown;
         CHATIC_APP_RUNTIME?: unknown;
+        CHATIC_APP_SKIN?: unknown;
     }
 }
 
@@ -56,6 +57,7 @@ export const LIVE_SHELL_VALUE_NAMES = [
     'CHATIC_APP_DEBUG_MODE',
     'CHATIC_APP_LOG_UPLOAD_HOLD',
     'CHATIC_APP_RUN_ID',
+    'CHATIC_APP_SKIN',
 ] as const;
 
 export type LiveShellValueName = (typeof LIVE_SHELL_VALUE_NAMES)[number];

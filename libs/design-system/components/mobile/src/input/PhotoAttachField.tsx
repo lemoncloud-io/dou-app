@@ -55,7 +55,7 @@ export const PhotoAttachField = ({
                         onClick={() => inputRef.current?.click()}
                         disabled={disabled}
                         className={cn(
-                            'flex h-[146px] w-full flex-col items-center justify-center gap-4 rounded-[24px] border border-dashed border-[#DFE0E2] bg-surface px-2 py-6 transition-colors',
+                            'flex h-[146px] w-full flex-col items-center justify-center gap-4 rounded-[24px] border border-dashed border-border bg-surface px-2 py-6 transition-colors',
                             disabled ? 'opacity-50' : 'hover:border-focus-border'
                         )}
                     >

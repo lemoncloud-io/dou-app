@@ -112,7 +112,7 @@ export const MessageInput = ({
                     !canSend && 'cursor-not-allowed'
                 )}
             >
-                <IconSend className="size-[18px] text-white" strokeWidth={2.5} />
+                <IconSend className="size-[18px] text-brand-foreground" strokeWidth={2.5} />
             </button>
         </div>
     );

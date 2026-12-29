@@ -96,7 +96,7 @@ export const InviteConfirmScreen = ({
                     {t(headingKey, { name: inviterName })}
                 </Text>
                 <div
-                    className="flex w-full items-center gap-3 rounded-[16px] border border-white/60 bg-white/45 px-4 py-3.5 dark:border-white/10 dark:bg-white/10"
+                    className="flex w-full items-center gap-3 rounded-[16px] border border-card/60 bg-card/45 px-4 py-3.5 dark:border-foreground/10 dark:bg-foreground/10"
                     data-testid="invite-summary-card"
                 >
                     {toCloud ? (

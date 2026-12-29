@@ -262,7 +262,7 @@ export const RisingSheet = ({
                             {!panel && (
                                 <span
                                     aria-hidden
-                                    className="absolute left-1/2 top-[6px] h-[5px] w-9 -translate-x-1/2 rounded-[2.5px] bg-[rgba(60,60,67,0.3)] dark:bg-white/30"
+                                    className="absolute left-1/2 top-[6px] h-[5px] w-9 -translate-x-1/2 rounded-[2.5px] bg-foreground/30"
                                 />
                             )}
                             {header}

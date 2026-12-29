@@ -76,7 +76,7 @@ export const AppHeader = ({
             id={dotId}
             role="img"
             aria-label={switcherDotLabel}
-            className="size-1.5 shrink-0 rounded-full bg-red-500"
+            className="size-1.5 shrink-0 rounded-full bg-notice"
         />
     );
     const left = isLoading ? (

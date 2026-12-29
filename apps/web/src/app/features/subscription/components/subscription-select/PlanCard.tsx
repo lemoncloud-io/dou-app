@@ -42,7 +42,7 @@ export const PlanCard = ({
             aria-disabled={isUnavailable}
             className={cn(
                 'flex w-full items-center gap-3 rounded-[16px] border-2 bg-card px-4 py-3 text-left transition-colors',
-                isSelected ? 'border-[#B0EA10]' : 'border-[#F4F5F5] dark:border-border',
+                isSelected ? 'border-primary' : 'border-muted dark:border-border',
                 isUnavailable && 'opacity-60'
             )}
         >
@@ -68,14 +68,14 @@ export const PlanCard = ({
                         <span className="text-[17px] font-semibold leading-[1.4] tracking-[-0.02em] text-foreground">
                             {t('mypage.subscription.pricePerMonth', { price })}
                         </span>
-                        <span className="text-[14px] leading-[1.5] text-[#78828A]">
+                        <span className="text-[14px] leading-[1.5] text-description">
                             {t('mypage.subscription.vatIncluded')}
                         </span>
                     </div>
                 )}
 
                 {product.maxClouds != null && (
-                    <span className="text-[14px] leading-[1.5] tracking-[-0.02em] text-[#78828A]">
+                    <span className="text-[14px] leading-[1.5] tracking-[-0.02em] text-description">
                         {t('mypage.subscription.maxClouds', { count: product.maxClouds })}
                     </span>
                 )}
@@ -88,10 +88,10 @@ export const PlanCard = ({
             <span
                 className={cn(
                     'flex size-[25px] shrink-0 items-center justify-center rounded-full border-2',
-                    isSelected ? 'border-[#B0EA10]' : 'border-[#CFD0D3]'
+                    isSelected ? 'border-primary' : 'border-border-strong'
                 )}
             >
-                {isSelected && <span className="size-[13px] rounded-full bg-[#B0EA10]" />}
+                {isSelected && <span className="size-[13px] rounded-full bg-primary" />}
             </span>
         </button>
     );

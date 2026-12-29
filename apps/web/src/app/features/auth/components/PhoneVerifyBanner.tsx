@@ -37,7 +37,7 @@ export const PhoneVerifyBanner = ({ onClose }: PhoneVerifyBannerProps) => {
                             {t('phoneVerify.socialFirstDescription')}
                         </span>
                     </div>
-                    <ChevronRight className="size-5 shrink-0 text-[#9FA2A7]" />
+                    <ChevronRight className="size-5 shrink-0 text-description" />
                 </button>
             </div>
         </CollapsePresence>

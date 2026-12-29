@@ -30,6 +30,7 @@
         "allow-studio-events",
         "allow-studio-push",
         "allow-studio-perms-set",
+        "allow-studio-skin-export",
         "allow-studio-logs",
         "allow-studio-mini-app",
         "allow-studio-mini-app-open",

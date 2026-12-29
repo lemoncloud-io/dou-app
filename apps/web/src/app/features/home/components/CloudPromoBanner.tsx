@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
 import { CollapsePresence, PromoBanner } from '@chatic/design-system-patterns-mobile';
-import { myCloudIllustration } from '@chatic/design-system-assets/images';
+import { IconMyCloud } from '@chatic/design-system-assets/icons';
 
 import { useCloudPromo } from '../hooks/useCloudPromo';
 
@@ -28,7 +28,7 @@ export const CloudPromoBanner = ({
         <CollapsePresence show={visible && isVisible} ready={ready}>
             <div className={cn('px-4', className)}>
                 <PromoBanner
-                    icon={<img src={myCloudIllustration} alt="" className="size-12" />}
+                    icon={<IconMyCloud />}
                     title={t('cloudPromo.title')}
                     actionLabel={onAddCloud ? t('cloudPromo.action') : undefined}
                     onAction={onAddCloud}
