@@ -58,6 +58,9 @@ export const HARNESS_WRITE_TOOLS = [
 
 export const HARNESS_ASK_TOOLS = ['page_type', 'page_key', 'page_eval'] as const;
 
+const OS_NOTIFICATIONS =
+    'osNotifications is the macOS setting for DoU Studio: on, off or unknown. off means OS notifications do not show: ask the person to allow notifications for DoU Studio in macOS System Settings, Notifications; only they can change it. unknown is not a problem to report.';
+
 const LOG_FILES = ['webview', 'node', 'shell'];
 const SHOT_SCOPES = ['window', 'page'];
 const WINDOW_AREAS = ['left', 'right', 'full', 'center'];
@@ -428,7 +431,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'studio_get',
             annotations: READ_ONLY,
-            description: `Read the DoU Studio state: { state (screen, net, notify, checkout, theme, perms), panel (expanded or not), app (the app settings), source, devices, sandboxAllowed, cursor, keys }. The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
+            description: `Read the DoU Studio state: { state (screen, net, notify, checkout, theme, perms), panel (expanded or not), app (the app settings), source, devices, sandboxAllowed, cursor, keys, osNotifications }. ${OS_NOTIFICATIONS} The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
             inputSchema: object(),
             handler: forward('studio.get', false),
         },
@@ -638,7 +641,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'studio_push',
             annotations: LOCAL_UI,
-            description: `Show a test push in DoU Studio, like the virtual shell's push.tap: the same delivery as a real push, routed by notify.mode; a tap opens roomId in cloud cid and site sid. Answers { delivered }. Ids hold letters, digits and - _ . : only. ${STUDIO_PERMS}`,
+            description: `Show a test push in DoU Studio, like the virtual shell's push.tap: the same delivery as a real push, routed by notify.mode; a tap opens roomId in cloud cid and site sid. Answers { delivered }: inapp, os or off, plus osNotifications when delivered is os. ${OS_NOTIFICATIONS} Ids hold letters, digits and - _ . : only. ${STUDIO_PERMS}`,
             inputSchema: object(
                 {
                     title: { type: 'string' },

@@ -477,6 +477,9 @@ function closeSettings(focusButton = false) {
 const tabCount = row => Math.max(row.badge, row.shown ? 0 : row.unread);
 const tabCountText = row => (tabCount(row) > 99 ? '99+' : String(tabCount(row)));
 
+const unreadCount = row =>
+    tabCount(row) > 0 ? el('span', { class: 'profile-unread', 'aria-hidden': 'true' }, tabCountText(row)) : null;
+
 const profileLabel = row => {
     const T = t();
     const parts = [row.name];
@@ -617,9 +620,7 @@ const paintTabs = () => {
                         row.loopback
                             ? el('span', { class: 'build-badge profile-stage', 'data-build': 'local' }, T.local)
                             : null,
-                        tabCount(row) > 0
-                            ? el('span', { class: 'profile-unread', 'aria-hidden': 'true' }, tabCountText(row))
-                            : null
+                        unreadCount(row)
                     ),
                     row.closable
                         ? el(
@@ -821,6 +822,8 @@ const lineOf = panes => {
 
 const divider = { busy: false, pending: null, active: false };
 
+let paintedPanes = null;
+
 const asWeights = sizes => {
     const most = Math.max(...sizes, 1);
     return sizes.map(size => Math.max(0.01, Math.round((size / most) * 10000) / 100));
@@ -892,6 +895,7 @@ const dividerFor = (panes, at, line, origin) => {
             delete handle.dataset.dragging;
             delete document.documentElement.dataset.resizing;
             divider.active = false;
+            paintedPanes = null;
             paintPanes();
         };
         window.addEventListener('pointermove', move);
@@ -901,12 +905,62 @@ const dividerFor = (panes, at, line, origin) => {
     return handle;
 };
 
+const paintMainUnread = panes => {
+    const row = panes.length === 1 ? S.profiles.find(item => item.id === panes[0].id) : null;
+    const node = $('main-unread');
+    const count = row ? tabCount(row) : 0;
+    node.hidden = count === 0;
+    node.textContent = count > 0 ? tabCountText(row) : '';
+    if (count > 0) node.setAttribute('aria-label', t().unread(count));
+    else node.removeAttribute('aria-label');
+};
+
+const focusedPaneButton = () => {
+    const button = document.activeElement?.closest?.('.pane-head button');
+    const head = button?.closest('.pane-head');
+    return head ? { id: head.dataset.id, index: [...head.querySelectorAll('button')].indexOf(button) } : null;
+};
+
+const restorePaneHeads = kept => {
+    const heads = [...$('stage').querySelectorAll('.pane-head')];
+    if (kept) {
+        const head = heads.find(item => item.dataset.id === kept.id);
+        head?.querySelectorAll('button')[kept.index]?.focus();
+    }
+    if (drag.target?.pane === undefined) return;
+    const node = heads[drag.target.pane];
+    markTarget(node ? { node, pane: drag.target.pane } : null);
+};
+
+const updatePaneHeads = () => {
+    for (const head of $('stage').querySelectorAll('.pane-head')) {
+        const row = S.profiles.find(item => item.id === head.dataset.id);
+        if (!row) continue;
+        const title = head.querySelector('.pane-title');
+        title.setAttribute('aria-label', profileLabel(row));
+        const name = title.querySelector('.pane-name');
+        if (name.textContent !== row.name) name.textContent = row.name;
+        const shown = title.querySelector('.profile-unread');
+        const next = unreadCount(row);
+        if (shown?.textContent === next?.textContent) continue;
+        if (shown && next) shown.textContent = next.textContent;
+        else if (next) title.append(next);
+        else shown.remove();
+    }
+};
+
 const paintPanes = () => {
-    if (divider.active) return;
     const T = t();
     const layout = S.layout;
     const stage = $('stage');
     const panes = Array.isArray(layout?.panes) ? layout.panes : [];
+    paintMainUnread(panes);
+    updatePaneHeads();
+    if (divider.active) return;
+    const rowColors = panes.map(pane => S.profiles.find(row => row.id === pane.id)?.color);
+    const drawn = JSON.stringify([layout, S.lang, rowColors]);
+    if (drawn === paintedPanes) return;
+    paintedPanes = drawn;
     const many = panes.length > 1;
     const origin = layout?.stage || { x: 0, y: 0 };
     const place = (node, rect) => {
@@ -916,6 +970,7 @@ const paintPanes = () => {
         node.style.height = rect.height + 'px';
     };
     const line = lineOf(panes);
+    const kept = focusedPaneButton();
     stage.replaceChildren(
         ...panes.map((pane, at) => {
             const row = S.profiles.find(item => item.id === pane.id);
@@ -955,7 +1010,7 @@ const paintPanes = () => {
                 box.append(
                     el(
                         'div',
-                        { class: 'pane-head', 'data-pane-at': String(at) },
+                        { class: 'pane-head', 'data-pane-at': String(at), 'data-id': pane.id },
                         el(
                             'button',
                             {
@@ -965,7 +1020,8 @@ const paintPanes = () => {
                                 onclick: () => pane.id && selectProfile(pane.id),
                             },
                             dot(color),
-                            el('span', { class: 'pane-name' }, row?.name || pane.id || '')
+                            el('span', { class: 'pane-name' }, row?.name || pane.id || ''),
+                            row ? unreadCount(row) : null
                         ),
                         el(
                             'span',
@@ -981,6 +1037,7 @@ const paintPanes = () => {
         }),
         ...(line ? panes.slice(0, -1).map((_, at) => dividerFor(panes, at, line, origin)) : [])
     );
+    restorePaneHeads(kept);
 };
 
 const paintProfiles = () => {
