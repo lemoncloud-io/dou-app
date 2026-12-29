@@ -329,9 +329,8 @@ scenarios:
       title: Without a photo the default glyph shows
       type: empty
       priority: P2
-      status: blocked
-      blocked_by: unnamed
-      note: 'In libs/design-system/components/mobile/src/avatar/ProfileAvatar.tsx the default glyph has no role or name, and the photo it replaces is an img with an empty alt, so neither state can be found.'
+      status: ready
+      note: The default glyph is decorative and stays unnamed. A photo would be an img element, so the absence of one is what proves the default.
       actors: [owner]
       seed: base
       given:

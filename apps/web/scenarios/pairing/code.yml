@@ -16,7 +16,6 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The QR is an SVG element, which the page tools do not read, so its picture is not judged; the eight digits are drawn under the same condition and stand for it.
       actors: [second-device]
       seed: base
       given:
@@ -30,6 +29,9 @@ scenarios:
             target: { testid: pairing-code }
             assert: { visible: true }
             within_ms: 5000
+          - actor: second-device
+            target: { role: img, name: 't:pairing.code.qrLabel' }
+            assert: { visible: true }
           - actor: second-device
             target: { testid: pairing-remaining }
             assert: { visible: true, text: { t: pairing.code.renewsIn, vars: { time: '*' } } }
@@ -206,7 +208,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: Needs a guest device that already accepted an invite and sits inside that cloud; the invite-waiting seed holds the unused invite only. The QR is an SVG element, which the page tools do not read, so its picture is not judged; the eight digits are drawn under the same condition and stand for it.
+      note: Needs a guest device that already accepted an invite and sits inside that cloud; the invite-waiting seed holds the unused invite only.
       actors: [second-device]
       seed: invite-waiting
       given:
@@ -229,6 +231,9 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-code }
             assert: { count: 0 }
+          - actor: second-device
+            target: { role: img, name: 't:pairing.code.qrLabel' }
+            assert: { count: 0 }
       e2e:
           - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
 
@@ -237,7 +242,7 @@ scenarios:
       type: multi
       priority: P0
       status: ready
-      note: The second device takes no step after showing its code. The QR is an SVG element, which the page tools do not read, so its picture is not judged; the eight digits are drawn under the same condition and stand for it.
+      note: The second device takes no step after showing its code.
       actors: [owner, second-device]
       seed: base
       given:
@@ -263,6 +268,9 @@ scenarios:
             within_ms: 10000
           - actor: second-device
             target: { testid: pairing-code }
+            assert: { count: 0 }
+          - actor: second-device
+            target: { role: img, name: 't:pairing.code.qrLabel' }
             assert: { count: 0 }
       cleanup:
           - actor: owner
@@ -919,7 +927,6 @@ scenarios:
       type: permission
       priority: P2
       status: ready
-      note: The QR is an SVG element, which the page tools do not read, so its picture is not judged; the eight digits are drawn under the same condition and stand for it.
       actors: [second-device]
       seed: base
       given:
@@ -933,6 +940,9 @@ scenarios:
             target: { testid: pairing-code }
             assert: { visible: true }
             within_ms: 5000
+          - actor: second-device
+            target: { role: img, name: 't:pairing.code.qrLabel' }
+            assert: { visible: true }
           - actor: second-device
             target: { role: heading, name: 't:pairing.code.title' }
             assert: { visible: true }

@@ -52,12 +52,14 @@ export const CountrySelectSheet = ({ open, onOpenChange, value, onSelect }: Coun
                 />
             </div>
 
-            {open && (
-                <div className="flex flex-col pb-2">
+            {open && filtered.length > 0 && (
+                <div role="radiogroup" aria-label={t('phoneInput.countrySheetTitle')} className="flex flex-col pb-2">
                     {filtered.map(option => (
                         <button
                             key={option.code}
                             type="button"
+                            role="radio"
+                            aria-checked={value === option.code}
                             onClick={() => {
                                 onSelect(option.code);
                                 onOpenChange(false);
@@ -78,12 +80,12 @@ export const CountrySelectSheet = ({ open, onOpenChange, value, onSelect }: Coun
                             )}
                         </button>
                     ))}
+                </div>
+            )}
 
-                    {filtered.length === 0 && (
-                        <p className="px-4 py-10 text-center text-[14px] text-description">
-                            {t('phoneInput.noResults')}
-                        </p>
-                    )}
+            {open && filtered.length === 0 && (
+                <div className="flex flex-col pb-2">
+                    <p className="px-4 py-10 text-center text-[14px] text-description">{t('phoneInput.noResults')}</p>
                 </div>
             )}
         </BottomSheet>

@@ -370,8 +370,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The waiting state is a bare spinner icon in CloudHubPage.tsx with no role, name, test id or text. The body asserts the menu that follows it.
+      blocked_by: tool
+      note: The catalog read crosses the engine, which the Studio latency does not slow, so the wait passes too quickly to judge. Needs a seeded owner with a subscription; without one the management list has no cloud row to press.
       actors: [owner]
       seed: base
       given:
@@ -386,9 +386,12 @@ scenarios:
             do: slow the network so the catalog takes a while
             studio: { latency_ms: 3000 }
           - actor: owner
-            do: open the hub again by its address and check that only the header and a spinner show at first
+            do: load the hub afresh by its address (a move inside the app keeps the catalog) and check that only the header and a spinner show at first
             path: /mypage/cloud-manage/:cloudId
       expect:
+          - actor: owner
+            target: { role: status, name: 't:common.loading' }
+            assert: { visible: true }
           - actor: owner
             target: { role: heading, name: 't:mypage.cloudManage.title' }
             assert: { visible: true }

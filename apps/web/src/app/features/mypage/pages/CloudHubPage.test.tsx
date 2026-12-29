@@ -92,6 +92,13 @@ describe('CloudHubPage', () => {
         render(<CloudHubPage />);
 
         expect(navigate).not.toHaveBeenCalled();
+        expect(screen.getByRole('status', { name: 'common.loading' })).toBeInTheDocument();
+    });
+
+    it('drops the waiting status once the cloud is known', () => {
+        render(<CloudHubPage />);
+
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
     describe('retrying a failed setup', () => {

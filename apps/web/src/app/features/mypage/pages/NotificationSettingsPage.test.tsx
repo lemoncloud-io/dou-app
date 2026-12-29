@@ -12,15 +12,18 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
         checked,
         onCheckedChange,
         disabled,
+        label,
     }: {
         checked: boolean;
         onCheckedChange: (on: boolean) => void;
         disabled?: boolean;
+        label?: string;
     }) => (
         <button
             type="button"
             role="switch"
             aria-checked={checked}
+            aria-label={label}
             disabled={disabled}
             onClick={() => onCheckedChange(!checked)}
         />
@@ -29,10 +32,10 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
     MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     ListRow: ({ title, trailing }: { title: string; trailing?: React.ReactNode }) => (
-        <label>
+        <div>
             {title}
             {trailing}
-        </label>
+        </div>
     ),
 }));
 jest.mock('../hooks', () => ({
@@ -52,8 +55,8 @@ beforeEach(() => {
     mockStatus = 'GRANTED';
 });
 
-const pushSwitch = () => screen.getAllByRole('switch')[0];
-const previewSwitch = () => screen.getAllByRole('switch')[1];
+const pushSwitch = () => screen.getByRole('switch', { name: 'mypage.pushNotifications' });
+const previewSwitch = () => screen.getByRole('switch', { name: 'mypage.messagePreview' });
 
 describe('NotificationSettingsPage — switches', () => {
     it('ticks as push flips, and mutes it', () => {

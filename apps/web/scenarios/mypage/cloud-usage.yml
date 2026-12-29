@@ -757,8 +757,8 @@ scenarios:
       type: navigation
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The spinner in apps/web/src/app/features/mypage/pages/CloudUsagePage.tsx (Spinner) is an icon with no role, name or text, and it is gone as soon as the catalog answers.
+      blocked_by: tool
+      note: The catalog read crosses the engine, which the Studio latency does not slow, so the wait passes too quickly to judge. It also needs a seeded cloud that is ready; the seeded one answers the usage read with "cloud not ready". The sections of the screen show the same status later, so the wait is the one with no section title beside it.
       actors: [owner]
       seed: base
       given:
@@ -769,6 +769,12 @@ scenarios:
             do: open the cloud's usage by address in a fresh page load
             path: /mypage/cloud-manage/:cloudId/usage
       expect:
+          - actor: owner
+            target: { role: status, name: 't:common.loading' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:mypage.cloudManage.usage.hourlyTitle' }
+            assert: { count: 0 }
           - actor: owner
             target: { role: heading, name: 't:mypage.cloudManage.usage.title' }
             assert: { visible: true }

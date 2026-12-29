@@ -2897,6 +2897,7 @@
             "inCloudSignOut": "클라우드에서 나오고 계속",
             "requesting": "QR 만드는 중",
             "applying": "로그인하는 중",
+            "qrLabel": "로그인 QR 코드",
             "codeLabel": "카메라가 없을 때 입력할 번호",
             "renewsIn": "{{time}} 뒤 새 번호",
             "expired": "QR이 만료됐습니다.",

@@ -158,7 +158,9 @@ A target is exactly one of these, tried in this order when writing a scenario:
 A scenario holds no coordinates, no CSS selectors of its own and no refs. The agent turns a target into the
 tools' input: `role` and `name` as they are, `label` and `text` as `visibleText`, `testid` as
 `selector: [data-testid="…"]`, `within_ms` as `timeoutMs`. An element none of the four finds makes the scenario
-`blocked` with `blocked_by: unnamed`; the fix is an accessible name in the app.
+`blocked` with `blocked_by: unnamed`; the fix is an accessible name in the app. An element left without a name on
+purpose (a decorative avatar, a hidden gesture) is not `unnamed`: judge the case by something else on the screen, or
+give the reason that really stops the run and say in the note that the element stays unnamed.
 
 ## Names are i18n keys
 

@@ -154,7 +154,9 @@ That is intended — the country and the number are one input group.
 - **The search box is the scroll container's first child, pinned with `sticky`** — there is no
   `header` prop on `BottomSheet`, and adding one would have meant a second ui-kit change on top of
   `leading`. It reuses the existing `SearchInput`.
-- **No virtual scrolling.** 245 plain buttons, and the repo has no virtualization dependency; the
+- **The rows are radios.** The list is a named `radiogroup` and the current country's row reports `aria-checked`; the
+  tick itself has no name.
+- **No virtual scrolling.** 245 plain rows, and the repo has no virtualization dependency; the
   contact list on the channels invite page renders the same way. Filtering is a `useMemo` over
   `toLowerCase().includes()` with no debounce.
 

@@ -27,6 +27,7 @@ export interface AppHeaderProps {
     loadingLabel?: string;
     onSwitcher?: () => void;
     switcherDot?: boolean;
+    switcherDotLabel?: string;
     switcherMenu?: React.ReactNode;
     planTier?: 'free' | 'pro';
     planLoading?: boolean;
@@ -52,6 +53,7 @@ export const AppHeader = ({
     loadingLabel = 'Loading',
     onSwitcher,
     switcherDot = false,
+    switcherDotLabel = 'Unread',
     switcherMenu,
     planTier,
     planLoading = false,
@@ -68,6 +70,15 @@ export const AppHeader = ({
 }: AppHeaderProps) => {
     const hasSwitcher = !!(onSwitcher || switcherMenu);
     const isLoading = loading && kind === 'cloud';
+    const dotId = React.useId();
+    const dot = hasSwitcher && switcherDot && !isLoading && (
+        <span
+            id={dotId}
+            role="img"
+            aria-label={switcherDotLabel}
+            className="size-1.5 shrink-0 rounded-full bg-red-500"
+        />
+    );
     const left = isLoading ? (
         <span role="status" aria-label={loadingLabel} className="flex min-w-0 items-center gap-2">
             <span className="size-9 shrink-0 animate-pulse rounded-full bg-muted" />
@@ -84,7 +95,7 @@ export const AppHeader = ({
                         {name}
                     </span>
                     {hasSwitcher && <IconChevronDown className="size-4 shrink-0 text-foreground" />}
-                    {hasSwitcher && switcherDot && <span className="size-1.5 shrink-0 rounded-full bg-red-500" />}
+                    {dot}
                 </span>
                 {subName && <span className="truncate text-[13px] leading-4 text-description">{subName}</span>}
             </span>
@@ -93,7 +104,7 @@ export const AppHeader = ({
         <>
             {logo ?? <BrandMark />}
             {hasSwitcher && <IconChevronDown className="size-4 shrink-0 text-foreground" />}
-            {hasSwitcher && switcherDot && <span className="size-1.5 shrink-0 rounded-full bg-red-500" />}
+            {dot}
         </>
     );
 
@@ -102,6 +113,7 @@ export const AppHeader = ({
             type="button"
             onClick={onSwitcher}
             aria-label={switcherLabel}
+            aria-describedby={dot ? dotId : undefined}
             className="flex min-w-0 items-center gap-2"
         >
             {left}

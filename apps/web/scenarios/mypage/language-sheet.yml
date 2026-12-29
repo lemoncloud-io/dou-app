@@ -210,8 +210,8 @@ scenarios:
       type: boundary
       priority: P2
       status: blocked
-      blocked_by: unnamed
-      note: The tick is a bare check icon in apps/web/src/app/features/mypage/components/ChoiceSheet.tsx; the picked option carries no name, pressed or selected state that says which one is ticked.
+      blocked_by: tool
+      note: The ticked row is a pressed button (aria-pressed), which page_query lists but page_expect cannot assert. The runner reads pressed on the device language row and on the Korean row.
       actors: [owner]
       seed: base
       given:
@@ -226,6 +226,10 @@ scenarios:
           - actor: owner
             do: check that the tick is on the device language option and not on the Korean option, although the screen reads in Korean
             target: { role: button, name: 't:mypage.language.system' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:mypage.language.system' }
+            assert: { visible: true }
       cleanup:
           - actor: owner
             do: close the sheet without picking

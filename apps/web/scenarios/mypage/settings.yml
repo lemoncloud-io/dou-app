@@ -126,7 +126,7 @@ scenarios:
             target: { role: button, name: 't:mypage.notificationSettings' }
       expect:
           - actor: owner
-            target: { text: 't:mypage.pushNotifications' }
+            target: { role: switch, name: 't:mypage.pushNotifications' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
@@ -139,7 +139,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
-      note: The switch's accessible name is the hard-coded default "toggle"; it is the only switch on this screen. The colours themselves are not asserted, only the switch state.
+      note: The colours themselves are not asserted, only the switch state.
       actors: [owner]
       seed: base
       given:
@@ -150,18 +150,15 @@ scenarios:
             path: /mypage/settings
           - actor: owner
             do: turn on the switch in the dark mode row
-            target: { role: switch, name: 'toggle' }
+            target: { role: switch, name: 't:mypage.darkMode' }
       expect:
           - actor: owner
-            target: { role: switch, name: 'toggle' }
+            target: { role: switch, name: 't:mypage.darkMode' }
             assert: { checked: true }
-          - actor: owner
-            target: { text: 't:mypage.darkMode' }
-            assert: { visible: true }
       cleanup:
           - actor: owner
             do: turn the dark mode switch back off
-            target: { role: switch, name: 'toggle' }
+            target: { role: switch, name: 't:mypage.darkMode' }
 
     - id: web.mypage.settings.open-language-sheet
       title: Pressing the language row opens the language sheet
@@ -444,7 +441,6 @@ scenarios:
       type: restore
       priority: P1
       status: ready
-      note: The switch's accessible name is the hard-coded default "toggle"; it is the only switch on this screen.
       actors: [owner]
       seed: base
       given:
@@ -455,19 +451,19 @@ scenarios:
             path: /mypage/settings
           - actor: owner
             do: turn on the switch in the dark mode row
-            target: { role: switch, name: 'toggle' }
+            target: { role: switch, name: 't:mypage.darkMode' }
           - actor: owner
             do: reload the page at the same address
             path: /mypage/settings
       expect:
           - actor: owner
-            target: { role: switch, name: 'toggle' }
+            target: { role: switch, name: 't:mypage.darkMode' }
             assert: { checked: true }
             within_ms: 5000
       cleanup:
           - actor: owner
             do: turn the dark mode switch back off
-            target: { role: switch, name: 'toggle' }
+            target: { role: switch, name: 't:mypage.darkMode' }
 
     - id: web.mypage.settings.language-label-after-reload
       title: The language row still shows the picked language after a reload

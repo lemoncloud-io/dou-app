@@ -1759,9 +1759,8 @@ scenarios:
       title: Unread messages in another cloud light a dot on the switcher button
       type: multi
       priority: P1
-      status: blocked
-      blocked_by: unnamed
-      note: The dot is a bare span with no name, role or text inside the switcher button of libs/design-system/patterns/mobile/src/header/AppHeader.tsx. The scenario also needs a second cloud with a room, which the seeds do not hold.
+      status: ready
+      note: A cloud that is not on screen is asked for news about once a minute, so the dot can come later than the message.
       actors: [owner, member]
       seed: chatting
       given:
@@ -1785,12 +1784,16 @@ scenarios:
             do: send it
             target: { testid: composer-send }
           - actor: owner
-            do: look for the dot beside the chevron of the switcher button
-            target: { role: button, name: 't:homePage.switchCloud' }
+            do: stay on home for up to a minute, until the check of the other clouds has run, and look for the dot in the switcher button
+            target: { role: img, name: 't:cloudSessionSheet.unreadBadge' }
       expect:
           - actor: owner
             target: { role: button, name: 't:homePage.switchCloud' }
             assert: { visible: true }
+          - actor: owner
+            target: { role: img, name: 't:cloudSessionSheet.unreadBadge' }
+            assert: { visible: true }
+            within_ms: 30000
 
     - id: web.home.home.read-on-other-device
       title: Reading on another device lowers the unread count on this one
@@ -2248,9 +2251,7 @@ scenarios:
       title: The member count pill shows only on group rooms with two or more members
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: unnamed
-      note: The pill is a bare span holding only the number, inside the row title of apps/web/src/app/features/home/components/ChannelList.tsx; it has no name or role, and its text cannot be told from an unread count or a tab count.
+      status: ready
       actors: [owner]
       seed: chatting
       given:
@@ -2264,8 +2265,11 @@ scenarios:
             target: { testid: room-row }
       expect:
           - actor: owner
-            target: { text: '2' }
+            target: { role: img, name: { t: join.memberCount, vars: { count: 2 } } }
             assert: { visible: true }
+          - actor: owner
+            target: { role: img, name: { t: join.memberCount, vars: { count: 1 } } }
+            assert: { count: 0 }
 
     - id: web.home.home.mute-queued-offline
       title: Muting while disconnected changes the mark at once and is sent on reconnect
@@ -2479,7 +2483,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: env
-      note: Needs a second cloud, which no seed holds, and a push that carries its cloud id, which a test push does not take; the dot itself is also a bare span with no name in libs/design-system/patterns/mobile/src/header/AppHeader.tsx.
+      note: Needs a push that carries its cloud id, which a test push does not take.
       actors: [owner, member]
       seed: chatting
       given:
@@ -2494,11 +2498,15 @@ scenarios:
             target: { testid: composer-send }
           - actor: owner
             do: look for the dot beside the chevron of the switcher button
-            target: { role: button, name: 't:homePage.switchCloud' }
+            target: { role: img, name: 't:cloudSessionSheet.unreadBadge' }
       expect:
           - actor: owner
             target: { role: button, name: 't:homePage.switchCloud' }
             assert: { visible: true }
+          - actor: owner
+            target: { role: img, name: 't:cloudSessionSheet.unreadBadge' }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.home.home.last-place-gone
       title: Losing the last place left shows the no-place guidance

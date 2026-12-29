@@ -41,7 +41,7 @@ scenarios:
             input: '+81'
           - actor: owner
             do: pick the row that shows the dial code
-            target: { role: button, name: '+81' }
+            target: { role: radio, name: '+81' }
       expect:
           - actor: owner
             target: { label: 't:phoneInput.countrySearchPlaceholder' }
@@ -81,7 +81,7 @@ scenarios:
             input: 'jp'
       expect:
           - actor: owner
-            target: { role: button, name: '+81' }
+            target: { role: radio, name: '+81' }
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
@@ -92,9 +92,7 @@ scenarios:
       title: The country chosen now carries a check mark
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: unnamed
-      note: The check icon in the chosen row has no accessible name, and the row has no selected state, only a colour.
+      status: ready
       actors: [owner]
       seed: chatting
       given:
@@ -107,12 +105,28 @@ scenarios:
             do: press the verify button on the prompt to open the phone verification sheet
             target: { role: button, name: 't:contactInvite.verifyPrompt.cta' }
           - actor: owner
-            do: open the country sheet and find the check mark on the chosen country
+            do: open the country sheet
+            target: { role: button, name: 't:phoneInput.countrySheetTitle' }
+          - actor: owner
+            do: pick another country, so that the mark has to move from the default one
+            target: { role: radio, name: '+81' }
+          - actor: owner
+            do: open the sheet again and find the mark on the country just chosen
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }
       expect:
           - actor: owner
             target: { label: 't:phoneInput.countrySearchPlaceholder' }
             assert: { visible: true }
+          - actor: owner
+            target: { role: radio, name: '+81' }
+            assert: { checked: true }
+          - actor: owner
+            target: { role: radio, name: '+82' }
+            assert: { checked: false }
+      cleanup:
+          - actor: owner
+            do: pick the row with dial code +82 so the default is back
+            target: { role: radio, name: '+82' }
 
     - id: web.shared.country-select-sheet.no-results
       title: A search with no match shows the no results notice
@@ -201,7 +215,7 @@ scenarios:
             input: '+81'
           - actor: owner
             do: pick that row so the current country is known
-            target: { role: button, name: '+81' }
+            target: { role: radio, name: '+81' }
           - actor: owner
             do: open the sheet again
             target: { role: button, name: 't:phoneInput.countrySheetTitle' }

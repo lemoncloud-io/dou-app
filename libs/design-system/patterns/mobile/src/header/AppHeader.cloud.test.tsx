@@ -51,10 +51,14 @@ describe('AppHeader — cloud kind (Type 2)', () => {
                 onSwitcher={jest.fn()}
                 switcherLabel="클라우드 선택"
                 switcherDot
+                switcherDotLabel="읽지 않음"
             />
         );
 
-        expect(screen.getByRole('button', { name: '클라우드 선택' }).querySelector('.bg-red-500')).not.toBeNull();
+        const switcher = screen.getByRole('button', { name: '클라우드 선택' });
+        const dot = screen.getByRole('img', { name: '읽지 않음' });
+        expect(dot).toHaveClass('bg-red-500');
+        expect(switcher).toHaveAttribute('aria-describedby', dot.id);
     });
 });
 

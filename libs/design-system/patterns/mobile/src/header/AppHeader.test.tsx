@@ -107,13 +107,17 @@ describe('AppHeader', () => {
     it('renders the switcher dot when switcherDot is set (ADR-0056)', () => {
         render(<AppHeader logo={<span>DoU</span>} onSwitcher={jest.fn()} switcherDot />);
 
-        expect(screen.getByRole('button', { name: 'Switch' }).querySelector('.bg-red-500')).not.toBeNull();
+        const switcher = screen.getByRole('button', { name: 'Switch' });
+        expect(switcher.querySelector('.bg-red-500')).not.toBeNull();
+        expect(switcher).toHaveAttribute('aria-describedby', screen.getByRole('img', { name: 'Unread' }).id);
     });
 
     it('omits the switcher dot by default', () => {
         render(<AppHeader logo={<span>DoU</span>} onSwitcher={jest.fn()} />);
 
-        expect(screen.getByRole('button', { name: 'Switch' }).querySelector('.bg-red-500')).toBeNull();
+        const switcher = screen.getByRole('button', { name: 'Switch' });
+        expect(switcher.querySelector('.bg-red-500')).toBeNull();
+        expect(switcher).not.toHaveAttribute('aria-describedby');
     });
 
     it('never renders the dot without a switcher, even if switcherDot is set', () => {

@@ -383,6 +383,7 @@ export const HomePage = () => {
                 searchLabel={t('homePage.search')}
                 onSwitcher={() => setIsCloudSessionOpen(true)}
                 switcherDot={switcherDot}
+                switcherDotLabel={t('cloudSessionSheet.unreadBadge')}
                 switcherLabel={t('homePage.switchCloud')}
                 avatar={profileMenu}
                 profileLabel={t('homePage.profile')}

@@ -24,7 +24,21 @@ describe('CountrySelectSheet', () => {
         expect(screen.getByText('대한민국')).toBeInTheDocument();
         expect(screen.getByText('일본')).toBeInTheDocument();
         expect(screen.getAllByText('+82').length).toBeGreaterThan(0);
-        expect(screen.getAllByRole('button').length).toBeGreaterThan(200);
+        expect(screen.getAllByRole('radio').length).toBeGreaterThan(200);
+    });
+
+    it('marks only the chosen country as checked', () => {
+        renderSheet('JP');
+
+        const checked = screen.getAllByRole('radio', { checked: true });
+        expect(checked).toHaveLength(1);
+        expect(checked[0]).toHaveAccessibleName(/일본.*\+81/);
+    });
+
+    it('marks no country before one is chosen', () => {
+        renderSheet(null);
+
+        expect(screen.queryByRole('radio', { checked: true })).not.toBeInTheDocument();
     });
 
     it('filters by localized name', () => {
@@ -58,6 +72,7 @@ describe('CountrySelectSheet', () => {
         search('zzzzz');
 
         expect(screen.getByText('phoneInput.noResults')).toBeInTheDocument();
+        expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
     });
 
     it('reports the pick and closes', () => {

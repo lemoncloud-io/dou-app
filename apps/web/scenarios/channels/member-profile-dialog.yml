@@ -193,9 +193,7 @@ scenarios:
       title: The profile of a group room's owner carries the owner mark
       type: happy
       priority: P2
-      status: blocked
-      blocked_by: unnamed
-      note: The owner mark is a check icon in a bare span on the avatar with no role, name, label, test id or text, so no target can find it. The steps run as written once the mark has an accessible name.
+      status: ready
       actors: [member]
       seed: chatting
       given:
@@ -214,12 +212,16 @@ scenarios:
             do: tap the row that carries the owner badge
             target: { text: 't:chat.settings.badge.owner' }
           - actor: member
-            do: look for the check mark at the corner of the avatar in the profile
+            do: look for the owner mark at the corner of the avatar in the profile
+            target: { role: img, name: 't:chat.settings.badge.owner' }
       expect:
           - actor: member
             target: { role: dialog, name: 't:chat.settings.profileHeader' }
             assert: { visible: true }
             within_ms: 5000
+          - actor: member
+            target: { role: img, name: 't:chat.settings.badge.owner' }
+            assert: { visible: true }
 
     - id: web.channels.member-profile-dialog.no-action-list
       title: A profile with no row to offer ends at the name
@@ -541,9 +543,8 @@ scenarios:
       title: A profile in a 1:1 carries no owner mark
       type: permission
       priority: P2
-      status: blocked
-      blocked_by: unnamed
-      note: The owner mark is a check icon in a bare span on the avatar with no role, name, label, test id or text, so its absence cannot be asserted by a target. The steps start a cloud 1:1 from the member profile, which assumes the start row is offered under the seed; member then looks at owner, who started the 1:1.
+      status: ready
+      note: The steps start a cloud 1:1 from the member profile, which assumes the start row is offered under the seed; member then looks at owner, who started the 1:1.
       actors: [owner, member]
       seed: chatting
       given:
@@ -580,6 +581,9 @@ scenarios:
             within_ms: 5000
           - actor: member
             target: { text: 't:chat.settings.badge.owner' }
+            assert: { count: 0 }
+          - actor: member
+            target: { role: img, name: 't:chat.settings.badge.owner' }
             assert: { count: 0 }
 
     - id: web.channels.member-profile-dialog.name-stays-while-closing

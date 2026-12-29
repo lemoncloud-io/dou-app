@@ -174,11 +174,14 @@ const SectionError = ({
     );
 };
 
-const Spinner = () => (
-    <div className="flex justify-center py-10">
-        <IconSpinner className="size-6 animate-spin text-muted-foreground" />
-    </div>
-);
+const Spinner = () => {
+    const { t } = useTranslation();
+    return (
+        <div role="status" aria-label={t('common.loading')} className="flex justify-center py-10">
+            <IconSpinner className="size-6 animate-spin text-muted-foreground" />
+        </div>
+    );
+};
 
 const StepButton = ({
     label,

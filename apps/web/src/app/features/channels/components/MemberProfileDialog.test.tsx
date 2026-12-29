@@ -204,6 +204,12 @@ describe('MemberProfileDialog — 뷰어/대상 분기', () => {
     it('대상이 방장이면 소유자 뱃지를 노출한다', () => {
         render(<MemberProfileDialog open onOpenChange={() => undefined} member={member} memberIsOwner />);
         expect(screen.getByTestId('owner-check')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'chat.settings.badge.owner' })).toBeInTheDocument();
+    });
+
+    it('carries no owner mark for a member who does not own the room', () => {
+        render(<MemberProfileDialog open onOpenChange={() => undefined} member={member} />);
+        expect(screen.queryByRole('img', { name: 'chat.settings.badge.owner' })).not.toBeInTheDocument();
     });
 });
 
