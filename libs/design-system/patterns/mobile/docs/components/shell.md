@@ -87,7 +87,8 @@
   a spacer of `max(--safe-bottom, --keyboard-height)`: the WebView does not shrink for the keyboard (the shell injects
   its height), so without it a footer CTA sat behind both. The bottom strip swallows `touchmove` so dragging on it
   does not rubber-band the page behind. The footer's own height (the strip excluded) is published with
-  `useToastLift`, so the snackbar rests above the CTA.
+  `useToastLift`, so the snackbar rests above the CTA. Without a footer the scroll area runs to the bottom edge and
+  `--safe-bottom` is the last thing inside it, so content scrolls under the inset and still ends above it.
 - `MenuCard` is `shrink-0` because it is often a flex child of a scrolling column, where default shrink would clip
   rows instead of letting the column scroll. `ListSection` is a titled list with no card surface.
 - `PullToRefresh` is the scroll container itself, not a wrapper: the gesture needs `scrollTop` at the instant the
