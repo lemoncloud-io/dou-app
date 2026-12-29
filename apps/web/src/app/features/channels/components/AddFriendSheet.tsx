@@ -197,7 +197,7 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
                             disabled={isDisabled}
                             className="w-full rounded-full py-3 text-[16px] font-semibold leading-[1.375] tracking-[0.005em] text-center transition-colors
                                 disabled:bg-muted disabled:text-muted-foreground
-                                enabled:bg-[#B0EA10] enabled:text-[#222325]"
+                                enabled:bg-primary enabled:text-primary-foreground"
                         >
                             {isPending ? <Loader2 className="mx-auto size-5 animate-spin" /> : t('addFriend.share')}
                         </button>

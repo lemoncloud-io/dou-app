@@ -12,9 +12,9 @@ export interface InlineCodeProps {
 export const InlineCode = ({ children, className }: InlineCodeProps) => (
     <code
         className={cn(
-            'rounded border border-black/10 bg-black/[0.07] px-1 py-0.5 font-mono text-[0.9em] text-code-inline',
-            'dark:border-white/20 dark:bg-white/15',
-            'group-data-[variant=mine]/bubble:border-white/25 group-data-[variant=mine]/bubble:bg-white/15',
+            'rounded border border-foreground/10 bg-foreground/[0.07] px-1 py-0.5 font-mono text-[0.9em] text-code-inline',
+            'dark:border-foreground/20 dark:bg-foreground/15',
+            'group-data-[variant=mine]/bubble:border-bubble-mine-foreground/25 group-data-[variant=mine]/bubble:bg-bubble-mine-foreground/15',
             'group-data-[variant=mine]/bubble:text-inherit',
             '[overflow-wrap:anywhere]',
             className
@@ -36,9 +36,10 @@ export interface CodeBlockProps {
 }
 
 const BLOCK_TONE =
-    'border-black/10 bg-black/[0.04] dark:border-white/10 dark:bg-white/5 ' +
-    'group-data-[variant=mine]/bubble:border-white/15 group-data-[variant=mine]/bubble:bg-white/10';
-const HEADER_RULE = 'border-black/[0.06] dark:border-white/10 group-data-[variant=mine]/bubble:border-white/10';
+    'border-foreground/10 bg-foreground/[0.04] dark:border-foreground/10 dark:bg-foreground/5 ' +
+    'group-data-[variant=mine]/bubble:border-bubble-mine-foreground/15 group-data-[variant=mine]/bubble:bg-bubble-mine-foreground/10';
+const HEADER_RULE =
+    'border-foreground/[0.06] dark:border-foreground/10 group-data-[variant=mine]/bubble:border-bubble-mine-foreground/10';
 
 export const CodeBlock = ({
     code,

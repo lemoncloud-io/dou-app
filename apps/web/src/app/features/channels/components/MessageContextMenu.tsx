@@ -411,7 +411,7 @@ const MenuSurface = ({
             <div
                 ref={scrimRef}
                 aria-hidden
-                className="absolute inset-0 bg-black/40"
+                className="absolute inset-0 bg-overlay/40"
                 onClick={() => onOpenChange(false)}
             />
             <div

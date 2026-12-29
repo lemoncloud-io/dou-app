@@ -54,9 +54,9 @@ export const ProfileAvatar = ({
                 ) : glyph === 'place' ? (
                     <img src={defaultPlaceAvatar} alt={alt} className="h-full w-full object-cover" />
                 ) : glyph === 'group' ? (
-                    <IconGroup size={Math.round(size * 0.56)} className="text-white" />
+                    <IconGroup size={Math.round(size * 0.56)} className="text-brand-foreground" />
                 ) : (
-                    <IconUser size={size} className="text-white" />
+                    <IconUser size={size} className="text-brand-foreground" />
                 )}
             </AvatarFrame>
             {onSelect && (
@@ -66,7 +66,9 @@ export const ProfileAvatar = ({
                         isLightDisc ? 'bg-brand-ink' : 'bg-muted'
                     )}
                 >
-                    <IconPlus className={cn('h-[18px] w-[18px]', isLightDisc ? 'text-white' : 'text-label')} />
+                    <IconPlus
+                        className={cn('h-[18px] w-[18px]', isLightDisc ? 'text-brand-foreground' : 'text-label')}
+                    />
                 </span>
             )}
         </Root>

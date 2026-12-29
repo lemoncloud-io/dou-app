@@ -89,7 +89,7 @@ export const EmailInputPage = ({
                                         onClick={() => setEmail('')}
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-placeholder"
                                     >
-                                        <XCircle size={20} fill="currentColor" stroke="white" />
+                                        <XCircle size={20} fill="currentColor" stroke="hsl(var(--background))" />
                                     </button>
                                 )}
                             </div>

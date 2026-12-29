@@ -120,7 +120,7 @@ export const MemberProfileDialog = ({
                                         aria-label={t('chat.settings.badge.owner')}
                                         className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full bg-main-accent shadow-[0px_1px_3px_0px_rgba(0,0,0,0.16)]"
                                     >
-                                        <IconCheck className="size-4 text-white" strokeWidth={3} />
+                                        <IconCheck className="size-4 text-background" strokeWidth={3} />
                                     </span>
                                 )}
                             </div>

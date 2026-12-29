@@ -26,10 +26,10 @@ describe('Checkbox', () => {
         expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-primary', 'text-primary-foreground');
 
         rerender(<Checkbox checked tone="accent" label="x" />);
-        expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-main-accent', 'text-white');
+        expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-main-accent', 'text-background');
 
         rerender(<Checkbox checked tone="ink" label="x" />);
-        expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-chip-ink', 'text-white');
+        expect(screen.getByRole('checkbox', { name: 'x' })).toHaveClass('bg-chip-ink', 'text-brand-foreground');
     });
 
     it('does not toggle when disabled', () => {

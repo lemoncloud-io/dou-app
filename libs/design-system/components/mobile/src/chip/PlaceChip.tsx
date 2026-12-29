@@ -47,7 +47,7 @@ export const PlaceChip = ({
                     className={cn(
                         'flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold leading-[14px] tracking-[-0.22px]',
                         'transition-colors duration-300 motion-reduce:transition-none',
-                        selected ? 'bg-brand-foreground text-chip-ink' : 'bg-chip-ink text-white'
+                        selected ? 'bg-brand-foreground text-chip-ink' : 'bg-chip-ink text-brand-foreground'
                     )}
                 >
                     {initial}
@@ -65,7 +65,7 @@ export const PlaceChip = ({
                     <span
                         className={cn(
                             'block w-max max-w-[118px] truncate pl-1.5 text-[13px] font-medium tracking-[-0.26px] transition-colors duration-300 motion-reduce:transition-none',
-                            selected ? 'text-white' : 'text-foreground'
+                            selected ? 'text-brand-foreground' : 'text-foreground'
                         )}
                     >
                         {name}
@@ -76,7 +76,7 @@ export const PlaceChip = ({
                 <span
                     aria-hidden
                     className={cn(
-                        'flex shrink-0 items-center justify-center rounded-full bg-point-pink px-1.5 py-[3px] text-[11px] font-semibold leading-[11px] tracking-[-0.11px] text-white',
+                        'flex shrink-0 items-center justify-center rounded-full bg-point-pink px-1.5 py-[3px] text-[11px] font-semibold leading-[11px] tracking-[-0.11px] text-notice-foreground',
                         'transition-[margin] duration-300 ease-out animate-in fade-in-0 zoom-in-75 motion-reduce:animate-none motion-reduce:transition-none',
                         selected ? 'ml-1.5' : 'ml-1'
                     )}

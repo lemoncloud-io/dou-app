@@ -429,9 +429,9 @@ export const PhotoGridSheet = ({
                     className="absolute flex flex-col items-center justify-center gap-1 bg-media-tile px-2 text-media-tile-foreground"
                 >
                     <span className="relative flex">
-                        <IconCameraSolid className={cn('text-white', cameraOffLabel && 'opacity-40')} />
+                        <IconCameraSolid className={cn(cameraOffLabel && 'opacity-40')} />
                         {cameraOffLabel && (
-                            <span className="absolute -right-7 -top-2 whitespace-nowrap rounded-full bg-white px-1.5 text-[11px] font-semibold leading-[18px] text-black">
+                            <span className="absolute -right-7 -top-2 whitespace-nowrap rounded-full bg-media-tile-foreground px-1.5 text-[11px] font-semibold leading-[18px] text-media-tile">
                                 {cameraOffLabel}
                             </span>
                         )}

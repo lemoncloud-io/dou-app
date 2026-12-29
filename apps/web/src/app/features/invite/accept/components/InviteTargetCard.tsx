@@ -40,7 +40,7 @@ export const InviteTargetCard = ({ memberCount, kind = 'group', name }: InviteTa
             {memberCount != null && memberCount > 0 && (
                 <Badge
                     icon={<IconUsersGroup size={18} />}
-                    className="gap-1.5 bg-white/20 px-3.5 py-2 text-[13px] leading-4 text-label shadow-[0px_0px_6px_0px_rgba(0,0,0,0.04)]"
+                    className="gap-1.5 bg-card/20 px-3.5 py-2 text-[13px] leading-4 text-label shadow-[0px_0px_6px_0px_rgba(0,0,0,0.04)]"
                 >
                     {t('inviteAccept.target.roomFriends', { count: memberCount })}
                 </Badge>

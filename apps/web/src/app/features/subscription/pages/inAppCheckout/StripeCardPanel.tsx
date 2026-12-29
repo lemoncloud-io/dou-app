@@ -25,7 +25,7 @@ export const StripeCardPanel = ({ channel, request }: { channel: CardEntryChanne
     };
 
     return (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end bg-black/40">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end bg-overlay/40">
             <div className="flex w-full flex-col gap-3 rounded-t-2xl bg-background p-5">
                 <div ref={mountInto} />
                 {failed && (

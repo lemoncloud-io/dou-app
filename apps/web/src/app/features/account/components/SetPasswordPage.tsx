@@ -60,7 +60,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                     <h1 className="text-[22px] font-bold leading-[1.35] tracking-[0.11px]">
                         {t(`${translationPrefix}.passwordTitle`)}
                     </h1>
-                    <p className="mt-[6px] text-[16px] font-medium leading-[1.45] tracking-[-0.24px] text-[#9FA2A7]">
+                    <p className="mt-[6px] text-[16px] font-medium leading-[1.45] tracking-[-0.24px] text-description">
                         {t(`${translationPrefix}.passwordDescription`)}
                     </p>
                 </div>
@@ -119,7 +119,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                             </button>
                         </div>
                         {showMismatch && (
-                            <p className="pl-[2px] text-[12px] text-[#FF4C35]">
+                            <p className="pl-[2px] text-[12px] text-destructive">
                                 {t(`${translationPrefix}.passwordMismatch`)}
                             </p>
                         )}

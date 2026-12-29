@@ -73,7 +73,7 @@ const KEY = 'mypage.cloudManage.usage';
 const PALETTE = ['bg-point-blue', 'bg-glyph-green', 'bg-point-orange', 'bg-glyph-indigo'];
 const NAMED_GROUPS: SpendGroupKey[] = ['logs', 'functions', 'realtime', 'dataStorage'];
 const REST_COLOR = 'bg-placeholder';
-const STRIPES = 'bg-[repeating-linear-gradient(135deg,transparent_0_3px,rgba(255,255,255,0.6)_3px_6px)]';
+const STRIPES = 'bg-[repeating-linear-gradient(135deg,transparent_0_3px,hsl(var(--background)/0.6)_3px_6px)]';
 
 type ColorKey = SpendGroupKey | 'rest';
 
