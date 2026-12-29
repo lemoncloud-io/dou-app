@@ -24,7 +24,7 @@ export const SignupVerifyPage = () => {
     const handleVerify = async (code: string) => {
         try {
             await verifyAlias.mutateAsync({ type: 'email', mode: 'signup', step: 'check', alias: email, userId, code });
-            navigate(ROUTES.account.signup.password, { replace: true, state: { email, userId } });
+            navigate(ROUTES.account.signup.password, { replace: true, state: { email, userId, code } });
             return true;
         } catch {
             toast({ title: t('signup.verifyFailed'), variant: 'destructive' });
