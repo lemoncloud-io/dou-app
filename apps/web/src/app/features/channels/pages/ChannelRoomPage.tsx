@@ -17,7 +17,7 @@ import { useLocation, useNavigationType, useParams, useSearchParams } from 'reac
 import { logger } from '@chatic/logger';
 
 import { RecordAvatar } from '../../../ui/components/RecordAvatar';
-import { useScreenBack, useStackNavigate } from '../../../navigation';
+import { isEvictionLanding, useScreenBack, useStackNavigate } from '../../../navigation';
 import { pushEntryRegistry } from '../../../runtime/logging/pushEntryRegistry';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import {
@@ -77,7 +77,7 @@ import {
 } from '../lib';
 import { orderMemberIdsOwnerFirst } from '../utils/orderMemberIds';
 import { pickDmPeerId } from '../utils/dmPeer';
-import { isChannelMember, isNotMyChannel, isSomeoneElsesSelfChat } from '../utils/membership';
+import { isChannelMember, isNotMyChannel, isRefusedNonMember, isSomeoneElsesSelfChat } from '../utils/membership';
 import {
     useChannel,
     useChannelJoins,
@@ -210,6 +210,7 @@ export const ChannelRoomPage = () => {
         isLoading: isChannelLoading,
         isError: isChannelError,
         isForbidden: isChannelForbidden,
+        isRefused: isChannelRefused,
     } = useChannel(stableChannelIdForChannelHook, { seed: seedChannel });
 
     const roomCid = toCloudId(channel?.cid || selectedCloudId);
@@ -489,12 +490,12 @@ export const ChannelRoomPage = () => {
     }, [baselineReadNo, myReadNo]);
 
     const isForeignSelfChat = isSomeoneElsesSelfChat(channel, userId);
-    const isNotMine = isNotMyChannel(channel, myJoin, userId);
+    const isNotMine = isNotMyChannel(channel, myJoin, userId) || isRefusedNonMember(channel, isChannelRefused, userId);
     const leftNotMyRoomRef = useRef<string | null>(null);
     useEffect(() => {
         if (!isChannelForbidden && (isChannelLoading || isChannelError)) return;
         if (!channel || isForeignSelfChat || isNotMine || isChannelForbidden) {
-            if (leftNotMyRoomRef.current === stableChannelId) return;
+            if (leftNotMyRoomRef.current === stableChannelId || isEvictionLanding()) return;
             leftNotMyRoomRef.current = stableChannelId;
             toast({ title: t('chat.notAMember') });
             enterStack('eviction', ROUTES.root);

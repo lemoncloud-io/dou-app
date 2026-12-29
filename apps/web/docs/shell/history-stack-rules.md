@@ -55,6 +55,13 @@ exists so that "no policy applies" has a name. The first matching rule wins.
   is never confirmed as the entry underneath. The reverse is not guarded: a home underneath that still
   holds an invite query (onboarding keeps `/?provider=invite…` while it runs) would be rewound onto
   and run the invite again. That needs a room pushed above onboarding and is left.
+  An eviction covers every screen of that room at the top of the stack, not only the one on screen:
+  leaving or deleting a room happens in its settings, with the room itself one entry below. "Directly
+  underneath" is therefore read below the lowest of them. When home is there, the app rewinds onto it.
+  When it is not (a room opened from search, or as the app's first entry by a push or a link), the app
+  rewinds to the lowest screen of the room and replaces that with home. After a reload the
+  tracker no longer knows the entries underneath, so only the screen itself is replaced, and the room
+  that may still be below sends its reader home when back reaches it.
 - An unreadable depth never produces a rewind. Rewinding to a place that cannot be located is the one
   outcome worse than not rewinding, so such an entry falls through to a replace.
 - A graph collapse rewinds `steps` entries and then **pushes**, not replaces: after the rewind the
@@ -66,7 +73,12 @@ exists so that "no policy applies" has a name. The first matching rule wins.
   collapse cannot be issued together — pushing in the same tick would push onto the entry still being
   stood on and leave the graph in the stack. The push waits for `popstate` plus one animation frame, so
   the router has finished with the pop first.
-- `popstate` never fires when there was nothing to rewind, so a 300 ms ceiling pushes anyway.
+- An eviction that cannot rewind onto home waits the same way, then **replaces**: the entry it lands on
+  is the dead room itself. The room is mounted for that moment, so it is told to stay quiet
+  (`isEvictionLanding`), or its own notice would take the place of the toast that says the room was
+  left or deleted.
+- `popstate` never fires when there was nothing to rewind, so a 300 ms ceiling pushes or replaces
+  anyway.
   Otherwise the tap would silently do nothing. A same-document pop lands in a frame or two.
 - A rewind the app issues is announced with `noteAppRewindStarted(steps)`, which records the history index it
   will land on. A pop landing on that index is the app's (`isAppRewindLanding`), and a screen that asks

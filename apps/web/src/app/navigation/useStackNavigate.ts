@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
 
-import { noteAppRewindStarted, readHistoryIndex } from './stackDepth';
+import { noteAppRewindStarted, noteEvictionLanding, readHistoryIndex } from './stackDepth';
 import { resolveEntryAction, type EntryKind } from './stackPolicy';
 import { routeStackTracker } from './stackTracker';
 
@@ -29,8 +29,8 @@ export const useStackNavigate = (): ((entry: EntryKind, to: string) => void) => 
                     logger.info('ROUTER', `[useStackNavigate] already at ${entry} target, skipping`, { to });
                     return;
                 case 'back':
-                    noteAppRewindStarted(1);
-                    navigate(-1);
+                    noteAppRewindStarted(action.steps);
+                    navigate(-action.steps);
                     return;
                 case 'replace':
                     navigate(to, { replace: true });
@@ -38,25 +38,29 @@ export const useStackNavigate = (): ((entry: EntryKind, to: string) => void) => 
                 case 'push':
                     navigate(to);
                     return;
-                case 'rewind-then-push': {
+                case 'rewind-then-push':
+                case 'rewind-then-replace': {
                     logger.info('ROUTER', `[useStackNavigate] collapsing feature graph before ${entry} entry`, {
                         to,
                         steps: action.steps,
                     });
 
                     let done = false;
-                    const push = () => {
+                    const enter = () => {
                         if (done) return;
                         done = true;
                         window.removeEventListener('popstate', onPop);
                         window.clearTimeout(timer);
-                        navigate(to);
+                        if (action.kind === 'rewind-then-push') return navigate(to);
+                        noteEvictionLanding(false);
+                        navigate(to, { replace: true });
                     };
-                    const onPop = () => requestAnimationFrame(push);
+                    const onPop = () => requestAnimationFrame(enter);
 
                     window.addEventListener('popstate', onPop);
-                    const timer = window.setTimeout(push, REWIND_TIMEOUT_MS);
+                    const timer = window.setTimeout(enter, REWIND_TIMEOUT_MS);
 
+                    if (action.kind === 'rewind-then-replace') noteEvictionLanding(true);
                     noteAppRewindStarted(action.steps);
                     navigate(-action.steps);
                     return;

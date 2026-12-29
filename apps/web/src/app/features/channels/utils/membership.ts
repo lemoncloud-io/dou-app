@@ -42,6 +42,12 @@ export const isNotMyChannel = (
     return !myJoin || myJoin.joined === 0;
 };
 
+export const isRefusedNonMember = (
+    channel: RosterChannel | null | undefined,
+    isRefused: boolean,
+    userId: string | null | undefined
+): boolean => isRefused && !!userId && !!channel?.memberIds?.length && !channel.memberIds.includes(userId);
+
 export const isSomeoneElsesSelfChat = (
     channel: SelfChatChannel | null | undefined,
     userId: string | null | undefined
