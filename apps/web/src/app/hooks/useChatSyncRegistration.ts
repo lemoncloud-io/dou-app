@@ -84,9 +84,17 @@ export const useChatSyncRegistration = (
         if (due.length === 0) return;
         for (const { id, head } of due) checked.set(id, head);
         const readCid = readSelectedCloudId();
+        const readUid = uidRef.current;
+        const isCurrent = () => readSelectedCloudId() === readCid && uidRef.current === readUid;
 
-        const startCatchUp = (channelId: string, knownNo: number) => {
-            const walkUid = uidRef.current;
+        const sendBaseline = (id: string, lastNo: number) =>
+            runtime.sync.updateSyncSnapshot(
+                { type: 'chat', id },
+                { id, lastNo, minNo: 0, messages: [] },
+                { cid: readCid }
+            );
+
+        const startCatchUp = (channelId: string, knownNo: number, head: number) => {
             const gate = olderGateRef.current as PageGate;
             const { chat } = runtime.data.getCloudRepositories(readCid);
             void catchUpChannel({
@@ -94,33 +102,31 @@ export const useChatSyncRegistration = (
                 fetchNewest: () => chat.refreshList({ channelId, limit: CATCH_UP_LIMIT }),
                 fetchOlder: (cursorNo, limit) =>
                     gate(() => chat.refreshList({ channelId, cursorNo, limit }, { cursorIsRow: true })),
-                shouldContinue: () => readSelectedCloudId() === readCid && uidRef.current === walkUid,
-                room: { cid: readCid, uid: walkUid ?? undefined, channelId },
-            }).catch(() => undefined);
+                shouldContinue: isCurrent,
+                room: { cid: readCid, uid: readUid ?? undefined, channelId },
+            })
+                .then(({ latestNo }) => {
+                    if (isCurrent()) sendBaseline(channelId, Math.max(head, latestNo));
+                })
+                .catch(() => undefined);
         };
 
         void readLastNos(
             chatRepository,
             due.map(({ id }) => id)
         ).then(lastNos => {
-            if (readCid !== cid || readSelectedCloudId() !== readCid) {
+            if (readCid !== cid || !isCurrent()) {
                 for (const { id, head } of due) if (checked.get(id) === head) checked.delete(id);
                 return;
             }
             for (const { id, head } of due) {
                 const known = lastNos.get(id);
-                if (known !== undefined) {
-                    runtime.sync.updateSyncSnapshot(
-                        { type: 'chat', id },
-                        { id, lastNo: known, minNo: 0, messages: [] },
-                        { cid: readCid }
-                    );
-                }
+                if (known !== undefined) sendBaseline(id, known);
                 const knownNo = known ?? 0;
                 if (head <= knownNo || head <= (requestedNoRef.current.get(id) ?? 0)) continue;
                 requestedNoRef.current.set(id, head);
-                startCatchUp(id, knownNo);
+                startCatchUp(id, knownNo, head);
             }
         });
-    }, [headKey, enabled, cloudVerified, isVerified, cid, chatRepository]);
+    }, [headKey, enabled, cloudVerified, isVerified, cid, uid, chatRepository]);
 };

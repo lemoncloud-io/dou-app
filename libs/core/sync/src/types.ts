@@ -1,4 +1,5 @@
 import type {
+    ChatSyncSnapshot,
     ClientSocketRuntime,
     ClientSocketV2,
     CreateDeviceRuntimeOptions,
@@ -18,6 +19,10 @@ export interface SyncWatchEntry {
 }
 
 export type SyncTargetListing = SyncTargetDescriptor & { cid: string };
+
+export type SyncSnapshotOf<TTarget extends SyncTargetDescriptor> = 'chat' extends TTarget['type']
+    ? ChatSyncSnapshot
+    : unknown;
 
 export interface SyncRegisterOptions {
     cid?: string;
@@ -47,7 +52,11 @@ export interface ISyncManager {
     registerPlace(id: string, intervalMs?: number, options?: SyncRegisterOptions): () => void;
     registerProfile(id: string, intervalMs?: number, options?: SyncRegisterOptions): () => void;
     registerJoin(id: string, intervalMs?: number, options?: SyncRegisterOptions): () => void;
-    updateLocalSnapshot(target: SyncTargetDescriptor, snapshot: unknown, options?: SyncRegisterOptions): void;
+    updateLocalSnapshot<const TTarget extends SyncTargetDescriptor>(
+        target: TTarget,
+        snapshot: SyncSnapshotOf<TTarget>,
+        options?: SyncRegisterOptions
+    ): void;
     listTargets(): SyncTargetListing[];
     destroy(): void;
 }

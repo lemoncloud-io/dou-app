@@ -183,8 +183,8 @@ They do not connect on their own. A manual fetch updates the cache; it does **no
 baseline, so the next `onConnected` or push catches up from zero and writes everything again.
 `updateLocalSnapshot(target, snapshot)` is what closes that. `SyncManager` passes it straight
 through to the runtime of the target's cloud slot — `updateLocalSnapshot(target, snapshot, { cid })`,
-the selected cloud by default, a no-op while that slot is not bound. It knows nothing about the
-snapshot's shape.
+the selected cloud by default, a no-op while that slot is not bound. At run time it knows nothing
+about the snapshot's shape.
 
 Per domain the baseline is `{ tick }` for device, an `updatedAt`-shaped value for
 channel / place / profile / join, and `{ id, lastNo, minNo, messages }` for chat.
@@ -193,7 +193,15 @@ Send the chat baseline whole; a caller that only knows the cursor sends `minNo: 
 scheduler stores what it is given as the snapshot, and the chat plan reads `messages` off it to append the
 next message, to apply an edit or delete below the cursor and to fill a gap within the cap. With the
 field missing, that read throws, the scheduler swallows the error, and the push is not written; the
-change waits for some later read of the room.
+change waits for some later read of the room. The type holds this: `SyncSnapshotOf` asks for the whole
+`ChatSyncSnapshot` when the target is a chat, or may be one, and leaves the other domains `unknown`.
+
+A chat baseline never moves the cursor back. A caller reads `lastNo` from the cache or from a page it
+fetched, and a push the plan has already taken may not be written yet, so an older number can arrive
+after a newer push. `keepChatCursorForward` in `plans.ts` remembers the highest number the plan resolved
+per room and account and keeps the snapshot at or above it; a read that ends after the account changed
+writes nothing. The next push is then still the next one, not a gap that costs a `channel.get` and a
+`chat.feed`. Lowering the baseline is therefore no way to ask for a refetch; fetch the feed for that.
 
 ## Background receive
 

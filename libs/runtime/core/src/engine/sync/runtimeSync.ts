@@ -11,14 +11,18 @@ import {
     subscribeBackgroundDeltas,
     subscribeRefusedChannels,
 } from '@chatic/sync';
-import type { BackgroundDelta, SyncRegisterOptions, SyncTargetListing } from '@chatic/sync';
+import type { BackgroundDelta, SyncRegisterOptions, SyncSnapshotOf, SyncTargetListing } from '@chatic/sync';
 
 import { primeChatRoom } from './primeChatRoom';
 import type { ChatPrimeOutcome, PrimeChatRoomOptions } from './primeChatRoom';
 
 export interface RuntimeSync {
     registerTarget(target: SyncTargetDescriptor, options?: SyncRegisterOptions): () => void;
-    updateLocalSnapshot(target: SyncTargetDescriptor, snapshot: unknown, options?: SyncRegisterOptions): void;
+    updateLocalSnapshot<const TTarget extends SyncTargetDescriptor>(
+        target: TTarget,
+        snapshot: SyncSnapshotOf<TTarget>,
+        options?: SyncRegisterOptions
+    ): void;
     listTargets(): Promise<SyncTargetListing[]>;
 
     refreshBackgroundClouds(cid?: string): Promise<void>;

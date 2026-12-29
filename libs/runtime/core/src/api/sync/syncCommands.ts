@@ -3,7 +3,7 @@ import type { SyncTargetDescriptor } from '@lemoncloud/chatic-sockets-lib';
 import type { ChatRefreshResult } from '@chatic/data-repositories';
 import { logger } from '@chatic/logger';
 import type { ChatPrimeOutcome, PrimeChatRoomOptions, RuntimeSync } from '../../engine';
-import type { BackgroundDelta, SyncRegisterOptions, SyncTargetListing } from '@chatic/sync';
+import type { BackgroundDelta, SyncRegisterOptions, SyncSnapshotOf, SyncTargetListing } from '@chatic/sync';
 
 import { runtimeEngine } from '../init';
 import { followNewestPage, readNewestNo } from './roomFeedFollow';
@@ -13,9 +13,9 @@ export const runtimeSync = (): RuntimeSync => runtimeEngine().sync;
 export const registerSyncTarget = (target: SyncTargetDescriptor, options?: SyncRegisterOptions): (() => void) =>
     runtimeSync().registerTarget(target, options);
 
-export const updateSyncSnapshot = (
-    target: SyncTargetDescriptor,
-    snapshot: unknown,
+export const updateSyncSnapshot = <const TTarget extends SyncTargetDescriptor>(
+    target: TTarget,
+    snapshot: SyncSnapshotOf<TTarget>,
     options?: SyncRegisterOptions
 ): void => runtimeSync().updateLocalSnapshot(target, snapshot, options);
 

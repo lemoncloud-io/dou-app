@@ -567,9 +567,12 @@ describe('SyncManager', () => {
             bindSlot(RELAY, makeClient('relay'));
             bindSlot(CLOUD_A, makeClient('cloud-a'));
 
-            syncManager.updateLocalSnapshot({ type: 'chat', id: 'ch-1' }, { lastNo: 3 }, { cid: 'cloud-a' });
+            syncManager.updateLocalSnapshot({ type: 'channel', id: 'ch-1' }, { updatedAt: 3 }, { cid: 'cloud-a' });
 
-            expect(runtimes[1].updateLocalSnapshot).toHaveBeenCalledWith({ type: 'chat', id: 'ch-1' }, { lastNo: 3 });
+            expect(runtimes[1].updateLocalSnapshot).toHaveBeenCalledWith(
+                { type: 'channel', id: 'ch-1' },
+                { updatedAt: 3 }
+            );
             expect(runtimes[0].updateLocalSnapshot).not.toHaveBeenCalled();
         });
 
@@ -578,7 +581,7 @@ describe('SyncManager', () => {
             bindSlot(RELAY, makeClient('relay'));
 
             expect(() =>
-                syncManager.updateLocalSnapshot({ type: 'chat', id: 'ch-1' }, { lastNo: 0 }, { cid: 'cloud-a' })
+                syncManager.updateLocalSnapshot({ type: 'channel', id: 'ch-1' }, { updatedAt: 0 }, { cid: 'cloud-a' })
             ).not.toThrow();
             expect(runtimes[0].updateLocalSnapshot).not.toHaveBeenCalled();
         });

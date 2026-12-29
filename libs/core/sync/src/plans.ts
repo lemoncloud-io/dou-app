@@ -1,4 +1,12 @@
-import type { DomainSyncPlan, SyncFailureDecision, SyncFailureInfo } from '@lemoncloud/chatic-sockets-lib';
+import type {
+    ChatMessageLike,
+    ChatSyncSnapshot,
+    ChatSyncTarget,
+    DomainSyncContext,
+    DomainSyncPlan,
+    SyncFailureDecision,
+    SyncFailureInfo,
+} from '@lemoncloud/chatic-sockets-lib';
 import {
     ChannelSyncPlan,
     ChatSyncPlan,
@@ -66,6 +74,33 @@ const reportRefusal = <TPlan extends DomainSyncPlan<any>>(plan: TPlan): TPlan =>
     return plan;
 };
 
+const keepChatCursorForward = <TView extends ChatMessageLike>(
+    plan: ChatSyncPlan<TView>,
+    getUid: () => string | undefined
+): ChatSyncPlan<TView> => {
+    const resolved = new Map<string, number>();
+    const forward = (ctx: DomainSyncContext): DomainSyncContext => {
+        const uid = getUid();
+        const writeSnapshot: DomainSyncContext['writeSnapshot'] = (target, snapshot) => {
+            if (getUid() !== uid) return;
+            const key = `${uid ?? ''}|${plan.getKey(target as ChatSyncTarget)}`;
+            const next = snapshot as ChatSyncSnapshot | undefined;
+            if (!next) return ctx.writeSnapshot(target, next);
+            const lastNo = Math.max(next.lastNo ?? 0, resolved.get(key) ?? 0);
+            resolved.set(key, lastNo);
+            ctx.writeSnapshot(target, { ...next, lastNo });
+        };
+        return { ...ctx, writeSnapshot };
+    };
+    const { onConnected, onTrigger, updateLocalState } = plan;
+
+    return Object.assign(plan, {
+        onConnected: (target, ctx) => onConnected(target, forward(ctx)),
+        onTrigger: (target, message, ctx) => onTrigger(target, message, forward(ctx)),
+        updateLocalState: (target, snapshot, ctx) => updateLocalState(target, snapshot, forward(ctx)),
+    } satisfies Partial<DomainSyncPlan<ChatSyncTarget>>);
+};
+
 export const createSyncPlans = (slot: SlotKey): DomainSyncPlan[] => {
     const cid: string = slot;
     const getRepositories = () => syncDataGraph.get().getScopedRepositories(cid);
@@ -121,18 +156,23 @@ export const createSyncPlans = (slot: SlotKey): DomainSyncPlan[] => {
             })
         ),
         reportStop(
-            new ChatSyncPlan<ChatView>({
-                onApply: (_target, applied) => {
-                    if (!applied.length) return;
-                    const { chat } = getRepositories();
-                    const scope = getContext();
-                    persist('chat apply', () => chat.cacheWriteMany(applied.map(view => toDomainChat(view, scope))));
-                },
-                onUpdate: (_target, changed) => {
-                    const { chat } = getRepositories();
-                    persist('chat update', () => chat.cacheWrite(toDomainChat(changed, getContext())));
-                },
-            })
+            keepChatCursorForward(
+                new ChatSyncPlan<ChatView>({
+                    onApply: (_target, applied) => {
+                        if (!applied.length) return;
+                        const { chat } = getRepositories();
+                        const scope = getContext();
+                        persist('chat apply', () =>
+                            chat.cacheWriteMany(applied.map(view => toDomainChat(view, scope)))
+                        );
+                    },
+                    onUpdate: (_target, changed) => {
+                        const { chat } = getRepositories();
+                        persist('chat update', () => chat.cacheWrite(toDomainChat(changed, getContext())));
+                    },
+                }),
+                () => getContext().uid
+            )
         ),
         reportStop(
             new JoinSyncPlan({

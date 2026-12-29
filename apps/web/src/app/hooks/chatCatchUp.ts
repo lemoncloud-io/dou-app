@@ -22,6 +22,7 @@ export interface CatchUpInput {
 
 export interface CatchUpResult {
     olderPages: number;
+    latestNo: number;
     reachedCache: boolean;
 }
 
@@ -38,15 +39,20 @@ export const catchUpChannel = async ({
     room,
 }: CatchUpInput): Promise<CatchUpResult> => {
     if (knownNo <= 0) {
-        await fetchNewest();
-        return { olderPages: 0, reachedCache: false };
+        const { latestNo } = await fetchNewest();
+        return { olderPages: 0, latestNo, reachedCache: false };
     }
     let olderPages = 0;
+    let latestNo = 0;
     const { reachedNo } = await walkFeed({
         floorNo: first => floorBelow(first, knownNo),
         limit: CATCH_UP_OLDER_LIMIT,
         fetch: async (cursorNo, limit) => {
-            if (cursorNo === undefined) return fetchNewest();
+            if (cursorNo === undefined) {
+                const newest = await fetchNewest();
+                latestNo = newest.latestNo;
+                return newest;
+            }
             const page = await fetchOlder(cursorNo, limit);
             olderPages += 1;
             return page;
@@ -54,7 +60,7 @@ export const catchUpChannel = async ({
         shouldContinue,
         room,
     });
-    return { olderPages, reachedCache: reachedNo <= knownNo + 1 };
+    return { olderPages, latestNo, reachedCache: reachedNo <= knownNo + 1 };
 };
 
 export type PageGate = <T>(task: () => Promise<T>) => Promise<T>;
