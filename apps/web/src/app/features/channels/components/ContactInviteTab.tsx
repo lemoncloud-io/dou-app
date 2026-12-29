@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ContactInfo } from '@chatic/bridge-messages';
 import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
-import { Button, FloatingButton, SearchInput } from '@chatic/design-system-components-mobile';
+import { Button, FloatingButton, SearchInput, IconButton } from '@chatic/design-system-components-mobile';
 import { CollapsePresence, SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';
 import { IconLink } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -220,14 +220,12 @@ export const ContactInviteTab = ({
                         label={t('inviteFriends.searchPlaceholder')}
                         trailing={
                             <div className="flex shrink-0 items-center gap-2">
-                                <button
-                                    type="button"
-                                    aria-label={t('inviteFriends.sendLink')}
+                                <IconButton
                                     onClick={onRequestLink}
-                                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground"
-                                >
-                                    <IconLink className="size-5" strokeWidth={2} />
-                                </button>
+                                    label={t('inviteFriends.sendLink')}
+                                    icon={<IconLink className="size-5" strokeWidth={2} />}
+                                    className="bg-secondary"
+                                />
                             </div>
                         }
                     />

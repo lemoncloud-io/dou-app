@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { recordAvatar, runtime, type DomainPlace } from '@chatic/runtime-react';
 
-import { ImageAvatar, PlaceChip } from '@chatic/design-system-components-mobile';
+import { ImageAvatar, PlaceChip, IconButton } from '@chatic/design-system-components-mobile';
 import { prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
 import { IconPlus } from '@chatic/design-system-assets/icons';
 
@@ -136,14 +136,13 @@ export const PlaceChipRow = ({
                 ))
             )}
             {!isLoading && canAddPlace && onCreatePlace && (
-                <button
-                    type="button"
-                    aria-label={t('placeList.addPlace')}
+                <IconButton
                     onClick={onCreatePlace}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full border border-avatar-stroke bg-background text-foreground"
-                >
-                    <IconPlus className="size-3.5" />
-                </button>
+                    label={t('placeList.addPlace')}
+                    icon={<IconPlus className="size-3.5" />}
+                    size={32}
+                    className="border border-avatar-stroke bg-background"
+                />
             )}
         </div>
     );

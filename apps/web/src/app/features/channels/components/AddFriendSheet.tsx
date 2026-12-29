@@ -15,6 +15,7 @@ import {
     toE164,
     type PhoneCountry,
 } from '@chatic/format/phone';
+import { IconButton } from '@chatic/design-system-components-mobile';
 
 interface AddFriendSheetProps {
     open: boolean;
@@ -140,13 +141,13 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
                     <span className="text-[16px] font-medium leading-[1.5] tracking-[-0.02em] text-foreground">
                         {t('addFriend.title')}
                     </span>
-                    <button
-                        aria-label={t('common.close')}
+                    <IconButton
                         onClick={resetAndClose}
-                        className="w-6 h-6 flex items-center justify-center rounded-full bg-muted"
-                    >
-                        <X className="w-[14px] h-[14px] text-foreground" />
-                    </button>
+                        label={t('common.close')}
+                        icon={<X className="w-[14px] h-[14px] text-foreground" />}
+                        size={24}
+                        className="bg-muted"
+                    />
                 </div>
 
                 <div className="flex-1 overflow-y-auto overscroll-none">

@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
+import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { KeyboardAwareLayout } from '../../../ui/layouts';
 import { MIN_PASSWORD_LENGTH } from '../constants';
-import { FloatingButton } from './FloatingButton';
 
 interface SetPasswordPageProps {
     translationPrefix: string;
@@ -41,9 +41,11 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
         <KeyboardAwareLayout
             header={
                 <header className="flex items-center px-[6px]">
-                    <button aria-label={t('common.back')} onClick={() => navigate(-1)} className="rounded-full p-[9px]">
-                        <ChevronLeft size={26} strokeWidth={2} />
-                    </button>
+                    <IconButton
+                        onClick={() => navigate(-1)}
+                        label={t('common.back')}
+                        icon={<ChevronLeft size={26} strokeWidth={2} />}
+                    />
                 </header>
             }
             footer={

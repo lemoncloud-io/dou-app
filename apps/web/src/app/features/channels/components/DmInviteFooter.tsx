@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
+import { Button } from '@chatic/design-system-components-mobile';
 
 import type { InviteCountdown } from '@chatic/design-system-components';
 import { formatCountdownClock } from '../../invite/utils/countdownClock';
@@ -69,13 +70,16 @@ export const DmInviteFooter = ({ state, countdown, onReinvite }: DmInviteFooterP
             </div>
 
             {showCta && (
-                <button
+                <Button
+                    variant="outline"
+                    size="lg"
+                    fullWidth
                     onClick={onReinvite}
-                    className="mt-1 flex h-[50px] w-full items-center justify-center gap-1.5 rounded-full border border-input-border text-[16px] font-semibold text-foreground"
+                    trailingIcon={<IconChevronRight className="size-[18px]" />}
+                    className="mt-1"
                 >
                     {t('chat.dm.footer.reinvite')}
-                    <IconChevronRight className="size-[18px]" />
-                </button>
+                </Button>
             )}
         </div>
     );

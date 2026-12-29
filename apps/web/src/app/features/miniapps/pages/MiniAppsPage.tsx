@@ -5,7 +5,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import type { DomainMiniApp } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { Button } from '@chatic/design-system-components-mobile';
+import { Button, IconButton } from '@chatic/design-system-components-mobile';
 import { IconChevronRight, IconNavMiniAppSolid } from '@chatic/design-system-assets/icons';
 
 import { ROUTES } from '../../../routes/paths';
@@ -48,14 +48,13 @@ export const MiniAppsPage = () => {
                     {t('miniApps.title')}
                 </h1>
                 {isOwner && (
-                    <button
-                        type="button"
-                        aria-label={t('miniApps.manage')}
+                    <IconButton
                         onClick={() => navigate(ROUTES.miniApps.manage)}
-                        className="flex size-10 items-center justify-center rounded-full border border-border text-foreground"
-                    >
-                        <SlidersHorizontal className="size-5" aria-hidden="true" />
-                    </button>
+                        label={t('miniApps.manage')}
+                        icon={<SlidersHorizontal className="size-5" aria-hidden="true" />}
+                        size={40}
+                        className="border border-border"
+                    />
                 )}
             </header>
 

@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, CloudAvatar, DefaultAvatar, ProfileAvatar, Text } from '@chatic/design-system-components-mobile';
+import {
+    Button,
+    CloudAvatar,
+    DefaultAvatar,
+    ProfileAvatar,
+    Text,
+    IconButton,
+} from '@chatic/design-system-components-mobile';
 import { IconClose } from '@chatic/design-system-assets/icons';
 import type { InviteCountdown } from '@chatic/design-system-components';
 
@@ -77,14 +84,11 @@ export const InviteConfirmScreen = ({
     return (
         <InviteGlassSurface>
             <header className="relative z-10 flex h-[calc(60px+var(--safe-top,0px))] shrink-0 items-center justify-end px-3 pt-safe-top">
-                <button
-                    type="button"
+                <IconButton
                     onClick={onClose}
-                    aria-label={t('inviteAccept.close')}
-                    className="flex size-11 items-center justify-center"
-                >
-                    <IconClose className="size-6 text-foreground" />
-                </button>
+                    label={t('inviteAccept.close')}
+                    icon={<IconClose className="size-6 text-foreground" />}
+                />
             </header>
 
             <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center gap-5 overflow-y-auto px-5 pt-3">

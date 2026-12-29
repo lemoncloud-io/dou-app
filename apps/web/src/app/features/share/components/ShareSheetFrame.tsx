@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { BottomSheet } from '@chatic/design-system-patterns-mobile';
 import { IconClose } from '@chatic/design-system-assets/icons';
+import { IconButton } from '@chatic/design-system-components-mobile';
 
 interface ShareSheetFrameProps {
     open: boolean;
@@ -48,15 +49,14 @@ export const ShareSheetFrame = ({
                     {subtitle && <div className="truncate text-[13px] leading-5 text-description">{subtitle}</div>}
                 </div>
                 {trailing}
-                <button
-                    type="button"
+                <IconButton
                     onClick={() => onOpenChange(false)}
                     disabled={closeDisabled}
-                    aria-label={closeLabel}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground disabled:opacity-50"
-                >
-                    <IconClose className="size-[18px]" />
-                </button>
+                    label={closeLabel}
+                    icon={<IconClose className="size-[18px]" />}
+                    size={32}
+                    className="bg-muted"
+                />
             </div>
             {children}
         </div>

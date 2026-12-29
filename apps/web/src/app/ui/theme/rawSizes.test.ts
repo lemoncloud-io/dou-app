@@ -17,16 +17,16 @@ const RAW = {
 type Counts = [text: number, radius: number, shadow: number];
 
 const LEFT: Record<string, Counts> = {
-    'apps/web/src/app/features/account': [16, 5, 1],
+    'apps/web/src/app/features/account': [15, 4, 1],
     'apps/web/src/app/features/appUpdate': [6, 1, 1],
     'apps/web/src/app/features/auth': [24, 3, 0],
-    'apps/web/src/app/features/channels': [122, 13, 3],
+    'apps/web/src/app/features/channels': [117, 13, 3],
     'apps/web/src/app/features/feedback': [2, 0, 0],
     'apps/web/src/app/features/help': [8, 0, 0],
     'apps/web/src/app/features/home': [37, 8, 3],
     'apps/web/src/app/features/invite': [49, 3, 1],
     'apps/web/src/app/features/miniapps': [43, 9, 0],
-    'apps/web/src/app/features/mypage': [117, 13, 6],
+    'apps/web/src/app/features/mypage': [115, 13, 6],
     'apps/web/src/app/features/notifications': [10, 0, 0],
     'apps/web/src/app/features/onboarding': [7, 0, 0],
     'apps/web/src/app/features/pairing': [42, 0, 1],
@@ -34,7 +34,7 @@ const LEFT: Record<string, Counts> = {
     'apps/web/src/app/features/place': [26, 2, 2],
     'apps/web/src/app/features/search': [16, 0, 0],
     'apps/web/src/app/features/share': [20, 2, 0],
-    'apps/web/src/app/features/subscription': [79, 9, 6],
+    'apps/web/src/app/features/subscription': [78, 9, 6],
     'apps/web/src/app/ui/components': [18, 2, 2],
 };
 

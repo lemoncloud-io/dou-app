@@ -7,7 +7,7 @@ import {
     DropdownMenuTrigger,
 } from '@chatic/design-system-primitives/components/ui/dropdown-menu';
 
-import { SubscriptionBadge } from '@chatic/design-system-components-mobile';
+import { SubscriptionBadge, IconButton } from '@chatic/design-system-components-mobile';
 import { IconChatAdd } from '@chatic/design-system-assets/icons';
 
 export interface ChannelCreateMenuProps {
@@ -32,27 +32,23 @@ export const ChannelCreateMenu = ({
     const { t } = useTranslation();
     if (onCreate) {
         return (
-            <button
-                type="button"
-                aria-label={createLabel ?? t('channelList.createChat')}
+            <IconButton
                 onClick={onCreate}
-                className="flex size-6 items-center justify-center text-foreground"
-            >
-                <IconChatAdd className="size-[18px]" />
-            </button>
+                label={createLabel ?? t('channelList.createChat')}
+                icon={<IconChatAdd className="size-[18px]" />}
+                size={24}
+            />
         );
     }
     if (!showGroupCreate && !showOneOnOneCreate) return null;
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <button
-                    type="button"
-                    aria-label={t('channelList.createChat')}
-                    className="flex size-6 items-center justify-center text-foreground"
-                >
-                    <IconChatAdd className="size-[18px]" />
-                </button>
+                <IconButton
+                    label={t('channelList.createChat')}
+                    icon={<IconChatAdd className="size-[18px]" />}
+                    size={24}
+                />
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"

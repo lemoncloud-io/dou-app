@@ -7,6 +7,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
+import { IconButton } from '@chatic/design-system-components-mobile';
 
 import { MessageText } from './MessageText';
 
@@ -26,13 +27,13 @@ export const MessageDetailDialog = ({ message, onClose }: MessageDetailDialogPro
                     <DialogTitle className="text-[15px] font-semibold text-foreground">
                         {t('chat.room.messageDetail')}
                     </DialogTitle>
-                    <button
-                        aria-label={t('common.close')}
+                    <IconButton
                         onClick={onClose}
-                        className="absolute right-3 flex size-8 items-center justify-center rounded-full outline-none transition-colors active:bg-muted"
-                    >
-                        <X size={20} className="text-muted-foreground" />
-                    </button>
+                        label={t('common.close')}
+                        icon={<X size={20} className="text-muted-foreground" />}
+                        size={32}
+                        className="absolute right-3 outline-none active:bg-muted"
+                    />
                 </header>
                 <div className="flex-1 overflow-y-auto px-4 py-3">
                     <p className="whitespace-pre-wrap break-all text-[15px] leading-[1.55] text-foreground">

@@ -3,6 +3,7 @@ import * as React from 'react';
 import { cn } from '@chatic/design-system-primitives';
 
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
+import { Button } from '@chatic/design-system-components-mobile';
 
 export interface StatusBannerProps {
     icon: React.ReactNode;
@@ -66,14 +67,16 @@ export const StatusBanner = ({
                 </span>
             )}
             {action && (
-                <button
-                    type="button"
+                <Button
+                    tone="black"
+                    size="lg"
+                    fullWidth
                     onClick={action.onClick}
-                    className="flex w-full items-center justify-between rounded-full bg-foreground py-4 pl-6 pr-5 text-[15px] font-semibold leading-[1.3] text-background active:opacity-80"
+                    trailingIcon={<IconChevronRight aria-hidden className="size-[18px] shrink-0" />}
+                    className="justify-between pr-5 active:opacity-80"
                 >
                     {action.label}
-                    <IconChevronRight aria-hidden className="size-[18px] shrink-0" />
-                </button>
+                </Button>
             )}
         </>
     );

@@ -5,7 +5,7 @@ screen:
     sources:
         - apps/web/src/app/features/account/pages/ResetPasswordVerifyPage.tsx
         - apps/web/src/app/features/account/components/VerifyCodePage.tsx
-        - apps/web/src/app/features/account/components/FloatingButton.tsx
+        - libs/design-system/components/mobile/src/button/FloatingButton.tsx
         - apps/web/src/app/ui/components/VerificationCodeInput.tsx
         - apps/web/src/app/utils/verification.ts
     docs: apps/web/docs/feature/account/README.md
