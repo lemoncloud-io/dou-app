@@ -42,7 +42,7 @@ import {
 } from '../lib';
 import { useRestoredSignal } from '../stores/useRestoredSignal';
 
-const BANNER_ICON = 'size-6 shrink-0 text-[#1C274C] dark:text-foreground';
+const BANNER_ICON = 'size-6 shrink-0 text-brand-glyph dark:text-foreground';
 
 const SectionTitle = ({ children }: { children: string }) => (
     <h2 className="px-4 py-2 text-[16px] font-semibold leading-[18px] tracking-[-0.08px] text-foreground">

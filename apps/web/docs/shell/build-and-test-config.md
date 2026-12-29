@@ -43,8 +43,9 @@ and the translation cache. Each item is something that fails quietly if undone.
   `--bk-*` group instead, with the builder's link and mention colours in every app (ADR-0421).
 - **The block-kit type scale reuses desktop's names.** The shared renderer asks for names like
   `text-body`, and each app answers with its own value. Body is 16px here because that is what a message
-  bubble already uses; copying desktop's 15px would make block text smaller than the text beside it. Only
-  the steps the renderer uses are defined.
+  bubble already uses; copying desktop's 15px would make block text smaller than the text beside it. The
+  steps are mobile's own nine sizes, from `libs/design-system/tokens/mobile`
+  ([ADR-0475](../../../../docs/adr/0475-mobile-sizes-corners-and-shadows-come-from-one-scale.md)).
 - **The snackbar keyframes** slide from the toast's own height plus `--snackbar-offset`, so it enters and
   leaves from fully below the screen edge. The exit starts from where a swipe let go
   (`--radix-toast-swipe-end-y`, unset on a timed close) so a swiped toast keeps moving down instead of

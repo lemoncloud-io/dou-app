@@ -17,20 +17,20 @@ export const HeldCloudsBanner = () => {
 
     return (
         <CollapsePresence show={held.length > 0} ready={data !== undefined}>
-            <div className="flex flex-col gap-2 rounded-[16px] border border-yellow-400 bg-yellow-50 px-4 py-3 dark:bg-yellow-950/30">
+            <div className="flex flex-col gap-2 rounded-[16px] border border-warning bg-warning/10 px-4 py-3">
                 <div className="flex items-center gap-2">
-                    <AlertTriangle size={18} className="shrink-0 text-yellow-600 dark:text-yellow-400" />
-                    <span className="text-[15px] font-semibold text-yellow-700 dark:text-yellow-300">
+                    <AlertTriangle size={18} className="shrink-0 text-foreground" />
+                    <span className="text-[15px] font-semibold text-foreground">
                         {t('mypage.subscription.list.heldTitle', { count: held.length })}
                     </span>
                 </div>
-                <p className="text-[13px] leading-[1.5] text-yellow-700/80 dark:text-yellow-300/80">
+                <p className="text-[13px] leading-[1.5] text-description">
                     {t('mypage.subscription.list.heldDescription')}
                 </p>
                 <button
                     type="button"
                     onClick={() => navigate(ROUTES.mypage.cloud.manage)}
-                    className="mt-1 self-start text-[13px] font-semibold text-yellow-700 underline underline-offset-2 dark:text-yellow-300"
+                    className="mt-1 self-start text-[13px] font-semibold text-foreground underline underline-offset-2"
                 >
                     {t('mypage.subscription.excess.manage')}
                 </button>

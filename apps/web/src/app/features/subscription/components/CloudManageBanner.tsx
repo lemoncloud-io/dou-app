@@ -20,7 +20,7 @@ import {
     planDisplayName,
 } from '../lib';
 
-const BANNER_ICON = 'size-6 text-[#1C274C] dark:text-foreground';
+const BANNER_ICON = 'size-6 text-brand-glyph dark:text-foreground';
 
 export const CloudManageBanner = () => {
     const { t, i18n } = useTranslation();

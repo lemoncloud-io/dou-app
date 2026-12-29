@@ -11,6 +11,7 @@ pub mod mini_app;
 pub mod page;
 pub mod panel;
 pub mod profiles;
+pub mod skin;
 pub mod stage_switch;
 pub mod state;
 pub mod switcher;

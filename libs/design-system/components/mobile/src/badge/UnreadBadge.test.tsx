@@ -17,7 +17,7 @@ describe('UnreadBadge', () => {
         render(<UnreadBadge count={2} variant="pill" label="2개 안 읽음" />);
         const badge = screen.getByRole('status', { name: '2개 안 읽음' });
         expect(badge).toHaveTextContent('2');
-        expect(badge).toHaveClass('bg-point-pink', 'text-white');
+        expect(badge).toHaveClass('bg-point-pink', 'text-notice-foreground');
     });
 
     it('keeps the inline accent number on the green main accent', () => {

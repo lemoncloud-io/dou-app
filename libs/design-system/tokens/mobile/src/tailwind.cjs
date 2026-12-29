@@ -121,4 +121,43 @@ const mobileColors = {
     ...themeColors,
 };
 
-module.exports = { mobileColors, themeColors, legacyColors, radius, motion };
+const fontSize = {
+    micro: ['var(--text-micro)', { lineHeight: '1.5' }],
+    tiny: ['var(--text-tiny)', { lineHeight: '1.5' }],
+    caption: ['var(--text-caption)', { lineHeight: '1.5' }],
+    footnote: ['var(--text-footnote)', { lineHeight: '1.5' }],
+    callout: ['var(--text-callout)', { lineHeight: '1.5' }],
+    body: ['var(--text-body)', { lineHeight: '1.5', letterSpacing: '-0.003em' }],
+    heading: ['var(--text-heading)', { lineHeight: '1.5' }],
+    title: ['var(--text-title)', { lineHeight: '1.35' }],
+    display: ['var(--text-display)', { lineHeight: '1.375' }],
+    overline: ['var(--text-tiny)', { lineHeight: '1rem', letterSpacing: '0.08em', fontWeight: '600' }],
+};
+
+const mobileRadius = {
+    ...radius,
+    tile: 'calc(var(--radius) + 2px)',
+    xl: 'var(--radius)',
+    '2xl': 'calc(var(--radius) + 4px)',
+    bubble: 'calc(var(--radius) + 6px)',
+    panel: 'calc(var(--radius) + 8px)',
+    '3xl': 'calc(var(--radius) + 12px)',
+};
+
+const boxShadow = {
+    soft: 'var(--shadow-soft)',
+    float: 'var(--shadow-float)',
+    raised: 'var(--shadow-raised)',
+    dock: 'var(--shadow-dock)',
+    popup: 'var(--shadow-popup)',
+};
+
+module.exports = {
+    mobileColors,
+    themeColors,
+    legacyColors,
+    fontSize,
+    radius: mobileRadius,
+    boxShadow,
+    motion,
+};

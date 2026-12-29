@@ -14,9 +14,9 @@ export const DefaultAvatar = ({ size = 36, variant = 'user', className }: Defaul
     return (
         <AvatarFrame px={size} className={cn('bg-brand-ink', className)}>
             {isGroup ? (
-                <IconGroup size={Math.round(size * 0.6)} className="text-white" />
+                <IconGroup size={Math.round(size * 0.6)} className="text-brand-foreground" />
             ) : (
-                <IconUser size={size} className="text-white" />
+                <IconUser size={size} className="text-brand-foreground" />
             )}
         </AvatarFrame>
     );

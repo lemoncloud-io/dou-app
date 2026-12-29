@@ -119,7 +119,7 @@ export const ErrorFallback: ComponentType<ErrorFallbackProps> = ({ error, resetE
                 <Button
                     onClick={handleRetry}
                     disabled={isRetrying}
-                    className="h-[50px] w-full rounded-full bg-[#B0EA10] text-[16px] font-semibold text-[#222325] hover:bg-[#9DD00E] disabled:bg-muted disabled:text-muted-foreground"
+                    className="h-[50px] w-full rounded-full bg-primary text-[16px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground"
                 >
                     <RefreshCw className={`mr-2 h-4 w-4 ${isRetrying ? 'animate-spin' : ''}`} />
                     {isRetrying ? messages.retrying : messages.primaryAction}

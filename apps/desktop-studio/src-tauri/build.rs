@@ -51,6 +51,7 @@ fn main() {
         "studio_events",
         "studio_push",
         "studio_perms_set",
+        "studio_skin_export",
         "studio_logs",
         "studio_mini_app",
         "studio_mini_app_open",

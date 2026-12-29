@@ -6,6 +6,7 @@ on:
             - apps/desktop-studio/**
             - apps/cli/**
             - apps/desktop/src/main/**
+            - apps/web/src/app/ui/theme/buildTheme.ts
             - libs/host/desktop/**
             - libs/foundation/bridge-messages/**
             - .github/workflows/desktop-studio.yml

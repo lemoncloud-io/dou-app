@@ -52,10 +52,7 @@ export const PickedFileStrip = ({
             role={label ? 'group' : undefined}
             aria-label={label}
             data-picked-files=""
-            className={cn(
-                'w-fit max-w-full rounded-2xl bg-white/80 p-1.5 backdrop-blur-[4px] dark:bg-black/80',
-                className
-            )}
+            className={cn('w-fit max-w-full rounded-2xl bg-background/80 p-1.5 backdrop-blur-[4px]', className)}
         >
             <ul className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
                 {files.map((file, index) => {

@@ -31,8 +31,8 @@ patterns` in its output.
 - **A place chip ignores a press while a place switch is in progress, by design, and still answers `enabled: true`**
   (code: `PlaceChipRow.tsx`). Wait until the room list is drawn before the press. After it, read the chip's `pressed` with
   `page_query`; when it is still `false`, press once more. That is not a failure.
-- **`page_type` cannot empty a field**: it refuses an empty `text`, and script Backspace does not edit (code). 15 `ready`
-  scenarios have a step that clears one.
+- **Only `page_type` with `text: ""` and `clear: true` empties a field**; script Backspace does not edit (code). Studio
+  0.8.0 and the `dou` of that time still refuse the empty `text` with `bad_params`.
 - **A search field reads as `textbox`**, not `searchbox` (code: every text `<input>` without a `role` does).
 - **`visibleText` compares only the first 120 characters of an element** (code). A fragment further into a long text is
   `not_found`. Target the element or dialog around it and assert `text`, which reads the whole text.

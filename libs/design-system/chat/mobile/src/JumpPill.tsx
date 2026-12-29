@@ -42,7 +42,7 @@ export const JumpPill = ({ shown = true, ...props }: JumpPillProps) => {
                 'inline-flex items-center gap-1.5 rounded-[20px] py-2 pl-3 pr-3.5 text-[13px] font-bold leading-4 tracking-[-0.26px] transition-transform active:scale-95',
                 isMention
                     ? 'border border-point-orange bg-background text-point-orange shadow-[0_4px_12px_0_rgba(0,0,0,0.12)]'
-                    : 'bg-chip-ink text-white shadow-[0_4px_12px_0_rgba(0,0,0,0.15)]',
+                    : 'bg-chip-ink text-brand-foreground shadow-[0_4px_12px_0_rgba(0,0,0,0.15)]',
                 className
             )}
         >

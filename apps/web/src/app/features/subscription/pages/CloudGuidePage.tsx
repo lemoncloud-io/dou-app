@@ -5,8 +5,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
 import { PlanBulletList, PlanCompareCard, type PlanBullet } from '../components/cards';
-import { IconBack } from '@chatic/design-system-assets/icons';
-import { myCloudIllustration } from '@chatic/design-system-assets/images';
+import { IconBack, IconMyCloud } from '@chatic/design-system-assets/icons';
 
 import { ROUTES } from '../../../routes/paths';
 import { usePlanCatalog } from '../hooks';
@@ -75,7 +74,7 @@ export const CloudGuidePage = () => {
                     <span className="text-main-accent">{t('mypage.subscription.cloudGuide.heroAccent')}</span>
                     {t('mypage.subscription.cloudGuide.heroRest')}
                 </h1>
-                <img src={myCloudIllustration} alt="" className="size-[102px] shrink-0" />
+                <IconMyCloud size={102} className="shrink-0" />
             </section>
 
             <div className="flex flex-col items-center px-4 pb-2">
