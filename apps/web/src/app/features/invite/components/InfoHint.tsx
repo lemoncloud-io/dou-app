@@ -21,7 +21,7 @@ export const InfoHint = ({ label, text, className }: InfoHintProps) => (
                 <Info size={14} strokeWidth={2} />
             </button>
         </PopoverTrigger>
-        <PopoverContent className="max-w-[260px] break-keep text-[13px] leading-[1.45]" sideOffset={4}>
+        <PopoverContent className="max-w-[260px] break-keep text-caption leading-[1.45]" sideOffset={4}>
             {text}
         </PopoverContent>
     </Popover>

@@ -40,7 +40,7 @@ const HelpSectionBlock = ({ section }: { section: HelpSection }) => {
         >
             <h2
                 id={`${sectionElementId(section.slug)}-title`}
-                className="px-1 text-[18px] font-bold leading-[26px] text-foreground"
+                className="px-1 text-heading font-bold leading-[26px] text-foreground"
             >
                 {t(`${prefix}.title`)}
             </h2>
@@ -52,7 +52,7 @@ const HelpSectionBlock = ({ section }: { section: HelpSection }) => {
                         <div className={cn('flex flex-col px-4 py-4', card.steps ? 'gap-2.5' : 'gap-1.5')}>
                             <div className="flex items-center gap-2">
                                 {card.dot && <span aria-hidden className={cn('size-2 rounded-full', card.dot)} />}
-                                <h3 className="text-[16px] font-semibold text-foreground">{t(`${base}.title`)}</h3>
+                                <h3 className="text-body font-semibold text-foreground">{t(`${base}.title`)}</h3>
                             </div>
                             {card.steps ? (
                                 <ol className="flex flex-col gap-2.5">
@@ -60,18 +60,18 @@ const HelpSectionBlock = ({ section }: { section: HelpSection }) => {
                                         <li key={index} className="flex items-start gap-2.5">
                                             <span
                                                 aria-hidden
-                                                className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-primary text-[12px] font-bold text-foreground"
+                                                className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-primary text-tiny font-bold text-foreground"
                                             >
                                                 {index + 1}
                                             </span>
-                                            <span className="break-keep text-[14px] leading-[21px] text-foreground">
+                                            <span className="break-keep text-footnote leading-[21px] text-foreground">
                                                 {t(`${base}.steps.${index + 1}`)}
                                             </span>
                                         </li>
                                     ))}
                                 </ol>
                             ) : (
-                                <p className="break-keep text-[14px] leading-[21px] text-description">
+                                <p className="break-keep text-footnote leading-[21px] text-description">
                                     {t(`${base}.body`)}
                                 </p>
                             )}
@@ -80,19 +80,19 @@ const HelpSectionBlock = ({ section }: { section: HelpSection }) => {
                 );
             })}
 
-            <h3 className="px-1 pt-2 text-[14px] font-medium text-description">{t('help.faqTitle')}</h3>
+            <h3 className="px-1 pt-2 text-footnote font-medium text-description">{t('help.faqTitle')}</h3>
             <MenuCard>
                 <div className="flex flex-col divide-y divide-input-border">
                     {section.questions.map(question => (
                         <details key={question} className="group">
-                            <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-2 px-4 text-[15px] text-foreground [&::-webkit-details-marker]:hidden">
+                            <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-2 px-4 text-callout text-foreground [&::-webkit-details-marker]:hidden">
                                 <span className="min-w-0 flex-1">{t(`help.faq.${question}.q`)}</span>
                                 <IconChevronDown
                                     aria-hidden
                                     className="size-[18px] shrink-0 text-description transition-transform group-open:rotate-180"
                                 />
                             </summary>
-                            <p className="break-keep px-4 pb-4 text-[14px] leading-[21px] text-description">
+                            <p className="break-keep px-4 pb-4 text-footnote leading-[21px] text-description">
                                 {t(`help.faq.${question}.a`)}
                             </p>
                         </details>

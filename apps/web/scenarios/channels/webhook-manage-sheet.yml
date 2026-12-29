@@ -39,7 +39,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook
@@ -97,7 +97,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook
@@ -148,7 +148,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook
@@ -166,6 +166,10 @@ scenarios:
             do: confirm the deletion in the dialog
             target: { role: button, name: 't:chat.settings.webhooks.delete' }
       expect:
+          - actor: owner
+            target: { role: button, name: 't:chat.settings.webhooks.issue' }
+            assert: { visible: true }
+            within_ms: 5000
           - actor: owner
             target: { text: 'hook ${run}' }
             assert: { count: 0 }
@@ -200,7 +204,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook
@@ -251,7 +255,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook
@@ -269,6 +273,10 @@ scenarios:
             do: open the room's settings by address
             path: /channels/:channelId/settings
       expect:
+          - actor: member
+            target: { role: heading, name: 't:chat.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
           - actor: member
             target: { text: 'hook ${run}' }
             assert: { count: 0 }
@@ -332,7 +340,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: keep the expiry list on no expiry
@@ -382,7 +390,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook
@@ -434,7 +442,7 @@ scenarios:
             target: { role: button, name: 't:chat.settings.webhooks.issue' }
           - actor: owner
             do: type a name for the webhook
-            target: { label: 't:chat.settings.webhooks.namePlaceholder' }
+            target: { role: textbox, name: 't:chat.settings.webhooks.nameLabel' }
             input: 'hook ${run}'
           - actor: owner
             do: create the webhook

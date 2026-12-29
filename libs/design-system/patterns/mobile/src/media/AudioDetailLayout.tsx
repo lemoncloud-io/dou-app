@@ -122,7 +122,7 @@ export const AudioDetailLayout = ({
                         <IconBack className="size-6 text-foreground" />
                     </button>
                     <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-                        <p className="w-full truncate text-[16px] font-semibold leading-[1.2] text-foreground">
+                        <p className="w-full truncate text-body font-semibold leading-[1.2] text-foreground">
                             {senderName}
                         </p>
                         {onSentAtPress ? (
@@ -131,11 +131,11 @@ export const AudioDetailLayout = ({
                                 onClick={onSentAtPress}
                                 className="flex max-w-full items-center gap-0.5 text-left transition-opacity active:opacity-70"
                             >
-                                <span className="truncate text-[13px] leading-[1.2] text-description">{sentAt}</span>
+                                <span className="truncate text-caption leading-[1.2] text-description">{sentAt}</span>
                                 <IconChevronRight aria-hidden className="size-3 shrink-0 text-description" />
                             </button>
                         ) : (
-                            <p className="max-w-full truncate text-[13px] leading-[1.2] text-description">{sentAt}</p>
+                            <p className="max-w-full truncate text-caption leading-[1.2] text-description">{sentAt}</p>
                         )}
                     </div>
                     {onCollection && (
@@ -154,10 +154,10 @@ export const AudioDetailLayout = ({
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-6">
                 {waveform}
                 {waveform && <div aria-hidden className="h-5 shrink-0" />}
-                <p className="max-w-full truncate text-center text-[20px] font-semibold leading-[1.2] text-foreground">
+                <p className="max-w-full truncate text-center text-title font-semibold leading-[1.2] text-foreground">
                     {name}
                 </p>
-                {meta && <p className="text-center text-[14px] leading-[1.2] text-description">{meta}</p>}
+                {meta && <p className="text-center text-footnote leading-[1.2] text-description">{meta}</p>}
             </div>
 
             <div className="flex shrink-0 flex-col gap-2 px-6 pb-11 pt-6">
@@ -172,7 +172,7 @@ export const AudioDetailLayout = ({
                         length === undefined ? undefined : `${formatAudioClock(elapsed)} / ${formatAudioClock(length)}`
                     }
                 />
-                <div className="flex items-start justify-between text-[12px] font-medium leading-[1.2] tabular-nums text-description">
+                <div className="flex items-start justify-between text-tiny font-medium leading-[1.2] tabular-nums text-description">
                     <span data-testid="audio-elapsed">{formatAudioClock(elapsed)}</span>
                     <span data-testid="audio-remaining">{rightClock}</span>
                 </div>
@@ -182,7 +182,7 @@ export const AudioDetailLayout = ({
                         onPress={onRateChange}
                         tone="onLight"
                         label={text.rate}
-                        className="h-8 w-12 justify-center rounded-[10px] bg-action-soft px-0 text-[13px]"
+                        className="h-8 w-12 justify-center rounded-md bg-action-soft px-0 text-caption"
                     />
                     <button
                         type="button"
@@ -242,7 +242,7 @@ export const AudioDetailLayout = ({
                             <span aria-hidden className="flex size-6 items-center justify-center [&>svg]:size-6">
                                 {action.busy ? <IconSpinner className="animate-spin" /> : action.icon}
                             </span>
-                            <span className="max-w-full truncate text-[12px] font-medium leading-[1.2]">
+                            <span className="max-w-full truncate text-tiny font-medium leading-[1.2]">
                                 {action.label}
                             </span>
                         </button>

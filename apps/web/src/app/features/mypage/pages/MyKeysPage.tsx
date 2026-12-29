@@ -25,7 +25,7 @@ export const MyKeysPage = () => {
         if (mine.isError || !mine.data) {
             return (
                 <div className="flex flex-col items-center gap-3 px-4 pt-16 text-center">
-                    <p className="text-[15px] text-muted-foreground">{t('mypage.cloudManage.keys.failed')}</p>
+                    <p className="text-callout text-muted-foreground">{t('mypage.cloudManage.keys.failed')}</p>
                     <Button variant="outline" onClick={() => void mine.refetch()}>
                         {t('mypage.cloudManage.retry')}
                     </Button>
@@ -35,15 +35,19 @@ export const MyKeysPage = () => {
         if (mine.data.groups.length === 0) {
             return (
                 <div className="flex flex-col items-center gap-2 px-4 pt-16 text-center">
-                    <p className="text-[15px] text-foreground">{t('mypage.myKeys.empty')}</p>
-                    <p className="text-sm text-muted-foreground">{t('mypage.myKeys.emptyDescription')}</p>
+                    <p className="text-callout text-foreground">{t('mypage.myKeys.empty')}</p>
+                    <p className="text-footnote leading-5 text-muted-foreground">
+                        {t('mypage.myKeys.emptyDescription')}
+                    </p>
                 </div>
             );
         }
         return (
             <div className="flex flex-col gap-6 px-4">
-                <p className="text-sm text-muted-foreground">{t('mypage.myKeys.intro')}</p>
-                {mine.data.partial && <p className="text-sm text-muted-foreground">{t('mypage.myKeys.partial')}</p>}
+                <p className="text-footnote leading-5 text-muted-foreground">{t('mypage.myKeys.intro')}</p>
+                {mine.data.partial && (
+                    <p className="text-footnote leading-5 text-muted-foreground">{t('mypage.myKeys.partial')}</p>
+                )}
                 {mine.data.groups.map(group => (
                     <section key={group.cloud.id} className="flex flex-col gap-2">
                         <SectionLabel title={group.cloud.name} />
@@ -58,7 +62,7 @@ export const MyKeysPage = () => {
                         </MenuCard>
                     </section>
                 ))}
-                <p className="whitespace-pre-line rounded-lg bg-muted px-3 py-3 text-sm text-foreground">
+                <p className="whitespace-pre-line rounded-lg bg-muted px-3 py-3 text-footnote leading-5 text-foreground">
                     {t('mypage.myKeys.howTo')}
                 </p>
             </div>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { BottomSheet } from '@chatic/design-system-patterns-mobile';
 import { IconClose } from '@chatic/design-system-assets/icons';
+import { IconButton } from '@chatic/design-system-components-mobile';
 
 interface ShareSheetFrameProps {
     open: boolean;
@@ -37,26 +38,25 @@ export const ShareSheetFrame = ({
         showHandle
         disableDragToDismiss={closeDisabled}
         footer={footer}
-        className="h-[calc(100dvh-48px)] max-h-[calc(100dvh-48px-var(--keyboard-height,0px))] rounded-t-[24px]"
+        className="h-[calc(100dvh-48px)] max-h-[calc(100dvh-48px-var(--keyboard-height,0px))] rounded-t-3xl"
     >
         <div className="flex min-h-full flex-col">
             <div className="sticky top-0 z-10 flex shrink-0 items-center gap-3 bg-surface px-4 pb-2 pt-5">
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <p aria-hidden className="truncate text-[17px] font-semibold leading-6 text-foreground">
+                    <p aria-hidden className="truncate text-heading font-semibold leading-6 text-foreground">
                         {title}
                     </p>
-                    {subtitle && <div className="truncate text-[13px] leading-5 text-description">{subtitle}</div>}
+                    {subtitle && <div className="truncate text-caption leading-5 text-description">{subtitle}</div>}
                 </div>
                 {trailing}
-                <button
-                    type="button"
+                <IconButton
                     onClick={() => onOpenChange(false)}
                     disabled={closeDisabled}
-                    aria-label={closeLabel}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground disabled:opacity-50"
-                >
-                    <IconClose className="size-[18px]" />
-                </button>
+                    label={closeLabel}
+                    icon={<IconClose className="size-[18px]" />}
+                    size={32}
+                    className="bg-muted"
+                />
             </div>
             {children}
         </div>

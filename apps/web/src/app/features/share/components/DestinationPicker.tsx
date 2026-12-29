@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { ProfileAvatar, SearchInput } from '@chatic/design-system-components-mobile';
+import { ProfileAvatar, SearchInput, IconButton } from '@chatic/design-system-components-mobile';
 import { FLIP_KEY_ATTRIBUTE, GroupLabel, SelectableUserItem, useFlipList } from '@chatic/design-system-patterns-mobile';
 import { IconClose, IconSpinner } from '@chatic/design-system-assets/icons';
 
@@ -57,7 +57,7 @@ const PickedChips = ({
     return (
         <div
             ref={listRef}
-            className="mt-3 flex gap-2 overflow-x-auto rounded-[8px] bg-secondary px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-3 flex gap-2 overflow-x-auto rounded-sm bg-secondary px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
             {items.map(item => (
                 <div
@@ -69,17 +69,16 @@ const PickedChips = ({
                         <runtime.avatar.AvatarSource avatar={item.avatar}>
                             {src => <ProfileAvatar src={src} size={48} />}
                         </runtime.avatar.AvatarSource>
-                        <button
-                            type="button"
-                            aria-label={`${removeLabel}: ${item.title}`}
+                        <IconButton
                             disabled={disabled}
                             onClick={() => onRemove(item.id)}
-                            className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full border border-background bg-control-idle/90 text-foreground transition-transform active:scale-90 disabled:opacity-50"
-                        >
-                            <IconClose className="size-3" strokeWidth={2.5} />
-                        </button>
+                            label={`${removeLabel}: ${item.title}`}
+                            icon={<IconClose className="size-3" strokeWidth={2.5} />}
+                            size={20}
+                            className="absolute -right-1 -top-1 border border-background bg-control-idle/90 transition-transform active:scale-90"
+                        />
                     </div>
-                    <span className="w-full truncate text-center text-[13px] font-medium leading-[18px] text-foreground">
+                    <span className="w-full truncate text-center text-caption font-medium leading-[18px] text-foreground">
                         {item.title}
                     </span>
                 </div>
@@ -173,7 +172,7 @@ export const DestinationPicker = ({
                                 <span className="sr-only">{t('share.loadingDestinations')}</span>
                             </div>
                         ) : (
-                            <p className="text-center text-[16px] text-description">
+                            <p className="text-center text-body text-description">
                                 {query.trim() ? t('share.noResults') : t('share.noDestinations')}
                             </p>
                         )}

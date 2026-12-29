@@ -43,7 +43,7 @@ value is stored:
 - `preferenceKeys.ts` — the `Theme`, `ChannelSortMethod` and `HomeSectionId` types,
   `DEFAULT_CHANNEL_SORT`, `CLOUD_PROMO_DISMISS_TTL_MS`, `MAX_RECENT_SEARCHES`.
 - `preferenceParsers.ts` — defensive parse/normalize functions for the `type: 'json'` keys
-  (`channelSort`, `homeSectionsCollapsed`, `recentSearches`, `cloudPromoDismissedAt`) plus
+  (`channelSort`, `homeSectionsCollapsed`, `recentSearches` and `recentMiniAppSearches`, `cloudPromoDismissedAt`) plus
   `parseThemeBridgeValue` for the legacy native theme envelope. `@chatic/config` only validates
   that a `json`-typed value is parseable JSON; it has no notion of what shape a "channel sort map"
   should have, so that product-shape validation lives here.
@@ -76,6 +76,7 @@ sidebar handling may move apart, so neither imports the other's.
 | `ui.photoGridColumns`       | — (new registry key, no legacy field) | `usePhotoGridColumns` (`features/channels/hooks`)            |
 | `ui.photoSendGrouped`       | — (new registry key, no legacy field) | `usePhotoSendGrouping` (`features/channels/hooks`)           |
 | `ui.recentSearches`         | `recentSearches`                      | `useRecentSearches` (`features/search/hooks`)                |
+| `ui.recentMiniAppSearches`  | — (new registry key, no legacy field) | `useRecentKeywords` (`app/hooks`)                            |
 | `ui.dismissedUpdateVersion` | `dismissedUpdateVersion`              | `useAppUpdatePrompt` (`features/appUpdate/hooks`)            |
 | `ui.cloudPromoDismissedAt`  | `cloudPromoDismissedAt`               | `useCloudPromo` (`features/home/hooks`)                      |
 | `ui.language`               | — (the legacy field was never used)   | `useLanguagePreference` (`features/mypage/hooks`)            |

@@ -44,10 +44,10 @@ export const VersionUpdateBanner = ({
                     </div>
 
                     <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground">
+                        <p className="text-footnote leading-5 font-semibold text-foreground">
                             {t('version.updateAvailable')} <span className="text-primary">{displayLatestVersion}</span>
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-tiny leading-4 text-muted-foreground">
                             {t('version.currentVersion', { version: currentVersion })}
                         </p>
                     </div>

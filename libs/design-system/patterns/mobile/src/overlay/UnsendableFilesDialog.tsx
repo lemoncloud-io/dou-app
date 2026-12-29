@@ -33,7 +33,7 @@ export interface UnsendableFilesDialogProps {
 }
 
 const BUTTON =
-    'flex h-[46px] min-w-0 flex-1 items-center justify-center rounded-[12px] px-3 text-[15px] font-semibold leading-[1.2] transition-opacity active:opacity-80';
+    'flex h-[46px] min-w-0 flex-1 items-center justify-center rounded-lg px-3 text-callout font-semibold leading-[1.2] transition-opacity active:opacity-80';
 
 export const UnsendableFilesDialog = ({
     open,
@@ -61,15 +61,15 @@ export const UnsendableFilesDialog = ({
             <AlertDialogContent
                 {...(description ? {} : { 'aria-describedby': undefined })}
                 className={cn(
-                    'flex flex-col gap-2 overflow-hidden rounded-[16px] border-0 bg-surface px-5 pb-5 pt-6 shadow-[0px_0px_8px_0px_rgba(0,0,0,0.08)] sm:rounded-[16px]',
+                    'flex flex-col gap-2 overflow-hidden rounded-2xl border-0 bg-surface px-5 pb-5 pt-6 shadow-soft sm:rounded-2xl',
                     className
                 )}
             >
-                <AlertDialogTitle className="text-[17px] font-semibold leading-[1.3] text-foreground">
+                <AlertDialogTitle className="text-heading font-semibold leading-[1.3] text-foreground">
                     {title}
                 </AlertDialogTitle>
                 {description && (
-                    <AlertDialogDescription className="whitespace-pre-line text-[14px] leading-[1.5] text-description">
+                    <AlertDialogDescription className="whitespace-pre-line text-footnote leading-[1.5] text-description">
                         {description}
                     </AlertDialogDescription>
                 )}
@@ -79,7 +79,7 @@ export const UnsendableFilesDialog = ({
                         {items.map(item => (
                             <li
                                 key={item.key}
-                                className="flex items-center gap-2 rounded-[10px] bg-alert-red/[0.07] px-3 py-2.5 text-[13px] font-semibold leading-[1.2]"
+                                className="flex items-center gap-2 rounded-md bg-alert-red/[0.07] px-3 py-2.5 text-caption font-semibold leading-[1.2]"
                             >
                                 <span className="min-w-0 flex-1 truncate text-foreground">{item.name}</span>
                                 <span className="shrink-0 text-alert-red">{item.reason}</span>

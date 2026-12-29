@@ -22,19 +22,19 @@ const OpenSourceHero = () => {
     const handleGithubClick = () => runtime.links.openUrl(GITHUB_URL);
 
     return (
-        <div className="mx-4 rounded-[18px] bg-card px-5 py-6 shadow-[0px_2px_12px_0px_rgba(0,0,0,0.08)] dark:border dark:border-border dark:shadow-none">
+        <div className="mx-4 rounded-bubble bg-card px-5 py-6 shadow-float dark:border dark:border-border dark:shadow-none">
             <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground/10">
                     <Github size={20} className="text-foreground" />
                 </div>
                 <div className="flex flex-col gap-0.5">
-                    <h2 className="text-[16px] font-semibold text-foreground">{t('mypage.policy.openSourceHero')}</h2>
-                    <p className="text-[13px] text-muted-foreground">{t('mypage.policy.openSourceDescription')}</p>
+                    <h2 className="text-body font-semibold text-foreground">{t('mypage.policy.openSourceHero')}</h2>
+                    <p className="text-caption text-muted-foreground">{t('mypage.policy.openSourceDescription')}</p>
                 </div>
             </div>
             <button
                 onClick={handleGithubClick}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-foreground/5 py-2.5 text-[14px] font-medium text-foreground transition-colors active:bg-foreground/10"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-foreground/5 py-2.5 text-footnote font-medium text-foreground transition-colors active:bg-foreground/10"
             >
                 {t('mypage.policy.viewOnGithub')}
                 <ExternalLink size={14} />
@@ -53,8 +53,8 @@ const LicenseItem = ({ entry }: { entry: LicenseEntry }) => {
                 className="flex w-full items-center justify-between px-4 py-3"
             >
                 <div className="flex items-baseline gap-2 text-left">
-                    <span className="text-[14px] font-medium text-foreground">{entry.name}</span>
-                    <span className="text-[12px] text-muted-foreground">{entry.identifier}</span>
+                    <span className="text-footnote font-medium text-foreground">{entry.name}</span>
+                    <span className="text-tiny text-muted-foreground">{entry.identifier}</span>
                 </div>
                 <ChevronDown
                     size={16}
@@ -63,7 +63,7 @@ const LicenseItem = ({ entry }: { entry: LicenseEntry }) => {
             </button>
             {isOpen && (
                 <div className="px-4 pb-3">
-                    <pre className="max-h-[200px] overflow-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-[11px] leading-relaxed text-muted-foreground">
+                    <pre className="max-h-[200px] overflow-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-micro leading-relaxed text-muted-foreground">
                         {entry.text}
                     </pre>
                 </div>
@@ -103,16 +103,16 @@ export const LicensesPage = () => {
                 </div>
 
                 <div className="px-4 pt-6">
-                    <p className="mb-3 px-1 text-[13px] text-muted-foreground">
+                    <p className="mb-3 px-1 text-caption text-muted-foreground">
                         {t('mypage.policy.licensesDescription')}
                     </p>
-                    <div className="rounded-[18px] bg-card shadow-[0px_2px_12px_0px_rgba(0,0,0,0.08)] dark:border dark:border-border dark:shadow-none">
+                    <div className="rounded-bubble bg-card shadow-float dark:border dark:border-border dark:shadow-none">
                         {isLoading ? (
                             <div className="flex items-center justify-center py-12">
                                 <Loader2 size={20} className="animate-spin text-muted-foreground" />
                             </div>
                         ) : licenses.length === 0 ? (
-                            <p className="py-12 text-center text-[13px] text-muted-foreground">
+                            <p className="py-12 text-center text-caption text-muted-foreground">
                                 {t('mypage.policy.licensesEmpty')}
                             </p>
                         ) : (

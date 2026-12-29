@@ -35,7 +35,7 @@ const ScopeRow = ({ label, selected, busy, disabled, onSelect }: ScopeRowProps) 
         onClick={onSelect}
         className="flex h-14 w-full items-center gap-3 rounded-2xl px-4 text-left active:bg-muted disabled:opacity-60"
     >
-        <span className="min-w-0 flex-1 truncate text-[16px] font-medium text-foreground">{label}</span>
+        <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{label}</span>
         {busy ? (
             <IconSpinner className="size-5 shrink-0 animate-spin text-description" />
         ) : (

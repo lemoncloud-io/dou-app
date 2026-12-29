@@ -29,10 +29,10 @@ describe('SystemMessage', () => {
         const { container } = render(<SystemMessage title="title" description="description" />);
         const [title, description] = Array.from(container.querySelectorAll('p'));
 
-        expect(title.className).toContain('text-[18px]');
+        expect(title.className).toContain('text-heading');
         expect(title.className).toContain('leading-[26px]');
         expect(title.className).toContain('font-semibold');
-        expect(description.className).toContain('text-[16px]');
+        expect(description.className).toContain('text-body');
         expect(description.className).toContain('leading-[22px]');
         expect(description.className).toContain('text-label');
     });

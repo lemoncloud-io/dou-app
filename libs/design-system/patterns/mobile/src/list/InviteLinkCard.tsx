@@ -23,13 +23,13 @@ export const InviteLinkCard = ({
         <div className={cn('flex items-center gap-3 rounded-2xl bg-secondary px-4 py-3', className)}>
             <ProfileAvatar src={avatarSrc} size={44} glyph="group" />
             <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[16px] font-semibold tracking-[-0.32px] text-foreground">{name}</span>
-                <span className="truncate text-[14px] font-medium tracking-[-0.28px] text-description">{url}</span>
+                <span className="truncate text-body font-semibold tracking-[-0.32px] text-foreground">{name}</span>
+                <span className="truncate text-footnote font-medium tracking-[-0.28px] text-description">{url}</span>
             </div>
             <button
                 type="button"
                 onClick={onCopy}
-                className="shrink-0 whitespace-nowrap text-[14px] font-medium tracking-[-0.14px] text-point-blue underline"
+                className="shrink-0 whitespace-nowrap text-footnote font-medium tracking-[-0.14px] text-point-blue underline"
             >
                 {copyLabel}
             </button>

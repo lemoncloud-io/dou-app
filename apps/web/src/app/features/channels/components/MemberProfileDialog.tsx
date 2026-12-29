@@ -118,13 +118,13 @@ export const MemberProfileDialog = ({
                                     <span
                                         role="img"
                                         aria-label={t('chat.settings.badge.owner')}
-                                        className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full bg-main-accent shadow-[0px_1px_3px_0px_rgba(0,0,0,0.16)]"
+                                        className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full bg-main-accent shadow-raised"
                                     >
-                                        <IconCheck className="size-4 text-white" strokeWidth={3} />
+                                        <IconCheck className="size-4 text-background" strokeWidth={3} />
                                     </span>
                                 )}
                             </div>
-                            <span className="text-[18px] font-semibold leading-[1.4] tracking-[-0.18px] text-foreground">
+                            <span className="text-heading font-semibold leading-[1.4] tracking-[-0.18px] text-foreground">
                                 {member?.name}
                             </span>
                         </div>

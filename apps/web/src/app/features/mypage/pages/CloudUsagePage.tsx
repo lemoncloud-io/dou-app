@@ -73,7 +73,7 @@ const KEY = 'mypage.cloudManage.usage';
 const PALETTE = ['bg-point-blue', 'bg-glyph-green', 'bg-point-orange', 'bg-glyph-indigo'];
 const NAMED_GROUPS: SpendGroupKey[] = ['logs', 'functions', 'realtime', 'dataStorage'];
 const REST_COLOR = 'bg-placeholder';
-const STRIPES = 'bg-[repeating-linear-gradient(135deg,transparent_0_3px,rgba(255,255,255,0.6)_3px_6px)]';
+const STRIPES = 'bg-[repeating-linear-gradient(135deg,transparent_0_3px,hsl(var(--background)/0.6)_3px_6px)]';
 
 type ColorKey = SpendGroupKey | 'rest';
 
@@ -432,7 +432,7 @@ const HourlySection = ({
                     label={t(`${KEY}.todayChip`)}
                     selected={isToday}
                     onClick={() => onDate(today)}
-                    className="mb-2.5 py-1 text-[12px]"
+                    className="mb-2.5 py-1 text-tiny"
                 />
             </div>
             <div className="mt-3 flex flex-col gap-3 px-4">
@@ -641,13 +641,13 @@ const PeriodSection = (props: PeriodSectionProps) => {
                                 label={t(`${KEY}.quick.week`)}
                                 selected={sameDay(dayQuick('week'))}
                                 onClick={() => props.onDayRange(dayQuick('week'), 'none')}
-                                className="py-1 text-[12px]"
+                                className="py-1 text-tiny"
                             />
                             <FilterChip
                                 label={t(`${KEY}.quick.thisMonth`)}
                                 selected={sameDay(dayQuick('thisMonth'))}
                                 onClick={() => props.onDayRange(dayQuick('thisMonth'), 'none')}
-                                className="py-1 text-[12px]"
+                                className="py-1 text-tiny"
                             />
                         </>
                     ) : (
@@ -657,7 +657,7 @@ const PeriodSection = (props: PeriodSectionProps) => {
                                 label={t(`${KEY}.quick.months`, { count })}
                                 selected={sameMonth(monthQuick(count))}
                                 onClick={() => props.onMonthRange(monthQuick(count), 'none')}
-                                className="py-1 text-[12px]"
+                                className="py-1 text-tiny"
                             />
                         ))
                     )}
@@ -1008,7 +1008,7 @@ const GroupRow = ({ group, total, usd, pct, color }: GroupRowProps) => {
                                     })}
                                 </Text>
                             )}
-                            <span className="text-[11px] leading-4 text-placeholder">{line.useType}</span>
+                            <span className="text-micro leading-4 text-placeholder">{line.useType}</span>
                         </div>
                     ))}
                 </div>

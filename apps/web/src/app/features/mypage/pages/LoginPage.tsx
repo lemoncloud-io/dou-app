@@ -131,7 +131,7 @@ const ClassicLoginPage = () => {
                             data-testid="login-google"
                             disabled={isLoading}
                             aria-busy={isLoading && activeProvider === 'google'}
-                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-white py-[14px] text-[15px] font-medium text-[#222325] disabled:opacity-50 dark:border-[#3A3A3A] dark:bg-[#1C1C1E] dark:text-white"
+                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-white py-[14px] text-callout font-medium text-[#222325] disabled:opacity-50 dark:border-[#3A3A3A] dark:bg-[#1C1C1E] dark:text-white"
                         >
                             {isLoading && activeProvider === 'google' ? (
                                 <Loader2 size={20} className="animate-spin" />
@@ -146,7 +146,7 @@ const ClassicLoginPage = () => {
                                 onClick={() => handleOAuthLogin('apple')}
                                 disabled={isLoading}
                                 aria-busy={isLoading && activeProvider === 'apple'}
-                                className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#222325] py-[14px] text-[15px] font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[#222325]"
+                                className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#222325] py-[14px] text-callout font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[#222325]"
                             >
                                 {isLoading && activeProvider === 'apple' ? (
                                     <Loader2 size={20} className="animate-spin" />
@@ -163,12 +163,12 @@ const ClassicLoginPage = () => {
                     {offersSocial && (
                         <div className="flex items-center gap-3">
                             <span className="h-px flex-1 bg-border" />
-                            <span className="text-[13px] text-muted-foreground">{t('mypageLogin.or')}</span>
+                            <span className="text-caption text-muted-foreground">{t('mypageLogin.or')}</span>
                             <span className="h-px flex-1 bg-border" />
                         </div>
                     )}
 
-                    <p className="text-center text-[13px] leading-[1.5] text-description">
+                    <p className="text-center text-caption leading-[1.5] text-description">
                         {offersSocial ? t('mypageLogin.socialFirstNotice') : t('mypageLogin.socialFirstNoticeBrowser')}
                     </p>
 
@@ -176,7 +176,7 @@ const ClassicLoginPage = () => {
                         onClick={() => setIsPhoneOpen(true)}
                         disabled={isLoading}
                         data-testid="login-phone"
-                        className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50 dark:border-[#3A3A3A]"
+                        className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-callout font-medium text-foreground disabled:opacity-50"
                     >
                         <Smartphone size={20} aria-hidden />
                         {t('mypageLogin.continueWithPhone')}
@@ -187,7 +187,7 @@ const ClassicLoginPage = () => {
                             onClick={() => navigate(ROUTES.mypage.loginEmail, { state: location.state })}
                             disabled={isLoading}
                             data-testid="login-email"
-                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50 dark:border-[#3A3A3A]"
+                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-callout font-medium text-foreground disabled:opacity-50"
                         >
                             <Mail size={20} aria-hidden />
                             {t('mypageLogin.continueWithEmail')}
@@ -199,7 +199,7 @@ const ClassicLoginPage = () => {
                             onClick={() => navigate(ROUTES.mypage.pairing.code, { state: location.state })}
                             disabled={isLoading}
                             data-testid="login-pairing"
-                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-[15px] font-medium text-foreground disabled:opacity-50 dark:border-[#3A3A3A]"
+                            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-input-border bg-transparent py-[14px] text-callout font-medium text-foreground disabled:opacity-50"
                         >
                             <MonitorSmartphone size={20} aria-hidden />
                             {t('pairing.entry.login')}
@@ -207,7 +207,7 @@ const ClassicLoginPage = () => {
                     )}
                 </div>
 
-                <p className="mt-6 text-center text-[12px] leading-[1.5] text-description">
+                <p className="mt-6 text-center text-tiny leading-[1.5] text-description">
                     <Trans
                         i18nKey="mypageLogin.termsAgreementLinks"
                         defaults="By continuing, you agree to our <terms>Terms</terms> & <privacy>Privacy Policy</privacy>"

@@ -19,11 +19,11 @@ export const ResultRow = ({ leading, title, subtitle, context, badge, trailing, 
         <span className="flex shrink-0 items-center">{leading}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-medium text-foreground">{title}</span>
+                <span className="truncate text-footnote leading-5 font-medium text-foreground">{title}</span>
                 {badge}
             </span>
-            {subtitle && <span className="block truncate text-xs text-description">{subtitle}</span>}
-            {context && <span className="block truncate text-[11px] leading-4 text-description/80">{context}</span>}
+            {subtitle && <span className="block truncate text-tiny leading-4 text-description">{subtitle}</span>}
+            {context && <span className="block truncate text-micro leading-4 text-description/80">{context}</span>}
         </span>
         {trailing && <span className="flex shrink-0 flex-col items-end gap-1">{trailing}</span>}
     </button>

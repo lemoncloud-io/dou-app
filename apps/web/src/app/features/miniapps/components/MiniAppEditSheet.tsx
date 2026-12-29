@@ -98,7 +98,7 @@ const EditForm = ({ target, onClose, onSave, onRemove }: { target: DomainMiniApp
             {held && (
                 <p
                     role="note"
-                    className="mx-4 rounded-[12px] bg-destructive/10 px-3.5 py-3 text-[14px] leading-[1.5] text-destructive"
+                    className="mx-4 rounded-lg bg-destructive/10 px-3.5 py-3 text-footnote leading-[1.5] text-destructive"
                 >
                     {t('miniApps.sheet.heldNotice')}
                 </p>
@@ -126,10 +126,10 @@ const EditForm = ({ target, onClose, onSave, onRemove }: { target: DomainMiniApp
             />
             <div className="flex min-h-[52px] items-center gap-3 px-4">
                 <span className="flex flex-1 flex-col gap-0.5">
-                    <span className={held ? 'text-[16px] text-description' : 'text-[16px] text-foreground'}>
+                    <span className={held ? 'text-body text-description' : 'text-body text-foreground'}>
                         {t('miniApps.sheet.visible')}
                     </span>
-                    <span className="text-[13px] text-description">
+                    <span className="text-caption text-description">
                         {t(held ? 'miniApps.sheet.visibleHintHeld' : 'miniApps.sheet.visibleHintEdit')}
                     </span>
                 </span>

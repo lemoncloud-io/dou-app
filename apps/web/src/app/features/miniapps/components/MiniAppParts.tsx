@@ -28,7 +28,7 @@ export const MiniAppTile = ({ app, className }: { app: Pick<DomainMiniApp, 'id' 
     <span
         aria-hidden="true"
         className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-[12px] text-[18px] font-bold',
+            'flex size-11 shrink-0 items-center justify-center rounded-lg text-heading font-bold',
             tintOf(app.id),
             className
         )}
@@ -43,7 +43,7 @@ export const MiniAppStatusChip = ({ status }: { status: DomainMiniApp['status'] 
     return (
         <span
             className={cn(
-                'inline-flex h-5 shrink-0 items-center rounded px-1.5 text-[11px] font-medium',
+                'inline-flex h-5 shrink-0 items-center rounded px-1.5 text-micro font-medium',
                 status === 'held' ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'
             )}
         >

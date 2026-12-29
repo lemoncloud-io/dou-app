@@ -39,10 +39,10 @@ export const RoomFileMoreSheet = ({ open, onOpenChange, name, meta, actions, cla
         >
             <div className="flex flex-col pb-2">
                 <div aria-hidden className="flex flex-col gap-1 px-5 pb-4 pt-7">
-                    <p className="line-clamp-2 break-all text-[16px] font-semibold leading-[1.3] text-foreground">
+                    <p className="line-clamp-2 break-all text-body font-semibold leading-[1.3] text-foreground">
                         {name}
                     </p>
-                    {meta && <p className="truncate text-[13px] leading-[1.3] text-description">{meta}</p>}
+                    {meta && <p className="truncate text-caption leading-[1.3] text-description">{meta}</p>}
                 </div>
                 <div aria-hidden className="h-px w-full bg-input-border" />
                 <div className="flex flex-col pt-1.5">
@@ -52,7 +52,7 @@ export const RoomFileMoreSheet = ({ open, onOpenChange, name, meta, actions, cla
                             type="button"
                             onClick={run(action.onPress)}
                             className={cn(
-                                'flex h-[52px] w-full items-center gap-2.5 px-5 text-left text-[16px] font-medium leading-[1.2] transition-colors active:bg-action-soft',
+                                'flex h-[52px] w-full items-center gap-2.5 px-5 text-left text-body font-medium leading-[1.2] transition-colors active:bg-action-soft',
                                 action.destructive ? 'text-alert-red' : 'text-foreground'
                             )}
                         >

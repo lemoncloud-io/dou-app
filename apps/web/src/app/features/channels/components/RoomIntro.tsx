@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SystemMessage } from '@chatic/design-system-chat-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
+import { Button } from '@chatic/design-system-components-mobile';
 
 export type RoomIntroVariant = 'self' | 'dm' | 'group';
 
@@ -39,13 +40,15 @@ export const RoomIntro = ({ variant, peerNick, isGroupOwner = false, onInvite }:
         <div className="flex flex-col items-start">
             <SystemMessage title={t('chat.room.emptyState.line1')} description={t('chat.room.emptyState.line2')} />
             {onInvite && (
-                <button
+                <Button
+                    variant="outline"
+                    size="lg"
                     onClick={onInvite}
-                    className="mx-4 mt-4 flex h-[50px] items-center gap-1.5 rounded-full border border-input-border pl-[25px] pr-[19px] text-[16px] font-semibold text-foreground"
+                    trailingIcon={<IconChevronRight className="size-[18px]" />}
+                    className="mx-4 mt-4 pl-[25px] pr-[19px]"
                 >
                     {t('chat.room.emptyState.inviteButton')}
-                    <IconChevronRight className="size-[18px]" />
-                </button>
+                </Button>
             )}
         </div>
     );

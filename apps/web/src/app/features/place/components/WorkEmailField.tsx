@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { TextField } from '@chatic/design-system-components-mobile';
+import { TextField, IconButton } from '@chatic/design-system-components-mobile';
 import { MOTION_DURATION_MS, MOTION_EASING, prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
 import { IconClose } from '@chatic/design-system-assets/icons';
 
@@ -65,25 +65,24 @@ export const WorkEmailField = ({ value, valid, disabled, autoFocus, onChange }: 
                 error={showError ? t('workEmail.invalid') : undefined}
                 trailing={
                     value && !disabled ? (
-                        <button
-                            type="button"
-                            aria-label={t('workEmail.clear')}
+                        <IconButton
                             onPointerDown={event => event.preventDefault()}
                             onClick={() => {
                                 handleChange('');
                                 inputRef.current?.focus();
                             }}
-                            className="-m-2 flex size-9 items-center justify-center text-description"
-                        >
-                            <IconClose aria-hidden className="size-4" />
-                        </button>
+                            label={t('workEmail.clear')}
+                            icon={<IconClose aria-hidden className="size-4" />}
+                            size={36}
+                            className="-m-2 text-description"
+                        />
                     ) : undefined
                 }
             />
             <span role="status" className="sr-only">
                 {showError ? t('workEmail.invalid') : ''}
             </span>
-            <p className="mx-4 break-keep rounded-xl bg-muted px-4 py-3.5 text-[13px] leading-[1.5] text-description">
+            <p className="mx-4 break-keep rounded-xl bg-muted px-4 py-3.5 text-caption leading-[1.5] text-description">
                 {t('workEmail.scopeNote')}
             </p>
         </div>

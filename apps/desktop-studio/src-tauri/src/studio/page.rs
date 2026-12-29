@@ -1,6 +1,7 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
 
+use super::skin::Skin;
 use super::state::{CheckoutMode, State};
 use super::theme;
 
@@ -14,6 +15,7 @@ pub struct Mirror {
     pub offline: bool,
     pub latency_ms: u32,
     pub css: String,
+    pub skin: Option<Skin>,
     pub safe: [u32; 2],
     pub checkout: Vec<&'static str>,
     pub bag: Map<String, Value>,
@@ -34,6 +36,7 @@ pub fn mirror(state: &State, launch: &str, rev: u64, bag: Map<String, Value>) ->
         offline: state.net.offline,
         latency_ms: state.net.latency_ms,
         css: theme::css(&theme::effective(&state.theme)),
+        skin: state.theme.skins.get(&state.theme.skin).cloned(),
         checkout: checkout_list(state.checkout.mode),
         bag,
     }
@@ -87,6 +90,7 @@ const apply = m => { if (!m || typeof m !== 'object') return; const was = S.offl
 if (S.offline && !was) { if (S.drop) S.drop(); window.dispatchEvent(new Event('offline')); } else if (!S.offline && was) window.dispatchEvent(new Event('online'));
 const R = document.documentElement; if (R && Array.isArray(m.safe)) { ['--safe-top', '--safe-bottom'].forEach((k, i) => { const v = Number(m.safe[i]) || 0; if (v > 0) R.style.setProperty(k, v + 'px'); else R.style.removeProperty(k); }); }
 S.css = typeof m.css === 'string' ? m.css : ''; paint(S.css); if (document.readyState === 'loading' && !S.waiting) { S.waiting = true; document.addEventListener('DOMContentLoaded', () => paint(S.css), { once: true }); }
+const skin = m.skin && typeof m.skin === 'object' ? m.skin : null; const skinText = JSON.stringify(skin); if (S.skinText !== skinText) { S.skinText = skinText; window.CHATIC_APP_SKIN = skin; window.dispatchEvent(new Event('dou:skin')); }
 if (Array.isArray(m.checkout) && window.CHATIC_APP_CAPABILITIES) window.CHATIC_APP_CAPABILITIES = Object.assign({}, window.CHATIC_APP_CAPABILITIES, { checkout: m.checkout.slice() });
 if (m.bag && typeof m.bag === 'object') { const bag = Object.assign({}, m.bag); if (!SANDBOX) delete bag['checkout.sandbox']; window.CHATIC_APP_CONFIG_BAG = bag; }
 try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (x) {} };
@@ -185,6 +189,24 @@ mod tests {
     }
 
     #[test]
+    fn the_mirror_carries_the_chosen_skin_only() {
+        let state = changed(
+            &State::default(),
+            "theme.skin.import",
+            json!({
+                "format": "dou-skin", "version": 1, "name": "blackbean",
+                "dark": { "background": "265 18% 9%" }
+            }),
+        );
+        let on = mirror(&state, "l1", 1, Map::new());
+        assert_eq!(on.skin.as_ref().map(|s| s.name.as_str()), Some("blackbean"));
+        assert_eq!(on.css, "");
+        assert!(live(&on).contains("\"background\":\"265 18% 9%\""));
+        let off = changed(&state, "theme.skin", json!("none"));
+        assert_eq!(mirror(&off, "l1", 2, Map::new()).skin, None);
+    }
+
+    #[test]
     fn the_runtime_wraps_every_request_path_and_lets_the_shell_through() {
         let script = runtime(false);
         for needle in [
@@ -200,6 +222,8 @@ mod tests {
             "'onLine'",
             "ipc.localhost",
             "dou-studio-theme",
+            "CHATIC_APP_SKIN",
+            "new Event('dou:skin')",
             "CHATIC_APP_CAPABILITIES",
             "CHATIC_APP_CONFIG_BAG",
             "--safe-top",

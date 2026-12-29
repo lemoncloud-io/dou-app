@@ -40,11 +40,11 @@ export const PairedCloudItem = ({
         >
             <CloudAvatar name={displayName} size="lg" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-                <span className="truncate text-[15px] font-medium leading-[1.19] tracking-[-0.02em] text-foreground">
+                <span className="truncate text-callout font-medium leading-[1.19] tracking-[-0.02em] text-foreground">
                     {displayName}
                 </span>
                 {!hideLabel && (
-                    <span className="truncate text-[14px] leading-[1.19] tracking-[-0.01em] text-description">
+                    <span className="truncate text-footnote leading-[1.19] tracking-[-0.01em] text-description">
                         {t('pairing.cloud.pairedLabel')}
                     </span>
                 )}

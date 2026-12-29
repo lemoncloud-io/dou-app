@@ -92,17 +92,17 @@ export const RouterErrorFallback = ({ onError }: RouterErrorFallbackProps): JSX.
 
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">{icon}</div>
 
-            <h2 className="mb-2 text-[18px] font-semibold leading-[1.5] text-foreground">{messages.title}</h2>
-            <p className="mb-6 max-w-[280px] text-center text-[14px] leading-[1.571] text-muted-foreground">
+            <h2 className="mb-2 text-heading font-semibold leading-[1.5] text-foreground">{messages.title}</h2>
+            <p className="mb-6 max-w-[280px] text-center text-footnote leading-[1.571] text-muted-foreground">
                 {messages.description}
             </p>
 
             <details className="mb-8 w-full max-w-[320px]">
-                <summary className="cursor-pointer text-center text-[12px] text-muted-foreground hover:text-foreground">
+                <summary className="cursor-pointer text-center text-tiny text-muted-foreground hover:text-foreground">
                     {messages.details}
                 </summary>
                 <div className="mt-2 rounded-lg border border-border bg-muted/50 p-3">
-                    <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-[1.5] text-muted-foreground">
+                    <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-words text-micro leading-[1.5] text-muted-foreground">
                         {errorMessage}
                     </pre>
                 </div>
@@ -111,7 +111,7 @@ export const RouterErrorFallback = ({ onError }: RouterErrorFallbackProps): JSX.
             <div className="flex w-full max-w-[280px] flex-col gap-3">
                 <Button
                     onClick={handleRetry}
-                    className="h-[50px] w-full rounded-full bg-[#B0EA10] text-[16px] font-semibold text-[#222325] hover:bg-[#9DD00E] disabled:bg-muted disabled:text-muted-foreground"
+                    className="h-[50px] w-full rounded-full bg-primary text-body font-semibold text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground"
                 >
                     <RefreshCw className="mr-2 h-4 w-4" />
                     {messages.primaryAction}
@@ -119,7 +119,7 @@ export const RouterErrorFallback = ({ onError }: RouterErrorFallbackProps): JSX.
                 <Button
                     variant="ghost"
                     onClick={handleGoHome}
-                    className="h-[44px] w-full rounded-full text-[14px] font-medium text-muted-foreground hover:text-foreground"
+                    className="h-[44px] w-full rounded-full text-footnote font-medium text-muted-foreground hover:text-foreground"
                 >
                     <Home className="mr-2 h-4 w-4" />
                     {messages.secondaryAction}

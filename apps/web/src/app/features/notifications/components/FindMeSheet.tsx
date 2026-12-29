@@ -143,7 +143,7 @@ export const FindMeSheet = ({ open, onOpenChange }: FindMeSheetProps) => {
                                     tick();
                                     selection.enter();
                                 }}
-                                className="shrink-0 text-[15px] font-semibold text-description"
+                                className="shrink-0 text-callout font-semibold text-description"
                             >
                                 {t('notifications.inbox.select')}
                             </button>
@@ -165,12 +165,12 @@ export const FindMeSheet = ({ open, onOpenChange }: FindMeSheetProps) => {
                     ))}
                 </div>
                 {visible.length === 0 && (
-                    <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+                    <p className="px-4 py-10 text-center text-footnote leading-5 text-muted-foreground">
                         {t('notifications.findMe.empty')}
                     </p>
                 )}
                 {!selection.active && (
-                    <p className="whitespace-pre-line px-4 pb-6 pt-4 text-center text-[12px] leading-[1.5] text-description">
+                    <p className="whitespace-pre-line px-4 pb-6 pt-4 text-center text-tiny leading-[1.5] text-description">
                         {t('notifications.findMe.footnote')}
                     </p>
                 )}

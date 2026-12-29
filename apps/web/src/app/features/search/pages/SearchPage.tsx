@@ -35,7 +35,7 @@ const PlaceRowAvatar = ({ avatar }: { avatar?: AvatarRef }) => (
             src ? (
                 <ImageAvatar src={src} alt="" size={AVATAR_SIZE} />
             ) : (
-                <IconImageSolid size={AVATAR_SIZE} className="text-brand-ink dark:text-white/80" />
+                <IconImageSolid size={AVATAR_SIZE} className="text-brand-ink dark:text-foreground/80" />
             )
         }
     </runtime.avatar.AvatarSource>
@@ -84,7 +84,7 @@ export const SearchPage = () => {
         const stamp = formatStamp(value);
         if (!stamp) return null;
         return (
-            <span className="flex flex-col items-end text-[11px] leading-4 text-description">
+            <span className="flex flex-col items-end text-micro leading-4 text-description">
                 <span>{stamp.date}</span>
                 <span>{stamp.time}</span>
             </span>
@@ -139,7 +139,7 @@ export const SearchPage = () => {
                 />
             </div>
 
-            <p className="px-4 pb-2 text-[11px] leading-4 text-description">
+            <p className="px-4 pb-2 text-micro leading-4 text-description">
                 {activeCloudName ? t('search.scopeNoticeNamed', { cloud: activeCloudName }) : t('search.scopeNotice')}
             </p>
 
@@ -159,12 +159,16 @@ export const SearchPage = () => {
                         <ResultRowSkeleton />
                     </div>
                 ) : !hasResults ? (
-                    <p className="px-4 py-10 text-center text-sm text-description">{t('search.noResults')}</p>
+                    <p className="px-4 py-10 text-center text-footnote leading-5 text-description">
+                        {t('search.noResults')}
+                    </p>
                 ) : (
                     <div className="flex flex-col">
                         {rows.clouds.length > 0 && (
                             <section>
-                                <h2 className="px-4 py-2 text-xs font-medium text-description">{t('search.clouds')}</h2>
+                                <h2 className="px-4 py-2 text-tiny leading-4 font-medium text-description">
+                                    {t('search.clouds')}
+                                </h2>
                                 {rows.clouds.map(cloud => (
                                     <ResultRow
                                         key={cloud.id}
@@ -182,7 +186,9 @@ export const SearchPage = () => {
 
                         {rows.places.length > 0 && (
                             <section>
-                                <h2 className="px-4 py-2 text-xs font-medium text-description">{t('search.places')}</h2>
+                                <h2 className="px-4 py-2 text-tiny leading-4 font-medium text-description">
+                                    {t('search.places')}
+                                </h2>
                                 {rows.places.map(place => (
                                     <ResultRow
                                         key={`${place.cid}:${place.placeId}`}
@@ -196,7 +202,7 @@ export const SearchPage = () => {
 
                         {rows.channels.length > 0 && (
                             <section>
-                                <h2 className="px-4 py-2 text-xs font-medium text-description">
+                                <h2 className="px-4 py-2 text-tiny leading-4 font-medium text-description">
                                     {t('search.channels')}
                                 </h2>
                                 {rows.channels.map(channel => (
@@ -212,7 +218,7 @@ export const SearchPage = () => {
                                         title={<HighlightText text={channel.name} query={trimmed} />}
                                         badge={
                                             (channel.memberNo ?? 0) > 1 ? (
-                                                <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted-foreground">
+                                                <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-micro font-medium leading-none text-muted-foreground">
                                                     {channel.memberNo}
                                                 </span>
                                             ) : undefined
@@ -233,7 +239,9 @@ export const SearchPage = () => {
 
                         {rows.chats.length > 0 && (
                             <section>
-                                <h2 className="px-4 py-2 text-xs font-medium text-description">{t('search.chat')}</h2>
+                                <h2 className="px-4 py-2 text-tiny leading-4 font-medium text-description">
+                                    {t('search.chat')}
+                                </h2>
                                 {rows.chats.map(chat => (
                                     <ResultRow
                                         key={`${chat.cid}:${chat.chatId}`}
@@ -249,7 +257,7 @@ export const SearchPage = () => {
                                         title={chat.senderName ?? t('search.unknownSender')}
                                         badge={
                                             chat.parentId ? (
-                                                <span className="shrink-0 rounded-full bg-action-soft px-1.5 py-0.5 text-[11px] font-medium leading-none text-label">
+                                                <span className="shrink-0 rounded-full bg-action-soft px-1.5 py-0.5 text-micro font-medium leading-none text-label">
                                                     {t('search.threadReply')}
                                                 </span>
                                             ) : undefined

@@ -74,7 +74,7 @@ export const RoomFilesTabs = ({ tabs, value, onChange, dimmed = false, className
                     >
                         <span
                             className={cn(
-                                'whitespace-nowrap text-[15px] leading-[18px] transition-colors duration-200 motion-reduce:transition-none',
+                                'whitespace-nowrap text-callout leading-[18px] transition-colors duration-200 motion-reduce:transition-none',
                                 isActive ? 'font-semibold text-foreground' : 'font-medium text-description'
                             )}
                         >

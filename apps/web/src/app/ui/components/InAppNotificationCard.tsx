@@ -34,7 +34,7 @@ export const InAppNotificationCard = ({ title, body, avatar, onClick }: InAppNot
             onKeyDown={onClick ? handleKeyDown : undefined}
             className={cn(
                 'pointer-events-auto flex w-full items-center gap-2 overflow-hidden rounded-2xl border border-input-border bg-popover/[0.82] py-[9px] pl-[9px] pr-[14px] text-popover-foreground backdrop-blur-[5px]',
-                'shadow-[0_1px_8px_0_rgba(0,0,0,0.08)]',
+                'shadow-soft',
                 onClick && 'cursor-pointer active:opacity-90'
             )}
         >
@@ -43,13 +43,13 @@ export const InAppNotificationCard = ({ title, body, avatar, onClick }: InAppNot
             </span>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
                 <div className="flex w-full items-center justify-between gap-2">
-                    <p className="truncate text-[15px] font-semibold leading-normal tracking-[-0.075px]">{title}</p>
-                    <span className="shrink-0 text-[12px] font-medium leading-[14px] tracking-[-0.06px] text-label opacity-50">
+                    <p className="truncate text-callout font-semibold leading-normal tracking-[-0.075px]">{title}</p>
+                    <span className="shrink-0 text-tiny font-medium leading-[14px] tracking-[-0.06px] text-label opacity-50">
                         {t('notifications.inApp.now')}
                     </span>
                 </div>
                 {body ? (
-                    <p className="w-full truncate text-[14px] leading-normal tracking-[-0.07px] text-label">{body}</p>
+                    <p className="w-full truncate text-footnote leading-normal tracking-[-0.07px] text-label">{body}</p>
                 ) : null}
             </div>
         </div>

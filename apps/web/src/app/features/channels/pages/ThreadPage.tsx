@@ -636,7 +636,7 @@ export const ThreadPage = () => {
         const rootAuthor = (
             <>
                 <RecordAvatar avatar={avatar} size={36} />
-                <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-[18px] tracking-[-0.075px] text-foreground">
+                <span className="min-w-0 flex-1 truncate text-callout font-medium leading-[18px] tracking-[-0.075px] text-foreground">
                     {message.ownerName}
                 </span>
             </>
@@ -663,12 +663,12 @@ export const ThreadPage = () => {
                 )}
                 <div className="flex flex-col gap-3 px-1 py-1.5">
                     {isDeleted ? (
-                        <p className="text-base italic leading-normal tracking-[-0.08px] text-muted-foreground">
+                        <p className="text-body italic leading-normal tracking-[-0.08px] text-muted-foreground">
                             {t('chat.room.deletedMessage')}
                         </p>
                     ) : (
                         hasMessageText(message) && (
-                            <p className="whitespace-pre-wrap break-words text-base leading-normal tracking-[-0.08px] text-foreground">
+                            <p className="whitespace-pre-wrap break-words text-body leading-normal tracking-[-0.08px] text-foreground">
                                 <MessageText
                                     text={chatPlainText(message)}
                                     mentions={mentionMarksFor(message, mentionViewer)}
@@ -787,7 +787,7 @@ export const ThreadPage = () => {
                         {root ? (
                             renderRoot(root)
                         ) : (
-                            <div className="flex flex-col items-center gap-2 px-6 py-8 text-center text-sm text-muted-foreground">
+                            <div className="flex flex-col items-center gap-2 px-6 py-8 text-center text-footnote leading-5 text-muted-foreground">
                                 <span>
                                     {rootOutsideJoinWindow
                                         ? t('chat.thread.rootOutsideJoinWindow')
@@ -815,7 +815,7 @@ export const ThreadPage = () => {
                             <div aria-hidden className="h-1 w-full bg-avatar-ring" />
                         </div>
                         {replies.length > 0 && (
-                            <p className="px-4 py-1 text-[15px] font-semibold leading-normal tracking-[-0.075px] text-foreground">
+                            <p className="px-4 py-1 text-callout font-semibold leading-normal tracking-[-0.075px] text-foreground">
                                 {t('chat.thread.replyCount', { count: replies.length })}
                             </p>
                         )}

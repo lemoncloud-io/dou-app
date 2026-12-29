@@ -2,7 +2,7 @@ import type { CloudView } from '@lemoncloud/chatic-backend-api';
 
 import { cloudDisplayName } from '../../../../utils';
 
-export const SELECTED_HIGHLIGHT = 'bg-[#F3F0FF] dark:bg-[#2D2640]';
+export const SELECTED_HIGHLIGHT = 'bg-muted';
 
 export const isProvisioning = (status?: CloudView['status']): boolean => status === 'reserved' || status === 'init';
 

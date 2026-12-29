@@ -101,10 +101,10 @@ export const KeepCloudsPage = () => {
             >
                 <div className="flex flex-col gap-2 pb-6">
                     <div className="flex flex-col gap-4 px-4 py-6 text-center">
-                        <h1 className="whitespace-pre-line text-[20px] font-semibold leading-[1.35] text-foreground">
+                        <h1 className="whitespace-pre-line text-title font-semibold leading-[1.35] text-foreground">
                             {t('mypage.subscription.keep.headline', { count: limit })}
                         </h1>
-                        <p className="text-[14px] font-medium leading-[1.45] text-description">
+                        <p className="text-footnote font-medium leading-[1.45] text-description">
                             {t('mypage.subscription.keep.description', { date: changeDate })}
                         </p>
                     </div>
@@ -112,7 +112,7 @@ export const KeepCloudsPage = () => {
                     <section className="flex flex-col gap-2" aria-labelledby="keep-clouds-section">
                         <h2
                             id="keep-clouds-section"
-                            className="px-4 py-2 text-[16px] font-semibold leading-[18px] text-foreground"
+                            className="px-4 py-2 text-body font-semibold leading-[18px] text-foreground"
                         >
                             {t('mypage.subscription.keep.section')}
                         </h2>
@@ -144,7 +144,7 @@ export const KeepCloudsPage = () => {
 
                     <div className="flex items-start gap-2 px-4 pt-4">
                         <AlertCircle size={18} className="mt-0.5 shrink-0 text-description" />
-                        <p className="text-[15px] font-medium leading-[1.3] text-point-blue">
+                        <p className="text-callout font-medium leading-[1.3] text-point-blue">
                             {t('mypage.subscription.keep.notice')}
                         </p>
                     </div>

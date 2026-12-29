@@ -49,4 +49,5 @@ the page manifest) are in [`@chatic/mini-app-host`](../host/README.md).
   and the cloud's mini app list (`miniApps`, name and host) for a `firstParty` page only. `miniAppLinks.ts` holds the rules for the mini apps an owner adds
   to a cloud, so both webs keep the same list: `checkMiniAppLink` (a name of 1–30 characters, an
   address that rule opens and that is not on the hub's own hosts, `hubUrl` — a page there would get the
-  owner flag and the list) and `MINI_APP_LINK_LIMIT` (10 per cloud).
+  owner flag and the list). How many a cloud may hold is the server's rule, not one kept here; the hub's
+  `miniApps` drops entries from the end when the whole `params` would pass the 16 KiB a shell accepts.

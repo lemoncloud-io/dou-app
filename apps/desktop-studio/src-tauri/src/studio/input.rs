@@ -371,13 +371,14 @@ pub fn checked(method: &str, params: &Value) -> Result<Value, PageError> {
         "page.click" => insert_target(&mut out, true)?,
         "page.type" => {
             insert_target(&mut out, false)?;
+            let clears = params["clear"] == json!(true);
             match params["text"].as_str() {
-                Some(text) if !text.is_empty() && text.chars().count() <= TEXT_MAX => {
+                Some(text) if (clears || !text.is_empty()) && text.chars().count() <= TEXT_MAX => {
                     out.insert("text".into(), json!(text));
                 }
                 _ => {
                     return Err(PageError::bad(format!(
-                        "text must be 1 to {TEXT_MAX} characters"
+                        "text must be 1 to {TEXT_MAX} characters, or empty with clear true"
                     )));
                 }
             }
@@ -1117,9 +1118,16 @@ mod tests {
         )
         .expect("type");
         assert_eq!(typed, json!({ "text": "hi", "clear": true }));
+        assert_eq!(
+            checked("page.type", &json!({ "text": "", "clear": true })).expect("empty"),
+            json!({ "text": "", "clear": true })
+        );
         for bad in [
             json!({}),
             json!({ "text": "" }),
+            json!({ "text": "", "clear": false }),
+            json!({ "text": "", "clear": "yes" }),
+            json!({ "clear": true }),
             json!({ "text": 3 }),
             json!({ "text": "x".repeat(TEXT_MAX + 1) }),
             json!({ "text": "a", "clear": "yes" }),

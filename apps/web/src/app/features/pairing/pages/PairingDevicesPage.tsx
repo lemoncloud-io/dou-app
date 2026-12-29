@@ -26,7 +26,7 @@ import {
 } from '../lib/deviceRows';
 
 const wrapping = (parts: string[], name?: string) => (
-    <span className="whitespace-normal text-[13px] leading-[1.4]">
+    <span className="whitespace-normal text-caption leading-[1.4]">
         {name && <span className="block">{name}</span>}
         {parts.filter(Boolean).join(' · ')}
     </span>
@@ -108,14 +108,14 @@ const PairingDevicesScreen = () => {
         <div className="flex h-full flex-col bg-background">
             <PageHeader title={t('pairing.devices.title')} onBack={() => navigate(-1)} />
             <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-5 pb-10" data-testid="pairing-devices">
-                <p className="px-1 text-[15px] leading-[1.5] text-foreground">
+                <p className="px-1 text-callout leading-[1.5] text-foreground">
                     {t(onCloud ? 'pairing.devices.cloudIntro' : 'pairing.devices.intro')}
                 </p>
 
                 {loading && <Loader2 className="mx-auto animate-spin" size={22} aria-hidden />}
                 {failed && (
                     <div className="flex flex-col items-start gap-2 px-1" data-testid="pairing-devices-error">
-                        <p className="text-[14px] text-foreground">{t('pairing.devices.loadFailed')}</p>
+                        <p className="text-footnote text-foreground">{t('pairing.devices.loadFailed')}</p>
                         <Button
                             variant="ghost"
                             size="sm"
@@ -129,7 +129,7 @@ const PairingDevicesScreen = () => {
                     </div>
                 )}
                 {empty && (
-                    <p className="px-1 text-[14px] text-description" data-testid="pairing-devices-empty">
+                    <p className="px-1 text-footnote text-description" data-testid="pairing-devices-empty">
                         {t('pairing.devices.noDevices')}
                     </p>
                 )}
@@ -152,7 +152,7 @@ const PairingDevicesScreen = () => {
                                         )}
                                         trailing={
                                             device.current ? (
-                                                <span className="text-[13px] font-medium text-main-accent">
+                                                <span className="text-caption font-medium text-main-accent">
                                                     {t('pairing.devices.thisDevice')}
                                                 </span>
                                             ) : (
@@ -191,7 +191,7 @@ const PairingDevicesScreen = () => {
                     </MenuCard>
                 )}
                 {!empty && !loading && (
-                    <p className="px-1 text-[13px] leading-[1.45] text-description">{t('pairing.devices.footer')}</p>
+                    <p className="px-1 text-caption leading-[1.45] text-description">{t('pairing.devices.footer')}</p>
                 )}
                 <SafeAreaBottomSpacer />
             </div>

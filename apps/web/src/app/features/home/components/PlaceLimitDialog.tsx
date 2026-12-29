@@ -18,7 +18,7 @@ interface PlaceLimitDialogProps {
 }
 
 const ACTION =
-    'flex h-[52px] flex-1 items-center justify-center border-t border-input-border px-2 text-[16px] font-semibold leading-[1.5] tracking-[-0.08px] transition-colors disabled:opacity-40';
+    'flex h-[52px] flex-1 items-center justify-center border-t border-input-border px-2 text-body font-semibold leading-[1.5] tracking-[-0.08px] transition-colors disabled:opacity-40';
 
 export const PlaceLimitDialog = ({
     open,
@@ -43,16 +43,16 @@ export const PlaceLimitDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 closeLabel={t('common.close')}
-                className="gap-0 overflow-hidden rounded-[12px] border-0 bg-surface p-0 pt-[40px] shadow-[0px_0px_8px_0px_rgba(0,0,0,0.08)] [&>button]:right-3 [&>button]:top-3 sm:rounded-[12px]"
+                className="gap-0 overflow-hidden rounded-lg border-0 bg-surface p-0 pt-[40px] shadow-soft [&>button]:right-3 [&>button]:top-3 sm:rounded-lg"
             >
                 <div className="flex w-full flex-col gap-[22px]">
                     <div className="flex flex-col gap-2 px-[27.5px] text-center">
-                        <DialogTitle className="text-[18px] font-semibold leading-[1.5] text-foreground">
+                        <DialogTitle className="text-heading font-semibold leading-[1.5] text-foreground">
                             {t('homePage.placeLimit.title')}
                         </DialogTitle>
                         <DialogDescription
                             asChild
-                            className="whitespace-pre-line text-[16px] font-medium leading-[1.45] tracking-[-0.08px] text-label"
+                            className="whitespace-pre-line text-body font-medium leading-[1.45] tracking-[-0.08px] text-label"
                         >
                             <p>
                                 <Trans

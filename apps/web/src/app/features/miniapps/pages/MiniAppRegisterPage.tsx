@@ -12,12 +12,8 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { ROUTES } from '../../../routes/paths';
 import { PageHeader } from '../../../ui/components/PageHeader';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
-import { MiniAppTile } from '../components/MiniAppParts';
-import { NOTE_IN, POP } from '../components/motion';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppRegister } from '../hooks/useMiniAppRegister';
-
-const NOTE = 'mx-4 rounded-[12px] px-3.5 py-3 text-[14px] leading-[1.5]';
 
 export const MiniAppRegisterPage = () => {
     const { t } = useTranslation();
@@ -52,13 +48,12 @@ export const MiniAppRegisterPage = () => {
                 onSubmit={event => {
                     event.preventDefault();
                     if (form.step === 2) void form.submit();
-                    else if (form.readFailed) form.enterByHand();
-                    else void form.readLink();
+                    else form.toDetails();
                 }}
             >
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6 pt-3">
                     <div className="flex flex-col gap-2 px-4">
-                        <p className="text-[13px] font-semibold text-description">
+                        <p className="text-caption font-semibold text-description">
                             {t('miniApps.register.step', { step: form.step })}
                         </p>
                         <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
@@ -77,10 +72,10 @@ export const MiniAppRegisterPage = () => {
                             className="flex flex-col gap-4 duration-300 ease-out animate-in fade-in-0 motion-reduce:animate-none"
                         >
                             <div className="flex flex-col gap-1.5 px-4">
-                                <h2 className="text-[20px] font-bold text-foreground">
+                                <h2 className="text-title font-bold text-foreground">
                                     {t('miniApps.register.linkHeading')}
                                 </h2>
-                                <p className="text-[14px] leading-[1.5] text-description">
+                                <p className="text-footnote leading-[1.5] text-description">
                                     {t('miniApps.register.linkBody')}
                                 </p>
                             </div>
@@ -96,58 +91,12 @@ export const MiniAppRegisterPage = () => {
                                 placeholder="https://"
                                 error={messageFor('url')}
                             />
-                            {form.reading && (
-                                <p
-                                    role="status"
-                                    className={cn(
-                                        NOTE,
-                                        'animate-pulse bg-muted text-description motion-reduce:animate-none'
-                                    )}
-                                >
-                                    {t('miniApps.register.reading')}
-                                </p>
-                            )}
-                            {form.readFailed && (
-                                <p role="status" className={cn(NOTE, NOTE_IN, 'bg-muted text-foreground')}>
-                                    {t('miniApps.register.readFailed')}
-                                </p>
-                            )}
                         </div>
                     ) : (
                         <div
                             key="details"
                             className="flex flex-col gap-4 duration-300 ease-out animate-in fade-in-0 slide-in-from-right-4 motion-reduce:animate-none"
                         >
-                            {form.preview && (
-                                <>
-                                    <p role="note" className={`${NOTE} bg-muted text-description`}>
-                                        {t('miniApps.register.fetched')}
-                                    </p>
-                                    <div className="flex items-start gap-3 px-4" data-testid="mini-app-preview">
-                                        {form.preview.iconSource ? (
-                                            <img
-                                                src={form.preview.iconSource}
-                                                alt=""
-                                                aria-hidden="true"
-                                                className={cn(
-                                                    'size-16 shrink-0 rounded-[18px] bg-muted object-cover shadow-sm',
-                                                    POP
-                                                )}
-                                            />
-                                        ) : (
-                                            <MiniAppTile
-                                                app={{ id: form.url, name: form.name || form.url }}
-                                                className={cn('size-16 rounded-[18px] text-[24px] shadow-sm', POP)}
-                                            />
-                                        )}
-                                        {form.preview.description && (
-                                            <p className="line-clamp-3 min-w-0 flex-1 break-words text-[14px] leading-[1.5] text-description">
-                                                {form.preview.description}
-                                            </p>
-                                        )}
-                                    </div>
-                                </>
-                            )}
                             <TextField
                                 id="mini-app-register-name"
                                 label={t('miniApps.register.nameLabel')}
@@ -174,16 +123,8 @@ export const MiniAppRegisterPage = () => {
                         <Button type="submit" fullWidth disabled={form.busy || form.name.trim() === ''}>
                             {t('miniApps.register.submit')}
                         </Button>
-                    ) : form.readFailed ? (
-                        <Button type="submit" fullWidth>
-                            {t('miniApps.register.manual')}
-                        </Button>
                     ) : (
-                        <Button
-                            type="submit"
-                            fullWidth
-                            disabled={form.reading || form.url.trim() === '' || form.error !== null}
-                        >
+                        <Button type="submit" fullWidth disabled={form.url.trim() === '' || form.error !== null}>
                             {t('miniApps.register.next')}
                         </Button>
                     )}

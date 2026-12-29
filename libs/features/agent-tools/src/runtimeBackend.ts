@@ -2,6 +2,8 @@ import type {
     AgentBackend,
     AgentCloud,
     AgentCoverageGap,
+    AgentImagesRequest,
+    AgentImagesSent,
     AgentIncoming,
     AgentMember,
     AgentMessage,
@@ -15,7 +17,9 @@ import type {
     AgentSubscribeOptions,
 } from './backend';
 import { RELAY_CLOUD_ID, walkFeed, type FeedWalkPage } from '@chatic/runtime';
+import { sendImageMessage, withCloudHold, type PutPort, type SendImagePorts } from '@chatic/runtime/api';
 
+import { AgentToolError } from './errors';
 import { isRoomOwner, type MemberJoin } from './roomPeople';
 import { createRoomTitles, type NameRepositories } from './roomTitles';
 
@@ -90,6 +94,27 @@ export interface RuntimeRepositories {
     };
 }
 
+export interface RuntimeImageChat {
+    createPendingImageChat(input: {
+        channelId: string;
+        parentId?: string;
+        localThumbUrls: string[];
+        content?: string;
+        mention?: { userIds?: string[] };
+    }): Promise<string>;
+    startUploads: SendImagePorts['start'];
+    completeUploads: SendImagePorts['complete'];
+    sendPendingImageChat(pendingId: string, input: { uploadIds: string[] }): Promise<RuntimeChat>;
+    cacheDelete(id: string): Promise<void>;
+}
+
+export type RuntimeHold = <T>(cid: string, work: (chat: RuntimeImageChat) => Promise<T>) => Promise<T>;
+
+export interface RuntimeBackendOptions {
+    put?: PutPort;
+    hold?: RuntimeHold;
+}
+
 export interface RuntimeSurface {
     sync?: {
         registerSyncTarget(target: { type: 'chat'; id: string }, options?: { cid?: string }): () => void;
@@ -147,6 +172,8 @@ const toMessage = (chat: RuntimeChat): AgentMessage => ({
 const isMessage = (chat: RuntimeChat): boolean =>
     chat.subType !== 'reaction' && chat.subType !== 'edit' && chat.stereo !== 'system';
 
+const isSent = (chat: RuntimeChat): boolean => chat.chatNo > 0;
+
 const authorOf = (chat: RuntimeChat): string => chat.owner$?.id ?? chat.ownerId ?? '';
 
 const parentChatId = (channelId: string, parentId: string): string =>
@@ -180,7 +207,65 @@ const newestFloor = (first: RuntimeFeedPage, limit: number): number => {
     return isWhole ? (first.cursorNo ?? 0) : first.latestNo - limit + 1;
 };
 
-export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
+const uploadFailed = (): AgentToolError =>
+    new AgentToolError(
+        'upload_failed',
+        'No image could be stored, so the message was not sent. You can send it again; if that fails too, stop and tell the person.'
+    );
+
+const sendUnknown = (): AgentToolError =>
+    new AgentToolError(
+        'send_unknown',
+        'The images were stored, but the send failed or its answer was lost, so the message may have been sent. Check with messages_read before sending it again; it does not show attachments, so an image message without text reads as empty content.'
+    );
+
+const sendImagesThrough =
+    (put: PutPort, hold: RuntimeHold) =>
+    ({ cloudId, channelId, images, text, parentId, mentionUserIds }: AgentImagesRequest): Promise<AgentImagesSent> =>
+        hold(cloudId, async chat => {
+            const pendingId = await chat
+                .createPendingImageChat({
+                    channelId,
+                    localThumbUrls: images.map(() => ''),
+                    ...(parentId ? { parentId } : {}),
+                    ...(text ? { content: text } : {}),
+                    ...(mentionUserIds?.length ? { mention: { userIds: mentionUserIds } } : {}),
+                })
+                .catch(() => {
+                    throw uploadFailed();
+                });
+            const sizes = new Map(images.map(image => [image.file, image]));
+            let isSendCalled = false;
+            let sent: RuntimeChat | undefined;
+            const result = await sendImageMessage(
+                images.map(image => image.file),
+                {
+                    prepare: async file => ({
+                        original: {
+                            file,
+                            width: sizes.get(file)?.width ?? 0,
+                            height: sizes.get(file)?.height ?? 0,
+                        },
+                        thumbnail: null,
+                    }),
+                    start: input => chat.startUploads(input),
+                    complete: input => chat.completeUploads(input),
+                    put,
+                    send: async input => {
+                        isSendCalled = true;
+                        sent = await chat.sendPendingImageChat(pendingId, input);
+                    },
+                }
+            );
+            if (result.status === 'sent' && sent) {
+                return { message: toMessage(sent), failedIndexes: result.failedIndexes };
+            }
+            await chat.cacheDelete(pendingId).catch(() => undefined);
+            throw isSendCalled ? sendUnknown() : uploadFailed();
+        });
+
+export const runtimeBackend = (runtime: RuntimeSurface, options: RuntimeBackendOptions = {}): AgentBackend => {
+    const sendImages = options.put ? sendImagesThrough(options.put, options.hold ?? withCloudHold) : undefined;
     const cloud = (): AgentCloud => {
         const server = runtime.session.getActiveServerContext();
         const id = server.kind === 'cloud' && server.cloudId ? server.cloudId : RELAY_CLOUD_ID;
@@ -267,6 +352,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             if (!done) throw new Error('The room history could not be read to the end of the page. Try again.');
             const cached = await chat.cacheReadList({ channelId, limit, cursorNo: before });
             return (cached?.list ?? [])
+                .filter(isSent)
                 .filter(item => page.before === undefined || item.chatNo < page.before)
                 .map(toMessage)
                 .sort((a, b) => a.chatNo - b.chatNo)
@@ -281,6 +367,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             });
             return toMessage(sent);
         },
+        ...(sendImages ? { sendImages } : {}),
         async react(_channelId, chatId, emoji, on) {
             await repositories().chat.setReaction({ chatId, emoji, action: on ? 'on' : 'off' });
         },
@@ -291,6 +378,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 limit: SEARCH_WINDOW,
             });
             const hits = (cached?.list ?? [])
+                .filter(isSent)
                 .filter(chat => (chat.content ?? '').toLowerCase().includes(needle))
                 .map(toMessage)
                 .filter(

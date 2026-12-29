@@ -27,22 +27,22 @@ export const Toast = ({ children, title, description, icon, action, variant = 'd
         <div
             role={variant === 'warning' || variant === 'error' ? 'alert' : 'status'}
             className={cn(
-                'flex w-fit items-center gap-3 rounded-lg bg-toast px-4 py-3.5 text-toast-foreground shadow-[0px_4px_4px_rgba(0,0,0,0.15),0px_1px_1.5px_rgba(0,0,0,0.3)]',
+                'flex w-fit items-center gap-3 rounded-lg bg-toast px-4 py-3.5 text-toast-foreground shadow-popup',
                 className
             )}
         >
             {leading}
             {title ? (
                 <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                    <p className="text-[15px] font-semibold tracking-[-0.075px]">{title}</p>
+                    <p className="text-callout font-semibold tracking-[-0.075px]">{title}</p>
                     {description && (
-                        <p className="text-[13px] leading-[1.5] tracking-[-0.065px] text-primary">{description}</p>
+                        <p className="text-caption leading-[1.5] tracking-[-0.065px] text-primary">{description}</p>
                     )}
                 </div>
             ) : (
-                <span className="min-w-0 flex-1 text-[15px] font-semibold tracking-[-0.075px]">{children}</span>
+                <span className="min-w-0 flex-1 text-callout font-semibold tracking-[-0.075px]">{children}</span>
             )}
-            {action && <div className="flex shrink-0 items-center gap-3 text-[15px] font-semibold">{action}</div>}
+            {action && <div className="flex shrink-0 items-center gap-3 text-callout font-semibold">{action}</div>}
         </div>
     );
 };

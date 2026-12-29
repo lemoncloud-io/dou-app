@@ -1,6 +1,6 @@
 # Tools
 
-Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with one exception: `clouds_list` reports the relay as `default`, the runtime relay slot, where the crate reported `relay`. `socket_events` is new here; the crate had no such tool.
+Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with one exception: `clouds_list` reports the relay as `default`, the runtime relay slot, where the crate reported `relay`. `socket_events` and `image_send` are new here; the crate had no such tools.
 
 | Tool              | Needs               | What it does                                                                                  |
 | ----------------- | ------------------- | --------------------------------------------------------------------------------------------- |
@@ -19,9 +19,34 @@ Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with
 | `thread_reply`    | write, allowed room | Replies to a message of the same room.                                                        |
 | `reaction_set`    | write, allowed room | Adds or removes a reaction.                                                                   |
 | `mention_send`    | write, allowed room | Sends text that mentions members.                                                             |
+| `image_send`      | write, allowed room | Sends image files of this computer as one message; see below.                                 |
 
 Message text, owner names, member names and room titles come from other people. Every such value in a result is
 wrapped by `wrapUntrusted` in an `untrusted-message-content` envelope, and a closing tag inside the text cannot end it. `untrustedText` wraps one string the same way, for callers outside the DoU tools (the engine's `page_*` tools).
+
+## `image_send`
+
+Takes `{ channelId, paths, text?, parentId?, userIds? }`. `paths` are 1 to 10 absolute paths, shown in that order;
+`parentId` sends the message as a reply in that thread, and `userIds` mentions people and needs `text`. It returns the
+sent message with `images`, how many were sent, and `failed`, the ones left out as `{ index, reason }`, where `index` is
+the place in `paths`. It is listed only when the server passes the `images` port and an upload to the backend.
+
+The input is checked first, then the gate, and only then are the files read, so a refused call opens no file. One
+message is one write, however many images it has. A file that fails a check stops the whole message, and the error names
+every such file as `paths[<index>]`, never by its path; its code is the first file's. Only an upload can leave part of
+the images out. Images are sent as they are, metadata included and without a thumbnail.
+
+| Code                | When                                                                      | Was it sent?               |
+| ------------------- | ------------------------------------------------------------------------- | -------------------------- |
+| `bad_params`        | no or too many paths, a relative path, mentions without text, a long name | no                         |
+| `file_unreadable`   | the file is missing, is not a file, or may not be read                    | no                         |
+| `unsupported_image` | its bytes are not PNG, JPEG, GIF or WebP                                  | no                         |
+| `image_too_large`   | it is over the chat's image limit (20 MB)                                 | no                         |
+| `duplicate_image`   | the same file is given twice                                              | no                         |
+| `upload_failed`     | no image could be stored                                                  | no; it can be retried      |
+| `send_unknown`      | the send was started and failed                                           | maybe; read the room first |
+
+`messages_read` does not show attachments, so an image message without text reads as empty content.
 
 ## `events_list` and `events_wait`
 

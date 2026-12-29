@@ -69,7 +69,7 @@ export const CloudDmPickerPage = () => {
     const renderBody = () => {
         if (status === 'loading') {
             return (
-                <div role="status" className="py-4 text-center text-sm text-muted-foreground">
+                <div role="status" className="py-4 text-center text-footnote leading-5 text-muted-foreground">
                     {t('cloudDm.picker.loading')}
                 </div>
             );
@@ -77,8 +77,8 @@ export const CloudDmPickerPage = () => {
         if (status === 'error' || status === 'forbidden') {
             return (
                 <div className="flex flex-col items-center gap-2 py-8 text-center">
-                    <p className="text-sm text-destructive">{t('cloudDm.picker.loadFailed')}</p>
-                    <button type="button" onClick={retry} className="text-sm text-primary underline">
+                    <p className="text-footnote leading-5 text-destructive">{t('cloudDm.picker.loadFailed')}</p>
+                    <button type="button" onClick={retry} className="text-footnote leading-5 text-primary underline">
                         {t('cloudDm.picker.retry')}
                     </button>
                 </div>
@@ -91,7 +91,9 @@ export const CloudDmPickerPage = () => {
                         {search.trim() ? t('cloudDm.picker.noMatch') : t('cloudDm.picker.empty')}
                     </Text>
                     {!search.trim() && (
-                        <Text className="text-sm text-muted-foreground">{t('cloudDm.picker.emptyHint')}</Text>
+                        <Text className="text-footnote leading-5 text-muted-foreground">
+                            {t('cloudDm.picker.emptyHint')}
+                        </Text>
                     )}
                 </div>
             );

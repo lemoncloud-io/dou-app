@@ -3,7 +3,9 @@ import { extendTailwindMerge } from 'tailwind-merge';
 
 const twMerge = extendTailwindMerge({
     extend: {
+        theme: { borderRadius: ['tile', 'bubble', 'panel'] },
         classGroups: {
+            shadow: [{ shadow: ['soft', 'float', 'raised', 'dock', 'popup'] }],
             z: [{ z: ['raised', 'float', 'overlay', 'drawer', 'toast', 'popover', 'alert'] }],
             duration: [{ duration: ['fast', 'base', 'slow'] }],
             ease: [{ ease: ['standard', 'emphasized', 'spring', 'sheet'] }],
@@ -33,6 +35,7 @@ const twMerge = extendTailwindMerge({
                         'lead',
                         'body',
                         'callout',
+                        'footnote',
                         'caption',
                         'micro',
                         'tiny',

@@ -4,7 +4,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { accountAvatar, runtime } from '@chatic/runtime-react';
 
 import { cn } from '@chatic/design-system-primitives';
-import { DefaultAvatar } from '@chatic/design-system-components-mobile';
+import { DefaultAvatar, IconButton } from '@chatic/design-system-components-mobile';
 import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
 import { IconChevronRight, IconSettings, IconUserOutline } from '@chatic/design-system-assets/icons';
 
@@ -75,13 +75,13 @@ export const MyPage = () => {
                 >
                     {t('mypage.title')}
                 </h1>
-                <button
+                <IconButton
                     onClick={() => navigate(ROUTES.mypage.settings.root)}
-                    aria-label={t('mypage.settings.openLabel')}
-                    className="flex size-9 items-center justify-center rounded-full active:bg-muted/50"
-                >
-                    <IconSettings size={22} className="text-foreground" />
-                </button>
+                    label={t('mypage.settings.openLabel')}
+                    icon={<IconSettings size={22} className="text-foreground" />}
+                    size={36}
+                    className="active:bg-muted/50"
+                />
             </header>
 
             {accountScreens ? (
@@ -133,7 +133,7 @@ export const MyPage = () => {
 
                     {pairingEnabled && sessionScope === 'device' && isPairedSession && (
                         <p
-                            className="px-1 text-[13px] leading-[1.5] text-description"
+                            className="px-1 text-caption leading-[1.5] text-description"
                             data-testid="mypage-secondary-device"
                         >
                             {t('pairing.secondary.notice')}
