@@ -74,7 +74,7 @@ describe('AttachSourceSheet', () => {
     it("draws the sheet with the attach panel's edge", () => {
         render(<AttachSourceSheet open onOpenChange={jest.fn()} onAlbum={jest.fn()} onFiles={jest.fn()} />);
 
-        expect(screen.getByRole('dialog')).toHaveClass('rounded-t-[20px]', 'shadow-[0_-2px_6px_rgba(0,0,0,0.12)]');
+        expect(screen.getByRole('dialog')).toHaveClass('rounded-t-panel', 'shadow-dock');
     });
 
     it('draws nothing while closed', () => {

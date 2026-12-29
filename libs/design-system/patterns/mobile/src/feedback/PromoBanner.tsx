@@ -28,14 +28,14 @@ export const PromoBanner = ({
             <div className="flex min-w-0 flex-1 items-center gap-2">
                 {icon && <span className="flex size-12 shrink-0 items-center justify-center">{icon}</span>}
                 <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
-                    <p className="whitespace-pre-line break-words text-[15px] font-semibold leading-[1.44] tracking-[-0.075px] text-foreground">
+                    <p className="whitespace-pre-line break-words text-callout font-semibold leading-[1.44] tracking-[-0.075px] text-foreground">
                         {title}
                     </p>
                     {actionLabel && onAction && (
                         <button
                             type="button"
                             onClick={onAction}
-                            className="flex min-w-0 items-center gap-1 self-start py-0.5 text-[14px] font-medium leading-[1.4] tracking-[-0.07px] text-point-blue"
+                            className="flex min-w-0 items-center gap-1 self-start py-0.5 text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-point-blue"
                         >
                             <span className="truncate">{actionLabel}</span>
                             <IconChevronRight className="size-[18px]" />

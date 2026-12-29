@@ -62,7 +62,7 @@ export const MessageMediaTiles = ({
     return (
         <div
             ref={ref}
-            className={cn('grid w-[240px] gap-1 overflow-hidden rounded-[12px]', gridClass(visible.length), className)}
+            className={cn('grid w-[240px] gap-1 overflow-hidden rounded-lg', gridClass(visible.length), className)}
         >
             {visible.map((item, index) => {
                 const more = hidden > 0 && index === visible.length - 1 ? hidden : 0;
@@ -121,7 +121,7 @@ export const MessageMediaTiles = ({
                             </span>
                         )}
                         {more > 0 && (
-                            <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-[20px] font-semibold text-white">
+                            <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-title font-semibold text-white">
                                 +{more}
                             </span>
                         )}
@@ -166,7 +166,7 @@ const SendingMark = ({ ratio, label, id }: { ratio: number | undefined; label: s
                 className="relative flex size-11 items-center justify-center"
             >
                 <ProgressRing ratio={ratio} size={40} trackClassName="stroke-white/30" fillClassName="stroke-white" />
-                <span id={id} className="absolute text-[11px] font-semibold tabular-nums text-white">
+                <span id={id} className="absolute text-micro font-semibold tabular-nums text-white">
                     {Math.round(ratio * 100)}%
                 </span>
             </span>

@@ -204,7 +204,7 @@ export const AudioMessageBubble = ({
                         className="pointer-events-auto"
                     />
                     <span className="flex w-full items-center justify-between gap-2">
-                        <span className={cn('text-[12px] font-medium leading-[normal] tabular-nums', muted)}>
+                        <span className={cn('text-tiny font-medium leading-[normal] tabular-nums', muted)}>
                             {clock}
                         </span>
                         <PlaybackRateChip
@@ -232,7 +232,7 @@ export const AudioMessageBubble = ({
         return (
             <span
                 className={cn(
-                    'w-full truncate text-[12px] leading-[normal] tabular-nums',
+                    'w-full truncate text-tiny leading-[normal] tabular-nums',
                     state === 'failed' ? 'text-alert-red' : muted
                 )}
             >
@@ -246,7 +246,7 @@ export const AudioMessageBubble = ({
             data-side={side}
             data-state={state}
             className={cn(
-                'relative w-[248px] max-w-full rounded-[18px] py-4 pl-2.5 pr-3.5',
+                'relative w-[248px] max-w-full rounded-bubble py-4 pl-2.5 pr-3.5',
                 mine ? 'bg-bubble-mine text-bubble-mine-foreground' : 'bg-bubble-other text-bubble-other-foreground',
                 className
             )}
@@ -257,7 +257,7 @@ export const AudioMessageBubble = ({
                     onClick={onOpen}
                     aria-label={openLabel}
                     aria-describedby={nameId}
-                    className="absolute inset-0 rounded-[18px]"
+                    className="absolute inset-0 rounded-bubble"
                 />
             )}
             <div className="pointer-events-none relative flex items-center gap-2.5">
@@ -266,7 +266,10 @@ export const AudioMessageBubble = ({
                     <span id={nameId} className="sr-only">
                         {name}
                     </span>
-                    <span aria-hidden="true" className="flex w-full min-w-0 text-[14px] font-semibold leading-[normal]">
+                    <span
+                        aria-hidden="true"
+                        className="flex w-full min-w-0 text-footnote font-semibold leading-[normal]"
+                    >
                         <span className="min-w-0 truncate">{base}</span>
                         {extension && <span className="shrink-0">{extension}</span>}
                     </span>

@@ -26,7 +26,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
                     {label && (
                         <label
                             htmlFor={textareaId}
-                            className="text-[14px] font-semibold leading-[18px] tracking-[0.07px] text-label"
+                            className="text-footnote font-semibold leading-[18px] tracking-[0.07px] text-label"
                         >
                             {required && (
                                 <span className="text-destructive" aria-hidden>
@@ -39,7 +39,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
                     <div
                         className={cn(
-                            'flex w-full rounded-[24px] border bg-surface px-5 py-4 transition-colors',
+                            'flex w-full rounded-3xl border bg-surface px-5 py-4 transition-colors',
                             error
                                 ? 'border-[1.5px] border-destructive'
                                 : 'border-input-border focus-within:border-[1.5px] focus-within:border-focus-border'
@@ -56,7 +56,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
                             aria-invalid={error ? true : undefined}
                             aria-describedby={helperText ? helperId : undefined}
                             onChange={event => onChange(event.target.value)}
-                            className="h-full w-full resize-none bg-transparent text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-foreground outline-none placeholder:text-placeholder"
+                            className="h-full w-full resize-none bg-transparent text-footnote font-medium leading-[1.45] tracking-[-0.07px] text-foreground outline-none placeholder:text-placeholder"
                         />
                     </div>
                 </div>
@@ -65,7 +65,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
                     <p
                         id={helperId}
                         className={cn(
-                            'pl-0.5 text-[12px] leading-[18px]',
+                            'pl-0.5 text-tiny leading-[18px]',
                             error ? 'text-destructive' : 'text-description'
                         )}
                     >

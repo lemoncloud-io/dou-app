@@ -31,19 +31,19 @@ export const LinkPreviewCard = ({
             rel="noreferrer noopener"
             onClick={onPress}
             className={cn(
-                'flex max-w-full items-stretch gap-2.5 overflow-hidden rounded-[14px] border border-border bg-card p-2.5 no-underline',
+                'flex max-w-full items-stretch gap-2.5 overflow-hidden rounded-tile border border-border bg-card p-2.5 no-underline',
                 className
             )}
         >
             <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
                 {siteName && (
-                    <span className="truncate text-[12px] font-medium tracking-[-0.12px] text-description">
+                    <span className="truncate text-tiny font-medium tracking-[-0.12px] text-description">
                         {siteName}
                     </span>
                 )}
-                <span className="truncate text-[14px] font-semibold tracking-[-0.28px] text-foreground">{title}</span>
+                <span className="truncate text-footnote font-semibold tracking-[-0.28px] text-foreground">{title}</span>
                 {description && (
-                    <span className="line-clamp-2 text-[12px] leading-[1.4] tracking-[-0.12px] text-description">
+                    <span className="line-clamp-2 text-tiny leading-[1.4] tracking-[-0.12px] text-description">
                         {description}
                     </span>
                 )}

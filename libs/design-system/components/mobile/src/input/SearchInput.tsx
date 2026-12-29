@@ -31,7 +31,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                         placeholder={placeholder}
                         aria-label={label}
                         onChange={event => onChange(event.target.value)}
-                        className="min-w-0 flex-1 bg-transparent px-2 text-[16px] font-medium tracking-[-0.08px] text-foreground outline-none placeholder:text-description [&::-webkit-search-cancel-button]:appearance-none"
+                        className="min-w-0 flex-1 bg-transparent px-2 text-body font-medium tracking-[-0.08px] text-foreground outline-none placeholder:text-description [&::-webkit-search-cancel-button]:appearance-none"
                     />
                     {onClear && value !== '' && (
                         <button

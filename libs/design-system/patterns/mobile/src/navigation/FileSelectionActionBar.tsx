@@ -47,7 +47,7 @@ export const FileSelectionActionBar = ({
             style={{ paddingBottom: 'max(24px, calc(var(--safe-bottom, 0px) + 8px))' }}
         >
             {notice && (
-                <p className="mx-1 mb-4 rounded-[10px] bg-action-soft px-3 py-2.5 text-[13px] font-medium leading-normal text-label">
+                <p className="mx-1 mb-4 rounded-md bg-action-soft px-3 py-2.5 text-caption font-medium leading-normal text-label">
                     {notice}
                 </p>
             )}
@@ -69,7 +69,7 @@ export const FileSelectionActionBar = ({
                         </span>
                         <span
                             className={cn(
-                                'whitespace-nowrap text-[12px] font-medium leading-normal',
+                                'whitespace-nowrap text-tiny font-medium leading-normal',
                                 !action.destructive && 'text-label'
                             )}
                         >

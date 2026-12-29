@@ -235,7 +235,7 @@ export const RisingSheet = ({
                     } as React.CSSProperties
                 }
                 className={cn(
-                    'gap-0 overflow-hidden rounded-t-[20px] border-0 bg-transparent p-0 shadow-none outline-none',
+                    'gap-0 overflow-hidden rounded-t-panel border-0 bg-transparent p-0 shadow-none outline-none',
                     '[transform:translateY(var(--sheet-drag-y,0px))]',
                     keyframesOff && '!animate-none',
                     driven && 'transition-transform ease-out'
@@ -257,8 +257,8 @@ export const RisingSheet = ({
                             onClick={() => onOpenChange(false)}
                         />
                     )}
-                    <div className="min-h-full rounded-t-[20px] bg-surface pb-[max(24px,var(--safe-bottom,0px))]">
-                        <div ref={headerRef} className="sticky top-0 z-10 rounded-t-[20px] bg-surface">
+                    <div className="min-h-full rounded-t-panel bg-surface pb-[max(24px,var(--safe-bottom,0px))]">
+                        <div ref={headerRef} className="sticky top-0 z-10 rounded-t-panel bg-surface">
                             {!panel && (
                                 <span
                                     aria-hidden

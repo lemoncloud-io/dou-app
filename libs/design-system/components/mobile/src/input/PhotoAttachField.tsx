@@ -44,7 +44,7 @@ export const PhotoAttachField = ({
         <div className={cn('flex w-full flex-col gap-4 px-4', className)}>
             <div className="flex w-full flex-col gap-3">
                 {label && (
-                    <span className="text-[14px] font-semibold leading-[18px] tracking-[0.07px] text-label">
+                    <span className="text-footnote font-semibold leading-[18px] tracking-[0.07px] text-label">
                         {label}
                     </span>
                 )}
@@ -55,13 +55,13 @@ export const PhotoAttachField = ({
                         onClick={() => inputRef.current?.click()}
                         disabled={disabled}
                         className={cn(
-                            'flex h-[146px] w-full flex-col items-center justify-center gap-4 rounded-[24px] border border-dashed border-border bg-surface px-2 py-6 transition-colors',
+                            'flex h-[146px] w-full flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-border bg-surface px-2 py-6 transition-colors',
                             disabled ? 'opacity-50' : 'hover:border-focus-border'
                         )}
                     >
                         <IconGalleryAdd size={40} className="text-brand-ink" />
                         {hint && (
-                            <span className="whitespace-pre-line text-center text-[14px] font-medium leading-[1.4] tracking-[-0.07px] text-label">
+                            <span className="whitespace-pre-line text-center text-footnote font-medium leading-[1.4] tracking-[-0.07px] text-label">
                                 {hint}
                             </span>
                         )}
@@ -75,7 +75,7 @@ export const PhotoAttachField = ({
                                 <img
                                     src={src}
                                     alt=""
-                                    className="size-[88px] rounded-[10px] border border-placeholder object-cover"
+                                    className="size-[88px] rounded-md border border-placeholder object-cover"
                                 />
                                 <button
                                     type="button"
@@ -92,7 +92,7 @@ export const PhotoAttachField = ({
                 )}
             </div>
 
-            {description && <p className="pl-0.5 text-[12px] leading-[18px] text-description">{description}</p>}
+            {description && <p className="pl-0.5 text-tiny leading-[18px] text-description">{description}</p>}
 
             <input
                 aria-hidden="true"

@@ -40,12 +40,12 @@ export const AttachActionTile = ({
                 {icon}
             </span>
             {offLabel && (
-                <span className="absolute -right-2 -top-1.5 rounded-full bg-foreground px-1.5 text-[11px] font-semibold leading-[18px] text-background">
+                <span className="absolute -right-2 -top-1.5 rounded-full bg-foreground px-1.5 text-micro font-semibold leading-[18px] text-background">
                     {offLabel}
                 </span>
             )}
         </span>
-        <span className="w-full truncate text-center text-[15px] font-medium leading-[1.294] tracking-[-0.075px] text-foreground">
+        <span className="w-full truncate text-center text-callout font-medium leading-[1.294] tracking-[-0.075px] text-foreground">
             {label}
         </span>
     </button>

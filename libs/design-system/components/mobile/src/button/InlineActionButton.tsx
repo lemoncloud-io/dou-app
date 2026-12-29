@@ -22,11 +22,11 @@ export const InlineActionButton = React.forwardRef<HTMLButtonElement, InlineActi
                 <div className="flex w-full items-center">
                     <div className="flex flex-1 items-center gap-1.5">
                         {originalAmount && (
-                            <span className="text-[20px] font-medium text-muted-foreground line-through">
+                            <span className="text-title font-medium text-muted-foreground line-through">
                                 {originalAmount}
                             </span>
                         )}
-                        <span className="text-[24px] font-semibold text-foreground">{amount}</span>
+                        <span className="text-display font-semibold text-foreground">{amount}</span>
                     </div>
                     <Button
                         ref={ref}

@@ -42,7 +42,7 @@ export const ModalTopBar = ({
             <div className={cn('relative', SLOT)}>{leftSlot}</div>
 
             <div className="relative flex min-w-0 flex-1 items-center justify-center px-2">
-                <p className="truncate text-center text-[16px] font-semibold leading-[26px] tracking-[-0.08px] text-foreground">
+                <p className="truncate text-center text-body font-semibold leading-[26px] tracking-[-0.08px] text-foreground">
                     {title}
                 </p>
             </div>
