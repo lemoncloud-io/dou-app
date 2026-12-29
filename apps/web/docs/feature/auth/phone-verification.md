@@ -104,6 +104,15 @@ The backend has no "extend the timer" concept. Both the resend control and the e
 `step=resend`, which issues a fresh code and a fresh `expiredAt` — and does **not** reset the
 wrong-answer counter, which the resend toast says out loud.
 
+The code field stays open while a resend is unanswered, because the new code can reach the phone before
+the answer reaches the app. The answer empties the field only if nobody typed in it since the resend
+was pressed. That is judged by the change event, not by the value: a new code may have the same digits.
+When the typed code is kept, its error line and the record that it was already submitted are kept too,
+so the answer neither hides a refusal nor sends the code twice. A check that started meanwhile keeps
+running. A code typed after the timer ran out waits for the answer: once that lifts the expiry it is
+proved once, unless it is the code already submitted. Both resend controls stay disabled until the answer, even when that check ends first. A
+failed resend leaves the field alone.
+
 A client-side cap of five stops the call before the server is asked, and raises a dialog whose copy
 depends on which control was pressed. The buttons are not disabled: a dead button cannot explain
 itself. A server 429 arriving before the cap always wins.

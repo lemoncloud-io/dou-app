@@ -737,3 +737,257 @@ describe('PhoneVerifyScreen — 닫기/컨텍스트', () => {
         expect(screen.getByPlaceholderText('phoneVerify.codePlaceholder')).toBeDisabled();
     });
 });
+
+describe('PhoneVerifyScreen — a code typed while a resend is in flight', () => {
+    beforeEach(() => {
+        jest.resetAllMocks();
+        seedCountry();
+        mockLinkedSocial = 'unknown';
+        (isDevBuild as jest.Mock).mockReturnValue(false);
+    });
+
+    const held = (mock: jest.Mock) => {
+        const reply = { resolve: (_: unknown) => undefined as void, reject: (_: Error) => undefined as void };
+        mock.mockImplementationOnce(() => new Promise((resolve, reject) => Object.assign(reply, { resolve, reject })));
+        return {
+            resolve: (value: unknown) => act(async () => reply.resolve(value)),
+            reject: (error: Error) => act(async () => reply.reject(error)),
+        };
+    };
+    const codeField = () => screen.getByPlaceholderText('phoneVerify.codePlaceholder');
+    const wrongCode = () => new Error('403 FORBIDDEN - wrong code');
+
+    const resendHeld = async (
+        overrides: Parameters<typeof requestCode>[0] = {},
+        control: 'resend' | 'extend' = 'resend'
+    ) => {
+        const prove = overrides.mode === 'link' ? mockVerify : mockConfirmPhoneLogin;
+        const props = await requestCode(overrides);
+        prove.mockRejectedValueOnce(wrongCode());
+        await pasteOtp('111111');
+        const resend = held(mockSend);
+        await act(async () => {
+            fireEvent.click(screen.getByText(`phoneVerify.${control}`));
+        });
+        prove.mockClear();
+        return { ...props, prove, answer: () => resend.resolve({ sent: true, expiredAt: FUTURE_EXPIRY() }), resend };
+    };
+
+    it.each(['login', 'link'] as const)('%s: empties the field when it was left alone', async mode => {
+        const { answer } = await resendHeld({ mode });
+        expect(codeField()).toHaveValue('111111');
+        await answer();
+
+        expect(codeField()).toHaveValue('');
+        expect(screen.queryByText('phoneVerify.wrongCode')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['login', 'resend', '22'],
+        ['link', 'resend', '22'],
+        ['login', 'extend', '22'],
+        ['login', 'resend', '222222'],
+        ['link', 'resend', '222222'],
+    ] as const)('%s: keeps what was typed after %s (%s)', async (mode, control, typed) => {
+        const { answer, prove } = await resendHeld({ mode }, control);
+        prove.mockRejectedValue(wrongCode());
+        await pasteOtp(typed);
+        await answer();
+
+        expect(codeField()).toHaveValue(typed);
+    });
+
+    it.each(['login', 'link'] as const)('%s: keeps a new code with the same digits as the old one', async mode => {
+        const { answer } = await resendHeld({ mode });
+        await pasteOtp('22');
+        await pasteOtp('111111');
+        await answer();
+
+        expect(codeField()).toHaveValue('111111');
+    });
+
+    it('starts over with each resend', async () => {
+        const { answer } = await resendHeld();
+        await pasteOtp('22');
+        await answer();
+        mockSend.mockResolvedValueOnce({ sent: true, expiredAt: FUTURE_EXPIRY() });
+        await act(async () => {
+            fireEvent.click(screen.getByText('phoneVerify.resend'));
+        });
+
+        expect(codeField()).toHaveValue('');
+    });
+
+    it.each([undefined, '22'])('leaves the field as it is when the resend fails (typed: %s)', async typed => {
+        const { resend } = await resendHeld();
+        if (typed) await pasteOtp(typed);
+        await resend.reject(new Error('500 INTERNAL'));
+
+        expect(codeField()).toHaveValue(typed ?? '111111');
+    });
+
+    it('keeps a running check running when the resend answers', async () => {
+        const { answer, prove, onVerified } = await resendHeld();
+        const check = held(prove);
+        await pasteOtp('222222');
+        await answer();
+
+        expect(screen.getByRole('button', { name: 'phoneVerify.resend' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'phoneVerify.extend' })).toBeDisabled();
+        expect(prove).toHaveBeenCalledTimes(1);
+
+        await check.resolve({ isNew: false });
+        expect(onVerified).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the error of a check that failed before the resend answered, and does not send the code again', async () => {
+        const { answer, prove } = await resendHeld();
+        prove.mockRejectedValueOnce(wrongCode());
+        await pasteOtp('222222');
+        expect(screen.getByText('phoneVerify.wrongCode')).toBeInTheDocument();
+        await answer();
+
+        expect(screen.getByText('phoneVerify.wrongCode')).toBeInTheDocument();
+        expect(codeField()).toHaveValue('222222');
+        await pasteOtp('22222');
+        await pasteOtp('222222');
+        expect(prove).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends no second resend while the first is unanswered, even after the check ended', async () => {
+        const { answer, prove } = await resendHeld();
+        prove.mockRejectedValueOnce(wrongCode());
+        await pasteOtp('222222');
+        const sent = mockSend.mock.calls.length;
+        for (const name of ['phoneVerify.resend', 'phoneVerify.extend']) {
+            expect(screen.getByRole('button', { name })).toBeDisabled();
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', { name }));
+            });
+        }
+        expect(mockSend).toHaveBeenCalledTimes(sent);
+
+        await answer();
+        expect(screen.getByRole('button', { name: 'phoneVerify.resend' })).toBeEnabled();
+    });
+
+    it('link: lets a checked code be committed while the resend is still unanswered', async () => {
+        const { prove, onVerified } = await resendHeld({ mode: 'link' });
+        prove.mockResolvedValueOnce({ linkable: true });
+        await pasteOtp('222222');
+        mockConfirm.mockResolvedValueOnce({ linked: true });
+        await submitCta();
+
+        expect(mockConfirm).toHaveBeenCalledWith(PHONE_E164, '222222', { mode: 'link', countryCode: 'KR' });
+        expect(onVerified).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('PhoneVerifyScreen — a code typed after expiry while a resend is in flight', () => {
+    beforeEach(() => {
+        jest.resetAllMocks();
+        jest.useFakeTimers();
+        seedCountry();
+        mockLinkedSocial = 'unknown';
+        (isDevBuild as jest.Mock).mockReturnValue(false);
+    });
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    const codeField = () => screen.getByPlaceholderText('phoneVerify.codePlaceholder');
+    const proveOf = (mode: 'login' | 'link') => (mode === 'link' ? mockVerify : mockConfirmPhoneLogin);
+
+    const expire = async (mode: 'login' | 'link', { submitted, left }: { submitted?: string; left?: string } = {}) => {
+        mockSend.mockResolvedValueOnce({ sent: true, expiredAt: Date.now() + 2_000 });
+        const props = renderScreen({ mode });
+        typePhone();
+        await submitSend();
+        if (submitted) {
+            proveOf(mode).mockRejectedValueOnce(new Error('403 FORBIDDEN - wrong code'));
+            await pasteOtp(submitted);
+        }
+        await act(async () => {
+            jest.advanceTimersByTime(3_000);
+        });
+        if (left) await pasteOtp(left);
+        proveOf(mode).mockClear();
+        return props;
+    };
+
+    const pressResend = async () => {
+        let resolve: (value: unknown) => void = () => undefined;
+        let reject: (error: Error) => void = () => undefined;
+        mockSend.mockImplementationOnce(
+            () =>
+                new Promise((yes, no) => {
+                    resolve = yes;
+                    reject = no;
+                })
+        );
+        await act(async () => {
+            fireEvent.click(screen.getByText('phoneVerify.resend'));
+        });
+        return {
+            answer: () => act(async () => resolve({ sent: true, expiredAt: FUTURE_EXPIRY() })),
+            refuse: () => act(async () => reject(new Error('500 INTERNAL'))),
+        };
+    };
+
+    const settle = () =>
+        act(async () => {
+            jest.advanceTimersByTime(3_000);
+        });
+
+    it.each(['login', 'link'] as const)('%s: checks the new code once when the answer lifts the expiry', async mode => {
+        await expire(mode, { submitted: '111111' });
+        const { answer } = await pressResend();
+        let finish: (value: unknown) => void = () => undefined;
+        proveOf(mode).mockImplementationOnce(() => new Promise(resolve => (finish = resolve)));
+        await pasteOtp('222222');
+        expect(proveOf(mode)).not.toHaveBeenCalled();
+        await answer();
+        await settle();
+
+        expect(proveOf(mode)).toHaveBeenCalledTimes(1);
+        expect(proveOf(mode).mock.calls[0][1]).toBe('222222');
+        expect(codeField()).toHaveValue('222222');
+        expect(screen.getByRole('button', { name: 'phoneVerify.resend' })).toBeDisabled();
+
+        await act(async () => finish(mode === 'link' ? { linkable: true } : { isNew: false }));
+        expect(proveOf(mode)).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['login', 'link'] as const)('%s: does not send a code that was already submitted', async mode => {
+        await expire(mode, { submitted: '111111' });
+        const { answer } = await pressResend();
+        await pasteOtp('11');
+        await pasteOtp('111111');
+        await answer();
+        await settle();
+
+        expect(codeField()).toHaveValue('111111');
+        expect(proveOf(mode)).not.toHaveBeenCalled();
+    });
+
+    it.each(['login', 'link'] as const)('%s: empties a full code left from before, without sending it', async mode => {
+        await expire(mode, { left: '333333' });
+        const { answer } = await pressResend();
+        await answer();
+        await settle();
+
+        expect(codeField()).toHaveValue('');
+        expect(proveOf(mode)).not.toHaveBeenCalled();
+    });
+
+    it.each(['login', 'link'] as const)('%s: sends nothing when the resend fails', async mode => {
+        await expire(mode);
+        const { refuse } = await pressResend();
+        await pasteOtp('222222');
+        await refuse();
+        await settle();
+
+        expect(codeField()).toHaveValue('222222');
+        expect(proveOf(mode)).not.toHaveBeenCalled();
+    });
+});
