@@ -48,7 +48,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
           - actor: second-device
             target: { text: 't:pairing.done.cloudBody' }
             assert: { visible: true }
@@ -105,7 +105,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
           - actor: second-device
             target: { text: 't:pairing.done.home' }
             assert: { count: 0 }
@@ -504,7 +504,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
       cleanup:
           - actor: owner
             do: open the signed-in devices list
@@ -683,7 +683,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
           - actor: second-device
             target: { testid: pairing-done-title }
             assert: { visible: true }

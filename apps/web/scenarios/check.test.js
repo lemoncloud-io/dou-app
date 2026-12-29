@@ -158,6 +158,22 @@ test('only ${run} is a placeholder', () => {
     );
 });
 
+test('another address of a screen needs a reason and cannot repeat its route', () => {
+    const also = (entry, kind) =>
+        problemsOf(doc => {
+            doc.screen.also_routes = [entry];
+            if (kind === 'overlay') {
+                doc.screen.kind = kind;
+                delete doc.screen.route;
+            }
+        });
+    const reason = 'The short address draws the same page.';
+    assert.deepEqual(also({ route: '/r/:channelId', reason }), []);
+    assertProblem(also({ route: '/r/:channelId' }), /^schema: /);
+    assertProblem(also({ route: '/r/:channelId', reason }, 'overlay'), /^schema: /);
+    assertProblem(also({ route: '/channels/:id/room', reason }), /is already a route of this screen/);
+});
+
 test('a step actor outside actors, a missing source and an unknown feature are reported', () => {
     assertProblem(
         problemsOf(doc => {

@@ -1,3 +1,7 @@
+import type { ChatSyncSnapshot, SyncTargetDescriptor } from '@lemoncloud/chatic-sockets-lib';
+
+import type { SyncSnapshotOf } from '@chatic/sync';
+
 import { coreEngine } from '../../engine/engine';
 
 import { initAppRuntime, resetRuntimeEngine } from '../init';
@@ -14,6 +18,8 @@ import {
     syncTargetKey,
     updateSyncSnapshot,
 } from './syncCommands';
+
+const CHAT_BASELINE = { id: 'ch-1', lastNo: 9, minNo: 0, messages: [] };
 
 const sync = {
     registerTarget: jest.fn(() => jest.fn()),
@@ -50,15 +56,27 @@ describe("the sync the app drives outside React, through the engine's sync", () 
     });
 
     it("passes the cache's baseline on, and lists the targets", async () => {
-        updateSyncSnapshot({ type: 'chat', id: 'ch-1' } as never, { lastNo: 9 }, { cid: 'c-1' });
+        updateSyncSnapshot({ type: 'chat', id: 'ch-1' }, CHAT_BASELINE, { cid: 'c-1' });
         await listSyncTargets();
 
-        expect(sync.updateLocalSnapshot).toHaveBeenCalledWith(
-            { type: 'chat', id: 'ch-1' },
-            { lastNo: 9 },
-            { cid: 'c-1' }
-        );
+        expect(sync.updateLocalSnapshot).toHaveBeenCalledWith({ type: 'chat', id: 'ch-1' }, CHAT_BASELINE, {
+            cid: 'c-1',
+        });
         expect(sync.listTargets).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes no chat baseline that misses a part, and leaves the other domains open', () => {
+        type Without<TField extends keyof ChatSyncSnapshot, TTarget extends SyncTargetDescriptor> =
+            Omit<ChatSyncSnapshot, TField> extends SyncSnapshotOf<TTarget> ? 'compiles' : 'refused';
+        type AnyBaseline = Parameters<typeof updateSyncSnapshot>[1];
+
+        const chat: Without<'messages' | 'minNo', { type: 'chat' }> = 'refused';
+        const maybeChat: Without<'messages', SyncTargetDescriptor> = 'refused';
+        const command: Omit<ChatSyncSnapshot, 'messages'> extends AnyBaseline ? 'compiles' : 'refused' = 'refused';
+        updateSyncSnapshot({ type: 'channel', id: 'ch-1' }, { updatedAt: 9 });
+
+        expect([chat, maybeChat, command]).toEqual(['refused', 'refused', 'refused']);
+        expect(sync.updateLocalSnapshot).toHaveBeenCalledTimes(1);
     });
 });
 

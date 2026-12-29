@@ -427,29 +427,36 @@ export const usePhotoPicker = ({
         commitEdits(new Map([...snapshot].filter(([id]) => ids.has(id))));
     }, []);
 
-    const probe = useCallback(async (): Promise<PhotoLibraryAccess | null> => {
-        if (library.isUnsupported()) {
-            setSupported(false);
-            return null;
-        }
-        try {
-            const page = await library.photos({ limit: RECENT_COUNT, thumbSize: previewSize(RECENT_TILE) });
-            if (!page) {
+    const listRecent = useCallback(
+        async (keepOnFailure: boolean): Promise<PhotoLibraryAccess | null> => {
+            if (library.isUnsupported()) {
                 setSupported(false);
                 return null;
             }
-            setSupported(true);
-            setAccess(page.access);
-            setRecent(toItems(page.items));
-            setRecentLoaded(true);
-            return page.access;
-        } catch (error) {
-            logger.warn('chat.attach_recent_failed', 'The recent photos could not be listed', { error });
-            setRecent([]);
-            setRecentLoaded(false);
-            return null;
-        }
-    }, [library]);
+            try {
+                const page = await library.photos({ limit: RECENT_COUNT, thumbSize: previewSize(RECENT_TILE) });
+                if (!page) {
+                    setSupported(false);
+                    return null;
+                }
+                setSupported(true);
+                setAccess(page.access);
+                setRecent(toItems(page.items));
+                setRecentLoaded(true);
+                return page.access;
+            } catch (error) {
+                logger.warn('chat.attach_recent_failed', 'The recent photos could not be listed', { error });
+                if (!keepOnFailure) {
+                    setRecent([]);
+                    setRecentLoaded(false);
+                }
+                return null;
+            }
+        },
+        [library]
+    );
+
+    const probe = useCallback(() => listRecent(false), [listRecent]);
 
     const estimatedThumbSize = () =>
         typeof window === 'undefined'
@@ -784,7 +791,8 @@ export const usePhotoPicker = ({
         }
         resetList();
         pumpRef.current();
-    }, [library]);
+        void listRecent(true);
+    }, [library, listRecent]);
 
     return {
         supported,

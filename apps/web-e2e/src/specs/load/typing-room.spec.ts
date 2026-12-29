@@ -2,8 +2,10 @@ import type { Page } from '@playwright/test';
 
 import { historyLine, longDmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
 import { composer, messageInRoom, roomRow } from '../../support/app';
-import { msUntilVisible } from '../../support/load';
+import { LOAD_TRACE, msUntilVisible } from '../../support/load';
 import { expect, test } from '../../support/test';
+
+test.use({ trace: LOAD_TRACE });
 
 const HISTORY = 2_000;
 const PAGES = 4;

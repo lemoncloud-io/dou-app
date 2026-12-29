@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { takeScroll } from '../../../hooks/useScrollRestoration';
 import { screenRenderTrace } from '../../../runtime/perf';
 import { SettingsPage } from './SettingsPage';
 
@@ -11,6 +12,11 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => mockNavigate,
+}));
+let mockNavigationType = 'POP';
+jest.mock('react-router-dom', () => ({
+    ...jest.requireActual('react-router-dom'),
+    useNavigationType: () => mockNavigationType,
 }));
 const mockOpenStore = jest.fn();
 let mockProfileGuest = false;
@@ -67,6 +73,7 @@ jest.mock('../../../hooks/useCloudAccess', () => ({ useGuestCloudSaveEnabled: ()
 jest.mock('../../../hooks/useAccountScreensEnabled', () => ({ useAccountScreensEnabled: () => mockAccountScreens }));
 jest.mock('../../invite/hooks/useJoinedCloudRows', () => ({ useDeviceOnlyCloudCount: () => mockDeviceOnlyCount }));
 jest.mock('../../../hooks', () => ({
+    ...jest.requireActual('../../../hooks/useScrollRestoration'),
     useIsAccountGuest: () => mockAccountGuest,
     useOnboarding: () => ({ resetOnboarding: jest.fn() }),
     useTheme: () => ({ setTheme, isDarkTheme: false }),
@@ -102,6 +109,8 @@ beforeEach(() => {
     mockGuestCloudSave = false;
     mockDeviceOnlyCount = 0;
     mockAccountScreens = false;
+    mockNavigationType = 'POP';
+    takeScroll('mypage-settings');
 });
 
 describe('SettingsPage — logout and the account session', () => {
@@ -265,5 +274,34 @@ describe('SettingsPage — screen_render', () => {
 
         expect(committed.mock.calls).toEqual([['/mypage/settings', true, false]]);
         committed.mockRestore();
+    });
+});
+
+describe('SettingsPage — scroll position', () => {
+    beforeEach(() => {
+        jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(2000);
+        jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(500);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const scrollPort = (view: ReturnType<typeof render>) => view.getByTestId('settings-scroll-area');
+    const leaveAt = (top: number) => {
+        const view = render(<SettingsPage />);
+        scrollPort(view).scrollTop = top;
+        fireEvent.scroll(scrollPort(view));
+        view.unmount();
+    };
+
+    it('lands at the offset it left when it is returned to', () => {
+        leaveAt(640);
+
+        expect(scrollPort(render(<SettingsPage />)).scrollTop).toBe(640);
+    });
+
+    it('starts at the top when it is entered anew', () => {
+        leaveAt(640);
+
+        mockNavigationType = 'PUSH';
+        expect(scrollPort(render(<SettingsPage />)).scrollTop).toBe(0);
     });
 });

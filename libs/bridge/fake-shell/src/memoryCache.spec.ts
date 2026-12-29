@@ -23,6 +23,35 @@ describe('MemoryCache', () => {
         expect((reply as unknown as { items: Array<{ id: string }> }).items.map(row => row.id)).toEqual(['b', 'a']);
     });
 
+    it('answers the last rows of many channels in one reply, as the app picks them', async () => {
+        const cache = new MemoryCache();
+        cache.seed('chat', scope, [
+            { id: 'a:1', channelId: 'a', chatNo: 1 },
+            { id: 'a:2', channelId: 'a', chatNo: 2 },
+            { id: 'a:3', channelId: 'a', chatNo: 3, parentId: 'a:1' },
+            { id: 'a:4', channelId: 'a', chatNo: 4, stereo: 'system' },
+            { id: 'a:5', channelId: 'a', chatNo: 5, subType: 'reaction' },
+            { id: 'b:1', channelId: 'b', chatNo: 1 },
+            { id: 'b:sending', channelId: 'b', chatNo: 0, createdAt: 10 },
+            { id: 'b:failed', channelId: 'b', chatNo: 0, createdAt: 20, isFailed: true },
+            { id: 'c:1', channelId: 'c', chatNo: 1 },
+        ]);
+
+        const reply = await cache
+            .handlers()
+            .FetchLastChatsData?.(
+                { type: 'chat', ...scope, channelIds: ['a', 'b', 'empty', 'a'] } as never,
+                {} as never
+            );
+
+        const items = (reply as unknown as { items: Array<Record<string, { id: string } | null>> }).items;
+        expect(items.map(row => [row['channelId'], row['lastNo'], row['item']?.id, row['activityItem']?.id])).toEqual([
+            ['a', 5, 'a:2', 'a:3'],
+            ['b', 1, 'b:sending', 'b:sending'],
+            ['empty', 0, undefined, undefined],
+        ]);
+    });
+
     it('answers a global search across rooms, messages and places of one cloud, tagged by domain', async () => {
         const cache = new MemoryCache();
         cache.seed('chat', scope, [

@@ -52,7 +52,9 @@ jobs:
               run: git status --short
 
             # `--base HEAD` measures from the checked-out commit and counts the uncommitted files the
-            # generators wrote. The ratchets are left out: they judge a change against develop's
+            # generators wrote. `--touched` lints and tests the projects those files belong to and typechecks
+            # them with their dependents; the generators also edit root tsconfig files, which would
+            # otherwise send the gate to every project. The ratchets are left out: they judge a change against develop's
             # baselines, and the example is never meant to land.
             - name: Gate the generated code
-              run: yarn gate --base HEAD --only checks,lint,typecheck,test
+              run: yarn gate --base HEAD --touched --only checks,lint,typecheck,test

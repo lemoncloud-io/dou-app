@@ -2,8 +2,10 @@ import type { Page } from '@playwright/test';
 
 import { DM_CHANNEL, historyLine, longDmRoom, MINA, roomsSocket } from '../../fixtures/rooms';
 import { messageInRoom, roomRow, turnOffMessageBackfill } from '../../support/app';
-import { HEAP_NOTE, heapMB, msOf, msUntilVisible } from '../../support/load';
+import { HEAP_NOTE, LOAD_TRACE, heapMB, msOf, msUntilVisible } from '../../support/load';
 import { expect, test } from '../../support/test';
+
+test.use({ trace: LOAD_TRACE });
 
 const HISTORY = 5_000;
 const PAGES = 10;

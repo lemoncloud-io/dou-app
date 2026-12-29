@@ -4,7 +4,7 @@ import { cn } from '@chatic/design-system-primitives';
 import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
 
 import { FloatingButton, SHEET_PANEL, Checkbox } from '@chatic/design-system-components-mobile';
-import { IconCameraSolid, IconChevronDown, IconClose, IconEdit } from '@chatic/design-system-assets/icons';
+import { IconCameraSolid, IconChevronDown, IconClose, IconEdit, IconPlus } from '@chatic/design-system-assets/icons';
 import { BottomSheet } from '../overlay/BottomSheet';
 import { SLIDE_MOTION, useSlidePresence } from '../overlay/slidePresence';
 import { AlbumList } from './AlbumList';
@@ -27,6 +27,7 @@ import { useBoxSize } from './useBoxSize';
 
 export interface PhotoGridSheetLabels {
     camera: string;
+    add: string;
     close: string;
     photo: (position: number) => string;
     video?: (position: number) => string;
@@ -54,6 +55,7 @@ export interface PhotoGridSheetProps {
     max: number;
     onCamera?: () => void;
     cameraOffLabel?: string;
+    onAdd?: () => void;
     onVisibleRangeChange?: (range: PhotoGridRange) => void;
     columns?: number;
     onColumnsChange?: (columns: number) => void;
@@ -70,6 +72,7 @@ export interface PhotoGridSheetProps {
 
 const DEFAULT_LABELS: PhotoGridSheetLabels = {
     camera: 'Camera',
+    add: 'Add photos',
     close: 'Close',
     photo: position => `Photo ${position}`,
     remove: position => `Remove photo ${position}`,
@@ -221,6 +224,7 @@ export const PhotoGridSheet = ({
     max,
     onCamera,
     cameraOffLabel,
+    onAdd,
     onVisibleRangeChange,
     loading = false,
     columns,
@@ -241,6 +245,7 @@ export const PhotoGridSheet = ({
     const full = picked.length >= max;
     const columnCount = clampColumns(columns ?? DEFAULT_COLUMNS);
     const cameraCells = onCamera ? 1 : 0;
+    const leadCells = cameraCells + (onAdd ? 1 : 0);
 
     const scrollRef = React.useRef<HTMLDivElement | null>(null);
     const [scroller, setScroller] = React.useState<HTMLDivElement | null>(null);
@@ -260,10 +265,10 @@ export const PhotoGridSheet = ({
                       viewport.height / gridMetrics({ width: viewport.width, columns: columnCount, cells: 0 }).rowHeight
                   ) *
                       columnCount -
-                      cameraCells
+                      leadCells
               )
             : 0;
-    const cells = Math.max(count, skeletonCount) + cameraCells;
+    const cells = Math.max(count, skeletonCount) + leadCells;
     const metrics = React.useMemo(
         () => gridMetrics({ width: viewport.width, columns: columnCount, cells }),
         [viewport.width, columnCount, cells]
@@ -314,8 +319,8 @@ export const PhotoGridSheet = ({
               cells,
           })
         : { start: 0, end: 0 };
-    const rangeStart = Math.min(count, Math.max(0, shown.start - cameraCells));
-    const rangeEnd = Math.min(count, Math.max(rangeStart, shown.end - cameraCells));
+    const rangeStart = Math.min(count, Math.max(0, shown.start - leadCells));
+    const rangeEnd = Math.min(count, Math.max(rangeStart, shown.end - leadCells));
     const thumbSize = measured ? thumbPixelSize(metrics.tile, window.devicePixelRatio || 1) : undefined;
 
     const rangeChangeRef = React.useRef(onVisibleRangeChange);
@@ -436,7 +441,24 @@ export const PhotoGridSheet = ({
             );
             continue;
         }
-        const index = cell - cameraCells;
+        if (onAdd && cell === cameraCells) {
+            tiles.push(
+                <button
+                    key="add"
+                    type="button"
+                    onClick={onAdd}
+                    style={style}
+                    className="absolute flex flex-col items-center justify-center gap-1 bg-muted px-2 text-description"
+                >
+                    <IconPlus className="size-7" aria-hidden />
+                    <span className="text-center text-[14px] font-medium leading-tight tracking-[-0.07px]">
+                        {text.add}
+                    </span>
+                </button>
+            );
+            continue;
+        }
+        const index = cell - leadCells;
         const photo = index < count ? photoAt(index) : undefined;
         tiles.push(
             photo ? (

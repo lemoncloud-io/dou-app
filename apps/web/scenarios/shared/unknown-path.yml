@@ -2,9 +2,13 @@ screen:
     id: web.shared.unknown-path
     kind: route
     route: /*
+    also_routes:
+        - route: /channels
+          reason: ROUTES.channels.root names it, but no route draws it; bare-rooms-address says what is open.
     sources:
         - apps/web/src/app/routes/index.tsx
         - apps/web/src/app/routes/PublicRoutes.tsx
+        - apps/web/src/app/features/channels/index.tsx
     docs: apps/web/docs/shell/routing.md
     not_applicable:
         - type: happy
@@ -82,3 +86,18 @@ scenarios:
           - actor: owner
             target: { testid: bottom-tab-chat }
             assert: { visible: true }
+
+    - id: web.shared.unknown-path.bare-rooms-address
+      title: The rooms address with no room in it
+      type: navigation
+      priority: P2
+      status: undefined
+      note: The rooms routes take every address under /channels, so the redirect to home never runs, and none of them matches the bare address, so the screen stays blank. Whether it should go home is not decided.
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: open the rooms address with no room in it
+            path: /channels

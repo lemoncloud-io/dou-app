@@ -51,6 +51,7 @@ genuinely different**, and most surprises come from treating it like the others.
 
 Two consequences that bite:
 
+- **This repo's chat plan never moves `lastNo` back.** A lower baseline is raised to the highest number the plan resolved for that room and account ([why](../../README.md#updatelocalsnapshot-is-the-bridge-and-it-is-domain-agnostic)).
 - **`snapshot.messages` is not a reliable history.** After a large gap `lastNo` jumps to the server's total while the interval below it was never fetched, and the window is truncated at `maxMessages` anyway. Accumulate what arrives through `onApply` in your own store, keyed by `chatNo`.
 - **A payload for a `chatNo` already resolved is an _update_, not an append.** `hidden: true` means the message was deleted, anything else is an edit, and it fires even for messages that have scrolled out of the window — so apply by id and expect repeats. `lastNo` means "the highest resolved", not "the highest received", which is what stops it stalling on a gap a hidden message left.
 

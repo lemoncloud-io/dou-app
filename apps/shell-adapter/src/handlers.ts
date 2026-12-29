@@ -156,9 +156,6 @@ const shellHandlers: Handlers<DouMethods> = {
         return {};
     },
     FetchBadgeCount: 'unsupported',
-    FetchLastChatsData: () => {
-        throw failure('NOT_FOUND', 'no per-channel preview in the virtual shell');
-    },
 };
 
 const fromTable = (table: (platform: ShellPlatform) => ShellHandlerTable): Handlers<DouMethods> =>

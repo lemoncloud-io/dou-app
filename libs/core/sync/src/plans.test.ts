@@ -1,3 +1,5 @@
+import { DomainSyncScheduler } from '@lemoncloud/chatic-sockets-lib';
+
 import { logger } from '@chatic/logger';
 
 import { slotKeyOf } from '@chatic/transport/socket/utils/slotKey';
@@ -83,6 +85,164 @@ describe('createSyncPlans — chat 변경 반영 (sockets-lib 0.5.1 onUpdate)', 
 
         expect(mockGraphRequests).toEqual(['cloud-1']);
         expect(mockCacheWrite).toHaveBeenCalledWith(expect.objectContaining({ cid: 'cloud-1' }));
+    });
+});
+
+describe('chat plan — a push after the cache cursor was handed over', () => {
+    const CHANNEL = 'ch-1';
+    const TARGET = { type: 'chat', id: CHANNEL } as const;
+    const request = jest.fn();
+    let written: unknown[];
+    let push: (data: Record<string, unknown>) => Promise<void>;
+    let scheduler: DomainSyncScheduler;
+    let reconnect: () => Promise<void>;
+
+    beforeEach(() => {
+        written = [];
+        request.mockReset();
+        mockScopedContext.current = cid => ({ cid, uid: 'user-1', socketCid: cid });
+        const keep = async (rows: unknown) => void written.push(...[rows].flat());
+        mockRepositories.current = { chat: { cacheWrite: keep, cacheWriteMany: keep } };
+
+        const listeners: ((event: unknown) => void)[] = [];
+        const stateListeners: ((event: unknown) => void)[] = [];
+        const client = {
+            state: 'connected',
+            onState: (listener: (event: unknown) => void) => {
+                stateListeners.push(listener);
+                return () => undefined;
+            },
+            onMessage: (listener: (event: unknown) => void) => {
+                listeners.push(listener);
+                return () => undefined;
+            },
+            request,
+        };
+        const plans = createSyncPlans(CLOUD_1).filter(plan => plan.domain === 'chat');
+        scheduler = new DomainSyncScheduler({ client: client as never, plans, gateSyncOnAuth: false });
+        scheduler.start(TARGET);
+        scheduler.updateLocalSnapshot(TARGET, { id: CHANNEL, lastNo: 3, minNo: 0, messages: [] });
+        reconnect = async () => {
+            for (const listener of stateListeners) listener({ next: 'connected' });
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+        push = async data => {
+            for (const listener of listeners) {
+                listener({ message: { type: 'chat.sync', data: { channelId: CHANNEL, ...data } } });
+            }
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+    });
+
+    afterEach(() => {
+        scheduler.destroy();
+        mockRepositories.current = null;
+    });
+
+    it('writes the next message from the push itself, with no read', async () => {
+        await push({ id: `${CHANNEL}:4`, chatNo: 4, content: 'new' });
+
+        expect(written).toEqual([expect.objectContaining({ id: `${CHANNEL}:4`, content: 'new' })]);
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it('writes an edit and a delete of a message at or below the cursor', async () => {
+        await push({ id: `${CHANNEL}:2`, chatNo: 2, content: 'edited' });
+        await push({ id: `${CHANNEL}:3`, chatNo: 3, hidden: true });
+
+        expect(written).toEqual([
+            expect.objectContaining({ id: `${CHANNEL}:2`, content: 'edited' }),
+            expect.objectContaining({ id: `${CHANNEL}:3`, hidden: true }),
+        ]);
+    });
+
+    const baseline = (lastNo: number) => ({ id: CHANNEL, lastNo, minNo: 0, messages: [] });
+
+    it('writes the push that follows a catch-up with no chat.feed, once the baseline moved to its head', async () => {
+        scheduler.updateLocalSnapshot(TARGET, baseline(120));
+
+        await push({ id: `${CHANNEL}:121`, chatNo: 121, content: 'new' });
+        await push({ id: `${CHANNEL}:10`, chatNo: 10, content: 'edited' });
+
+        expect(written).toEqual([
+            expect.objectContaining({ id: `${CHANNEL}:121`, content: 'new' }),
+            expect.objectContaining({ id: `${CHANNEL}:10`, content: 'edited' }),
+        ]);
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it('keeps the cursor of a push that arrived before an older baseline', async () => {
+        await push({ id: `${CHANNEL}:4`, chatNo: 4, content: 'four' });
+        scheduler.updateLocalSnapshot(TARGET, baseline(3));
+        await push({ id: `${CHANNEL}:5`, chatNo: 5, content: 'five' });
+
+        expect(written).toHaveLength(2);
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it('keeps a baseline that landed while a gap was being read', async () => {
+        let answerFeed: (page: unknown) => void = () => undefined;
+        request.mockImplementation((type: string) =>
+            type === 'channel.get' ? Promise.resolve({ chatNo: 6 }) : new Promise(resolve => (answerFeed = resolve))
+        );
+        await push({ id: `${CHANNEL}:6`, chatNo: 6, content: 'six' });
+        scheduler.updateLocalSnapshot(TARGET, baseline(8));
+        answerFeed({ list: [{ id: `${CHANNEL}:6`, channelId: CHANNEL, chatNo: 6 }], cursorNo: 0 });
+        await new Promise(resolve => setTimeout(resolve, 0));
+        request.mockClear();
+
+        await push({ id: `${CHANNEL}:9`, chatNo: 9, content: 'nine' });
+
+        expect(written).toContainEqual(expect.objectContaining({ id: `${CHANNEL}:9` }));
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it('reads no feed on a reconnect when the baseline already stands at the head', async () => {
+        scheduler.updateLocalSnapshot(TARGET, baseline(8));
+        scheduler.updateLocalSnapshot(TARGET, baseline(3));
+        request.mockResolvedValue({ chatNo: 8 });
+
+        await reconnect();
+
+        expect(request.mock.calls.map(([type]) => type)).toEqual(['channel.get']);
+    });
+
+    it.each([
+        ['hands over an older baseline', 40],
+        ['hands over none', null],
+    ])(
+        "does not raise the next account's cursor with a gap read of the last one, when it %s",
+        async (_name, lastNo) => {
+            let answerHead: (channel: unknown) => void = () => undefined;
+            request.mockImplementationOnce(() => new Promise(resolve => (answerHead = resolve)));
+            request.mockResolvedValue({ list: [], cursorNo: 0 });
+            await push({ id: `${CHANNEL}:60`, chatNo: 60, content: 'sixty' });
+
+            mockScopedContext.current = cid => ({ cid, uid: 'user-2', socketCid: cid });
+            scheduler.stop(TARGET);
+            answerHead({ chatNo: 60 });
+            await new Promise(resolve => setTimeout(resolve, 0));
+            scheduler.start(TARGET);
+            if (lastNo !== null) scheduler.updateLocalSnapshot(TARGET, baseline(lastNo));
+            request.mockClear();
+            request.mockImplementation(async (type: string) =>
+                type === 'channel.get' ? { chatNo: 61 } : { list: [], cursorNo: 0 }
+            );
+            await push({ id: `${CHANNEL}:61`, chatNo: 61, content: 'next' });
+
+            expect(request).toHaveBeenCalledWith('chat.feed', expect.objectContaining({ channelId: CHANNEL }));
+        }
+    );
+
+    it("does not carry one account's cursor over to the next account", async () => {
+        await push({ id: `${CHANNEL}:4`, chatNo: 4, content: 'four' });
+        mockScopedContext.current = cid => ({ cid, uid: 'user-2', socketCid: cid });
+        scheduler.updateLocalSnapshot(TARGET, baseline(1));
+        request.mockResolvedValue({ chatNo: 5, list: [], cursorNo: 0 });
+
+        await push({ id: `${CHANNEL}:5`, chatNo: 5, content: 'five' });
+
+        expect(request).toHaveBeenCalledWith('chat.feed', expect.objectContaining({ channelId: CHANNEL }));
     });
 });
 

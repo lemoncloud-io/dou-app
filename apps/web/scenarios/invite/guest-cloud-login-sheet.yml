@@ -5,6 +5,7 @@ screen:
         - apps/web/src/app/features/invite/components/GuestCloudLoginSheet.tsx
         - apps/web/src/app/features/invite/components/HiddenCloudPromptHost.tsx
         - apps/web/src/app/features/invite/components/GuestSignInButtons.tsx
+        - apps/web/src/app/features/invite/components/InfoHint.tsx
         - apps/web/src/app/features/invite/utils/hiddenCloudGuard.ts
     docs: apps/web/docs/feature/invite/cloud-invite-and-save.md
     not_applicable:

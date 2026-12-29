@@ -15,6 +15,9 @@ const mockOpenSubWebView = jest.fn();
 const mockToast = jest.fn();
 const mockNavigate = jest.fn();
 let mockSelection = { selectedCloudId: 'c1', selectedSiteId: 'p1' };
+let mockPlaceName = 'Studio';
+let mockNick: string | undefined = 'Kimmy';
+let mockUserName = 'Kim';
 let mockOwned: { id: string; name?: string }[] = [];
 let mockInvited: { id: string; name?: string }[] = [];
 let mockClosedHandler: ((closed: unknown) => void) | undefined;
@@ -43,7 +46,7 @@ jest.mock('@chatic/runtime-react', () =>
             useSessionSelection: () => mockSelection,
             useUidInCloud: (cloudId: string) => (cloudId ? `uid-${cloudId}` : null),
             useSessionIdentity: () => ({ userId: 'acct-1' }),
-            useRuntimeProfile: () => ({ userName: 'Kim' }),
+            useRuntimeProfile: () => ({ userName: mockUserName }),
         },
         data: { useRuntimeRepositories: () => ({ cloud: mockRepo }) },
         links: {
@@ -60,8 +63,8 @@ jest.mock('@chatic/runtime-react', () =>
 );
 jest.mock('../../../hooks', () => ({
     useInvitedClouds: () => ({ invitedClouds: mockInvited }),
-    useActiveCloudPlaces: () => ({ places: [{ id: 'p1', name: 'Studio' }], isLoading: false }),
-    useMyProfile: () => ({ profile: { nick: 'Kimmy' } }),
+    useActiveCloudPlaces: () => ({ places: [{ id: 'p1', name: mockPlaceName }], isLoading: false }),
+    useMyProfile: () => ({ profile: { nick: mockNick } }),
 }));
 jest.mock('../../../hooks/useCloudCatalog', () => ({
     useCloudSessionCatalog: () => ({ clouds: mockOwned, hasCloudCatalog: true }),
@@ -84,6 +87,12 @@ const REVIEWED = miniApp('raise', { url: 'https://raise.apps.chatic.io/' });
 const OFF = miniApp('lunch', { enabled: false, status: 'inactive' });
 const HELD = miniApp('coupon', { status: 'held' });
 
+const DOU_TILES = [
+    { id: 'dou-raise', name: 'mypage.lab.inAppPages.enhanceDou.title', host: 'dou-raise.apps.chatic.io' },
+    { id: 'dou-closer-word', name: 'mypage.lab.inAppPages.closerWord.title', host: 'dou-closer-word.apps.chatic.io' },
+    { id: 'dou-sky', name: 'mypage.lab.inAppPages.sky45.title', host: 'dou-sky.apps.chatic.io' },
+];
+
 const row = (name: string) => screen.queryByRole('button', { name: new RegExp(`${name}`) });
 const listed = () =>
     Array.from(document.querySelectorAll('[data-mini-app-id]')).map(node => node.getAttribute('data-mini-app-id'));
@@ -104,6 +113,9 @@ beforeEach(() => {
     jest.clearAllMocks();
     window.localStorage.clear();
     mockSelection = { selectedCloudId: 'c1', selectedSiteId: 'p1' };
+    mockPlaceName = 'Studio';
+    mockNick = 'Kimmy';
+    mockUserName = 'Kim';
     mockOwned = [];
     mockInvited = [{ id: 'c1', name: 'Team' }];
     mockClosedHandler = undefined;
@@ -185,7 +197,7 @@ describe('MiniAppsPage — pressing a row', () => {
 });
 
 describe('MiniAppsPage — the hub', () => {
-    it('hands the hub the active mini apps only', async () => {
+    it("hands the hub DoU's own mini apps, then the active ones only", async () => {
         asOwner();
         await show([ON, OFF, HELD, REVIEWED]);
 
@@ -195,6 +207,7 @@ describe('MiniAppsPage — the hub', () => {
         const { url, params } = mockOpenSubWebView.mock.calls[0][0];
         expect(url).toBe(HUB);
         expect(params.miniApps).toEqual([
+            ...DOU_TILES,
             { id: 'shop', name: 'Shop', host: 'shop.example' },
             { id: 'raise', name: 'Raise', host: 'raise.apps.chatic.io' },
         ]);
@@ -235,8 +248,82 @@ describe('MiniAppsPage — the hub', () => {
     });
 });
 
+describe("MiniAppsPage — DoU's own mini apps in the hub", () => {
+    const openHub = async () => {
+        fireEvent.click(await screen.findByRole('button', { name: /miniApps\.hub\.title/ }));
+        await waitFor(() => expect(mockOpenSubWebView).toHaveBeenCalledTimes(1));
+        return mockOpenSubWebView.mock.calls[0][0].params;
+    };
+    const pick = (id: string) =>
+        act(() => mockClosedHandler?.({ viewId: 'view-1', reason: 'page', result: { action: 'openMiniApp', id } }));
+
+    it('opens the one the hub hands back by its app id, without asking', async () => {
+        await show([ON]);
+        await openHub();
+        pick('dou-raise');
+
+        await waitFor(() => expect(mockOpenSubWebView).toHaveBeenCalledTimes(2));
+        expect(mockOpenSubWebView.mock.calls[1][0]).toEqual({
+            url: 'https://dou-raise.apps.chatic.io/',
+            appId: 'dou-raise',
+        });
+    });
+
+    it('says so when it cannot be opened', async () => {
+        const report = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+        await show([ON]);
+        await openHub();
+        mockOpenSubWebView.mockRejectedValueOnce(new Error('bridge'));
+        pick('dou-sky');
+
+        await waitFor(() =>
+            expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }))
+        );
+        report.mockRestore();
+    });
+
+    it('offers them on the Default Cloud, which has no mini apps of its own', async () => {
+        mockSelection = { selectedCloudId: 'default', selectedSiteId: 'p1' };
+        renderAt(<MiniAppsPage />, '/miniapps');
+
+        const params = await openHub();
+        expect(params).toMatchObject({
+            cloud: { id: 'default', name: 'cloudSessionSheet.douHome' },
+            user: { id: 'uid-default', isOwner: false },
+            miniApps: DOU_TILES,
+        });
+        expect(mockRepo.listMiniApps).not.toHaveBeenCalled();
+
+        pick('dou-closer-word');
+        await waitFor(() => expect(mockOpenSubWebView).toHaveBeenCalledTimes(2));
+        expect(mockOpenSubWebView.mock.calls[1][0].appId).toBe('dou-closer-word');
+    });
+
+    it('stands in for a user without a name and leaves out a place without one, which the hub refuses', async () => {
+        mockNick = undefined;
+        mockUserName = 'Unknown';
+        mockPlaceName = ' ';
+        await show([ON]);
+
+        const params = await openHub();
+        expect(params.user.name).toBe('miniApps.hub.guest');
+        expect(params.place ?? null).toBeNull();
+    });
+
+    it('opens nothing once another cloud is open', async () => {
+        const view = await show([ON]);
+        await openHub();
+
+        mockSelection = { selectedCloudId: 'default', selectedSiteId: 'p1' };
+        view.rerenderWith(<MiniAppsPage />);
+        pick('dou-raise');
+
+        expect(mockOpenSubWebView).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('MiniAppsPage — the first open of a site DoU does not run', () => {
-    it("asks first, naming the mini app, and remembers the yes under the Lab card's key", async () => {
+    it('asks first, naming the mini app, and remembers the yes for the account and host', async () => {
         await show([ON]);
 
         fireEvent.click(row('Shop') as HTMLElement);
@@ -251,7 +338,7 @@ describe('MiniAppsPage — the first open of a site DoU does not run', () => {
         expect(window.localStorage.getItem('dou.miniAppConsent.acct-1.shop.example')).toBe('1');
     });
 
-    it('does not ask again for a host already agreed to, in the Lab or here', async () => {
+    it('does not ask again for a host already agreed to', async () => {
         window.localStorage.setItem('dou.miniAppConsent.acct-1.shop.example', '1');
         await show([ON]);
 

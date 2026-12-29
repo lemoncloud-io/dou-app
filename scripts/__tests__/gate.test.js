@@ -4,12 +4,15 @@ const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 
 const gate = require('../gate');
+const { BASELINE_DIRECTION, CHECKS, RATCHETS } = require('../gate-checks');
 const { tryAcquire, holders } = require('../heavy-slot');
 const {
     parseArgs,
     decideScope,
+    touchedProjects,
     typecheckExclusions,
     buildSteps,
+    ciSteps,
     settleLowered,
     LOWERED_BASELINES,
 } = require('../gate');
@@ -47,6 +50,127 @@ describe('gate typecheck exclusions', () => {
 
     it('fails loudly when the workflow no longer has the list', () => {
         expect(() => typecheckExclusions('run: npx nx affected -t typecheck')).toThrow('no `-t typecheck --exclude=`');
+    });
+});
+
+describe('gate --touched', () => {
+    const graph = {
+        projects: {
+            ports: 'libs/ports',
+            core: 'libs/core',
+            nested: 'libs/core/nested',
+            web: 'apps/web',
+            cli: 'apps/cli',
+        },
+        edges: { ports: [], core: ['ports'], nested: [], web: ['core'], cli: ['nested'] },
+    };
+
+    it('picks the projects that hold a changed file, and adds every dependent for typecheck', () => {
+        expect(touchedProjects(['libs/ports/src/a.ts', 'tsconfig.base.json'], graph)).toEqual({
+            touched: ['ports'],
+            withDependents: ['core', 'ports', 'web'],
+            outside: ['tsconfig.base.json'],
+        });
+    });
+
+    it('gives a file to the deepest project around it', () => {
+        expect(touchedProjects(['libs/core/nested/a.ts', 'libs/corex/a.ts'], graph)).toMatchObject({
+            touched: ['nested'],
+            outside: ['libs/corex/a.ts'],
+        });
+    });
+
+    it('widens typecheck only', () => {
+        const steps = buildSteps({
+            scope: ['run-many', '--projects=a'],
+            typecheckScope: ['run-many', '--projects=a,b'],
+            base: 'abc',
+            only: ['lint', 'typecheck', 'test'],
+        });
+        expect(steps.map(step => step.cmd[3])).toEqual(['--projects=a', '--projects=a,b', '--projects=a']);
+    });
+
+    it('cannot be combined with --all', () => {
+        expect(() => parseArgs(['--touched', '--all'])).toThrow('cannot be used together');
+    });
+});
+
+describe('the one list of checks', () => {
+    const workflow = fs.readFileSync(path.resolve(__dirname, '../../.github/workflows/verify.yml'), 'utf8');
+    const names = steps => steps.map(step => step.name);
+
+    it('is what the local gate and the CI checks job both run, under the same names', () => {
+        const local = group => names(buildSteps({ scope: ['run-many'], base: 'abc', only: [group] }));
+        const judge = path.resolve(__dirname, '../..');
+        expect(names(ciSteps({ group: 'checks' }))).toEqual(local('checks'));
+        expect([BASELINE_DIRECTION, ...names(ciSteps({ group: 'ratchets', judge, base: 'abc' }))]).toEqual(
+            local('ratchets')
+        );
+        expect(workflow).toContain('run: node scripts/gate.js ci --only checks\n');
+        expect(workflow).toContain('run: node scripts/gate.js ci --only ratchets\n');
+        expect(workflow).toContain(`- name: ${BASELINE_DIRECTION}\n`);
+    });
+
+    it('holds every ratchet scripts/ratchet/modes.json knows', () => {
+        const modes = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../ratchet/modes.json'), 'utf8'));
+        expect(RATCHETS.map(({ kind }) => kind)).toEqual(Object.keys(modes));
+    });
+
+    it('holds every check script, except the ones run by hand', () => {
+        const byHand = ['check-undefined-names.js', 'check-web-payment-sdk.js'];
+        const listed = CHECKS.flatMap(({ cmd }) => cmd);
+        const scripts = fs.readdirSync(path.resolve(__dirname, '..')).filter(name => /^check-.*\.js$/.test(name));
+        expect(scripts.filter(name => !listed.includes(`scripts/${name}`))).toEqual(byHand);
+        expect(CHECKS.map(({ name }) => name)).toEqual(
+            expect.arrayContaining(['script tests', 'desktop bridge contract', 'desktop bridge contract tests'])
+        );
+    });
+
+    it('still runs a ratchet the judge knows and this tree dropped', () => {
+        const judge = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-judge-'));
+        try {
+            fs.mkdirSync(path.join(judge, 'scripts/ratchet'), { recursive: true });
+            fs.writeFileSync(path.join(judge, 'scripts/ratchet/modes.json'), '{"dropped":"enforce"}');
+            const last = ciSteps({ group: 'ratchets', judge, say: () => undefined }).at(-1);
+            expect(last).toEqual({
+                name: 'dropped',
+                cmd: ['node', path.join(judge, 'scripts/ratchet.js'), 'check', '--only', 'dropped'],
+            });
+        } finally {
+            fs.rmSync(judge, { recursive: true, force: true });
+        }
+    });
+
+    it('takes each ratchet from the judge, and from this tree only when the judge does not know it', () => {
+        const judge = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-judge-'));
+        try {
+            fs.mkdirSync(path.join(judge, 'scripts/ratchet'), { recursive: true });
+            fs.writeFileSync(path.join(judge, 'scripts/ratchet/modes.json'), '{"source":"enforce"}');
+            const notices = [];
+            const steps = ciSteps({ group: 'ratchets', judge, base: 'abc', say: line => notices.push(line) });
+            expect(steps[0].cmd).toEqual([
+                'node',
+                path.join(judge, 'scripts/ratchet.js'),
+                'check',
+                '--only',
+                'source',
+                '--reference',
+                'abc',
+            ]);
+            steps.slice(1).forEach(step => expect(step.cmd[1]).toBe(path.resolve(__dirname, '../ratchet.js')));
+            expect(notices).toHaveLength(steps.length - 1);
+            steps.forEach(step => expect(step.cmd).not.toContain('--lower'));
+        } finally {
+            fs.rmSync(judge, { recursive: true, force: true });
+        }
+    });
+
+    it('refuses to judge without a judge', () => {
+        expect(() => ciSteps({ group: 'ratchets', judge: '' })).toThrow('JUDGE must name');
+        expect(() => parseArgs(['ci', '--only', 'lint'])).toThrow('ci runs one group');
+        expect(() => parseArgs(['ci'])).toThrow('ci runs one group');
+        expect(() => parseArgs(['ci', '--only', 'ratchets', '--base', 'abc'])).toThrow('BASE');
+        expect(() => parseArgs(['scope', '--touched'])).toThrow('--touched is for a gate run only');
     });
 });
 
@@ -415,7 +539,7 @@ describe('gate run, end to end in a stub repository', () => {
     beforeEach(() => {
         root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gate-run-')));
         git('init', '-q', '-b', 'develop');
-        ['gate.js', 'heavy-slot.js'].forEach(name =>
+        ['gate.js', 'gate-checks.js', 'heavy-slot.js'].forEach(name =>
             write(`scripts/${name}`, fs.readFileSync(path.resolve(__dirname, '..', name), 'utf8'))
         );
         [
@@ -427,6 +551,9 @@ describe('gate run, end to end in a stub repository', () => {
             'check-env',
             'ratchet',
         ].forEach(name => write(`scripts/${name}.js`, ''));
+        ['check-bridge-contract.mjs', 'check-bridge-contract.test.mjs'].forEach(name =>
+            write(`apps/desktop-studio/scripts/${name}`, '')
+        );
         write('bin/npx', '#!/bin/sh\neval "$STUB_NPX"\n');
         fs.chmodSync(path.join(root, 'bin/npx'), 0o755);
         write('.github/workflows/verify.yml', '-t typecheck --exclude=a\n');
@@ -498,6 +625,45 @@ describe('gate run, end to end in a stub repository', () => {
         expect(result.status).toBe(124);
         expect(result.stderr).toMatch(/^gate: stopped after 0.01 min/m);
         expect(holders(path.join(root, 'node_modules/slots'))).toEqual([]);
+    });
+
+    it('runs every CI check past a failure and names the failed ones in the job summary', () => {
+        write('scripts/check-doc-links.js', 'process.exit(1)\n');
+        const summary = path.join(root, 'node_modules/summary.md');
+        const result = go(['ci', '--only', 'checks'], { STUB_NPX: 'exit 1', GITHUB_STEP_SUMMARY: summary });
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('::error title=doc links::');
+        expect(result.stdout).toContain('✓ env files');
+        const written = fs.readFileSync(summary, 'utf8');
+        expect(written).toMatch(/^### checks: 2 of \d+ failed — doc links, script tests$/m);
+        write('scripts/check-doc-links.js', '');
+        expect(go(['ci', '--only', 'checks'], { GITHUB_STEP_SUMMARY: summary }).status).toBe(0);
+    });
+
+    it('writes into the job summary why the ratchets could not start', () => {
+        const summary = path.join(root, 'node_modules/summary.md');
+        expect(go(['ci', '--only', 'ratchets'], { JUDGE: '', GITHUB_STEP_SUMMARY: summary }).status).toBe(2);
+        expect(fs.readFileSync(summary, 'utf8')).toContain('ratchets: could not run — gate ci: JUDGE must name');
+    });
+
+    it('--touched runs nx on the projects around the changed files and is not remembered as a pass', () => {
+        write(
+            'scripts/hand-kept-lists.js',
+            "exports.projectGraph = () => ({ projects: { a: 'apps/a', b: 'apps/b' }, edges: { a: [], b: ['a'] } });\n"
+        );
+        git('add', '.');
+        git('commit', '-qm', 'graph');
+        expect(go(['--touched', '--base', 'HEAD', '--only', 'lint']).status).toBe(2);
+        write('apps/a/x.ts', 'x\n');
+        write('tsconfig.base.json', '{}\n');
+        const result = go(['--touched', '--base', 'HEAD'], { STUB_NPX: 'echo "$@" >> node_modules/ran' });
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('in no project, so checked by no nx step: tsconfig.base.json');
+        const ran = fs.readFileSync(path.join(root, 'node_modules/ran'), 'utf8');
+        expect(ran).toContain('nx run-many --projects=a --skip-sync -t lint');
+        expect(ran).toContain('nx run-many --projects=a,b --skip-sync -t typecheck');
+        expect(ran).toContain('nx run-many --projects=a --skip-sync -t test');
+        expect(go(['passed', '--base', 'HEAD']).status).toBe(1);
     });
 
     it('checks nothing without a slot', () => {

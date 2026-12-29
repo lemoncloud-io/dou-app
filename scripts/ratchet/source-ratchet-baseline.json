@@ -347,7 +347,6 @@
     "apps/web/src/app/features/mypage/hooks/useAppIcon.ts": {"useEffect":1},
     "apps/web/src/app/features/mypage/hooks/useClearLocalCaches.ts": {"comments":1},
     "apps/web/src/app/features/mypage/hooks/useEnsureCloudSession.ts": {"useEffect":1},
-    "apps/web/src/app/features/mypage/hooks/useMiniAppLauncher.ts": {"useEffect":2},
     "apps/web/src/app/features/mypage/pages/CloudDetailPage.tsx": {"useEffect":1},
     "apps/web/src/app/features/mypage/pages/CloudEditPage.tsx": {"useEffect":2},
     "apps/web/src/app/features/mypage/pages/CloudHubPage.tsx": {"useEffect":1},

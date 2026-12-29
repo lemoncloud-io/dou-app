@@ -45,9 +45,12 @@ that message.
   path its platform's WebView takes.
 - **The reported app version is current.** No update prompt then covers a scenario, and the web's version
   floor lets it in. Keep `FAKE_SHELL_APP_VERSION` at or above the web's `APP_VERSION_FLOOR`.
-- **Left-out handlers answer `NOT_FOUND` on purpose.** The photo grid, file transfers, push tokens and the
-  per-channel chat preview are handled by every app at the web's version floor, so the web has no fallback
-  for them any more: a scenario that reaches one adds its handler.
+- **Left-out handlers answer `NOT_FOUND` on purpose.** The photo grid, file transfers and push tokens are
+  handled by every app at the web's version floor, so the web has no fallback for them any more: a scenario
+  that reaches one adds its handler.
+- **The last row of every room is one reply.** `MemoryCache` answers `FetchLastChatsData` with the rows the
+  app's SQL picks. Without it the web falls back to one `FetchAllCacheData` per room, so a 300-room home sends
+  300 bridge messages per refresh that no installed app sends.
 - **The cache is answered because the web keeps it in the shell.** Inside the app the web's cache lives in
   the shell's SQLite, not IndexedDB, for every domain an installed app has stored; a shell that does not
   answer those messages leaves the home screen waiting on failed reads. `MemoryCache` follows the part of

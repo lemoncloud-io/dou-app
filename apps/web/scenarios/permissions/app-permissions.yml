@@ -1,0 +1,354 @@
+screen:
+    id: web.permissions.app-permissions
+    kind: route
+    route: /mypage/settings/permissions
+    sources:
+        - apps/web/src/app/features/permissions/pages/AppPermissionsPage.tsx
+        - apps/web/src/app/features/permissions/hooks/usePermissionStatus.ts
+        - apps/web/src/app/features/permissions/lib/permissionGate.ts
+        - apps/web/src/app/features/permissions/lib/permissionDecision.ts
+        - apps/web/src/app/features/permissions/lib/permissionMemory.ts
+    overlays:
+        - permission-guide
+    docs: apps/web/docs/feature/permissions/README.md
+    not_applicable:
+        - type: empty
+          reason: The screen always lists the same five permissions.
+        - type: boundary
+          reason: The screen has no input and a fixed list of five rows.
+        - type: offline
+          reason: 'The states come from the phone, so the screen makes no server call.'
+        - type: multi
+          reason: "The states belong to this phone; no other person's or device's action reaches them."
+scenarios:
+    - id: web.permissions.app-permissions.lists-every-state
+      title: 'The five permissions are listed, each with its state'
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can set each of them.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - 'notifications are allowed, the camera is turned off for good, the photo library is limited, contacts were never asked for and the phone has no microphone to offer'
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.notifications.name' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:permissions.camera.name' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.microphone.name' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.photos.name' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.contacts.name' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.status.granted' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.status.off' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.status.limited' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.status.notAsked' }
+            assert: { visible: true }
+          - actor: owner
+            target: { text: 't:permissions.status.unavailable' }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/device-permissions.spec.ts
+
+    - id: web.permissions.app-permissions.never-asked-row-asks
+      title: Pressing a permission nobody asked for shows the phone prompt and turns the row on
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can answer the phone prompt. The name of a row holds its use and its state too, so a row is targeted by its visible label.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - contacts were never asked for and every other permission is allowed
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+          - actor: owner
+            do: press the contacts row and allow in the phone prompt
+            target: { text: 't:permissions.contacts.name' }
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.status.notAsked' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:permissions.status.off' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.contacts.headline' }
+            assert: { count: 0 }
+
+    - id: web.permissions.app-permissions.off-row-opens-settings
+      title: Pressing a permission that is off for good opens the phone settings with no guide in between
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can see the settings app. A row that is allowed or limited opens the settings in the same way.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - the camera is turned off for good and every other permission is allowed
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+          - actor: owner
+            do: 'press the camera row, look at the settings that open and come back without changing anything'
+            target: { text: 't:permissions.camera.name' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:permissions.page.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:permissions.status.off' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { count: 0 }
+
+    - id: web.permissions.app-permissions.unread-state-blank
+      title: A permission whose state could not be read shows its row with no state
+      type: error
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a way to make it fail. The missing state has no target, so the runner judges it by eye; pressing the row then opens the phone settings.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - the phone does not answer when it is asked for the state of the camera
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.camera.name' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.permissions.app-permissions.refused-prompt-toast
+      title: A refusal at the phone prompt is answered with a toast and the row says off
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can answer the phone prompt.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - the camera was never asked for and every other permission is allowed
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+          - actor: owner
+            do: press the camera row and refuse in the phone prompt
+            target: { text: 't:permissions.camera.name' }
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.camera.offTitle' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:permissions.status.off' }
+            assert: { visible: true }
+
+    - id: web.permissions.app-permissions.last-refusal-opens-guide
+      title: "Android's last refusal opens the full-screen guide to the settings"
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, on Android and on a tool that can answer the phone prompt. An iPhone asks once, so its refusal is answered with the toast instead.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in the Android app'
+          - the camera was refused once and Android will not ask again after the next refusal
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+          - actor: owner
+            do: press the camera row and refuse in the phone prompt
+            target: { text: 't:permissions.camera.name' }
+      expect:
+          - actor: owner
+            target: { role: dialog, name: 't:permissions.camera.headline' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:permissions.actions.openSettings' }
+            assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:permissions.alternatives.later' }
+            assert: { visible: true }
+
+    - id: web.permissions.app-permissions.unavailable-row-not-pressable
+      title: A permission this phone does not have cannot be pressed
+      type: permission
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a phone without the permission. The row is drawn as plain content and not as a button, though it keeps its arrow.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - the phone has no microphone to offer
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.status.unavailable' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:permissions.microphone.name' }
+            assert: { count: 0 }
+
+    - id: web.permissions.app-permissions.from-settings-row
+      title: 'The app permissions row in the settings opens this screen, and back returns to the settings'
+      type: navigation
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, because the settings screen draws the row only there.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+      steps:
+          - actor: owner
+            do: open the settings screen
+            path: /mypage/settings
+          - actor: owner
+            do: press the app permissions row and wait for the list of permissions
+            target: { testid: settings-permissions }
+          - actor: owner
+            do: press the back button in the header
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { testid: settings-permissions }
+            assert: { visible: true }
+      e2e:
+          - apps/web-e2e/src/specs/device-permissions.spec.ts
+
+    - id: web.permissions.app-permissions.host-without-permissions-to-settings
+      title: 'Where the app cannot read permissions the address goes to the settings, which have no such row'
+      type: navigation
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+          - 'the shell does not report that it can read permissions, as DoU Studio and a browser do not'
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:mypage.settings.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:permissions.page.title' }
+            assert: { count: 0 }
+          - actor: owner
+            target: { testid: settings-permissions }
+            assert: { count: 0 }
+
+    - id: web.permissions.app-permissions.refreshed-on-return
+      title: A permission changed in the phone settings shows its new state on the way back
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, and on a tool that can change the settings. An iPhone ends the app on this change; the app then starts again on home.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in a phone app that can read its permissions'
+          - the camera is turned off for good and every other permission is allowed
+      steps:
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+          - actor: owner
+            do: 'press the camera row, allow the camera in the settings and come back to the app'
+            target: { text: 't:permissions.camera.name' }
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.status.off' }
+            assert: { count: 0 }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:permissions.page.title' }
+            assert: { visible: true }
+
+    - id: web.permissions.app-permissions.refusal-kept-after-restart
+      title: 'A permission refused before a restart still reads as off, not as never asked'
+      type: restore
+      priority: P2
+      status: blocked
+      blocked_by: env
+      note: 'Leans on the phone app shell, which alone answers for the permissions, on Android, which reports the same state before the first question and after a first refusal; the app keeps the refusal on the device.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in, in the Android app'
+          - the camera was refused once and every other permission is allowed
+      steps:
+          - actor: owner
+            do: close the app and start it again
+          - actor: owner
+            do: open the app permissions screen
+            path: /mypage/settings/permissions
+      expect:
+          - actor: owner
+            target: { text: 't:permissions.status.off' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { text: 't:permissions.status.notAsked' }
+            assert: { count: 0 }

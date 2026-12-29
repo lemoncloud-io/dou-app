@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
+export const LOAD_TRACE = { mode: 'retain-on-failure', snapshots: false, screenshots: false } as const;
+
 export const msUntilVisible = async (locator: Locator, timeout = 30_000): Promise<number> => {
     const started = performance.now();
     await locator.waitFor({ state: 'visible', timeout });

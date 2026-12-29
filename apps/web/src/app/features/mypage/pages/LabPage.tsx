@@ -15,7 +15,6 @@ import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { isDevBuild } from '../../../utils/buildEnv';
 import { DebugUnlockDialog, debugOverlayActions, useDebugMode, useDebugUnlock } from '../../debug';
-import { MiniAppCard } from '../components/MiniAppCard';
 import { IN_APP_PAGES } from '../consts';
 
 export const LabPage = () => {
@@ -24,8 +23,6 @@ export const LabPage = () => {
     const placeInvite = usePlaceInviteExperiment();
     const chatInputLock = useChatInputLockExperiment();
     const { toast } = useToast();
-    const miniAppTab = runtime.settings.useConfigValue<boolean>('feature.miniApp.tab') === true;
-    const miniAppPages = IN_APP_PAGES.filter(page => page.surface === 'miniApp');
     const debugPages = IN_APP_PAGES.filter(page => page.surface === 'debug');
     const { isChallengeOpen, hasError, registerTap, submitCode, cancelChallenge } = useDebugUnlock(
         runtime.settings.get<string>('debug.entryCode')
@@ -96,19 +93,6 @@ export const LabPage = () => {
                         }
                     />
                 </MenuCard>
-
-                <MiniAppCard withLauncher={!miniAppTab}>
-                    {miniAppPages.map(page => (
-                        <ListRow
-                            key={page.id}
-                            title={t(page.titleKey)}
-                            wrapSubtitle
-                            subtitle={t(page.subtitleKey)}
-                            trailing={<IconChevronRight className="size-[18px] text-description" />}
-                            onClick={() => void openPage(page.appId)}
-                        />
-                    ))}
-                </MiniAppCard>
 
                 {isDebugMode && (
                     <MenuCard title={t('mypage.lab.developerTools')}>

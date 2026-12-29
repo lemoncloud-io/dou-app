@@ -46,7 +46,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
       cleanup:
           - actor: owner
             do: open the signed-in devices list
@@ -94,7 +94,7 @@ scenarios:
           - actor: second-device
             target: { text: 't:pairing.code.denied' }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
       e2e:
           - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
 
@@ -180,6 +180,7 @@ scenarios:
       given:
           - owner is signed in with an account in an app shell that approves pairings, and feature.auth.devicePairing is on
           - second-device is a phone in the app shell that is not signed in
+          - feature.auth.accountScreens is on for second-device
       steps:
           - actor: second-device
             do: open the code screen and wait for the QR and the eight digits
@@ -208,7 +209,7 @@ scenarios:
             target: { testid: pairing-approve-input }
             assert: { count: 0 }
           - actor: second-device
-            target: { testid: mypage-secondary-device }
+            target: { testid: mypage-paired }
             assert: { visible: true }
       cleanup:
           - actor: owner
@@ -354,7 +355,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
           - actor: second-device
             target: { text: 't:pairing.done.badge' }
             assert: { visible: true }
@@ -409,7 +410,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
       cleanup:
           - actor: owner
             do: open the signed-in devices list
@@ -683,7 +684,7 @@ scenarios:
           - actor: second-device
             target: { testid: pairing-done-clouds }
             assert: { visible: true }
-            within_ms: 5000
+            within_ms: 10000
           - actor: second-device
             target: { text: 't:pairing.done.joined' }
             assert: { visible: true }

@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { SubWebViewMenuAction, SubWebViewMiniApp } from '@chatic/bridge-messages';
 import { logger } from '@chatic/logger';
-import { runtime, type DomainMiniApp } from '@chatic/runtime-react';
-import { buildMiniAppLaunchParams, subWebViewTrustOf, type SubWebViewTrust } from '@chatic/mini-app-protocol';
+import { RELAY_CLOUD_ID, runtime, type DomainMiniApp } from '@chatic/runtime-react';
+import {
+    buildMiniAppLaunchParams,
+    type MiniAppLink,
+    subWebViewTrustOf,
+    type SubWebViewTrust,
+} from '@chatic/mini-app-protocol';
 
+import { DOU_MINI_APPS } from '../../../bridge/inAppPages';
 import { openSubWebView, type SubWebViewOpening } from '../../../bridge/subWebView';
-import { miniAppHubUrl } from '../../../bridge/subWebViewApps';
+import { miniAppHubUrl, resolveSubWebViewAppUrl } from '../../../bridge/subWebViewApps';
 import { useActiveCloudPlaces, useMyProfile } from '../../../hooks';
 import { deviceStore } from '../../../storage';
 import { isDevBuild } from '../../../utils/buildEnv';
@@ -35,6 +42,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const realName = (name: string): string | null => {
     const trimmed = name.trim();
     return trimmed && trimmed !== 'Unknown' && !UUID.test(trimmed) ? trimmed : null;
+};
+
+const douMiniAppUrl = (appId: string) => resolveSubWebViewAppUrl({ appId, query: '' }, isDevBuild() ? 'dev' : 'prod');
+
+const douMiniAppLinks = async (t: (key: string) => string): Promise<MiniAppLink[]> => {
+    const links = await Promise.all(
+        DOU_MINI_APPS.map(async ({ appId, titleKey }) => ({
+            id: appId,
+            name: t(titleKey),
+            url: await douMiniAppUrl(appId),
+        }))
+    );
+    return links.filter((link): link is MiniAppLink => link.url !== null);
 };
 
 const hostOf = (url: string): string => new URL(url).host;
@@ -70,10 +90,13 @@ export const useMiniAppOpener = ({
     onAddRequested,
     onMenuAction,
 }: Options) => {
+    const { t } = useTranslation();
+    const launchCloudId = cloudId ?? RELAY_CLOUD_ID;
+    const launchCloudName = cloudId ? cloudName : t('cloudSessionSheet.douHome');
     const { selectedSiteId } = runtime.session.useSessionSelection();
     const { places } = useActiveCloudPlaces();
     const place = places.find(candidate => candidate.id === selectedSiteId);
-    const uid = runtime.session.useUidInCloud(cloudId ?? '');
+    const uid = runtime.session.useUidInCloud(launchCloudId);
     const { userId: accountId } = runtime.session.useSessionIdentity();
     const placeNick = useMyProfile().profile?.nick;
     const profileName = realName(runtime.session.useRuntimeProfile().userName);
@@ -94,7 +117,7 @@ export const useMiniAppOpener = ({
 
     const answerMenu = useRef<(appCloudId: string, id: string, action: SubWebViewMenuAction) => void>(() => undefined);
     answerMenu.current = (appCloudId, id, action) => {
-        if (appCloudId === cloudId) onMenuAction?.(id, action);
+        if (appCloudId === launchCloudId) onMenuAction?.(id, action);
     };
 
     useEffect(
@@ -115,32 +138,45 @@ export const useMiniAppOpener = ({
 
     const launch = useCallback(
         async ({ id, url, miniApp }: Launch, trust: SubWebViewTrust) => {
-            if (!cloudId || opening.current) return;
+            if (opening.current) return;
             if (!uid) {
                 onOpenedRef.current?.('failed');
                 return;
             }
             opening.current = true;
-            const params = buildMiniAppLaunchParams(
-                {
-                    cloud: { id: cloudId, name: cloudName },
-                    place: place ? { id: place.id, name: place.name ?? '' } : null,
-                    user: { id: uid, placeNick, profileName },
-                    isOwner,
-                    miniApps: active.map(({ id, name, url: link }) => ({ id, name, url: link })),
-                },
-                trust
-            );
+            const forHub = trust === 'firstParty';
+            const placeName = place?.name ?? '';
             try {
+                const params = buildMiniAppLaunchParams(
+                    {
+                        cloud: { id: launchCloudId, name: launchCloudName },
+                        place: place && (placeName.trim() || !forHub) ? { id: place.id, name: placeName } : null,
+                        user: {
+                            id: uid,
+                            placeNick,
+                            profileName: profileName ?? (forHub ? t('miniApps.hub.guest') : null),
+                        },
+                        isOwner,
+                        miniApps: forHub
+                            ? [
+                                  ...(await douMiniAppLinks(t)),
+                                  ...active.map(({ id, name, url: link }) => ({ id, name, url: link })),
+                              ]
+                            : [],
+                    },
+                    trust
+                );
                 const opened: SubWebViewOpening = await openSubWebView({
                     url,
                     params,
                     ...(miniApp ? { miniApp } : {}),
                 });
                 openedHub.current =
-                    opened.via === 'subWebView' && trust === 'firstParty' ? { viewId: opened.viewId, cloudId } : null;
+                    opened.via === 'subWebView' && forHub ? { viewId: opened.viewId, cloudId: launchCloudId } : null;
                 openedApp.current =
-                    opened.via === 'subWebView' && id && miniApp ? { viewId: opened.viewId, cloudId, id } : null;
+                    opened.via === 'subWebView' && id && miniApp
+                        ? { viewId: opened.viewId, cloudId: launchCloudId, id }
+                        : null;
                 onOpenedRef.current?.(opened.via === 'subWebView' ? 'opened' : 'outside');
             } catch (error) {
                 logger.error('router.mini_app_open_failed', 'A mini app could not be opened', {
@@ -152,7 +188,7 @@ export const useMiniAppOpener = ({
                 opening.current = false;
             }
         },
-        [cloudId, uid, cloudName, place, placeNick, profileName, isOwner, active]
+        [launchCloudId, uid, launchCloudName, place, placeNick, profileName, isOwner, active, t]
     );
 
     const open = useCallback(
@@ -173,19 +209,37 @@ export const useMiniAppOpener = ({
         [launch, accountId, cloudId]
     );
 
+    const openDouMiniApp = useCallback(async (appId: string) => {
+        try {
+            const url = await douMiniAppUrl(appId);
+            if (!url) throw new Error(`No page for ${appId}`);
+            await openSubWebView({ url, appId });
+        } catch (error) {
+            logger.error('router.mini_app_open_failed', 'A mini app could not be opened', {
+                error,
+                data: { trust: 'reviewed' },
+            });
+            onOpenedRef.current?.('failed');
+        }
+    }, []);
+
     const onAddRequestedRef = useRef(onAddRequested);
     onAddRequestedRef.current = onAddRequested;
     useEffect(() => {
         answerHub.current = (hubCloudId, request) => {
-            if (!request || hubCloudId !== cloudId) return;
+            if (!request || hubCloudId !== launchCloudId) return;
             if (request.kind === 'linkSettings') {
                 if (isOwner) onAddRequestedRef.current?.();
+                return;
+            }
+            if (DOU_MINI_APPS.some(page => page.appId === request.id)) {
+                void openDouMiniApp(request.id);
                 return;
             }
             const app = active.find(candidate => candidate.id === request.id);
             if (app) open(app);
         };
-    }, [cloudId, isOwner, active, open]);
+    }, [launchCloudId, isOwner, active, open, openDouMiniApp]);
 
     const answerConsent = useCallback(
         (agreed: boolean) => {
@@ -201,6 +255,7 @@ export const useMiniAppOpener = ({
     return {
         openHub: () => open(null),
         open,
+        openDouMiniApp,
         pendingConsent,
         answerConsent,
     };

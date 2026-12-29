@@ -108,9 +108,25 @@ smaller one is closed by the room's own fetch of its newest page when that fetch
 
 The targets are the selected cloud's, registered with `{ cid }` and gated on that cloud's own slot.
 The plan baseline (`runtime.sync.updateSyncSnapshot`) is sent from the same reading, and only while
-the selection is still the cloud the reading was taken in: a switch landing between the read and its
+the selection is still the cloud, and the account, the reading was taken in: a switch landing between the read and its
 answer would otherwise hand one cloud's `lastNo` to the next cloud's plan. Such a reading is dropped
 and the rooms are read again under the next cloud.
+
+The baseline is the plan's whole snapshot, `{ id, lastNo, minNo: 0, messages: [] }`, not only the cursor.
+With `messages` missing the plan throws on the room's next message, on an edit or delete below the cursor and
+on a short gap, and nothing reports it. The change then arrives only with the read that follows the room's head
+moving: later, at the cost of extra `channel.get` and `chat.feed` calls, and not at all when an edit or delete
+comes from a server that writes no revision notice. `updateSyncSnapshot` takes nothing less for a chat target:
+a baseline that misses a field does not compile.
+
+The baseline is sent a second time when the room's catch-up is done, under the same cloud and account the walk
+started with. `lastNo` is then the head the walk was started for, or the newest message its first page held when
+that is higher. This covers the rooms the cache held nothing of, which get no baseline from the reading. Without
+it the plan still stands where the cache stood before the walk: the room's next push looks like a gap and costs a
+`channel.get` and at least one `chat.feed`, and an edit more than 50 numbers below the head is dropped. A walk
+that fails, or that outlives its cloud or account, sends nothing. A push the plan took during the walk is safe:
+the plan never moves its cursor back
+([the baseline rules](../../../../../libs/core/sync/README.md#updatelocalsnapshot-is-the-bridge-and-it-is-domain-agnostic)).
 
 ## Ordering — the same time the row prints
 

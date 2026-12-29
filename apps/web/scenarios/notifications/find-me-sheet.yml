@@ -210,6 +210,7 @@ scenarios:
       type: happy
       priority: P1
       status: ready
+      note: The mark as read button of the action bar stands for selection mode, because the select button's name is also part of the select all button shown while selecting.
       actors: [owner, member]
       seed: chatting
       given:
@@ -281,6 +282,9 @@ scenarios:
           - actor: owner
             target: { role: button, name: 't:notifications.inbox.select' }
             assert: { visible: true }
+          - actor: owner
+            target: { role: button, name: 't:notifications.inbox.markReadNone' }
+            assert: { count: 0 }
 
     - id: web.notifications.find-me-sheet.nothing-looking-for-me
       title: When no notification is left the sheet shows the empty text

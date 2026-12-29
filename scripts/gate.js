@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { spawn, spawnSync, execFileSync } = require('child_process');
 
 const { acquire, holders } = require('./heavy-slot');
+const { CHECKS, BASELINE_DIRECTION, RATCHETS } = require('./gate-checks');
 
 const ROOT = path.resolve(__dirname, '..');
 const VERIFY_WORKFLOW = path.join(ROOT, '.github/workflows/verify.yml');
@@ -15,7 +16,9 @@ const DEFAULT_BASE = 'origin/develop';
 
 const USAGE = `Usage:
   yarn gate [--base <ref>] [--all] [--only checks,ratchets,lint,typecheck,test]
+  yarn gate --touched [--base <ref>] [--only ...]   # lint and test only the projects that hold a changed file, typecheck them and their dependents
   node scripts/gate.js scope --base <sha>     # prints the nx scope CI uses
+  node scripts/gate.js ci --only checks|ratchets    # CI's checks job: every check, then the failed names in the job summary; ratchets read JUDGE and BASE
   node scripts/gate.js passed [--base <ref>]  # exits 0 when a full gate already passed on this exact code`;
 
 const STEP_GROUPS = ['checks', 'ratchets', 'lint', 'typecheck', 'test'];
@@ -29,20 +32,14 @@ const EXIT_TIMED_OUT = 124;
 const KILL_GRACE_MS = 10_000;
 const PASS_DAYS = 14;
 
-const LOWERED_KINDS = {
-    source: 'source',
-    testTypecheck: 'test-typecheck',
-    boundaryDisable: 'boundary-disable',
-    platformApi: 'platform-api',
-    webDesktopDuplication: 'web-desktop-duplication',
-    runtimeModuleState: 'runtime-module-state',
-};
-const LOWERED_BASELINES = Object.values(LOWERED_KINDS).map(name => `scripts/ratchet/${name}-ratchet-baseline.json`);
+const LOWERED_BASELINES = RATCHETS.filter(({ lowers }) => lowers).map(
+    ({ lowers }) => `scripts/ratchet/${lowers}-ratchet-baseline.json`
+);
 
 const parseArgs = argv => {
-    const options = { command: 'run', base: null, all: false, only: STEP_GROUPS };
+    const options = { command: 'run', base: null, all: false, touched: false, only: STEP_GROUPS };
     const rest = [...argv];
-    if (['scope', 'passed'].includes(rest[0])) options.command = rest.shift();
+    if (['scope', 'passed', 'ci'].includes(rest[0])) options.command = rest.shift();
     const value = i => {
         if (!rest[i + 1] || rest[i + 1].startsWith('--')) throw new Error(`${rest[i]} needs a value\n${USAGE}`);
         return rest[i + 1];
@@ -50,11 +47,18 @@ const parseArgs = argv => {
     for (let i = 0; i < rest.length; i++) {
         if (rest[i] === '--base') options.base = value(i++);
         else if (rest[i] === '--all') options.all = true;
+        else if (rest[i] === '--touched') options.touched = true;
         else if (rest[i] === '--only') options.only = value(i++).split(',').filter(Boolean);
         else throw new Error(`unknown argument ${rest[i]}\n${USAGE}`);
     }
     for (const group of options.only)
         if (!STEP_GROUPS.includes(group)) throw new Error(`unknown step ${group}\n${USAGE}`);
+    if (options.touched && options.all) throw new Error(`--touched and --all cannot be used together\n${USAGE}`);
+    if (options.touched && options.command !== 'run') throw new Error(`--touched is for a gate run only\n${USAGE}`);
+    if (options.command === 'ci' && (options.base || options.all))
+        throw new Error(`ci takes its base from BASE, not from --base or --all\n${USAGE}`);
+    if (options.command === 'ci' && !['checks', 'ratchets'].includes(options.only.join()))
+        throw new Error(`ci runs one group, --only checks or --only ratchets\n${USAGE}`);
     return options;
 };
 
@@ -64,6 +68,24 @@ const decideScope = ({ base, changed, head }) => {
     if (!base) return ['run-many'];
     if (changed.some(file => OUTSIDE_PROJECTS.test(file))) return ['run-many'];
     return ['affected', `--base=${base}`, ...(head ? [`--head=${head}`] : [])];
+};
+
+const touchedProjects = (changed, graph) => {
+    const roots = Object.entries(graph.projects).sort(([, a], [, b]) => b.length - a.length);
+    const touched = new Set();
+    const outside = [];
+    for (const file of changed) {
+        const owner = roots.find(([, root]) => file.startsWith(`${root}/`));
+        if (owner) touched.add(owner[0]);
+        else outside.push(file);
+    }
+    const withDependents = new Set(touched);
+    for (const name of withDependents) {
+        for (const [source, edges] of Object.entries(graph.edges)) {
+            if (edges.includes(name)) withDependents.add(source);
+        }
+    }
+    return { touched: [...touched].sort(), withDependents: [...withDependents].sort(), outside };
 };
 
 const typecheckExclusions = (workflow = fs.readFileSync(VERIFY_WORKFLOW, 'utf8')) => {
@@ -304,39 +326,24 @@ const recordPass = (key, dir = passDir(), now = Date.now()) => {
 const hasPass = (key, dir = passDir()) =>
     orNull(() => JSON.parse(fs.readFileSync(path.join(dir, `${key}.json`), 'utf8')).key) === key;
 
-const buildSteps = ({ scope, base, only }) => {
-    const nx = ['npx', 'nx', ...scope, '--skip-sync'];
+const buildSteps = ({ scope, typecheckScope = scope, base, only }) => {
+    const nx = selected => ['npx', 'nx', ...selected, '--skip-sync'];
     const steps = [
-        { group: 'checks', name: 'doc links', cmd: ['node', 'scripts/check-doc-links.js'] },
-        { group: 'checks', name: 'doc language', cmd: ['node', 'scripts/check-doc-korean.js'] },
-        { group: 'checks', name: 'code comment language', cmd: ['node', 'scripts/check-code-korean.js'] },
-        { group: 'checks', name: 'internal paths', cmd: ['node', 'scripts/check-internal-paths.js'] },
-        { group: 'checks', name: 'instruction size', cmd: ['node', 'scripts/check-instructions-size.js'] },
-        { group: 'checks', name: 'env files', cmd: ['node', 'scripts/check-env.js'] },
-        {
+        ...CHECKS.map(({ name, cmd, capWorkers }) => ({
             group: 'checks',
-            name: 'script tests',
-            cmd: ['npx', 'jest', '--config', 'scripts/jest.config.js', '--no-watchman', MAX_WORKERS],
-        },
+            name,
+            cmd: capWorkers ? [...cmd, MAX_WORKERS] : cmd,
+        })),
         ...(base
             ? [
                   {
                       group: 'ratchets',
-                      name: 'baselines only go down',
+                      name: BASELINE_DIRECTION,
                       cmd: ['node', 'scripts/ratchet.js', 'verify-baseline', '--base', base],
                   },
               ]
             : []),
-        ...[
-            ['source', 'comments · escape hatches · useEffect'],
-            ['knip', 'unused code (knip)'],
-            ['jscpd', 'copy-paste (jscpd)'],
-            ['testTypecheck', 'test files outside every typecheck'],
-            ['boundaryDisable', 'module boundary eslint-disable lines'],
-            ['platformApi', 'platform API calls in app feature code'],
-            ['webDesktopDuplication', 'web ↔ desktop-web copy-paste (jscpd)'],
-            ['runtimeModuleState', 'module-level let in runtime core'],
-        ].map(([kind, name]) => ({
+        ...RATCHETS.map(({ kind, name, lowers }) => ({
             group: 'ratchets',
             name,
             cmd: [
@@ -345,19 +352,76 @@ const buildSteps = ({ scope, base, only }) => {
                 'check',
                 '--only',
                 kind,
-                ...(LOWERED_KINDS[kind] ? ['--lower'] : []),
+                ...(lowers ? ['--lower'] : []),
                 ...(base ? ['--reference', base] : []),
             ],
         })),
-        { group: 'lint', name: 'lint', cmd: [...nx, '-t', 'lint'] },
+        { group: 'lint', name: 'lint', cmd: [...nx(scope), '-t', 'lint'] },
         {
             group: 'typecheck',
             name: 'typecheck (tsc -b)',
-            cmd: [...nx, '-t', 'typecheck', `--exclude=${typecheckExclusions()}`],
+            cmd: [...nx(typecheckScope), '-t', 'typecheck', `--exclude=${typecheckExclusions()}`],
         },
-        { group: 'test', name: 'test', cmd: [...nx, '-t', 'test', MAX_WORKERS] },
+        { group: 'test', name: 'test', cmd: [...nx(scope), '-t', 'test', MAX_WORKERS] },
     ];
     return steps.filter(step => only.includes(step.group));
+};
+
+const ciSteps = ({ group, judge, base, say = console.log }) => {
+    if (group === 'checks') return CHECKS;
+    if (!judge) throw new Error('gate ci: JUDGE must name the checkout whose ratchet scripts judge this tree');
+    const known = JSON.parse(fs.readFileSync(path.join(judge, 'scripts/ratchet/modes.json'), 'utf8'));
+    const unlisted = Object.keys(known).filter(kind => !RATCHETS.some(ratchet => ratchet.kind === kind));
+    return [...RATCHETS, ...unlisted.map(kind => ({ kind, name: kind }))].map(({ kind, name }) => {
+        if (!(kind in known)) {
+            say(`::notice title=ratchet::the judge commit has no ${kind} ratchet yet; this tree judges itself`);
+        }
+        const script = path.join(kind in known ? judge : ROOT, 'scripts/ratchet.js');
+        return { name, cmd: ['node', script, 'check', '--only', kind, ...(base ? ['--reference', base] : [])] };
+    });
+};
+
+const ciSummary = (group, results) => {
+    const failed = results.filter(result => !result.ok).map(result => result.name);
+    return [
+        `### ${group}: ${failed.length ? `${failed.length} of ${results.length} failed — ${failed.join(', ')}` : `all ${results.length} passed`}`,
+        '',
+        '| Check | Result | Seconds |',
+        '| --- | --- | --- |',
+        ...results.map(({ name, ok, seconds }) => `| ${name} | ${ok ? '✓' : '✗ failed'} | ${seconds.toFixed(1)} |`),
+        '',
+    ].join('\n');
+};
+
+const runCi = (options, env = process.env) => {
+    const [group] = options.only;
+    const summarize = text => {
+        console.log(`\n${text}`);
+        if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${text}\n`);
+    };
+    let steps;
+    try {
+        steps = ciSteps({ group, judge: env.JUDGE, base: env.BASE });
+    } catch (error) {
+        summarize(`### ${group}: could not run — ${error.message}`);
+        return 2;
+    }
+    const results = steps.map(({ name, cmd }) => {
+        console.log(`::group::${name}`);
+        const started = Date.now();
+        const { status, error } = spawnSync(cmd[0], cmd.slice(1), {
+            cwd: ROOT,
+            env: group === 'ratchets' ? { ...env, RATCHET_ROOT: ROOT } : env,
+            stdio: 'inherit',
+        });
+        if (error) console.log(`could not run: ${error.message}`);
+        console.log('::endgroup::');
+        const ok = status === 0;
+        console.log(ok ? `✓ ${name}` : `::error title=${name}::${name} failed`);
+        return { name, ok, seconds: (Date.now() - started) / 1000 };
+    });
+    summarize(ciSummary(group, results));
+    return results.every(result => result.ok) ? 0 : 1;
 };
 
 const signalGroup = (pid, signal) => {
@@ -491,7 +555,19 @@ const tail = (file, lines = 40) => fs.readFileSync(file, 'utf8').trimEnd().split
 
 const planRun = options => {
     const base = options.all ? null : resolveBase(options.base || DEFAULT_BASE);
-    return { base, scope: decideScope({ base, changed: base ? changedSince(base, { worktree: true }) : [] }) };
+    const changed = base ? changedSince(base, { worktree: true }) : [];
+    if (!options.touched) return { base, scope: decideScope({ base, changed }) };
+    const { projectGraph } = require('./hand-kept-lists');
+    const { touched, withDependents, outside } = touchedProjects(changed, projectGraph());
+    if (!touched.length) throw new Error('gate: no project holds a changed file, so --touched has nothing to check');
+    console.log(`gate: lint and test in ${touched.length} project(s): ${touched.join(', ')}`);
+    console.log(`gate: typecheck in ${withDependents.length} project(s): ${withDependents.join(', ')}`);
+    if (outside.length) console.log(`gate: in no project, so checked by no nx step: ${outside.join(', ')}`);
+    return {
+        base,
+        scope: ['run-many', `--projects=${touched.join(',')}`],
+        typecheckScope: ['run-many', `--projects=${withDependents.join(',')}`],
+    };
 };
 
 const rememberPass = ({ before, settled, base, scope }) => {
@@ -511,10 +587,10 @@ const rememberPass = ({ before, settled, base, scope }) => {
 const run = async (options, env = process.env) => {
     const { runMin } = limits(env);
     const deadline = runMin === null ? null : Date.now() + runMin * 60000;
-    const complete = STEP_GROUPS.every(group => options.only.includes(group));
+    const complete = !options.touched && STEP_GROUPS.every(group => options.only.includes(group));
     const before = complete ? orNull(snapshot) : null;
-    const { base, scope } = planRun(options);
-    const steps = buildSteps({ scope, base, only: options.only });
+    const { base, scope, typecheckScope } = planRun(options);
+    const steps = buildSteps({ scope, typecheckScope, base, only: options.only });
     const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dou-gate-'));
     const cleanBaselines = LOWERED_BASELINES.filter(untouched);
     const readBaselines = () => Object.fromEntries(LOWERED_BASELINES.map(file => [file, readText(file)]));
@@ -576,6 +652,7 @@ const scope = options => {
 const main = async () => {
     const options = parseArgs(process.argv.slice(2));
     if (options.command === 'scope') return scope(options);
+    if (options.command === 'ci') return runCi(options);
     useRepositoryNode({ say: options.command === 'run' ? console.error : () => undefined });
     if (options.command === 'passed') return passed(options);
     return withGateSlot(() => run(options), { command: ['yarn gate', ...process.argv.slice(2)].join(' ') });
@@ -596,8 +673,10 @@ if (require.main === module) {
 module.exports = {
     parseArgs,
     decideScope,
+    touchedProjects,
     typecheckExclusions,
     buildSteps,
+    ciSteps,
     childEnv,
     limits,
     slotDir,

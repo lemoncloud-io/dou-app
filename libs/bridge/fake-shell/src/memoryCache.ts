@@ -1,4 +1,9 @@
-import type { CacheType, OnSaveAllCacheDataPayload, OnSaveCacheDataPayload } from '@chatic/bridge-messages';
+import type {
+    CacheType,
+    LastChatItem,
+    OnSaveAllCacheDataPayload,
+    OnSaveCacheDataPayload,
+} from '@chatic/bridge-messages';
 
 import type { ShellHandlerTable } from './handlerTable';
 
@@ -38,6 +43,20 @@ export const FAKE_SHELL_CACHE_TYPES: CacheType[] = [
     'meta',
     'invite',
 ];
+
+const isActivityRow = (row: Row): boolean =>
+    row['stereo'] !== 'system' && row['subType'] !== 'reaction' && !row['isFailed'];
+
+const newestRow = (rows: Row[], accepts: (row: Row) => boolean): Row | null => {
+    const accepted = rows.filter(accepts);
+    const newestBy = (field: string, from: Row[]) =>
+        from.reduce<Row | null>(
+            (best, row) => (!best || Number(row[field] ?? 0) >= Number(best[field] ?? 0) ? row : best),
+            null
+        );
+    const pending = accepted.filter(row => !row['chatNo']);
+    return newestBy('createdAt', pending) ?? newestBy('chatNo', accepted);
+};
 
 export class MemoryCache {
     private readonly tables = new Map<string, Map<string, Row>>();
@@ -99,6 +118,17 @@ export class MemoryCache {
         return typeof limit === 'number' ? rows.slice(0, limit) : rows;
     }
 
+    private lastPerChannel(channelIds: string[], cid: string, uid: string): LastChatItem[] {
+        const byChannel = new Map<string, Row[]>([...new Set(channelIds.filter(Boolean))].map(id => [id, []]));
+        for (const row of this.table('chat', cid, uid).values()) byChannel.get(String(row['channelId']))?.push(row);
+        return [...byChannel].map(([channelId, rows]) => ({
+            channelId,
+            lastNo: rows.reduce((max, row) => Math.max(max, Number(row['chatNo'] ?? 0)), 0),
+            item: newestRow(rows, row => !row['parentId'] && isActivityRow(row)) as LastChatItem['item'],
+            activityItem: newestRow(rows, isActivityRow) as LastChatItem['activityItem'],
+        }));
+    }
+
     private search(keyword: string, cid?: string, uid?: string): Row[] {
         const needle = keyword.toLowerCase();
         const domains: Array<[CacheType, string]> = [
@@ -135,6 +165,10 @@ export class MemoryCache {
                 const items = data.ids.flatMap(id => (table.has(id) ? [table.get(id) as Row] : []));
                 return { ...data, items: items as never };
             },
+            FetchLastChatsData: data => ({
+                ...data,
+                items: this.lastPerChannel(data.channelIds, data.cid, data.uid),
+            }),
             FetchAllCacheData: data => ({
                 ...data,
                 items: this.query(data.type, data.cid, data.uid, data.query as Record<string, unknown>) as never,

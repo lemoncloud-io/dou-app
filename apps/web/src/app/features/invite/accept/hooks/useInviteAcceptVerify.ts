@@ -70,6 +70,7 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
     const [otp, setOtp] = useState('');
     const [expiredAt, setExpiredAt] = useState<number | undefined>(undefined);
     const [resendCount, setResendCount] = useState(0);
+    const otpEditedSinceResendRef = useRef(false);
     const [limit, setLimit] = useState<'resend' | 'extend' | null>(null);
     const [busy, setBusy] = useState<'idle' | 'sending' | 'verifying'>('idle');
     const [failedDuringVerify, setFailedDuringVerify] = useState(false);
@@ -183,9 +184,10 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
             return;
         }
         setFailedDuringVerify(true);
+        otpEditedSinceResendRef.current = false;
         const next = await run(() => flow.resendCode(), 'sending');
         if (!next.failure) {
-            setOtp('');
+            if (!otpEditedSinceResendRef.current) setOtp('');
             setResendCount(count => count + 1);
         }
     };
@@ -250,6 +252,7 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
             onRequestCode: () => void handleSend(),
             otp,
             onOtpChange: value => {
+                otpEditedSinceResendRef.current = true;
                 setOtp(value.replace(/\D/g, '').slice(0, VERIFICATION_CODE_LENGTH));
                 if (state.failure && runtime.session.isOtpFailure(state.failure)) {
                     setState(current => ({ ...current, failure: undefined }));

@@ -62,8 +62,8 @@ const answer = async (rows: DomainLastChat[]) => {
 beforeEach(() => {
     jest.clearAllMocks();
     subscriptions = [];
-    newestFeed.mockResolvedValue({ fetchedCount: 0, cursorNo: 0 });
-    olderRefreshList.mockResolvedValue({ fetchedCount: 0, cursorNo: 0 });
+    newestFeed.mockResolvedValue({ fetchedCount: 0, latestNo: 0, cursorNo: 0 });
+    olderRefreshList.mockResolvedValue({ fetchedCount: 0, latestNo: 0, cursorNo: 0 });
     registerChat.mockReturnValue(jest.fn());
     (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({ chat: { observeLastList } });
     const refreshList = (query: { cursorNo?: number }, options?: unknown) =>
@@ -146,7 +146,7 @@ describe('useChatSyncRegistration', () => {
         expect(updateSyncSnapshot).toHaveBeenCalledTimes(1);
         expect(updateSyncSnapshot).toHaveBeenCalledWith(
             { type: 'chat', id: 'c1' },
-            { id: 'c1', lastNo: 12 },
+            { id: 'c1', lastNo: 12, minNo: 0, messages: [] },
             { cid: 'cloud-a' }
         );
     });
@@ -193,6 +193,81 @@ describe('useChatSyncRegistration', () => {
 
         expect(subscriptions[1].ids).toEqual(['c1']);
         expect(newestFeed).toHaveBeenCalledWith({ channelId: 'c1', limit: 30 });
+    });
+
+    describe('the baseline after a catch-up', () => {
+        const baselines = () => updateSyncSnapshot.mock.calls.map(([, snapshot]) => snapshot);
+        const holdNewest = () => {
+            let answerNewest: (page: object) => void = () => undefined;
+            newestFeed.mockImplementationOnce(() => new Promise(resolve => (answerNewest = resolve)));
+            return async (page: object) => {
+                await act(async () => answerNewest(page));
+                await settle();
+            };
+        };
+
+        it('moves to the head once the walk is done, not before', async () => {
+            const answerNewest = holdNewest();
+            renderHook(() => useChatSyncRegistration([channel('c1', 7)]));
+            await answer([row('c1', 4)]);
+            expect(baselines()).toEqual([{ id: 'c1', lastNo: 4, minNo: 0, messages: [] }]);
+
+            await answerNewest({ fetchedCount: 7, latestNo: 7, cursorNo: 0 });
+
+            expect(updateSyncSnapshot).toHaveBeenCalledTimes(2);
+            expect(updateSyncSnapshot).toHaveBeenLastCalledWith(
+                { type: 'chat', id: 'c1' },
+                { id: 'c1', lastNo: 7, minNo: 0, messages: [] },
+                { cid: 'cloud-a' }
+            );
+        });
+
+        it('moves past the head to a message the newest page already held', async () => {
+            newestFeed.mockResolvedValue({ fetchedCount: 9, latestNo: 9, cursorNo: 0 });
+            renderHook(() => useChatSyncRegistration([channel('c1', 7)]));
+            await answer([row('c1', 4)]);
+
+            expect(baselines().at(-1)).toMatchObject({ lastNo: 9 });
+        });
+
+        it('is sent for a room the cache held nothing of', async () => {
+            newestFeed.mockResolvedValue({ fetchedCount: 3, latestNo: 3, cursorNo: 0 });
+            renderHook(() => useChatSyncRegistration([channel('c1', 3)]));
+            await answer([]);
+
+            expect(baselines()).toEqual([{ id: 'c1', lastNo: 3, minNo: 0, messages: [] }]);
+        });
+
+        it('stays put when the walk fails', async () => {
+            newestFeed.mockRejectedValue(new Error('timeout'));
+            renderHook(() => useChatSyncRegistration([channel('c1', 7)]));
+            await answer([row('c1', 4)]);
+
+            expect(baselines()).toEqual([{ id: 'c1', lastNo: 4, minNo: 0, messages: [] }]);
+        });
+
+        it('is dropped when the selected cloud moved during the walk', async () => {
+            const answerNewest = holdNewest();
+            renderHook(() => useChatSyncRegistration([channel('c1', 7)]));
+            await answer([row('c1', 4)]);
+
+            select('cloud-b');
+            await answerNewest({ fetchedCount: 7, latestNo: 7, cursorNo: 0 });
+
+            expect(updateSyncSnapshot).toHaveBeenCalledTimes(1);
+        });
+
+        it('is dropped when the account in the cloud changed during the walk', async () => {
+            const answerNewest = holdNewest();
+            const { rerender } = renderHook(() => useChatSyncRegistration([channel('c1', 7)]));
+            await answer([row('c1', 4)]);
+
+            (runtime.session.useUidInCloud as jest.Mock).mockReturnValue('someone-else');
+            rerender();
+            await answerNewest({ fetchedCount: 7, latestNo: 7, cursorNo: 0 });
+
+            expect(updateSyncSnapshot).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('walks one head once', async () => {
@@ -276,6 +351,21 @@ describe('useChatSyncRegistration', () => {
         expect(observeLastList).toHaveBeenCalledTimes(2);
     });
 
+    it('drops a reading the account changed under, and reads again for the next account', async () => {
+        const { rerender } = renderHook(() => useChatSyncRegistration([channel('c1', 5)]));
+
+        (runtime.session.useUidInCloud as jest.Mock).mockReturnValue('someone-else');
+        rerender();
+        subscriptions[0].emit([row('c1', 5)]);
+        await settle();
+        expect(updateSyncSnapshot).not.toHaveBeenCalled();
+
+        await answer([row('c1', 2)]);
+
+        expect(updateSyncSnapshot.mock.calls[0][1]).toMatchObject({ lastNo: 2 });
+        expect(newestFeed).toHaveBeenCalledTimes(1);
+    });
+
     it('drops a reading that answers after the selection moved, and reads again in the next cloud', async () => {
         const { rerender } = renderHook(({ channels }) => useChatSyncRegistration(channels), {
             initialProps: { channels: [channel('a1', 5)] },
@@ -291,7 +381,7 @@ describe('useChatSyncRegistration', () => {
 
         expect(updateSyncSnapshot).toHaveBeenCalledWith(
             { type: 'chat', id: 'b1' },
-            { id: 'b1', lastNo: 1 },
+            { id: 'b1', lastNo: 1, minNo: 0, messages: [] },
             { cid: 'cloud-b' }
         );
         expect(newestFeed).toHaveBeenCalledWith({ channelId: 'b1', limit: 30 });

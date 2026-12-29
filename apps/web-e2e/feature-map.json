@@ -36,6 +36,7 @@
             "cloud-list-kinds.spec.ts",
             "cloud-switch.spec.ts",
             "home-banner-motion.spec.ts",
+            "home-row-edit-delete.spec.ts",
             "home-swipe-actions.spec.ts",
             "home-thread-reply.spec.ts",
             "overlay-exit-before-transition.spec.ts",
@@ -57,7 +58,7 @@
             "invite-accept-cases.spec.ts",
             "relay-invite-entry.spec.ts"
         ],
-        "miniapps": ["mini-app-register.spec.ts", "mini-app-run-menu.spec.ts"],
+        "miniapps": ["mini-app-home.spec.ts", "mini-app-register.spec.ts", "mini-app-run-menu.spec.ts"],
         "mypage": [
             "account-screens.spec.ts",
             "account-sign-in-method.spec.ts",
@@ -69,6 +70,7 @@
             "login-entry.spec.ts",
             "oauth-login.spec.ts",
             "policy-pages.spec.ts",
+            "settings-scroll.spec.ts",
             "visual/screens.spec.ts"
         ],
         "notifications": [],

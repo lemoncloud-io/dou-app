@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { IconPlus } from '@chatic/design-system-assets/icons';
 import { cn } from '@chatic/design-system-primitives';
 
 import { SLIDE_TIMING, useSlidePresence } from '../overlay/slidePresence';
@@ -20,6 +21,8 @@ export interface RecentPhotoStripProps {
     max?: number;
     photoLabel?: (position: number) => string;
     videoLabel?: (position: number) => string;
+    onAdd?: () => void;
+    addLabel?: string;
     className?: string;
 }
 
@@ -43,6 +46,8 @@ export const RecentPhotoStrip = ({
     max = Number.POSITIVE_INFINITY,
     photoLabel = position => `Recent photo ${position}`,
     videoLabel = photoLabel,
+    onAdd,
+    addLabel = 'Add photos',
     className,
 }: RecentPhotoStripProps) => {
     const skeletons = loading ? Math.max(0, placeholderCount - photos.length) : 0;
@@ -153,6 +158,16 @@ export const RecentPhotoStrip = ({
                                 className="size-[90px] shrink-0 rounded-[12px] bg-muted motion-safe:animate-pulse"
                             />
                         ))}
+                        {onAdd && !waiting && (
+                            <button
+                                type="button"
+                                onClick={onAdd}
+                                className="flex size-[90px] shrink-0 flex-col items-center justify-center gap-1 rounded-[12px] bg-muted px-2 text-description"
+                            >
+                                <IconPlus className="size-6" aria-hidden />
+                                <span className="text-[13px] font-medium leading-[1.4]">{addLabel}</span>
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

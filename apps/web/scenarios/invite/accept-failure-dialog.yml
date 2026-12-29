@@ -163,7 +163,7 @@ scenarios:
             target: { role: button, name: 't:inviteAcceptVerify.verifyAgain' }
       expect:
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { visible: true }
             within_ms: 5000
           - actor: invitee
@@ -477,7 +477,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 15000
           - actor: invitee
-            target: { text: 't:inviteAcceptVerify.title' }
+            target: { role: dialog, name: 't:inviteAcceptVerify.title' }
             assert: { visible: true }
           - actor: invitee
             target: { text: 't:inviteAcceptVerify.dialog.generic.title' }

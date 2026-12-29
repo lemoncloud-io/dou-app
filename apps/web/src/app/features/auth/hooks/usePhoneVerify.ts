@@ -97,6 +97,8 @@ export const usePhoneVerify = ({
     const [otpError, setOtpError] = useState('');
     const [expiredAt, setExpiredAt] = useState<number | undefined>(undefined);
     const [resendCount, setResendCount] = useState(0);
+    const [resendPending, setResendPending] = useState(false);
+    const otpEditedSinceResendRef = useRef(false);
     const [limit, setLimit] = useState<PhoneVerifyLimit | null>(null);
     const [loadingState, setLoadingState] = useState<LoadingState>('idle');
     const [awaitingSwitch, setAwaitingSwitch] = useState(false);
@@ -192,6 +194,8 @@ export const usePhoneVerify = ({
             return;
         }
         if (!sentWith) return;
+        otpEditedSinceResendRef.current = false;
+        setResendPending(true);
         setLoadingState('resending');
         try {
             const result = await send(sentWith.phone, {
@@ -202,9 +206,11 @@ export const usePhoneVerify = ({
                 ...devSwitches(),
             });
             setExpiredAt(result.expiredAt);
-            setOtp('');
-            setOtpError('');
-            submittedOtpRef.current = null;
+            if (!otpEditedSinceResendRef.current) {
+                setOtp('');
+                setOtpError('');
+                submittedOtpRef.current = null;
+            }
             setResendCount(count => count + 1);
             toast({ title: t('phoneVerify.resent'), description: t('phoneVerify.resendKeepsCounter') });
         } catch (error) {
@@ -216,7 +222,8 @@ export const usePhoneVerify = ({
                 toast({ title: t('phoneVerify.resendFailed'), variant: 'destructive' });
             }
         } finally {
-            setLoadingState('idle');
+            setResendPending(false);
+            setLoadingState(current => (current === 'resending' ? 'idle' : current));
         }
     };
 
@@ -327,6 +334,7 @@ export const usePhoneVerify = ({
     }, []);
 
     const handleOtpChange = (value: string) => {
+        otpEditedSinceResendRef.current = true;
         setOtp(value.replace(/\D/g, '').slice(0, VERIFICATION_CODE_LENGTH));
         setOtpError('');
         setLinkVerified(false);
@@ -338,7 +346,7 @@ export const usePhoneVerify = ({
         if (isExpired || awaitingSwitch || submittedOtpRef.current === otp) return;
         submittedOtpRef.current = otp;
         void (mode === 'link' ? handleVerifyStep() : handleConfirm());
-    }, [otp]);
+    }, [otp, isExpired]);
 
     const handleDevBypass = async () => {
         if (!isDevBuild() || !sentWith || isBusy) return;
@@ -369,7 +377,7 @@ export const usePhoneVerify = ({
             codeError: otpError || (isExpired ? t('phoneVerify.codeExpired') : ''),
             codeDescription: resendCount > 0 ? t('phoneVerify.resendKeepsCounter') : t('phoneVerify.digitsOnly'),
             countdown,
-            isBusy,
+            isBusy: isBusy || resendPending,
             onResend: origin => void handleResend(origin),
             limit,
             onDismissLimit: () => setLimit(null),

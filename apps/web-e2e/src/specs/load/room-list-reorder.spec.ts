@@ -1,7 +1,10 @@
 import { LOAD_HOUR_MS, loadRoomTitle, pushRoomMessage, staggeredRooms } from '../../fixtures/load';
 import { roomsSocket } from '../../fixtures/rooms';
 import { roomRow } from '../../support/app';
+import { LOAD_TRACE } from '../../support/load';
 import { expect, test } from '../../support/test';
+
+test.use({ trace: LOAD_TRACE });
 
 const ROOMS = 300;
 const MESSAGES = 50;
@@ -60,6 +63,7 @@ test(
             Object.assign((window as unknown as { __frameStats: object }).__frameStats, { on: true })
         );
 
+        const feedsBefore = backend.sent('chat.feed').length;
         const started = Date.now();
         const lastAt = rooms[ROOMS - 1].chats[2].createdAt + LOAD_HOUR_MS;
         let lastText = '';
@@ -79,6 +83,7 @@ test(
             return { ...s };
         });
 
+        evidence.metric('chat.feed reads for the burst', backend.sent('chat.feed').length - feedsBefore, 'count');
         evidence.metric('first push → last message on screen', Date.now() - started, 'ms');
         evidence.metric(
             'long tasks during the burst',

@@ -68,7 +68,8 @@ flowchart LR
   of the invited number (in bold) are left-aligned; then the number field (filled from the account when
   signed in), the code field with its timer, Resend, and a green Confirm at the bottom. It has no line
   offering sign-in. The code is still sent with the field's own button, since the fields are shared with
-  sign-in. Closing or reloading the app after the code and before the accept starts again
+  sign-in. A code typed while a resend is unanswered is kept, as in
+  [phone verification](../auth/phone-verification.md#resend-extend-and-the-cap). Closing or reloading the app after the code and before the accept starts again
   at invite confirm with a new code: the accept token is never stored.
 - **Errors** are a centred dialog with one cause line and one action, as the lib's failure table names
   them. The title is red unless nothing went wrong on the person's side (an unfinished accept, an old

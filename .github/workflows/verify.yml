@@ -178,54 +178,12 @@ jobs:
               with:
                   save: ${{ github.event_name != 'pull_request' }}
 
-            # Every check below runs even when an earlier one failed (`!cancelled()`), so one red step
-            # never hides the others' results.
-            #
-            # Documents are the one artifact no other step reads. Cheap, needs no build, and green
-            # across every tracked markdown file, so it runs first and fails fast.
-            - name: Doc links
+            # The checks and ratchets are listed once, in scripts/gate-checks.js, which `yarn gate` reads
+            # too. `gate.js ci` runs every one of its group even when an earlier one failed, and writes the
+            # failed names into the job summary; `!cancelled()` keeps the groups from hiding each other.
+            - name: Checks
               if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: yarn check:doc-links
-
-            # AGENTS.md's English policy, for the one surface nothing else in this file can see.
-            - name: Doc language
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: yarn check:doc-korean
-
-            # Same policy, for code comments — the repo-wide translation sweep that unblocked this
-            # gate is done, so it now runs alongside the doc-language check above.
-            - name: Code comment language
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: yarn check:code-korean
-
-            # AGENTS.md's public-surface rule, for internal document paths left in comments and docs.
-            - name: Internal paths
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: yarn check:internal-paths
-
-            # AGENTS.md and each skill's SKILL.md against their line budgets in
-            # scripts/instructions-size-budget.json.
-            - name: Instruction size
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: yarn check:instructions-size
-
-            # Every app's env files against the backend table in scripts/env-keys.js. CI has no env
-            # files, so here it passes after checking nothing; the same step in `yarn gate` reads a
-            # developer's local files.
-            - name: Env files
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: yarn check:env
-
-            # The repository scripts' own tests (scripts/__tests__), which no Nx project runs. They also
-            # compare the hand-kept lists (tsconfig, jest mappers, workspaces, path filters, REVIEW.md)
-            # with the Nx graph.
-            - name: Script tests
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: npx jest --config scripts/jest.config.js
-
-            - name: Desktop bridge contract
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: node apps/desktop-studio/scripts/check-bridge-contract.mjs
+              run: node scripts/gate.js ci --only checks
 
             # Per-file ratchets: comment lines, escape hatches and useEffect calls, unused code
             # (knip) and copy-paste (jscpd) — tools/eslint-rules/README.md § Ratchet. A job apart from
@@ -257,7 +215,7 @@ jobs:
             # long range `git diff -M` can pair a moved file with the wrong half of a split and read
             # an unchanged entry as raised. A parent without `--head` is judged by the run's judge, and
             # a judge without `--head` compares once, with the judge commit.
-            - name: Ratchet baselines only go down
+            - name: baselines only go down
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' && needs.base.outputs.judge != '' }}
               env:
                   BASE: ${{ needs.base.outputs.judge }}
@@ -265,6 +223,7 @@ jobs:
                   JUDGE: ${{ steps.judge.outputs.dir }}
                   RATCHET_ROOT: ${{ github.workspace }}
               run: |
+                  trap '[ $? -eq 0 ] || echo "### ratchets: baselines only go down failed" >> "$GITHUB_STEP_SUMMARY"' EXIT
                   if ! grep -q "'--head'" "$JUDGE/scripts/ratchet.js"; then
                       node "$JUDGE/scripts/ratchet.js" verify-baseline --base "$BASE"
                       exit
@@ -288,84 +247,14 @@ jobs:
                   done
                   exit $failed
 
-            - name: Ratchet · comments, escape hatches, useEffect
+            # Each ratchet runs from the judge's checkout. A judge from before a ratchet existed does not
+            # know it, so this tree judges that one itself until the base carries it.
+            - name: Ratchets
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
               env:
                   BASE: ${{ needs.base.outputs.judge }}
                   JUDGE: ${{ steps.judge.outputs.dir }}
-                  RATCHET_ROOT: ${{ github.workspace }}
-              run: node "$JUDGE/scripts/ratchet.js" check --only source ${BASE:+--reference "$BASE"}
-
-            - name: Ratchet · unused code (knip)
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
-              env:
-                  BASE: ${{ needs.base.outputs.judge }}
-                  JUDGE: ${{ steps.judge.outputs.dir }}
-                  RATCHET_ROOT: ${{ github.workspace }}
-              run: node "$JUDGE/scripts/ratchet.js" check --only knip ${BASE:+--reference "$BASE"}
-
-            - name: Ratchet · copy-paste (jscpd)
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
-              env:
-                  BASE: ${{ needs.base.outputs.judge }}
-                  JUDGE: ${{ steps.judge.outputs.dir }}
-                  RATCHET_ROOT: ${{ github.workspace }}
-              run: node "$JUDGE/scripts/ratchet.js" check --only jscpd ${BASE:+--reference "$BASE"}
-
-            # Test files no `tsc -b` of their project reaches, per project (a spec tsconfig that
-            # shares the app's build info is skipped as "up to date"). A judge from before this
-            # check existed does not know it, so this tree judges itself until the base carries it.
-            - name: Ratchet · test files outside every typecheck
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
-              env:
-                  BASE: ${{ needs.base.outputs.judge }}
-                  JUDGE: ${{ steps.judge.outputs.dir }}
-                  RATCHET_ROOT: ${{ github.workspace }}
-              run: |
-                  if ! grep -q '"testTypecheck"' "$JUDGE/scripts/ratchet/modes.json"; then
-                      echo "::notice title=ratchet::the compare base has no test typecheck ratchet yet; this tree judges itself"
-                      JUDGE="$GITHUB_WORKSPACE"
-                  fi
-                  node "$JUDGE/scripts/ratchet.js" check --only testTypecheck ${BASE:+--reference "$BASE"}
-
-            # Platform API calls and bridge-client imports in app feature code, and lines copied between
-            # apps/web and apps/desktop-web. A judge from before these checks existed does not know them,
-            # so this tree judges itself until the base carries them.
-            - name: Ratchet · platform API calls in app feature code
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
-              env:
-                  BASE: ${{ needs.base.outputs.judge }}
-                  JUDGE: ${{ steps.judge.outputs.dir }}
-                  RATCHET_ROOT: ${{ github.workspace }}
-              run: |
-                  if ! grep -q '"platformApi"' "$JUDGE/scripts/ratchet/modes.json"; then
-                      JUDGE="$GITHUB_WORKSPACE"
-                  fi
-                  node "$JUDGE/scripts/ratchet.js" check --only platformApi ${BASE:+--reference "$BASE"}
-
-            - name: Ratchet · web ↔ desktop-web copy-paste (jscpd)
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
-              env:
-                  BASE: ${{ needs.base.outputs.judge }}
-                  JUDGE: ${{ steps.judge.outputs.dir }}
-                  RATCHET_ROOT: ${{ github.workspace }}
-              run: |
-                  if ! grep -q '"webDesktopDuplication"' "$JUDGE/scripts/ratchet/modes.json"; then
-                      JUDGE="$GITHUB_WORKSPACE"
-                  fi
-                  node "$JUDGE/scripts/ratchet.js" check --only webDesktopDuplication ${BASE:+--reference "$BASE"}
-
-            - name: Ratchet · module-level let in runtime core
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.judge.outcome == 'success' }}
-              env:
-                  BASE: ${{ needs.base.outputs.judge }}
-                  JUDGE: ${{ steps.judge.outputs.dir }}
-                  RATCHET_ROOT: ${{ github.workspace }}
-              run: |
-                  if ! grep -q '"runtimeModuleState"' "$JUDGE/scripts/ratchet/modes.json"; then
-                      JUDGE="$GITHUB_WORKSPACE"
-                  fi
-                  node "$JUDGE/scripts/ratchet.js" check --only runtimeModuleState ${BASE:+--reference "$BASE"}
+              run: node scripts/gate.js ci --only ratchets
 
     lint:
         needs: base
@@ -494,7 +383,7 @@ jobs:
     # shell and a fake relay (`apps/web-e2e`). A job of its own so it runs beside the gate above
     # rather than after it.
     #
-    # Each browser project runs in four shards, a job each, so the suite runs side by side instead
+    # Each browser project runs in six shards, a job each, so the suite runs side by side instead
     # of sharing two workers in one job. Two Playwright workers per job: the runner has four cores,
     # and beside the Vite dev server three or four workers ran no faster and timed out locators
     # (apps/web-e2e/README.md § Limits). Each job now builds the app and serves the build instead. Playwright splits by test, so one spec's
@@ -527,14 +416,18 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - { project: webkit-ios, target: e2e, shard: 1, total: 4 }
-                    - { project: webkit-ios, target: e2e, shard: 2, total: 4 }
-                    - { project: webkit-ios, target: e2e, shard: 3, total: 4 }
-                    - { project: webkit-ios, target: e2e, shard: 4, total: 4 }
-                    - { project: chromium-android, target: e2e, shard: 1, total: 4, coverage: true }
-                    - { project: chromium-android, target: e2e, shard: 2, total: 4 }
-                    - { project: chromium-android, target: e2e, shard: 3, total: 4 }
-                    - { project: chromium-android, target: e2e, shard: 4, total: 4 }
+                    - { project: webkit-ios, target: e2e, shard: 1, total: 6 }
+                    - { project: webkit-ios, target: e2e, shard: 2, total: 6 }
+                    - { project: webkit-ios, target: e2e, shard: 3, total: 6 }
+                    - { project: webkit-ios, target: e2e, shard: 4, total: 6 }
+                    - { project: webkit-ios, target: e2e, shard: 5, total: 6 }
+                    - { project: webkit-ios, target: e2e, shard: 6, total: 6 }
+                    - { project: chromium-android, target: e2e, shard: 1, total: 6, coverage: true }
+                    - { project: chromium-android, target: e2e, shard: 2, total: 6 }
+                    - { project: chromium-android, target: e2e, shard: 3, total: 6 }
+                    - { project: chromium-android, target: e2e, shard: 4, total: 6 }
+                    - { project: chromium-android, target: e2e, shard: 5, total: 6 }
+                    - { project: chromium-android, target: e2e, shard: 6, total: 6 }
                     - project: visual
                       target: e2e-visual
                       visual: true

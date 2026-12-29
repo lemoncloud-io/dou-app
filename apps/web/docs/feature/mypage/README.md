@@ -37,7 +37,7 @@ plus feedback's, whose screen lives in another feature.
 | `SettingsPage`                                                  | `/mypage/settings`               | device and app preferences, version, logout                                                                                                     |
 | `NotificationSettingsPage`                                      | `/mypage/settings/notifications` | push mute and message preview                                                                                                                   |
 | `AppPermissionsPage` ([permissions](../permissions/README.md))  | `/mypage/settings/permissions`   | the five device permissions and their state; the row is drawn only in an app that can say                                                       |
-| `LabPage`                                                       | `/mypage/settings/lab`           | experiments, the mini app card with DoU's games, debug-only pages, the debug unlock                                                             |
+| `LabPage`                                                       | `/mypage/settings/lab`           | experiments, debug-only pages, the debug unlock                                                                                                 |
 | `PolicyListPage` · `TermsPage` · `PrivacyPage` · `LicensesPage` | `/mypage/policy/*`               | the legal text; terms and privacy read the published edition through `PolicyEditionView` and offer a retry when it cannot be read               |
 
 `/mypage` is the only one of these the floating nav appears on: `UnifiedLayout` matches that path
@@ -54,15 +54,13 @@ cloud management, and the policy screens.
   page belongs to [feedback](../feedback/README.md).
 - **The debug panel.** Lab hosts the unlock gesture; [debug](../debug/README.md) owns the gate and
   everything behind it.
-- **The sub WebView pages.** The pages the Lab opens in the sub WebView are `IN_APP_PAGES` in
-  `consts/inAppPages.ts`, games so far but not only games. Each names an app id, resolved for this
-  build's stage by the same list a page link uses (`bridge/subWebViewApps.ts`), and a tap opens it with
-  `openSubWebView` and that id — so what the page shares names the app. Each names its `surface`: a
-  `miniApp` page is a row in Lab's Mini apps card for everyone (Raise DoU, Closer Word, Sky 45 — see
-  [The mini app card](#the-mini-app-card)), a `debug` page stays in the "In-app" card that only debug
-  mode draws (Echo) — the flask's unlock shows it in a store build too; LOCAL and DEV start unlocked. What the
-  sub WebView is, and what it allows, is the phone shell's
-  ([sub-webview.md](../../../../mobile/docs/webview/sub-webview.md)).
+- **The sub WebView pages.** They are `IN_APP_PAGES` in `bridge/inAppPages.ts`, each with an app id and
+  a `surface`. The Lab draws the `debug` ones, in the "In-app" card that only debug mode shows — the
+  flask's unlock shows it in a store build too; LOCAL and DEV start unlocked. There is none today, so
+  the card is not drawn. A tap resolves the id for this build's stage (`bridge/subWebViewApps.ts`) and
+  opens it with `openSubWebView`. The `miniApp` ones — DoU's games — are the mini app tab's
+  ([miniapps](../miniapps/README.md)), as is every other mini app. What the sub WebView is, and what it
+  allows, is the phone shell's ([sub-webview.md](../../../../mobile/docs/webview/sub-webview.md)).
 - **What an experiment does.** Lab holds the switch; the feature behind it, and the rule that reads
   the switch, belong to that feature — the place invite's to
   [invite/place-invite.md](../invite/place-invite.md), the chat input lock's to
@@ -303,8 +301,7 @@ draws a hand-built row for it in the **Experiments** card. No renderer walks the
 experiment adds its own row, as a `user` key does in Settings.
 
 Every switch sits in the one **Experiments** card, so a person sees the whole list in one place.
-DoU's own sub WebView pages are not here: they have nothing to turn on, and are rows of the Mini apps
-card below. Today there are two:
+Today there are two:
 
 - **Place invite** (`feature.placeInvite`), through `usePlaceInviteExperiment` — see
   [invite/place-invite.md](../invite/place-invite.md).
@@ -318,72 +315,6 @@ is no note under the card: what a switch does is the feature's own doc.
 The switch only lets the feature in. Who may use it, and where, is still the feature's own rule —
 turning on Place invite does not give a non-owner the menu entry. The value lives in this device's
 local storage, so another device of the same person starts with it off.
-
-### The mini app card
-
-Below the Experiments card, **Mini apps** holds two things. DoU's own pages are rows in it for
-everyone, wherever the card is drawn — on any app, on the Default Cloud, and with the mini app tab on:
-
-- **Raise DoU** (`두유 키우기` in Korean), the raising game.
-- **Closer Word** (`가까운 말` in Korean), a word-guessing game played in a chat room the page itself
-  asks for.
-- **Sky 45** (`두유, 하늘에서 45초` in Korean), a short dodging game with no data or permissions.
-
-They are `IN_APP_PAGES` with `surface: 'miniApp'`, handed to the card as its rows by `LabPage`, which
-also opens them (see "The sub WebView pages" above); with the launcher they sit right under its **Open
-mini apps** row, above the owner's rows. The rest of the card is the cloud's launcher, drawn
-around those rows only where the bullets below allow; with no launcher and no page the card is not
-drawn at all.
-
-While `feature.miniApp.tab` is on — every build by default — the launcher is left out and only
-DoU's pages stay: the cloud's mini apps live in the mini app tab instead, kept on the server
-([miniapps](../miniapps/README.md)). The Lab reads only that setting, not the tab's code. A build
-where the setting is turned off keeps the launcher as described here.
-
-The launcher opens DoU's hub for the active cloud in the sub WebView,
-with who is looking and the cloud's mini apps, and the hub opens the one chosen
-(`components/MiniAppCard.tsx`, `hooks/useMiniAppLauncher.ts`). It is the phone's half of the feature
-the desktop web carries in its settings, and behaves the same way:
-
-- **Where it shows.** Only in an app whose handshake says `subWebViewOpenScope: 'anyHttps'`: an older
-  app would refuse an owner's link, and a browser tab has no sub WebView. The launcher is never
-  drawn on the Default Cloud (Home), which is the relay's — no owner, no mini apps; DoU's own pages
-  still are.
-- **The way in.** One **Open mini apps** row, first in the card, for everyone, always opens the hub
-  (`https://apps.chatic.io/`, `apps-dev` in a development build). The hub gets `MiniAppLaunchParams`:
-  the cloud, the open place, my id _in this cloud_ and name (the place nick, else the cloud profile's
-  name), `isOwner`, and `miniApps` — each mini app's id, name and host, never its address. A second
-  press while the first open is out sends nothing.
-- **Opening the one chosen.** When the hub closes with `result = { action: 'openMiniApp', id }`, the
-  card looks the id up in its own list and opens that address. An id the list does not hold opens
-  nothing, so the hub can only name a mini app the owner saved. That page gets the cloud, the place
-  and my id and name — no `isOwner` and no list; telling a third party who owns the cloud, or which
-  other sites it uses, is information it was never asked to hold.
-- **A site DoU does not run** is opened only after the user agreed to hand it those names, once per
-  account and host (`dou.miniAppConsent.<accountId>.<host>`). Declined, nothing opens.
-- **The owner's list.** Only the owner sees the cloud's mini apps here, as manage rows (the name, then
-  "host · Edit") that open the edit sheet, plus **Add mini app** while there is room (up to
-  `MINI_APP_LINK_LIMIT` = 10). A mini app needs a name of at most `MINI_APP_LINK_NAME_MAX` = 30
-  characters and an address the shell opens — plain https, no port, no sign-in part, and not on the
-  hub's own host, which would hand that page the hub's `isOwner` and list. Both are checked
-  by the shared `checkMiniAppLink`, the same rule the desktop uses, and `parseMiniAppLinks` drops any
-  stored entry that no longer passes it. When the hub closes with
-  `result.action = 'openMiniAppLinkSettings'`, the add sheet opens, for the owner only.
-- **Where it is kept.** On this phone only, as one JSON list per cloud through the device store
-  under `dou.miniAppLinks.<cloudId>` (an empty list removes the key). Another cloud never shows it,
-  and members do not see it until the list moves to the server. The list is read while rendering, not
-  in an effect, so a press in the commit right after a cloud switch cannot send the previous cloud's
-  list with the new cloud's params.
-- **Whose result counts.** The hub's result counts only for the view this card opened on the hub, and
-  only while the same cloud is open: a site that closes with the same result does nothing, and so
-  does a hub that closes after a cloud switch. A switch also drops an open sheet and an unanswered
-  consent question, so agreeing cannot hand one cloud's site the next cloud's names.
-
-Who owns a cloud is read from positive evidence only: the cloud is in the account's owned catalog
-(`useCloudSessionCatalog`). "Not in the invited list" is not used — that list starts empty on each
-mount and fills in later — so the owner's controls and `isOwner` stay off until the catalog answers.
-The tiers, the consent and the params are decided in ADR-0297; what the shell does with each tier is
-[sub-webview.md](../../../../mobile/docs/webview/sub-webview.md#where-it-may-go).
 
 ### The hub's header follows the other tabs, and the screens answer by touch
 
@@ -450,8 +381,8 @@ sheet, `useFontChoice` for the font sheet and `useClearLocalCaches` for the clea
 ## Notes for implementers and tests
 
 - **Specs sit beside the files they cover**, and most of the feature has one. What has none yet:
-  three hooks (`useDeleteCloud`, `useMiniAppLauncher`, `useOwnedCloud` — the last two run inside
-  the specs of `MiniAppCard` and the cloud pages, which leave them unmocked), six components
+  two hooks (`useDeleteCloud`, `useOwnedCloud` — the second runs inside the specs of the cloud pages,
+  which leave it unmocked), six components
   (`AppIconSelectSheet`, `CloudIdentity`, `CloudSessionGate`, `LogoutDialog`,
   `SectionLabel`, `SocialProviderIcons`), and seven pages
   (`AccountInfoPage`, `CloudPlacesPage`, `EmailLoginPage` and the four policy pages), which are

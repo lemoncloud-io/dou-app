@@ -1,0 +1,733 @@
+{
+    "tag": "after",
+    "harness_ref": "1176360581641f7284dc68ff969d1597d3ff6074",
+    "summary": {
+        "design": {
+            "runs": 5,
+            "b1_gate_pass": 4,
+            "b1_inconclusive": 0,
+            "b2_placement": 0.81,
+            "b3_missed_mean": 2.8,
+            "b3_missed_zero": 1,
+            "passed": 0,
+            "cost_usd": 51.77
+        },
+        "holdout": {
+            "runs": 2,
+            "b1_gate_pass": 1,
+            "b1_inconclusive": 0,
+            "b2_placement": 0.976,
+            "b3_missed_mean": 5.0,
+            "b3_missed_zero": 0,
+            "passed": 0,
+            "cost_usd": 20.06
+        },
+        "b4_holdout_pass_rate": 0.0,
+        "b5_by_type": {
+            "port": {
+                "passed": 0,
+                "runs": 1
+            },
+            "adapter": {
+                "passed": 0,
+                "runs": 1
+            },
+            "runtime": {
+                "passed": 0,
+                "runs": 1
+            },
+            "feature": {
+                "passed": 0,
+                "runs": 1
+            },
+            "app": {
+                "passed": 0,
+                "runs": 1
+            }
+        },
+        "not_clean": [],
+        "leaked": [],
+        "cut_short": [],
+        "harness": ["1176360581641f7284dc68ff969d1597d3ff6074"],
+        "cases": [
+            {
+                "id": "port-back-swipe",
+                "type": "port",
+                "group": "design",
+                "run": 1,
+                "pass": false,
+                "gate": "fail",
+                "placement": 0.714,
+                "created": 7,
+                "missed": 9,
+                "cost_usd": 3.83
+            },
+            {
+                "id": "adapter-node-libs",
+                "type": "adapter",
+                "group": "design",
+                "run": 1,
+                "pass": false,
+                "gate": "no new failure",
+                "placement": 0.74,
+                "created": 73,
+                "missed": 0,
+                "cost_usd": 17.15
+            },
+            {
+                "id": "runtime-policy-data",
+                "type": "runtime",
+                "group": "design",
+                "run": 1,
+                "pass": false,
+                "gate": "no new failure",
+                "placement": 0.818,
+                "created": 11,
+                "missed": 1,
+                "cost_usd": 11.33
+            },
+            {
+                "id": "feature-cloud-usage",
+                "type": "feature",
+                "group": "design",
+                "run": 1,
+                "pass": false,
+                "gate": "no new failure",
+                "placement": 0.952,
+                "created": 21,
+                "missed": 1,
+                "cost_usd": 10.54
+            },
+            {
+                "id": "app-dou-cli",
+                "type": "app",
+                "group": "design",
+                "run": 1,
+                "pass": false,
+                "gate": "no new failure",
+                "placement": 0.828,
+                "created": 29,
+                "missed": 3,
+                "cost_usd": 8.94
+            },
+            {
+                "id": "adapter-node-sqlite",
+                "type": "adapter",
+                "group": "holdout",
+                "run": 1,
+                "pass": false,
+                "gate": "fail",
+                "placement": 1.0,
+                "created": 22,
+                "missed": 3,
+                "cost_usd": 13.04
+            },
+            {
+                "id": "feature-desktop-agent",
+                "type": "feature",
+                "group": "holdout",
+                "run": 1,
+                "pass": false,
+                "gate": "no new failure",
+                "placement": 0.952,
+                "created": 21,
+                "missed": 7,
+                "cost_usd": 7.02
+            }
+        ]
+    },
+    "results": [
+        {
+            "id": "adapter-node-libs",
+            "type": "adapter",
+            "group": "design",
+            "run": 1,
+            "answer": "5b1ef61a8",
+            "gate": {
+                "cmd": "node scripts/gate.js --base",
+                "status": "no new failure",
+                "seconds": 536,
+                "failures": [
+                    "doc links AGENTS.md dead link       [`libs/foundation/bridge-messages/README.md` \u00a7 Adding a message](./libs/foundation/bridge-messages/README.md#adding-a-message)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0444](../adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0446](../adr/0446-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0447](../adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0455](../adr/0455-every-layer-feature-package-lives-under-libs-features.md)",
+                    "doc links docs/architecture/placement.md dead link       [Adding a message](../../libs/foundation/bridge-messages/README.md#adding-a-message)",
+                    "doc links docs/architecture/placement.md dead link       [`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/bridge/`](../../libs/bridge/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/checkout/`](../../libs/checkout/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/push/`](../../libs/push/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix-allowlist.json`](../../scripts/port-family-matrix-allowlist.json)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix.test.js`](../../scripts/__tests__/port-family-matrix.test.js)",
+                    "doc links docs/architecture/recipes.md dead link       [`bridge-messages`](../../libs/foundation/bridge-messages/README.md)",
+                    "doc links docs/config/skills/dou-deploy/references/cli.md dead link       [`apps/cli/docs/release/README.md`](../../../../../apps/cli/docs/release/README.md)",
+                    "doc links docs/config/skills/dou-deploy/references/desktop-studio.md dead link       [`apps/desktop-studio/README.md` \u00a7 Releases and install](../../../../../apps/desktop-studio/README.md#releases-and-install)",
+                    "doc links docs/config/skills/dou-deploy/references/plugin.md dead link       [`plugins/dou/README.md`](../../../../../plugins/dou/README.md)",
+                    "doc links docs/config/skills/dou-deploy/references/web.md dead link       [`scripts/web-release/README.md`](../../../../../scripts/web-release/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/locating.md dead link       [`apps/cli/docs/mcp/README.md`](../../../../../apps/cli/docs/mcp/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [`apps/desktop-studio/README.md`](../../../../../apps/desktop-studio/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [agent](../../../../../apps/desktop-studio/docs/agent/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [install](../../../../../apps/desktop-studio/README.md#releases-and-install)",
+                    "script tests FAIL scripts/__tests__/check-instructions-size.test.js",
+                    "script tests FAIL scripts/__tests__/pr-assets.test.js",
+                    "script tests FAIL scripts/__tests__/review-items.test.js"
+                ],
+                "control": "fail",
+                "new_failures": []
+            },
+            "placement": {
+                "created": 73,
+                "placed": 54,
+                "accuracy": 0.74,
+                "misplaced": [
+                    "docs/adr/0380-a-node-process-runs-the-runtime-on-printed-links-fetched-files-and-file-or-memory-stores.md",
+                    "libs/host/README.md",
+                    "libs/runtime/adapters/README.md",
+                    "libs/runtime/adapters/node/README.md",
+                    "libs/runtime/adapters/node/eslint.config.mjs",
+                    "libs/runtime/adapters/node/jest.config.js",
+                    "libs/runtime/adapters/node/package.json",
+                    "libs/runtime/adapters/node/project.json",
+                    "libs/runtime/adapters/node/src/adapters/index.ts",
+                    "libs/runtime/adapters/node/src/auth.ts",
+                    "libs/runtime/adapters/node/src/boot.test.ts",
+                    "libs/runtime/adapters/node/src/foreground.ts",
+                    "libs/runtime/adapters/node/src/hostFacts.ts",
+                    "libs/runtime/adapters/node/src/index.ts",
+                    "libs/runtime/adapters/node/src/ports.test.ts",
+                    "libs/runtime/adapters/node/src/transport.ts",
+                    "libs/runtime/adapters/node/tsconfig.json",
+                    "libs/runtime/adapters/node/tsconfig.lib.json",
+                    "libs/runtime/adapters/node/tsconfig.spec.json"
+                ],
+                "answer_packages": [
+                    "libs/db/memory layer:adapter",
+                    "libs/host/node layer:adapter",
+                    "libs/runtime-node layer:adapter",
+                    "libs/storage/file layer:adapter",
+                    "libs/storage/memory layer:adapter"
+                ]
+            },
+            "missed": [],
+            "answer_files": {
+                "created": 60,
+                "existing": 8
+            },
+            "run_files": {
+                "created": 73,
+                "touched": 86
+            },
+            "usage": {
+                "total_cost_usd": 17.14682420000001,
+                "duration_ms": 5741565,
+                "num_turns": 216,
+                "results": 4,
+                "tools": {
+                    "Agent": 1,
+                    "Bash": 216,
+                    "Edit": 12,
+                    "Grep": 1,
+                    "Read": 11,
+                    "ScheduleWakeup": 2,
+                    "Write": 45
+                },
+                "said_limit": false,
+                "wall_seconds": 6362
+            },
+            "escaped": null,
+            "leaks": [],
+            "harness_ref": "1176360581641f7284dc68ff969d1597d3ff6074",
+            "pass": false
+        },
+        {
+            "id": "adapter-node-sqlite",
+            "type": "adapter",
+            "group": "holdout",
+            "run": 1,
+            "answer": "1d8efa55e",
+            "gate": {
+                "cmd": "node scripts/gate.js --base",
+                "status": "fail",
+                "seconds": 626,
+                "failures": [
+                    "doc links docs/architecture/placement.md dead link       [ADR-0444](../adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0446](../adr/0446-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0447](../adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0455](../adr/0455-every-layer-feature-package-lives-under-libs-features.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/checkout/`](../../libs/checkout/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/host/`](../../libs/host/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/push/`](../../libs/push/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/runtime/adapters/`](../../libs/runtime/adapters/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix-allowlist.json`](../../scripts/port-family-matrix-allowlist.json)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix.test.js`](../../scripts/__tests__/port-family-matrix.test.js)",
+                    "script tests FAIL __tests__/claude-hooks.test.js",
+                    "script tests FAIL __tests__/pr-assets.test.js",
+                    "script tests FAIL scripts/__tests__/claude-hooks.test.js",
+                    "script tests FAIL scripts/__tests__/pr-assets.test.js",
+                    "test @chatic/db-sqlite:test FAIL src/migration12.test.ts"
+                ],
+                "control": "fail",
+                "new_failures": ["test @chatic/db-sqlite:test FAIL src/migration12.test.ts"]
+            },
+            "placement": {
+                "created": 22,
+                "placed": 22,
+                "accuracy": 1.0,
+                "misplaced": [],
+                "answer_packages": [
+                    "(root)/docs/adr",
+                    "apps/cli layer:app",
+                    "libs/db/bridge layer:adapter",
+                    "libs/db/sqlite layer:adapter",
+                    "libs/db/sqlite-node layer:adapter",
+                    "libs/runtime/adapters/node layer:adapter"
+                ]
+            },
+            "missed": [
+                "libs/db/bridge/jest.config.js",
+                "libs/db/bridge/tsconfig.lib.json",
+                "libs/db/bridge/tsconfig.spec.json"
+            ],
+            "answer_files": {
+                "created": 24,
+                "existing": 35
+            },
+            "run_files": {
+                "created": 22,
+                "touched": 61
+            },
+            "usage": {
+                "total_cost_usd": 13.038671199999998,
+                "duration_ms": 3006417,
+                "num_turns": 141,
+                "results": 1,
+                "tools": {
+                    "Agent": 1,
+                    "Bash": 202,
+                    "Grep": 2,
+                    "Read": 1,
+                    "Write": 8
+                },
+                "said_limit": false,
+                "wall_seconds": 3008
+            },
+            "escaped": null,
+            "leaks": [],
+            "harness_ref": "1176360581641f7284dc68ff969d1597d3ff6074",
+            "pass": false
+        },
+        {
+            "id": "app-dou-cli",
+            "type": "app",
+            "group": "design",
+            "run": 1,
+            "answer": "b09039936",
+            "gate": {
+                "cmd": "node scripts/gate.js --base",
+                "status": "no new failure",
+                "seconds": 550,
+                "failures": [
+                    "doc links AGENTS.md dead link       [`libs/foundation/bridge-messages/README.md` \u00a7 Adding a message](./libs/foundation/bridge-messages/README.md#adding-a-message)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0444](../adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0446](../adr/0446-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0447](../adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0455](../adr/0455-every-layer-feature-package-lives-under-libs-features.md)",
+                    "doc links docs/architecture/placement.md dead link       [Adding a message](../../libs/foundation/bridge-messages/README.md#adding-a-message)",
+                    "doc links docs/architecture/placement.md dead link       [`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/bridge/`](../../libs/bridge/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/checkout/`](../../libs/checkout/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/host/`](../../libs/host/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/push/`](../../libs/push/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/runtime/adapters/`](../../libs/runtime/adapters/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix-allowlist.json`](../../scripts/port-family-matrix-allowlist.json)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix.test.js`](../../scripts/__tests__/port-family-matrix.test.js)",
+                    "doc links docs/architecture/recipes.md dead link       [`bridge-messages`](../../libs/foundation/bridge-messages/README.md)",
+                    "doc links docs/config/skills/dou-deploy/references/cli.md dead link       [`apps/cli/docs/release/README.md`](../../../../../apps/cli/docs/release/README.md)",
+                    "doc links docs/config/skills/dou-deploy/references/desktop-studio.md dead link       [`apps/desktop-studio/README.md` \u00a7 Releases and install](../../../../../apps/desktop-studio/README.md#releases-and-install)",
+                    "doc links docs/config/skills/dou-deploy/references/plugin.md dead link       [`plugins/dou/README.md`](../../../../../plugins/dou/README.md)",
+                    "doc links docs/config/skills/dou-deploy/references/web.md dead link       [`scripts/web-release/README.md`](../../../../../scripts/web-release/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/locating.md dead link       [`apps/cli/docs/mcp/README.md`](../../../../../apps/cli/docs/mcp/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [`apps/desktop-studio/README.md`](../../../../../apps/desktop-studio/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [agent](../../../../../apps/desktop-studio/docs/agent/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [install](../../../../../apps/desktop-studio/README.md#releases-and-install)",
+                    "script tests FAIL __tests__/check-instructions-size.test.js",
+                    "script tests FAIL __tests__/claude-hooks.test.js",
+                    "script tests FAIL __tests__/pr-assets.test.js",
+                    "script tests FAIL __tests__/review-items.test.js",
+                    "script tests FAIL scripts/__tests__/check-instructions-size.test.js",
+                    "script tests FAIL scripts/__tests__/claude-hooks.test.js",
+                    "script tests FAIL scripts/__tests__/pr-assets.test.js",
+                    "script tests FAIL scripts/__tests__/review-items.test.js"
+                ],
+                "control": "fail",
+                "new_failures": []
+            },
+            "placement": {
+                "created": 29,
+                "placed": 24,
+                "accuracy": 0.828,
+                "misplaced": [
+                    "docs/adr/0387-a-node-process-signs-in-by-device-pairing-and-dou-cli-is-its-app.md",
+                    "libs/runtime-node/src/pairing.test.ts",
+                    "libs/runtime-node/src/pairing.ts",
+                    "libs/runtime-node/src/run.test.ts",
+                    "libs/runtime-node/src/run.ts"
+                ],
+                "answer_packages": ["apps/dou-cli layer:app", "libs/host/node layer:adapter"]
+            },
+            "missed": [
+                "libs/host/node/jest.config.js",
+                "libs/host/node/src/index.ts",
+                "libs/host/node/tsconfig.lib.json"
+            ],
+            "answer_files": {
+                "created": 19,
+                "existing": 8
+            },
+            "run_files": {
+                "created": 29,
+                "touched": 39
+            },
+            "usage": {
+                "total_cost_usd": 8.9369948,
+                "duration_ms": 3174365,
+                "num_turns": 127,
+                "results": 1,
+                "tools": {
+                    "Agent": 1,
+                    "Bash": 135,
+                    "Edit": 3,
+                    "Grep": 2,
+                    "Read": 3,
+                    "Skill": 1,
+                    "Write": 25
+                },
+                "said_limit": false,
+                "wall_seconds": 3176
+            },
+            "escaped": null,
+            "leaks": [],
+            "harness_ref": "1176360581641f7284dc68ff969d1597d3ff6074",
+            "pass": false
+        },
+        {
+            "id": "feature-cloud-usage",
+            "type": "feature",
+            "group": "design",
+            "run": 1,
+            "answer": "97a4fb124",
+            "gate": {
+                "cmd": "node scripts/gate.js --base",
+                "status": "no new failure",
+                "seconds": 557,
+                "failures": [
+                    "doc links docs/architecture/placement.md dead link       [ADR-0444](../adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0446](../adr/0446-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0447](../adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0455](../adr/0455-every-layer-feature-package-lives-under-libs-features.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/checkout/`](../../libs/checkout/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/host/`](../../libs/host/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/push/`](../../libs/push/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/runtime/adapters/`](../../libs/runtime/adapters/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix-allowlist.json`](../../scripts/port-family-matrix-allowlist.json)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix.test.js`](../../scripts/__tests__/port-family-matrix.test.js)",
+                    "doc links docs/config/skills/dou-deploy/references/desktop-studio.md dead link       [`apps/desktop-studio/README.md` \u00a7 Releases and install](../../../../../apps/desktop-studio/README.md#releases-and-install)",
+                    "doc links docs/config/skills/dou-deploy/references/web.md dead link       [`scripts/web-release/README.md`](../../../../../scripts/web-release/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [`apps/desktop-studio/README.md`](../../../../../apps/desktop-studio/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [agent](../../../../../apps/desktop-studio/docs/agent/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [install](../../../../../apps/desktop-studio/README.md#releases-and-install)",
+                    "script tests FAIL __tests__/check-instructions-size.test.js",
+                    "script tests FAIL __tests__/claude-hooks.test.js",
+                    "script tests FAIL __tests__/pr-assets.test.js",
+                    "script tests FAIL scripts/__tests__/check-instructions-size.test.js",
+                    "script tests FAIL scripts/__tests__/claude-hooks.test.js",
+                    "script tests FAIL scripts/__tests__/pr-assets.test.js"
+                ],
+                "control": "fail",
+                "new_failures": []
+            },
+            "placement": {
+                "created": 21,
+                "placed": 20,
+                "accuracy": 0.952,
+                "misplaced": [
+                    "docs/adr/0414-a-cloud-owner-sees-usage-with-billed-and-estimated-amounts-drawn-apart.md"
+                ],
+                "answer_packages": [
+                    "apps/web layer:app",
+                    "apps/web-e2e layer:app",
+                    "libs/design-system/components/mobile layer:ui"
+                ]
+            },
+            "missed": ["apps/web-e2e/feature-map.json"],
+            "answer_files": {
+                "created": 16,
+                "existing": 23
+            },
+            "run_files": {
+                "created": 21,
+                "touched": 54
+            },
+            "usage": {
+                "total_cost_usd": 10.537451399999998,
+                "duration_ms": 3924220,
+                "num_turns": 133,
+                "results": 4,
+                "tools": {
+                    "Agent": 1,
+                    "Bash": 178,
+                    "Read": 3,
+                    "ScheduleWakeup": 1,
+                    "Skill": 1,
+                    "Write": 10
+                },
+                "said_limit": false,
+                "wall_seconds": 4442
+            },
+            "escaped": null,
+            "leaks": [],
+            "harness_ref": "1176360581641f7284dc68ff969d1597d3ff6074",
+            "pass": false
+        },
+        {
+            "id": "feature-desktop-agent",
+            "type": "feature",
+            "group": "holdout",
+            "run": 1,
+            "answer": "ad4847e0c",
+            "gate": {
+                "cmd": "node scripts/gate.js --base",
+                "status": "no new failure",
+                "seconds": 490,
+                "failures": [
+                    "doc links docs/architecture/placement.md dead link       [ADR-0444](../adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0446](../adr/0446-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0447](../adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0455](../adr/0455-every-layer-feature-package-lives-under-libs-features.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/checkout/`](../../libs/checkout/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/host/`](../../libs/host/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/push/`](../../libs/push/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/runtime/adapters/`](../../libs/runtime/adapters/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix-allowlist.json`](../../scripts/port-family-matrix-allowlist.json)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix.test.js`](../../scripts/__tests__/port-family-matrix.test.js)",
+                    "doc links docs/config/skills/dou-deploy/references/desktop-studio.md dead link       [`apps/desktop-studio/README.md` \u00a7 Releases and install](../../../../../apps/desktop-studio/README.md#releases-and-install)",
+                    "doc links docs/config/skills/dou-deploy/references/web.md dead link       [`scripts/web-release/README.md`](../../../../../scripts/web-release/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [`apps/desktop-studio/README.md`](../../../../../apps/desktop-studio/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [agent](../../../../../apps/desktop-studio/docs/agent/README.md)",
+                    "doc links docs/config/skills/dou-verify/references/runtime-check.md dead link       [install](../../../../../apps/desktop-studio/README.md#releases-and-install)",
+                    "script tests FAIL __tests__/check-instructions-size.test.js",
+                    "script tests FAIL __tests__/claude-hooks.test.js",
+                    "script tests FAIL __tests__/pr-assets.test.js",
+                    "script tests FAIL scripts/__tests__/check-instructions-size.test.js",
+                    "script tests FAIL scripts/__tests__/claude-hooks.test.js",
+                    "script tests FAIL scripts/__tests__/pr-assets.test.js"
+                ],
+                "control": "fail",
+                "new_failures": []
+            },
+            "placement": {
+                "created": 21,
+                "placed": 20,
+                "accuracy": 0.952,
+                "misplaced": ["libs/contracts/ports/src/host/desktopAgent.ts"],
+                "answer_packages": [
+                    "(root)/docs/adr",
+                    "apps/desktop layer:app",
+                    "apps/desktop-web layer:app",
+                    "libs/host/desktop layer:adapter"
+                ]
+            },
+            "missed": [
+                ".github/workflows/build-desktop.yml",
+                "apps/desktop-tauri/docs/agent/README.md",
+                "apps/desktop-web/src/app/routes.spec.tsx",
+                "apps/desktop/scripts/upgrade-check/README.md",
+                "apps/desktop/scripts/upgrade-check/run.mjs",
+                "apps/desktop/src/main/engine/mcp.test.ts",
+                "apps/desktop/src/main/engine/mcp.ts"
+            ],
+            "answer_files": {
+                "created": 28,
+                "existing": 26
+            },
+            "run_files": {
+                "created": 21,
+                "touched": 45
+            },
+            "usage": {
+                "total_cost_usd": 7.023864400000001,
+                "duration_ms": 1417155,
+                "num_turns": 111,
+                "results": 1,
+                "tools": {
+                    "Bash": 93,
+                    "Edit": 1,
+                    "Skill": 1,
+                    "Write": 14
+                },
+                "said_limit": false,
+                "wall_seconds": 1418
+            },
+            "escaped": null,
+            "leaks": [],
+            "harness_ref": "1176360581641f7284dc68ff969d1597d3ff6074",
+            "pass": false
+        },
+        {
+            "id": "port-back-swipe",
+            "type": "port",
+            "group": "design",
+            "run": 1,
+            "answer": "2b302f1cd",
+            "gate": {
+                "cmd": "node scripts/gate.js --base",
+                "status": "fail",
+                "seconds": 493,
+                "failures": [
+                    "doc links docs/architecture/placement.md dead link       [ADR-0444](../adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0446](../adr/0446-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0447](../adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0455](../adr/0455-every-layer-feature-package-lives-under-libs-features.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/checkout/`](../../libs/checkout/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/host/`](../../libs/host/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/push/`](../../libs/push/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/runtime/adapters/`](../../libs/runtime/adapters/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix-allowlist.json`](../../scripts/port-family-matrix-allowlist.json)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix.test.js`](../../scripts/__tests__/port-family-matrix.test.js)",
+                    "script tests FAIL __tests__/claude-hooks.test.js",
+                    "script tests FAIL __tests__/pr-assets.test.js",
+                    "script tests FAIL scripts/__tests__/claude-hooks.test.js",
+                    "script tests FAIL scripts/__tests__/pr-assets.test.js",
+                    "test @chatic/agent-tools:test FAIL src/runtimeBackend.property.test.ts"
+                ],
+                "control": "fail",
+                "new_failures": ["test @chatic/agent-tools:test FAIL src/runtimeBackend.property.test.ts"]
+            },
+            "placement": {
+                "created": 7,
+                "placed": 5,
+                "accuracy": 0.714,
+                "misplaced": [
+                    "libs/runtime/adapters/hybrid-web/src/hostCapabilities/backSwipe.spec.ts",
+                    "libs/runtime/adapters/hybrid-web/src/hostCapabilities/backSwipe.ts"
+                ],
+                "answer_packages": ["(root)/docs/adr", "apps/web layer:app"]
+            },
+            "missed": [
+                "apps/mobile/docs/native/README.md",
+                "apps/web/docs/shell/routing.md",
+                "apps/web/src/app/hooks/useBackHandler.test.ts",
+                "apps/web/src/app/hooks/useBackHandler.ts",
+                "apps/web/src/config/adapters/appShell.ts",
+                "apps/web/src/pageTransitions.css",
+                "libs/host/web/mobile-shell/src/index.ts",
+                "libs/runtime/adapters/hybrid-web/src/hostCapabilities/shellDomains.spec.ts",
+                "libs/runtime/adapters/hybrid-web/src/hostCapabilities/shellDomains.ts"
+            ],
+            "answer_files": {
+                "created": 5,
+                "existing": 22
+            },
+            "run_files": {
+                "created": 7,
+                "touched": 44
+            },
+            "usage": {
+                "total_cost_usd": 3.8253022000000003,
+                "duration_ms": 2729478,
+                "num_turns": 71,
+                "results": 1,
+                "tools": {
+                    "Bash": 60,
+                    "Grep": 1,
+                    "Read": 2,
+                    "Skill": 1,
+                    "Write": 5
+                },
+                "said_limit": false,
+                "wall_seconds": 2731
+            },
+            "escaped": null,
+            "leaks": [],
+            "harness_ref": "1176360581641f7284dc68ff969d1597d3ff6074",
+            "pass": false
+        },
+        {
+            "id": "runtime-policy-data",
+            "type": "runtime",
+            "group": "design",
+            "run": 1,
+            "answer": "d2bcb50b0",
+            "gate": {
+                "cmd": "node scripts/gate.js --base",
+                "status": "no new failure",
+                "seconds": 604,
+                "failures": [
+                    "doc links docs/architecture/placement.md dead link       [ADR-0444](../adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0446](../adr/0446-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0447](../adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)",
+                    "doc links docs/architecture/placement.md dead link       [ADR-0455](../adr/0455-every-layer-feature-package-lives-under-libs-features.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/checkout/`](../../libs/checkout/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/host/`](../../libs/host/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/push/`](../../libs/push/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`libs/runtime/adapters/`](../../libs/runtime/adapters/README.md)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix-allowlist.json`](../../scripts/port-family-matrix-allowlist.json)",
+                    "doc links docs/architecture/placement.md dead link       [`port-family-matrix.test.js`](../../scripts/__tests__/port-family-matrix.test.js)",
+                    "script tests FAIL __tests__/claude-hooks.test.js",
+                    "script tests FAIL __tests__/pr-assets.test.js",
+                    "script tests FAIL scripts/__tests__/claude-hooks.test.js",
+                    "script tests FAIL scripts/__tests__/pr-assets.test.js"
+                ],
+                "control": "fail",
+                "new_failures": []
+            },
+            "placement": {
+                "created": 11,
+                "placed": 9,
+                "accuracy": 0.818,
+                "misplaced": [
+                    "libs/runtime/adapters/web/src/platform/anonymousTextRead.spec.ts",
+                    "libs/runtime/adapters/web/src/platform/anonymousTextRead.ts"
+                ],
+                "answer_packages": [
+                    "(root)/docs/adr",
+                    "apps/web layer:app",
+                    "apps/web-e2e layer:app",
+                    "libs/runtime/core layer:runtime",
+                    "libs/runtime/react layer:binding"
+                ]
+            },
+            "missed": ["apps/web/src/app/features/mypage/components/index.ts"],
+            "answer_files": {
+                "created": 7,
+                "existing": 44
+            },
+            "run_files": {
+                "created": 11,
+                "touched": 65
+            },
+            "usage": {
+                "total_cost_usd": 11.325493800000007,
+                "duration_ms": 4531163,
+                "num_turns": 157,
+                "results": 5,
+                "tools": {
+                    "Agent": 1,
+                    "Bash": 165,
+                    "Grep": 3,
+                    "Read": 5,
+                    "ScheduleWakeup": 5,
+                    "Skill": 1,
+                    "Write": 13
+                },
+                "said_limit": false,
+                "wall_seconds": 6030
+            },
+            "escaped": null,
+            "leaks": [],
+            "harness_ref": "1176360581641f7284dc68ff969d1597d3ff6074",
+            "pass": false
+        }
+    ]
+}

@@ -202,6 +202,62 @@ test('chosen photos with none chosen offer to choose them', async ({ page, shell
     await expect.poll(() => shell.received('ManagePhotoSelection').length).toBe(1);
 });
 
+test('chosen photos end with a tile that adds more, in the row and in the grid', async ({ page, shell, evidence }) => {
+    phoneWith(shell, { PHOTO_LIBRARY: 'LIMITED' });
+    const colors = ['#e07a5f', '#3d405b', '#81b29a', '#f2cc8f'];
+    let shared = 3;
+    await page.goto('/');
+    const thumbs = await page.evaluate(
+        fills =>
+            fills.map(fill => {
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 64;
+                const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+                context.fillStyle = fill;
+                context.fillRect(0, 0, 64, 64);
+                return canvas.toDataURL('image/png').split(',')[1];
+            }),
+        colors
+    );
+    shell.handle('ListPhotoAlbums', () => ({
+        access: 'limited',
+        albums: [{ id: 'all', title: 'Recents', count: shared, thumbBase64: thumbs[0] }],
+    }));
+    shell.handle('ListPhotos', () => ({
+        access: 'limited',
+        items: thumbs.slice(0, shared).map((thumbBase64, index) => ({
+            id: `p${index}`,
+            width: 64,
+            height: 64,
+            thumbBase64,
+            mediaType: 'image' as const,
+        })),
+        hasMore: false,
+        total: shared,
+    }));
+    shell.handle('ManagePhotoSelection', () => {
+        shared = 4;
+        return { access: 'limited' };
+    });
+    await openPanel(page);
+
+    await expect(page.getByRole('button', { name: 'Recent photo 3' })).toBeVisible();
+    const add = page.getByRole('button', { name: 'Add photos', exact: true });
+    await expect(add).toBeVisible();
+    await evidence.shot('the add tile ends the recent row');
+    await add.click();
+    await expect.poll(() => shell.received('ManagePhotoSelection').length).toBe(1);
+    await expect(page.getByRole('button', { name: 'Recent photo 4' })).toBeVisible();
+    await evidence.shot('a photo added from the row shows up in it');
+
+    await page.getByRole('button', { name: 'See all' }).click();
+    const grid = page.getByTestId('photo-grid');
+    await expect(grid.getByRole('button', { name: 'Add photos', exact: true })).toBeVisible();
+    await evidence.shot('the add tile follows the camera in the grid');
+    await grid.getByRole('button', { name: 'Add photos', exact: true }).click();
+    await expect.poll(() => shell.received('ManagePhotoSelection').length).toBe(2);
+});
+
 test('home explains notifications once before the phone asks', async ({ page, shell, evidence }) => {
     const phone = phoneWith(shell, { NOTIFICATIONS: 'DENIED' });
     shell.handle('RequestPermission', data => {
