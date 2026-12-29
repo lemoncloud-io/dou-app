@@ -173,10 +173,10 @@ A local app that wants every event the engine sees subscribes on `mcp.sock` inst
 | `mini_app_list`  | `mini_app_list`                                                                                                | read                      |
 | `mini_app_close` | `mini_app_close` (params passed through)                                                                       | write                     |
 | `window_set`     | `window.place` (`area`: left, right, full, center; `rev` optional) — `{ area, frame, workArea, rev }`          | write                     |
-| `studio_get`     | `studio.get` — `{ state, panel, app, source, devices, sandboxAllowed, cursor, tokens, keys }`                  | read                      |
+| `studio_get`     | `studio.get` — `{ state, panel, app, source, devices, sandboxAllowed, cursor, tokens, keys, osNotifications }` | read                      |
 | `studio_set`     | `studio.set` (`{ key, value }`, `value` required, `null` clears) — `{ key, rev, applied }`                     | write                     |
 | `studio_events`  | `studio.events` (`cursor` ≥ 0, `timeoutMs` 0 to 25000, default 0) — `{ cursor, events, dropped, reset }`       | read                      |
-| `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered }`                     | write                     |
+| `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered, osNotifications? }`   | write                     |
 | `page_query`     | `page.query` (target optional, `limit` 1 to 500) — the visible elements with refs, scroll and scrollable areas | read                      |
 | `page_expect`    | `page.expect` (target required, one or more assertions, `timeoutMs` 0 to 5000) — `{ ok, actual }`              | read                      |
 | `page_navigate`  | `page.navigate` (`path` required, starts with one `/`) — `{ path }`                                            | write                     |

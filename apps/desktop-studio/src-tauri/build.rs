@@ -50,6 +50,7 @@ fn main() {
         "studio_set",
         "studio_events",
         "studio_push",
+        "studio_notification_settings",
         "studio_perms_set",
         "studio_skin_export",
         "studio_logs",

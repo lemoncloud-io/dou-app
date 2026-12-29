@@ -121,7 +121,17 @@ The services the harness does not run point at `/none/...` on the entry, which a
 
 `notify.mode` decides how a push shows, for dou's pushes and test pushes alike: `auto` keeps the focus rule ([Push](./README.md#push)), `inapp` always sends `OnReceiveNotification` to the page, `os` always shows an OS notification, `off` only logs.
 
-`studio.push { title, body?, roomId?, cid?, sid? }` builds the push dou's `push_message` delivers, with `deeplink` `chatic://channel?channelId=<roomId>` (also as `data.link`) and `cid` and `sid` in `data`, so the tap path opens the room in its own cloud and site, and runs the same delivery. The title is required; each id may hold letters, digits and `- _ . :`. It answers the route it took. Every test push, from the Studio view or an agent, says so where the person sees it: the title starts with `[Test] ` (`[테스트] ` when the app language is Korean), cut back to 200 characters with the prefix kept, and `data.test` is `true` in the `OnReceiveNotification` event, so an agent cannot pass a test push off as a real DoU push.
+`studio.push { title, body?, roomId?, cid?, sid? }` builds the push dou's `push_message` delivers, with `deeplink` `chatic://channel?channelId=<roomId>` (also as `data.link`) and `cid` and `sid` in `data`, so the tap path opens the room in its own cloud and site, and runs the same delivery. The title is required; each id may hold letters, digits and `- _ . :`. It answers the route it took as `{ delivered }`. Every test push, from the Studio view or an agent, says so where the person sees it: the title starts with `[Test] ` (`[테스트] ` when the app language is Korean), cut back to 200 characters with the prefix kept, and `data.test` is `true` in the `OnReceiveNotification` event, so an agent cannot pass a test push off as a real DoU push.
+
+`delivered: "os"` says the push took the OS route, not that the person saw it. So the answer then also carries `osNotifications`, the macOS notification setting of this app, read at that moment and never stored; `studio.get` carries it at the top level and the `push` event when its `route` is `os`:
+
+| `osNotifications` | Meaning                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `on`              | notifications are allowed (`authorized`, `provisional`)                                                   |
+| `off`             | the person turned them off (`denied`)                                                                     |
+| `unknown`         | not asked yet, no answer within 500 ms, not run from an app bundle (a debug run, a test), or not on macOS |
+
+Reading it never asks for permission. The push is sent to the OS whatever the value is, and one that goes there while it is `off`, real or test, writes one `shell.log` line without its title or body. `on` does not promise a banner: a banner style of None and a Focus mode are not read. The Notifications tab warns on `off` only ([Tabs](../studio/README.md#tabs)); its button calls `studio_notification_settings`, which opens this build's page in System Settings and is served to the Studio view alone, not to `shell.sock` or the MCP tools.
 
 ## Permissions
 
@@ -159,7 +169,7 @@ A ring of the last 500 entries, each `{ cursor, at, kind, data }`, with a cursor
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `changed` | `{ key, value, origin }`, `origin` `person` or `agent`                                                                                                                                     |
 | `error`   | `{ key, origin, error: { code, message, area } }`: a refused change or a failed apply                                                                                                      |
-| `push`    | `{ test, route }`, plus `title` and `origin` for a test push; a real push carries no text                                                                                                  |
+| `push`    | `{ test, route }`, plus `title` and `origin` for a test push and `osNotifications` when `route` is `os`; a real push carries no text                                                       |
 | `page`    | `{ event: "finished", path }`                                                                                                                                                              |
 | `screen`  | `{ rev, change, panes, focused, arrangement }`: the panes, the focus, the weights or the window placement changed ([Layout and window placement](./README.md#layout-and-window-placement)) |
 

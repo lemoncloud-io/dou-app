@@ -1,5 +1,7 @@
 use serde_json::{Value, json};
+use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 use crate::profile_host::Host;
 
@@ -49,6 +51,15 @@ pub fn studio_push(
         "sid": sid,
     });
     super::push(&host, &params, Origin::Person)
+}
+
+#[tauri::command]
+pub fn studio_notification_settings(app: AppHandle) -> Result<(), StudioError> {
+    let url = crate::os_notifications::settings_url(&app.config().identifier)
+        .ok_or_else(|| StudioError::unavailable("only macOS has this settings page"))?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| StudioError::failed(e.to_string()))
 }
 
 #[tauri::command]
