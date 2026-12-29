@@ -52,17 +52,24 @@ flowchart LR
   A cloud saved after entry belongs to whichever account signs in then, and a phone account cannot hand
   it to the same person's Google account later, so the account is offered before the accept. Once the
   sign-in lands, the accept carries on by itself, with the Accept button busy: it waits for the account
-  and its joined list (or for the list to fail), then either enters a cloud the account already joined,
-  with a short "You're already in this cloud" toast, or runs the signed-in accept with its phone step. The save screen that the sign-in opens waits until the
+  and its joined list (or for the list to fail), then runs the signed-in accept with its phone step, or
+  enters directly (below). The save screen that the sign-in opens waits until the
   person leaves invite confirm, so it never covers the phone step. The
   phone button fills no number: the preview carries the whole invited number (the screen shows only its
   last four digits), and the app does not write that number out on a screen that anyone holding the link
   can open. So a phone sign-in texts twice. A cancelled or failed sign-in leaves invite confirm as it was.
+- **An account already in the cloud** enters directly, with a short "You're already in this cloud" toast,
+  only when there is nothing left to accept: the invite was used (`checkedAt`), it names no room, or the
+  account owns the cloud. An unused invite that names a room runs the whole accept, with the phone step when the invite carries a number.
+  Issuing an invite puts the person in the place, but only `login-invite` puts them in the room, so
+  entering without it led somebody invited back to a room into the place and not the room. Accepting
+  again is safe for the same cloud user; an account that is in the cloud as another user gets the server's 409.
 - **A paired session** (signed in through another device, the whole account or one cloud) cannot accept
   an invite: the server answers 403. Invite confirm shows no sign-in, says "You're signed in through
   another device. Log out first to accept this invite." above the buttons, and swaps Accept for Log out,
-  which logs out and keeps the invite link. The phone-check line is hidden then, since nothing will be checked. A cloud the paired account already joined is entered as
-  before.
+  which logs out and keeps the invite link. The phone-check line is hidden then, since nothing will be checked. A cloud the paired account already joined is entered
+  when nothing is left to accept; an unused room invite into it asks for the log-out too, because the
+  server refuses that accept.
 - **The phone step** reuses the phone verification fields (`PhoneVerifyFields`) under a back button with
   "Accept invite · 2 / 3" beside it and a progress bar. The title and the line naming the last four digits
   of the invited number (in bold) are left-aligned; then the number field (filled from the account when
