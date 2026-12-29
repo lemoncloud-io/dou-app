@@ -56,7 +56,7 @@ export const AudioDetailPage = () => {
         return found?.audio ? found : undefined;
     }, [chat, cid, idx]);
     const files = useFileDownloads({ cid: chat?.cid || cid, chatId: chat?.id });
-    const nameOf = useRoomSenderName(channel, uid);
+    const nameOf = useRoomSenderName(channel, uid, [chat?.ownerId]);
     const senderName = chat ? nameOf(chat) : '';
     const rootNo = chat?.parentId ? threadRootNo(chat.parentId) : undefined;
     const track =

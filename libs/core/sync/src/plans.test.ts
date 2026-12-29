@@ -250,14 +250,44 @@ describe('join plan onRemove — 퇴장한 방의 메시지 캐시 정리 (ADR-0
     const onRemoveOf = (uid: string | undefined) => {
         const cacheDelete = jest.fn();
         const cacheClearByChannelId = jest.fn();
-        mockRepositories.current = { join: { cacheDelete }, chat: { cacheClearByChannelId } };
+        const forgetChannelMember = jest.fn();
+        mockRepositories.current = {
+            join: { cacheDelete },
+            chat: { cacheClearByChannelId },
+            user: { forgetChannelMember },
+        };
         mockScopedContext.current = cid => ({ cid, uid, socketCid: cid });
 
         const plan = createSyncPlans(slotKeyOf('cloud-a')).find(candidate => candidate.domain === 'join');
         const onRemove = (plan as unknown as { options: { onRemove: (target: { id: string }) => void } }).options
             .onRemove;
-        return { onRemove, cacheDelete, cacheClearByChannelId };
+        return { onRemove, cacheDelete, cacheClearByChannelId, forgetChannelMember };
     };
+
+    it("takes the person whose join is gone out of the room's cached members", () => {
+        const { onRemove, forgetChannelMember } = onRemoveOf('me');
+
+        onRemove({ id: 'ch-1@someone-else' });
+
+        expect(forgetChannelMember).toHaveBeenCalledWith('ch-1', 'someone-else');
+    });
+
+    it.each([
+        { joined: 0, joinedNo: 3, forgets: 1 },
+        { joined: 0, reason: 'kicked', forgets: 1 },
+        { joined: 0, forgets: 0 },
+        { joined: 1, joinedNo: 3, forgets: 0 },
+    ])('a synced join of %j forgets the member only when they had been in the room', ({ forgets, ...join }) => {
+        const forgetChannelMember = jest.fn();
+        mockRepositories.current = { join: { cacheWrite: jest.fn() }, user: { forgetChannelMember } };
+        const plan = createSyncPlans(slotKeyOf('cloud-a')).find(candidate => candidate.domain === 'join');
+        const { onUpdate } = (plan as unknown as { options: { onUpdate: (target: object, view: object) => void } })
+            .options;
+
+        onUpdate({ id: 'ch-1@u-1' }, { id: 'ch-1@u-1', channelId: 'ch-1', userId: 'u-1', ...join });
+
+        expect(forgetChannelMember.mock.calls).toEqual(Array(forgets).fill(['ch-1', 'u-1']));
+    });
 
     it('내 join이 사라지면 그 채널의 chat 캐시를 비운다', () => {
         const { onRemove, cacheDelete, cacheClearByChannelId } = onRemoveOf('me');
@@ -344,7 +374,11 @@ describe('plan onStopped — 정지를 삭제 전에 남긴다', () => {
         const order: string[] = [];
         errorSpy.mockImplementation(() => void order.push('log'));
         const cacheDelete = jest.fn(() => void order.push('delete'));
-        mockRepositories.current = { join: { cacheDelete }, chat: { cacheClearByChannelId: jest.fn() } };
+        mockRepositories.current = {
+            join: { cacheDelete },
+            chat: { cacheClearByChannelId: jest.fn() },
+            user: { forgetChannelMember: jest.fn() },
+        };
 
         const plan = planOf('join');
         plan?.onStopped?.(
@@ -489,6 +523,7 @@ describe('plan cache writes — a failed write is logged, not lost', () => {
                 cacheDelete: jest.fn().mockRejectedValue(failure),
             },
             chat: { cacheClearByChannelId: jest.fn().mockRejectedValue(failure) },
+            user: { forgetChannelMember: jest.fn().mockRejectedValue(failure) },
         };
 
         optionsOf('channel').onUpdate({ type: 'channel', id: 'ch-1' }, { id: 'ch-1' });
@@ -510,6 +545,7 @@ describe('plan cache writes — a failed write is logged, not lost', () => {
             expect.stringContaining('profile remove'),
             expect.stringContaining('join update'),
             expect.stringContaining('join remove'),
+            expect.stringContaining('member drop'),
             expect.stringContaining('chat clear on leave'),
         ]);
     });

@@ -55,9 +55,9 @@ shares no channel with me are both offered. Pending invitees are not marked apar
 nothing to tell them by. Someone whose cloud membership ended stays in the place list with a
 `leaveStatus`, and is left out of the pool: they receive nothing from this cloud.
 
-- **Two exclusion sources** keep a current member out: the channel record's `memberIds` and the
-  channel's roster, refreshed alongside the list. Either alone covers the happy path; both together
-  survive a record without `memberIds` or a roster read that failed.
+- **The channel record's `memberIds` keep a current member out.** The channel's roster, refreshed
+  alongside the list, is used only when the record names nobody: that refresh adds people and takes
+  nobody out, so it may still hold somebody who left, and they must be offered again.
 - **"Me" is my id in this cloud** (`useUidInCloud`) and the session's user id both.
 - **The roster union is the fallback, never a supplement.** When the list fails — `403` to a
   non-member, or a cloud whose server does not have the action yet — the pool is the old one: the

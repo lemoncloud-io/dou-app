@@ -48,4 +48,27 @@ describe('UserLocalDataSource', () => {
 
         expect(users.map(user => user.id)).toEqual(['u1']);
     });
+
+    it('tells the watcher of a room that somebody left it', async () => {
+        const dataSource = new UserLocalDataSource(contextProvider, createPartitionedMemoryStorage('user'));
+        await dataSource.cacheWriteMany([
+            { id: 'u1', channelIds: ['ch-1'] },
+            { id: 'u2', channelIds: ['ch-1'] },
+        ]);
+        const next = () =>
+            new Promise<string[]>(resolve => {
+                seen = ids => resolve(ids);
+            });
+        let seen: (ids: string[]) => void = () => undefined;
+        const first = next();
+        const stop = dataSource.observeList({ channelId: 'ch-1' }, result =>
+            seen((result?.list ?? []).map(user => user.id))
+        );
+        expect(await first).toEqual(['u1', 'u2']);
+
+        const second = next();
+        await dataSource.cacheSetChannelMembers('ch-1', ['u2']);
+        expect(await second).toEqual(['u2']);
+        stop();
+    });
 });

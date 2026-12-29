@@ -397,7 +397,31 @@ for (const { lang, locale } of LANGS) {
                 expect(access.invitesAccepted).toHaveLength(1);
             });
 
-            test('X2: a signed-in account already in the cloud skips the accept, says so, and enters', async ({
+            test('X2: a signed-in account already in the cloud accepts an invite to another room there', async ({
+                page,
+                shell,
+                backend,
+            }) => {
+                installCloud(backend, { profileInPlace: true });
+                signedInMember(backend);
+                const access = installCloudAccess(backend);
+                access.linked[CLOUD.id] = CLOUD.name;
+                const joinedList = page.waitForResponse(
+                    response => response.url().includes('/clouds/0/list') && response.url().includes('joined=1')
+                );
+                await openInvite(page, shell, c.accept);
+                await (await joinedList).finished();
+
+                await page.getByRole('button', { name: c.accept, exact: true }).click();
+                await sendCode(page);
+                await enterCode(page);
+
+                await expect.poll(() => currentPath(page)).toBe(ROOM_PATH);
+                expect(access.invitesAccepted).toEqual([expect.objectContaining({ acceptToken: ACCEPT_TOKEN })]);
+                await expect(page.getByText(c.alreadyIn, { exact: true })).toHaveCount(0);
+            });
+
+            test('X2: a signed-in account already in the cloud skips an accept already made, says so, and enters', async ({
                 page,
                 shell,
                 backend,
@@ -406,6 +430,7 @@ for (const { lang, locale } of LANGS) {
                 signedInMember(backend);
                 const access = installCloudAccess(backend);
                 access.joined = true;
+                access.inviteUsedAt = 1;
                 await openInvite(page, shell, c.accept);
                 await expect.poll(() => access.joinedReads).toBeGreaterThan(0);
 

@@ -1006,8 +1006,47 @@ scenarios:
       e2e:
           - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
 
+    - id: web.invite.accept.member-accepts-another-room
+      title: An account already in the cloud accepts an invite to a room there and enters the room
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: Needs a member of the cloud who is outside the invited room and an unused invite to that room for their number; no seed makes both.
+      actors: [owner, member]
+      seed: chatting
+      given:
+          - 'member is signed in to the account of the invited number, is in the cloud, and was removed from the room'
+          - 'owner sent that number a new invite to the room, and member has its link'
+      steps:
+          - actor: member
+            do: 'open the new cloud room invite link'
+            path: '/invite/accept?provider=invite&code=:code&_backend=:backend'
+          - actor: member
+            do: 'press accept on the invite confirm screen'
+            target: { role: button, name: 't:inviteAccept.accept' }
+          - actor: member
+            do: 'type the invited number, ask for the code and type it'
+            target: { label: 't:phoneVerify.phoneLabel' }
+          - actor: member
+            do: 'confirm the number check'
+            target: { role: button, name: 't:inviteAcceptVerify.confirm' }
+          - actor: owner
+            do: "open the room's settings by address and check that member is in the member list again"
+            path: /channels/:channelId/settings
+      expect:
+          - actor: member
+            target: { testid: composer-input }
+            assert: { visible: true }
+            within_ms: 30000
+          - actor: member
+            target: { text: 't:inviteAcceptVerify.alreadyIn' }
+            assert: { count: 0 }
+      e2e:
+          - apps/web-e2e/src/specs/invite-accept-cases.spec.ts
+
     - id: web.invite.accept.already-member-skips-accept
-      title: An account already in the cloud skips the accept and enters
+      title: An account that used the invite skips the accept and enters
       type: permission
       priority: P1
       status: ready

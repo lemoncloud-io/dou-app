@@ -85,10 +85,9 @@ export const useInviteCandidates = (channelId: string | null, sid: string | null
 
     const fromPlace = useMemo(() => {
         if (!placeMembers) return null;
-        const excluded = new Set<string>([
-            ...targetMemberKey.split(',').filter(Boolean),
-            ...(settled?.targetRosterIds ?? []),
-        ]);
+        const excluded = new Set<string>(
+            targetMemberKey ? targetMemberKey.split(',') : (settled?.targetRosterIds ?? [])
+        );
         if (userId) excluded.add(userId);
         if (myUid) excluded.add(myUid);
         const kept = placeMembers.filter(member => member.id && !excluded.has(member.id));

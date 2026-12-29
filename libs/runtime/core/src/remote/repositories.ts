@@ -216,6 +216,7 @@ export const REPOSITORY_METHODS = {
         requestInvite: 'call',
         requestInviteBatch: 'call',
         syncChannelUsers: 'call',
+        forgetChannelMember: 'call',
         refreshList: 'call',
         listPlaceMembers: 'call',
         listDevices: 'call',

@@ -13,8 +13,9 @@ export type EntryAction =
     | { kind: 'skip' }
     | { kind: 'push' }
     | { kind: 'replace' }
-    | { kind: 'back' }
-    | { kind: 'rewind-then-push'; steps: number };
+    | { kind: 'back'; steps: number }
+    | { kind: 'rewind-then-push'; steps: number }
+    | { kind: 'rewind-then-replace'; steps: number };
 
 const isChannelRoomPath = (pathname: string): boolean => /^\/channels\/[^/]+\/room$/.test(pathname);
 
@@ -55,16 +56,18 @@ export const resolveEntryAction = (entry: EntryKind, ctx: EntryContext): EntryAc
             if (isInviteEntryPath(toPath)) return { kind: 'replace' };
             const collapsed = collapseSiblingGraph();
             if (collapsed) return collapsed;
-            return canRewind ? { kind: 'back' } : { kind: 'replace' };
+            return canRewind ? { kind: 'back', steps: 1 } : { kind: 'replace' };
         }
 
         case 'auth-transition':
-            return canRewind ? { kind: 'back' } : { kind: 'replace' };
+            return canRewind ? { kind: 'back', steps: 1 } : { kind: 'replace' };
 
         case 'eviction': {
-            const below = ctx.depth !== null && ctx.depth > 0 ? ctx.stack?.[ctx.depth - 1] : undefined;
-            const isBelow = below != null && below === toPath && to === toPath;
-            return isBelow ? { kind: 'back' } : { kind: 'replace' };
+            if (ctx.depth === null || !ctx.stack) return { kind: 'replace' };
+            const deadScreens = Math.max(countGraphRun(ctx.stack, ctx.depth, readFeatureGraph(ctx.from)), 1);
+            const below = ctx.stack[ctx.depth - deadScreens];
+            if (below === toPath && to === toPath) return { kind: 'back', steps: deadScreens };
+            return deadScreens > 1 ? { kind: 'rewind-then-replace', steps: deadScreens - 1 } : { kind: 'replace' };
         }
 
         case 'in-app':

@@ -401,7 +401,8 @@ that finished before it began; it sends its own.
 - **A stop is a deletion.** After two consecutive 403/404 answers the scheduler declares a target gone
   and calls the plan's `onStopped`, which every library plan implements by calling the `onRemove` we
   passed: that tombstones the cache row, and for the account's own `join` also clears that room's
-  cached messages. A removed join is also how a kick, or a leave made on another device, reaches this
+  cached messages. A removed join, or one that says somebody left (`joined: 0` with a `joinedNo` or a `reason`), also takes that person out of the room's cached members
+  (`user.forgetChannelMember`; a 1:1 keeps its peer). A removed join is also how a kick, or a leave made on another device, reaches this
   one. `plans.ts` wraps `onStopped` once for all plans and logs it (with `kind` and `goneStreak`) before
   the original runs, so if the removal throws or the app dies partway, the reason is already in the
   log; `gone` (the server said 403/404) and `transient` (anything else) are different bugs.

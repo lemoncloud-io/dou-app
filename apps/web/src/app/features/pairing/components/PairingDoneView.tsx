@@ -1,3 +1,4 @@
+import { Cloud } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { type PairingCloud, pairingClouds } from '@chatic/feature-pairing';
@@ -6,8 +7,9 @@ import { RELAY_CLOUD_ID } from '@chatic/runtime-react';
 import { Badge, Button, CloudAvatar } from '@chatic/design-system-components-mobile';
 import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
 
-import { useCloudSessionCatalog, usePairingCloudName } from '../../../hooks';
+import { useCloudSessionCatalog, useKnownPairingCloudName } from '../../../hooks';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
+import { cloudDisplayName } from '../../../utils/cloudDisplayName';
 import { pairingTargetsOf } from '../../../utils/pairingScope';
 import { PairingInfoTip } from './PairingInfoTip';
 
@@ -29,31 +31,47 @@ const useOpenedClouds = (target: PairingTarget, targets?: PairingTarget[]): Open
     const { clouds: catalog, hasCloudCatalog } = useCloudSessionCatalog();
     const approved = all.flatMap(item => (item.type === 'cloud' && item.cloudId ? [{ id: item.cloudId }] : []));
     if (!withAccount) return { clouds: pairingClouds([], approved), labelled: false };
-    const owned = catalog.filter(cloud => cloud.id && cloud.id !== RELAY_CLOUD_ID);
+    const owned = catalog
+        .filter(cloud => cloud.id && cloud.id !== RELAY_CLOUD_ID)
+        .map(cloud => ({ id: cloud.id, name: cloudDisplayName(cloud) }));
     return { clouds: pairingClouds(owned, approved), labelled: hasCloudCatalog };
 };
 
 export const PairingDoneView = ({ target, targets, approverName, onStart }: PairingDoneViewProps) => {
     const { t } = useTranslation();
-    const cloudName = usePairingCloudName();
+    const knownName = useKnownPairingCloudName();
     const { clouds, labelled } = useOpenedClouds(target, targets);
     const withAccount = pairingTargetsOf({ target, targets }).some(item => item.type === 'relay');
-    const nameOf = (cloud: PairingCloud) => cloudName(cloud.id);
+    const named = clouds.flatMap(cloud => {
+        const name = knownName(cloud.id) || cloud.name;
+        return name ? [{ ...cloud, name }] : [];
+    });
+    const unnamedCount = clouds.length - named.length;
 
     const many = !withAccount && clouds.length > 1;
-    const first = clouds[0] ? nameOf(clouds[0]) : '';
+    const first = knownName(clouds[0]?.id);
     const title = withAccount
         ? approverName
             ? t('pairing.done.title', { name: approverName })
             : t('pairing.done.titleUnnamed')
         : many
           ? t('pairing.done.cloudsTitle', { count: clouds.length })
-          : t('pairing.done.cloudTitle', { cloud: first });
+          : first
+            ? t('pairing.done.cloudTitle', { cloud: first })
+            : t('pairing.done.cloudTitleUnnamed');
     const body = withAccount
         ? t('pairing.done.body')
         : many
-          ? t('pairing.done.cloudsBody', { cloud: first })
+          ? first
+              ? t('pairing.done.cloudsBody', { cloud: first })
+              : t('pairing.done.cloudsBodyUnnamed')
           : t('pairing.done.cloudBody');
+    const unnamedLabel =
+        withAccount || named.length > 0
+            ? t('pairing.done.moreClouds', { count: unnamedCount })
+            : many
+              ? t('pairing.done.unnamedClouds', { count: unnamedCount })
+              : t('pairing.done.unnamedCloud');
 
     return (
         <div className="flex h-full flex-col bg-background" data-testid="pairing-done">
@@ -81,11 +99,11 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                                 />
                             </li>
                         )}
-                        {clouds.map(cloud => (
+                        {named.map(cloud => (
                             <li key={cloud.id}>
                                 <ListRow
-                                    leading={<CloudAvatar name={nameOf(cloud)} size="md" />}
-                                    title={nameOf(cloud)}
+                                    leading={<CloudAvatar name={cloud.name} size="md" />}
+                                    title={cloud.name}
                                     trailing={
                                         labelled ? (
                                             <span className="text-tiny text-description">
@@ -98,6 +116,18 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                                 />
                             </li>
                         ))}
+                        {unnamedCount > 0 && (
+                            <li>
+                                <ListRow
+                                    leading={
+                                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-description">
+                                            <Cloud size={20} aria-hidden />
+                                        </span>
+                                    }
+                                    title={unnamedLabel}
+                                />
+                            </li>
+                        )}
                     </ul>
                 </MenuCard>
 

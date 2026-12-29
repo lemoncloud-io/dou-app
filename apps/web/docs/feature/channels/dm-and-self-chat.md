@@ -559,7 +559,7 @@ The room leaves as an **eviction** through the history-stack policy rather than 
 A push tap pushes the room above the home the reader was on; replacing the room
 with home there left home above home, so the first back press rewound into an identical screen and
 looked like it did nothing. The eviction rewinds onto home when home is the entry directly
-underneath and replaces the room everywhere else — a deep link or a reload that opened the room
+underneath and puts home in the place of the room everywhere else — a deep link or a reload that opened the room
 first, or a room reached from search or a place. The rule itself is in
 [routing.md](../../shell/routing.md). Once matters because a rewind lands asynchronously: a second
 one issued before the first landed would rewind past home.
@@ -569,6 +569,15 @@ never cached sits on a skeleton until its resolve window closes and then shows a
 the hook cannot tell a refusal from a fetch still coming. The sync scheduler can: it classifies a
 failure the server answered 403/404 as `gone`, and the channel plan records that against the channel
 id (`runtime.sync.isChannelRefused`). The room reads it and leaves with the same sentence.
+
+A row handed over by the list (`location.state.channel`) does not outrank that refusal for good. The
+browser keeps it in the history entry, so back onto a room since left or deleted used to draw the room
+from it, with a feed that failed to load. The refusal waits only until the cache has answered: a cache
+that holds no such room and a server that refused it together send the reader home. The channel read
+still answers for a room I left (below), so the row can come back before the refusal does; then the
+refusal together with a roster that no longer lists me sends the reader home, in a group too
+(`isRefusedNonMember`). A group roster alone never does, because it can be cut short. Without a refusal,
+offline included, the row stays on screen.
 
 **The refusal does not come from the channel read, because that one succeeds.** Measured 2026-09-21
 with two accounts, from the one that had just left the 1:1: `channel.get` and the message read both

@@ -927,6 +927,7 @@
                 "attach": "연동",
                 "mobileOnly": "휴대폰 앱에서 연동 가능",
                 "otherSocial": "{{provider}}과 함께 연동할 수 없음",
+                "registeredSocial": "이미 소셜 계정으로 로그인하는 계정이에요",
                 "failed": "연동하지 못했어요. 잠시 뒤에 다시 해 주세요."
             },
             "attach": {
@@ -2324,6 +2325,7 @@
     },
     "updateChannel": {
         "readOnlyTitle": "방 정보",
+        "dialogDescription": "사진, 이름, 소개는 방 친구 모두에게 보여요.",
         "nameFieldLabel": "방 이름",
         "namePlaceholder": "예: UIUX 스터디 방",
         "selectPhoto": "사진 선택",
@@ -2916,9 +2918,15 @@
             "titleUnnamed": "내 계정으로 들어왔어요",
             "body": "로그인시켜 준 기기에서 쓰던 클라우드가 모두 보입니다.",
             "cloudTitle": "{{cloud}} 클라우드가 연동됐어요",
+            "cloudTitleUnnamed": "클라우드가 연동됐어요",
             "cloudBody": "그 기기에서 고른 클라우드 하나만 보입니다.",
             "cloudsTitle": "클라우드 {{count}}곳이 연동됐어요",
             "cloudsBody": "처음 들어간 곳은 {{cloud}}예요. 나머지는 홈에서 클라우드를 바꿀 때 보입니다.",
+            "cloudsBodyUnnamed": "그중 한 곳에 먼저 들어왔어요. 나머지는 홈에서 클라우드를 바꿀 때 보입니다.",
+            "unnamedCloud": "연동된 클라우드",
+            "unnamedClouds": "클라우드 {{count}}곳",
+            "moreClouds_one": "그 외 클라우드 {{count}}곳",
+            "moreClouds_other": "그 외 클라우드 {{count}}곳",
             "home": "DoU Home",
             "owned": "내 클라우드",
             "joined": "초대받은 클라우드",

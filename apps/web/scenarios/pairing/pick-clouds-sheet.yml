@@ -15,7 +15,7 @@ scenarios:
       type: happy
       priority: P0
       status: ready
-      note: The button reads pairing.approve.pickSubmitOne with the cloud name, which is not fixed; a '*' there also matches the pick-clouds link behind the sheet, so it is found by its test id. With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id.
+      note: The button reads pairing.approve.pickSubmitOne with the cloud name, which is not fixed; a '*' there also matches the pick-clouds link behind the sheet, so it is found by its test id. With the base seed the sheet has one row, so a checkbox target with no name finds it; the row test ids carry the cloud id. The done screen must never show the cloud's number; its title and row either name the cloud or say that a cloud is linked without a name, and the name replaces that wording while the screen is open. The runner compares both with the name the cloud has on the owner's sheet.
       actors: [owner, second-device]
       seed: base
       given:
@@ -52,6 +52,13 @@ scenarios:
           - actor: second-device
             target: { text: 't:pairing.done.cloudBody' }
             assert: { visible: true }
+          - actor: second-device
+            target: { text: { t: pairing.done.cloudTitle, vars: { cloud: '*' } } }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: second-device
+            target: { text: 't:pairing.done.unnamedCloud' }
+            assert: { count: 0 }
       cleanup:
           - actor: owner
             do: open the signed-in devices list
@@ -64,6 +71,7 @@ scenarios:
             target: { role: button, name: 't:pairing.devices.signOut' }
       e2e:
           - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+          - apps/web-e2e/src/specs/device-pairing.spec.ts
 
     - id: web.pairing.pick-clouds-sheet.link-several-clouds
       title: Checking several clouds links them through a button that counts them
@@ -71,7 +79,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: Needs an owner in at least two clouds.
+      note: Needs an owner in at least two clouds. The done screen shows no cloud's number; the clouds it has no name for share one last row that counts them.
       actors: [owner, second-device]
       seed: base
       given:
@@ -121,6 +129,7 @@ scenarios:
             target: { role: button, name: 't:pairing.devices.signOut' }
       e2e:
           - apps/web-e2e/src/specs/device-pairing-scenarios.spec.ts
+          - apps/web-e2e/src/specs/device-pairing.spec.ts
 
     - id: web.pairing.pick-clouds-sheet.account-not-a-row
       title: The account is not a row; only clouds can be picked
@@ -653,7 +662,7 @@ scenarios:
       priority: P2
       status: blocked
       blocked_by: seed
-      note: Needs an owner in at least two clouds with one of them active. The runner checks that the cloud the done screen names is the active one.
+      note: Needs an owner in at least two clouds with one of them active. The runner checks that the cloud the done screen names is the active one; until its name is read the line says pairing.done.cloudsBodyUnnamed, so the assertion waits.
       actors: [owner, second-device]
       seed: base
       given:
@@ -690,6 +699,7 @@ scenarios:
           - actor: second-device
             target: { text: { t: pairing.done.cloudsBody, vars: { cloud: '*' } } }
             assert: { visible: true }
+            within_ms: 10000
       cleanup:
           - actor: owner
             do: open the signed-in devices list

@@ -173,27 +173,27 @@ are owned by the `db/*` packages, and which domain gets which adapter is decided
 `createRepositories` in `repositories/index.ts` is the single assembly point. Some repositories
 have no local source and some have no socket source.
 
-| Repository     | socket | local                     | http           |
-| -------------- | ------ | ------------------------- | -------------- |
-| `auth`         | ✓      | —                         | `auth`         |
-| `channel`      | ✓      | `channel` + `chat`        | —              |
-| `chat`         | ✓      | `chat`                    | —              |
-| `cloud`        | ✓      | `cloud`                   | `cloud`        |
-| `device`       | ✓      | —                         | —              |
-| `invite`       | ✓      | `invite`                  | —              |
-| `join`         | ✓      | `join`                    | —              |
-| `pairing`      | —      | —                         | `pairing`      |
-| `place`        | ✓      | `place`                   | —              |
-| `profile`      | ✓      | `profile`                 | —              |
-| `report`       | —      | —                         | `report`       |
-| `subscription` | —      | —                         | `subscription` |
-| `user`         | ✓      | `user` + `join` + `place` | `user`         |
-| `syncMeta`     | —      | `syncMeta`                | —              |
+| Repository     | socket | local                                 | http           |
+| -------------- | ------ | ------------------------------------- | -------------- |
+| `auth`         | ✓      | —                                     | `auth`         |
+| `channel`      | ✓      | `channel` + `chat` + `user`           | —              |
+| `chat`         | ✓      | `chat`                                | —              |
+| `cloud`        | ✓      | `cloud`                               | `cloud`        |
+| `device`       | ✓      | —                                     | —              |
+| `invite`       | ✓      | `invite`                              | —              |
+| `join`         | ✓      | `join`                                | —              |
+| `pairing`      | —      | —                                     | `pairing`      |
+| `place`        | ✓      | `place`                               | —              |
+| `profile`      | ✓      | `profile`                             | —              |
+| `report`       | —      | —                                     | `report`       |
+| `subscription` | —      | —                                     | `subscription` |
+| `user`         | ✓      | `user` + `join` + `place` + `channel` | `user`         |
+| `syncMeta`     | —      | `syncMeta`                            | —              |
 
 - `auth` and `device` are remote-only surfaces with nothing to cache (session identity commands, lookup signals).
 - `pairing`, `report` and `subscription` are remote-only **and** HTTP-only — they do not even have a socket data source.
-- `channel` also takes the `chat` local source because leaving has to empty that room's messages, not just the channel row (ADR-0067).
-- `user` takes the `join` and `place` local sources because assembling invite candidates reads all three caches together.
+- `channel` also takes the `chat` local source because leaving has to empty that room's messages, not just the channel row (ADR-0067), and the `user` one to take a removed person out of the room's cached members.
+- `user` takes the `join` and `place` local sources because assembling invite candidates reads all three caches together, and the `channel` one because a 1:1 keeps a peer who left while a group does not.
 - `user` also takes the **`profile` repository** — one of the two repository-to-repository dependencies here. `listPlaceMembers` stores each page's place profiles, and a `profile.sync` answer has exactly one save path (`ProfileRepository`'s upsert and `null` delete); taking the profile data sources instead would have made a second copy of it. The dependency runs one way, and both are built in the same `buildRepositories` call from the same context provider, so a scoped graph (`withContext`) keeps them on the same scope. `index.ts` builds `profile` first for that reason.
 - `place` takes the **`channel` repository** (as `PlaceChannelCleanup`: `evictLeftChannels` and `dropMemberFromChannels`) — the other one. Leaving a place clears the rooms the server took me out of, and the leave guard that keeps a late snapshot from restoring a left room lives in the channel repository's instance and nowhere else. `index.ts` builds `channel` before the literal for the same reason as `profile`.
 - `join` also takes the state outbox (`options.outbox`), because my join's writes go local first and through it ([outbox](../outbox/README.md)). The app runtime injects one outbox shared by every graph; omitted, `createRepositories` builds one per graph whose transport sends at once and treats every failure as final — for tests and hosts with no socket runtime.

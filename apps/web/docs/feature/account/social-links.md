@@ -1,5 +1,8 @@
 # social-links — the credentials that prove one account
 
+> With `feature.auth.accountScreens` on, `/mypage/account/sign-ins` replaces this card. That screen lists its
+> rows on `'unknown'` too, once the profile has loaded: see [mypage](../mypage/README.md).
+
 The account-linking card on `/mypage/account`. It shows which credentials — a phone number, a social
 account — are attached to the signed-in user, and lets the user attach more. Two credentials mean
 that signing in on a new device from either one lands on the same user instead of creating a second,
@@ -38,11 +41,11 @@ It also refuses to decide what the server has not said. `useLinkedAccounts` is t
 
 `useLinkedAccounts` turns it into three states:
 
-| `link$`                     | Answer      | What the screen does                |
-| --------------------------- | ----------- | ----------------------------------- |
-| object present, slot filled | `'linked'`  | Shows the credential, with its hint |
-| object present, slot empty  | `'absent'`  | Offers the link button              |
-| no `link$` object at all    | `'unknown'` | Renders nothing                     |
+| `link$`                     | Answer                                                                    | What the screen does                       |
+| --------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
+| object present, slot filled | `'linked'`                                                                | Shows the credential, with its hint        |
+| object present, slot empty  | `'absent'`, or `'unknown'` for the method the account was registered with | Offers the link button, or renders nothing |
+| no `link$` object at all    | `'unknown'`                                                               | Renders nothing                            |
 
 The third row is the one that matters. A missing `link$` means either that the profile has not
 landed yet or that the server never built the slot for this user — and neither is distinguishable

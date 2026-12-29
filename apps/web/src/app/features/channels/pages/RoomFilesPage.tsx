@@ -158,7 +158,11 @@ export const RoomFilesPage = () => {
     const [viewerAt, setViewerAt] = useState<number | null>(null);
     const listRef = useRef<HTMLDivElement>(null);
 
-    const nameOf = useRoomSenderName(channel, uid);
+    const nameOf = useRoomSenderName(
+        channel,
+        uid,
+        files.entries.map(entry => entry.chat.ownerId)
+    );
     const shown = useMemo(
         () =>
             files.entries

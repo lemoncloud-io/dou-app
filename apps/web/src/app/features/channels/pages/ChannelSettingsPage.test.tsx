@@ -8,6 +8,7 @@ const leaveChannel = jest.fn().mockResolvedValue({});
 const deleteChannel = jest.fn().mockResolvedValue({});
 const updateJoin = jest.fn().mockResolvedValue({ delivered: Promise.resolve() });
 const navigate = jest.fn();
+const mockEnterStack = jest.fn();
 const toast = jest.fn();
 
 let channelValue: any;
@@ -48,6 +49,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k
 jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
+jest.mock('../../../navigation', () => ({ useStackNavigate: () => mockEnterStack }));
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
@@ -1070,6 +1072,19 @@ describe('ChannelSettingsPage', () => {
         expect(toast).toHaveBeenCalledWith({ title: 'chat.settings.kicked' });
     });
 
+    it('takes the room off the stack after a leave', async () => {
+        channelValue = MEMBER_CHANNEL;
+        render(<ChannelSettingsPage />);
+
+        fireEvent.click(screen.getByText('chat.settings.leaveRoom'));
+        await act(async () => {
+            fireEvent.click(screen.getByText('chat.settings.leaveDialog.confirm'));
+        });
+
+        expect(leaveChannel).toHaveBeenCalledWith({ channelId: 'ch1' });
+        expect(mockEnterStack).toHaveBeenCalledWith('eviction', '/');
+    });
+
     it('방 삭제 확인 시 deleteChannel 호출 후 루트로 이동한다', async () => {
         channelValue = OWNER_CHANNEL;
         render(<ChannelSettingsPage />);
@@ -1080,7 +1095,7 @@ describe('ChannelSettingsPage', () => {
         });
 
         expect(deleteChannel).toHaveBeenCalledWith({ channelId: 'ch1' });
-        expect(navigate).toHaveBeenCalledWith('/', { replace: true });
+        expect(mockEnterStack).toHaveBeenCalledWith('eviction', '/');
     });
 });
 

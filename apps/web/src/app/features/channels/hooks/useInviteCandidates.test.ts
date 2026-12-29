@@ -98,15 +98,28 @@ describe('useInviteCandidates — from the place member list', () => {
         expect(listPlaceMembers).toHaveBeenCalledWith({ placeId: 'site-1', sessionPlaceId: 'site-1' });
     });
 
-    it("leaves out the target's members from both the row and its cached roster, and me under either id", async () => {
+    it("leaves out the target's members by the row, and me under either id", async () => {
         mockChannels = [{ id: 'target', memberIds: ['u-row'] }];
+        placeList([member('me'), member('me-in-cloud'), member('u-row'), member('u-free')]);
+
+        expect((await settle()).candidateIds).toEqual(['u-free']);
+    });
+
+    it("leaves out the target's stored roster when the row names no members", async () => {
+        mockChannels = [{ id: 'target' }];
         mockTargetRoster = [{ id: 'u-roster' }];
-        placeList([member('me'), member('me-in-cloud'), member('u-row'), member('u-roster'), member('u-free')]);
+        placeList([member('u-roster'), member('u-free')]);
 
-        const result = await settle();
-
-        expect(result.candidateIds).toEqual(['u-free']);
+        expect((await settle()).candidateIds).toEqual(['u-free']);
         expect(cacheReadList).toHaveBeenCalledWith({ channelId: 'target' });
+    });
+
+    it('offers somebody who left the room, though this device still has them stored in it', async () => {
+        mockChannels = [{ id: 'target', memberIds: ['me'] }];
+        mockTargetRoster = [{ id: 'me' }, { id: 'u-left' }];
+        placeList([member('me'), member('u-left')]);
+
+        expect((await settle()).candidateIds).toEqual(['u-left']);
     });
 
     it('does not mix in the roster union when the list worked', async () => {
