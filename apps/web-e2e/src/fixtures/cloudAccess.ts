@@ -20,6 +20,7 @@ export interface CloudAccessState {
     tokenReplies: { status: number; body: string }[];
     holdAccept?: Promise<void>;
     joined: boolean;
+    inviteUsedAt?: number;
     joinedEntries: number;
     linkReplies: Record<string, LinkReply[]>;
     holdLink?: Promise<void>;
@@ -66,7 +67,11 @@ export const installCloudAccess = (backend: FakeBackend): CloudAccessState => {
     backend.useHttp({
         [`GET ${CLOUD.backend}/hello/invite-code`]: request => {
             if (state.refuseRead) throw new HttpStatusError(state.refuseRead.status, state.refuseRead.body);
-            return { ...cloudInviteView(codeOf(request.url())), last4: INVITED_LAST4 };
+            return {
+                ...cloudInviteView(codeOf(request.url())),
+                last4: INVITED_LAST4,
+                ...(state.inviteUsedAt && { checkedAt: state.inviteUsedAt }),
+            };
         },
         'POST /users/0/link-account': request => {
             state.codesSent.push(request.postDataJSON());
