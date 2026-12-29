@@ -177,6 +177,7 @@ export const IssueGrantSheet = ({
                                     {t('mypage.cloudManage.keys.issue.name')}
                                 </span>
                                 <Input
+                                    className="rounded-md"
                                     value={name}
                                     maxLength={NAME_MAX}
                                     placeholder={t('mypage.cloudManage.keys.issue.namePlaceholder')}

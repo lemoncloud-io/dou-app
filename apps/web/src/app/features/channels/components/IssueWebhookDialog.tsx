@@ -109,6 +109,7 @@ export const IssueWebhookDialog = ({ open, onOpenChange, onIssue }: IssueWebhook
                                 {t('chat.settings.webhooks.nameLabel')}
                             </span>
                             <Input
+                                className="rounded-md"
                                 value={name}
                                 onChange={e => setName(e.target.value)}
                                 placeholder={t('chat.settings.webhooks.namePlaceholder')}

@@ -21,6 +21,10 @@ describe('parseSkin', () => {
         expect(parseSkin({ format: 'dou-skin', version: 1, name: 'a', dark: { brand: '0 0% 0%' } })).not.toBeNull();
     });
 
+    it.each([0, 12, 20])('takes a corner of %s px, without any colour', radius => {
+        expect(parseSkin({ format: 'dou-skin', version: 1, name: 'a', radius })).not.toBeNull();
+    });
+
     it.each([
         ['nothing', null],
         ['a list', []],
@@ -31,6 +35,10 @@ describe('parseSkin', () => {
         ['a name with a space', { ...skin, name: 'black bean' }],
         ['a long label', { ...skin, label: 'x'.repeat(41) }],
         ['no colour at all', { format: 'dou-skin', version: 1, name: 'a', light: {} }],
+        ['a corner past the limit', { ...skin, radius: 21 }],
+        ['a negative corner', { ...skin, radius: -1 }],
+        ['a corner that is not a whole number', { ...skin, radius: 7.5 }],
+        ['a corner written as text', { ...skin, radius: '8px' }],
         ['an unknown knob', { ...skin, light: { border: '0 0% 0%' } }],
         ['a hex colour', { ...skin, light: { brand: '#ff0000' } }],
         ['a colour out of range', { ...skin, light: { brand: '400 10% 10%' } }],
@@ -53,6 +61,13 @@ describe('paintSkin', () => {
         for (const token of Object.keys(buildTheme(DEFAULT_THEME.dark, 'dark').tokens)) {
             expect(valueOf(dark.css, token)).not.toBe('');
         }
+    });
+
+    it('writes one corner for both modes, and none when the skin has none', () => {
+        const round = { ...parsed, radius: 18 };
+        expect(valueOf(paintSkin(round, 'light').css, 'radius')).toBe('18px');
+        expect(valueOf(paintSkin(round, 'dark').css, 'radius')).toBe('18px');
+        expect(paintSkin(parsed, 'light').css).not.toContain('--radius');
     });
 
     it('keeps the default of a colour the skin leaves out', () => {

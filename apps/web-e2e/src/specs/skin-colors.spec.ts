@@ -123,7 +123,7 @@ for (const [group, paths] of Object.entries(SCREENS)) {
     });
 }
 
-test('a skin from the shell repaints the room, and the app colours return when it is taken off', async ({
+test('a skin from the shell repaints the room and rounds it, and both return when it is taken off', async ({
     page,
     backend,
     evidence,
@@ -134,16 +134,26 @@ test('a skin from the shell repaints the room, and the app colours return when i
     await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible();
     const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const before = await ground();
+    const bubble = () =>
+        messageInRoom(page, DM_FIRST_MESSAGE).evaluate(node => {
+            const drawn = node.closest('[class*="rounded-"]');
+            return drawn ? getComputedStyle(drawn).borderBottomRightRadius : '';
+        });
+    const corner = await bubble();
+    expect(corner).toMatch(/^[1-9]\d*px$/);
 
     await handSkin(page, {
         format: 'dou-skin',
         version: 1,
         name: 'rose',
+        radius: 20,
         light: { background: '0 100% 90%' },
     });
     await expect.poll(ground).toBe('rgb(255, 204, 204)');
-    await evidence.shot('the room in the light colours of a skin');
+    await expect.poll(bubble).toBe(`${parseInt(corner, 10) + 8}px`);
+    await evidence.shot('the room in the light colours and the corners of a skin');
 
     await handSkin(page, null);
     await expect.poll(ground).toBe(before);
+    await expect.poll(bubble).toBe(corner);
 });

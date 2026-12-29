@@ -168,7 +168,7 @@ export const Toaster = ({ viewportClassName, label, closeLabel }: ToasterProps) 
                         key={id}
                         variant={variant}
                         className={cn(
-                            'touch-none items-start gap-2.5 rounded-[14px] border-l-0 p-3',
+                            'touch-none items-start gap-2.5 rounded-tile border-l-0 p-3',
                             'shadow-[0px_4px_4px_rgba(0,0,0,0.15),0px_1px_1.5px_rgba(0,0,0,0.3)]',
                             'data-[state=open]:animate-snackbar-in data-[state=closed]:animate-snackbar-out data-[state=closed]:pointer-events-none',
                             'motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none',

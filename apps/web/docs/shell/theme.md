@@ -12,7 +12,7 @@ custom theme layers (ADR-0421); the defaults it produces are the CSS in `libs/de
 
 ## Skins
 
-A skin is a file of base colours that repaints every screen
+A skin is a file of base colours, with a corner if it wants one, that repaints every screen
 ([ADR-0474](../../../../docs/adr/0474-a-skin-is-knob-colours-the-shell-hands-over.md)):
 
 ```json
@@ -21,13 +21,15 @@ A skin is a file of base colours that repaints every screen
     "version": 1,
     "name": "blackbean",
     "label": "Black bean",
+    "radius": 16,
     "light": { "background": "268 30% 98%", "brand": "268 36% 30%" },
     "dark": { "background": "265 18% 9%", "brand": "268 34% 40%" }
 }
 ```
 
 `light` and `dark` hold any of the eighteen knobs of `buildTheme.ts` as `H S% L%`; one colour in one mode is enough,
-and a missing knob keeps the app's default. The shell sets `window.CHATIC_APP_SKIN` and dispatches `dou:skin` on the
+and a missing knob keeps the app's default. `radius` is the corner of both modes, a whole number of pixels from 0 to
+20: it becomes `--radius`, and every corner step moves with it. A skin may hold a radius and no colour. The shell sets `window.CHATIC_APP_SKIN` and dispatches `dou:skin` on the
 window; `hooks/useShellSkin.ts` reads it, `ui/theme/skin.ts` checks it and computes the tokens of the active mode, and
 `ThemeApplier` writes them as `<style id="dou-skin">` under `html:root`, above the app's own colours and below the
 token edits of DoU Studio. A skin that fails the check leaves the default colours and logs a warning.
