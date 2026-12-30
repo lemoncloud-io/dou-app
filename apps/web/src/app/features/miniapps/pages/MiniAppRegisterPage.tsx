@@ -21,9 +21,9 @@ export const MiniAppRegisterPage = () => {
     const navigate = useNavigateWithTransition();
     const miniApps = useCloudMiniApps();
     const [leaving, setLeaving] = useState(false);
-    const form = useMiniAppRegister(miniApps, () => {
+    const form = useMiniAppRegister(miniApps, id => {
         toast({ title: t('miniApps.register.done') });
-        navigate(ROUTES.miniApps.root, { replace: true });
+        navigate(ROUTES.miniApps.detail(id), { replace: true });
     });
 
     if (miniApps.cloudId === null) return <Navigate to={ROUTES.miniApps.root} replace />;

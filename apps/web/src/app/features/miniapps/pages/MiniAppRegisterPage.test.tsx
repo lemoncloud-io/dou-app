@@ -159,7 +159,7 @@ describe('MiniAppRegisterPage — the details step', () => {
             ['cover.jpg', { cid: 'c1' }],
         ]);
         await waitFor(() => expect(mockV2.toast).toHaveBeenCalledWith({ title: 'miniApps.register.done' }));
-        expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps', { replace: true });
+        expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps/detail/lunch', { replace: true });
     });
 
     it('registers a private one when private is chosen', async () => {

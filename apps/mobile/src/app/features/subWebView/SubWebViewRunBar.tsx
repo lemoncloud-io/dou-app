@@ -30,7 +30,7 @@ export const SubWebViewRunBar = ({ miniApp, isDark, onBack, onMore, onClose }: P
             <Text style={[styles.name, { color }]} numberOfLines={1} ellipsizeMode="tail">
                 {miniApp.name}
             </Text>
-            {miniApp.mine && (
+            {(miniApp.mine || miniApp.detail || miniApp.favorite !== undefined) && (
                 <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel={t('webview.subMore')}

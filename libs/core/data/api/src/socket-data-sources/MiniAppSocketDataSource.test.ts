@@ -9,7 +9,13 @@ describe('MiniAppSocketDataSource', () => {
     let dataSource: MiniAppSocketDataSource;
 
     beforeEach(() => {
-        gateway = { list: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() } as never;
+        gateway = {
+            list: jest.fn(),
+            create: jest.fn(),
+            update: jest.fn(),
+            delete: jest.fn(),
+            favorite: jest.fn(),
+        } as never;
         dataSource = new MiniAppSocketDataSource(gateway);
     });
 
@@ -61,6 +67,26 @@ describe('MiniAppSocketDataSource', () => {
             expect(Object.keys(empty)).toEqual(['id', 'name', 'url', 'enabled', 'status']);
         });
 
+        it('reads when, where and by whom it was registered, and leaves out what is missing', async () => {
+            const row = { id: 'm1', name: 'A', url: 'https://a.example/', state$: { use: 'on' }, status: 'active' };
+            gateway.list.mockResolvedValue({
+                list: [
+                    { ...row, uid: 'u', createdAt: 1700000000000, $: { sid: 'p1' }, user$: { id: 'u', name: 'Kim' } },
+                    { ...row, id: 'm2', createdAt: 0, $: {}, user$: { name: '' } },
+                ],
+            });
+
+            const [full, empty] = await dataSource.listMiniApps();
+
+            expect(full).toMatchObject({
+                addedBy: 'u',
+                addedByName: 'Kim',
+                addedInPlace: 'p1',
+                createdAt: 1700000000000,
+            });
+            expect(Object.keys(empty)).toEqual(['id', 'name', 'url', 'enabled', 'status']);
+        });
+
         it('drops an entry with no id', async () => {
             gateway.list.mockResolvedValue({ list: [{ name: 'X' }, { id: 'm1', status: 'active' }] });
 
@@ -103,6 +129,24 @@ describe('MiniAppSocketDataSource', () => {
             gateway.list.mockRejectedValue(error);
 
             await expect(dataSource.listMiniApps()).rejects.toBe(error);
+        });
+    });
+
+    describe('favorites', () => {
+        it('reads the ids alone, asking for one row, and none for an answer without them', async () => {
+            gateway.list.mockResolvedValueOnce({ list: [{ id: 'm1' }], favoriteIds: ['m2', '', 3, 'm1'] });
+            gateway.list.mockResolvedValueOnce({ list: [] });
+
+            await expect(dataSource.listFavoriteIds()).resolves.toEqual(['m2', 'm1']);
+            await expect(dataSource.listFavoriteIds()).resolves.toEqual([]);
+            expect(gateway.list).toHaveBeenCalledWith({ limit: 1 });
+        });
+
+        it('sends the change and answers with what the server kept', async () => {
+            gateway.favorite.mockResolvedValue({ favoriteIds: ['m3', 'm1'] });
+
+            await expect(dataSource.changeFavorites('add', ['m3'])).resolves.toEqual(['m3', 'm1']);
+            expect(gateway.favorite).toHaveBeenCalledWith({ mode: 'add', ids: ['m3'] });
         });
     });
 

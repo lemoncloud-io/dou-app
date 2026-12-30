@@ -51,6 +51,7 @@ export const forwardSubWebViewClosed = (service: ISubWebViewService, bridge: IAp
                 reason: event.reason,
                 ...(event.result !== undefined ? { result: event.result } : {}),
                 ...(event.action ? { action: event.action } : {}),
+                ...(event.favorite === undefined ? {} : { favorite: event.favorite }),
             },
         });
     });

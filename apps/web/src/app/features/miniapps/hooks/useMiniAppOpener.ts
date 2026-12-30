@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { SubWebViewMenuAction, SubWebViewMiniApp } from '@chatic/bridge-messages';
+import type {
+    OnSubWebViewClosedPayload as SubWebViewClosed,
+    SubWebViewMenuAction,
+    SubWebViewMiniApp,
+} from '@chatic/bridge-messages';
 import { logger } from '@chatic/logger';
 import { RELAY_CLOUD_ID, runtime, type DomainMiniApp } from '@chatic/runtime-react';
 import {
@@ -17,6 +21,7 @@ import { miniAppHubUrl, resolveSubWebViewAppUrl } from '../../../bridge/subWebVi
 import { useActiveCloudPlaces, useMyProfile } from '../../../hooks';
 import { deviceStore } from '../../../storage';
 import { isDevBuild } from '../../../utils/buildEnv';
+import { realName } from '../utils/realName';
 
 export const miniAppConsentKey = (accountId: string, host: string) => `dou.miniAppConsent.${accountId}.${host}`;
 
@@ -35,13 +40,6 @@ const hubRequestOf = (result: unknown): HubRequest => {
     if (action === 'openMiniAppLinkSettings') return { kind: 'linkSettings' };
     if (action === 'openMiniApp' && typeof id === 'string') return { kind: 'open', id };
     return null;
-};
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const realName = (name: string): string | null => {
-    const trimmed = name.trim();
-    return trimmed && trimmed !== 'Unknown' && !UUID.test(trimmed) ? trimmed : null;
 };
 
 const douMiniAppUrl = (appId: string) => resolveSubWebViewAppUrl({ appId, query: '' }, isDevBuild() ? 'dev' : 'prod');
@@ -79,6 +77,7 @@ interface Options {
     onOpened?: (outcome: MiniAppOpenOutcome) => void;
     onAddRequested?: () => void;
     onMenuAction?: (id: string, action: SubWebViewMenuAction) => void;
+    onFavoriteChange?: (id: string, favorite: boolean) => void;
 }
 
 export const useMiniAppOpener = ({
@@ -89,6 +88,7 @@ export const useMiniAppOpener = ({
     onOpened,
     onAddRequested,
     onMenuAction,
+    onFavoriteChange,
 }: Options) => {
     const { t } = useTranslation();
     const launchCloudId = cloudId ?? RELAY_CLOUD_ID;
@@ -115,9 +115,11 @@ export const useMiniAppOpener = ({
     onOpenedRef.current = onOpened;
     const answerHub = useRef<(hubCloudId: string, request: HubRequest) => void>(() => undefined);
 
-    const answerMenu = useRef<(appCloudId: string, id: string, action: SubWebViewMenuAction) => void>(() => undefined);
-    answerMenu.current = (appCloudId, id, action) => {
-        if (appCloudId === launchCloudId) onMenuAction?.(id, action);
+    const answerMenu = useRef<(appCloudId: string, id: string, closed: SubWebViewClosed) => void>(() => undefined);
+    answerMenu.current = (appCloudId, id, { action, favorite }) => {
+        if (appCloudId !== launchCloudId) return;
+        if (typeof favorite === 'boolean') onFavoriteChange?.(id, favorite);
+        if (action) onMenuAction?.(id, action);
     };
 
     useEffect(
@@ -126,7 +128,7 @@ export const useMiniAppOpener = ({
                 const opened = openedApp.current;
                 if (closed && closed.viewId === opened?.viewId) {
                     openedApp.current = null;
-                    if (closed.action) answerMenu.current(opened.cloudId, opened.id, closed.action);
+                    answerMenu.current(opened.cloudId, opened.id, closed);
                 }
                 const hub = openedHub.current;
                 if (!closed || closed.viewId !== hub?.viewId) return;

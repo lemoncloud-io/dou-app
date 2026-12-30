@@ -49,7 +49,7 @@ export type UploadSocketDomainGateway = Pick<UploadGateway, 'start' | 'complete'
 
 export type WebhookSocketDomainGateway = WebhookGateway;
 
-export type MiniAppSocketDomainGateway = Pick<MiniAppGateway, 'list' | 'create' | 'update' | 'delete'>;
+export type MiniAppSocketDomainGateway = Pick<MiniAppGateway, 'list' | 'create' | 'update' | 'delete' | 'favorite'>;
 
 export interface SocketGatewayBundle {
     auth: AuthSocketDomainGateway;

@@ -76,6 +76,9 @@ const tiles = () =>
 const tile = (id: string) => document.querySelector(`[data-mini-app-id="${id}"]`) as HTMLButtonElement;
 const badgeOf = (id: string) => within(tile(id)).queryByTestId('mini-app-badge')?.textContent ?? null;
 
+const favorites = () =>
+    Array.from(document.querySelectorAll('[data-favorite-id]')).map(node => node.getAttribute('data-favorite-id'));
+
 const show = async (apps: DomainMiniApp[]) => {
     mockV2.repo.listMiniApps.mockResolvedValue(apps);
     const view = renderAt(<MiniAppGridPage />, '/miniapps');
@@ -203,6 +206,26 @@ describe('MiniAppGridPage — pressing', () => {
     });
 });
 
+describe('MiniAppGridPage — favorites', () => {
+    it('draws them in the server’s order, without the ones I cannot see', async () => {
+        mockV2.repo.listFavoriteMiniApps.mockResolvedValue(['gone', 'shop', 'coupon', 'lunch']);
+        await show([OLD, NEW, THEIR_OFF]);
+
+        await waitFor(() => expect(favorites()).toEqual(['shop', 'lunch']));
+        expect(screen.queryByRole('button', { name: 'miniApps.favorites.more' })).toBeNull();
+    });
+
+    it('stops at seven and offers the rest', async () => {
+        const apps = Array.from({ length: 8 }, (_unused, index) => miniApp(`app${index}`));
+        mockV2.repo.listFavoriteMiniApps.mockResolvedValue(apps.map(app => app.id));
+        await show(apps);
+
+        await waitFor(() => expect(favorites()).toHaveLength(7));
+        fireEvent.click(screen.getByRole('button', { name: 'miniApps.favorites.more' }));
+        expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps/favorites');
+    });
+});
+
 describe('MiniAppGridPage — the icon', () => {
     it('draws the thumbnail, and the first character without one', async () => {
         await show([OLD, { ...NEW, uploadId: 'up-1' }]);
@@ -225,10 +248,44 @@ describe('MiniAppGridPage — the running mini app', () => {
     it('tells the shell the name, and that it is mine only when I registered it', async () => {
         await show([OLD, NEW]);
 
-        expect((await openTile('lunch')).miniApp).toEqual({ name: NEW.name, mine: true });
+        expect((await openTile('lunch')).miniApp).toEqual({
+            name: NEW.name,
+            mine: true,
+            detail: true,
+            favorite: false,
+        });
 
         mockV2.openSubWebView.mockClear();
-        expect((await openTile('shop')).miniApp).toEqual({ name: OLD.name });
+        expect((await openTile('shop')).miniApp).toEqual({ name: OLD.name, detail: true, favorite: false });
+    });
+
+    it('says nothing of favorites to the shell, and draws none, when they cannot be read', async () => {
+        mockV2.repo.listFavoriteMiniApps.mockRejectedValue(new Error('not a method'));
+        await show([OLD]);
+
+        expect((await openTile('shop')).miniApp).toEqual({ name: OLD.name, detail: true });
+        expect(screen.queryByRole('list', { name: 'miniApps.favorites.title' })).toBeNull();
+    });
+
+    it('opens the details when the menu chose them, for anyone’s mini app', async () => {
+        await show([OLD]);
+        await openTile('shop');
+
+        await closeWith('detail');
+
+        expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps/detail/shop');
+    });
+
+    it('saves the favorite changed in the menu, and shows it on the tab', async () => {
+        mockV2.repo.changeFavoriteMiniApps.mockResolvedValue(['shop']);
+        await show([OLD]);
+        await openTile('shop');
+
+        await act(async () => mockV2.closed?.({ viewId: 'view-1', reason: 'user', favorite: true }));
+
+        await waitFor(() => expect(mockV2.toast).toHaveBeenCalledWith({ title: 'miniApps.favorites.added' }));
+        expect(mockV2.repo.changeFavoriteMiniApps).toHaveBeenCalledWith('c1', 'add', ['shop']);
+        expect(favorites()).toEqual(['shop']);
     });
 
     it('opens the edit screen when the menu chose edit', async () => {

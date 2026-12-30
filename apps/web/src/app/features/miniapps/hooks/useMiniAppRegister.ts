@@ -9,7 +9,7 @@ import { useMiniAppDetails } from './useMiniAppDetails';
 
 const URL_INVALID: MiniAppSaveError = { field: 'url', key: 'miniApps.register.urlInvalid', values: {} };
 
-export const useMiniAppRegister = (miniApps: CloudMiniApps, onRegistered: () => void) => {
+export const useMiniAppRegister = (miniApps: CloudMiniApps, onRegistered: (id: string) => void) => {
     const { cloudId } = miniApps;
     const [step, setStep] = useState<1 | 2>(1);
     const [url, setUrlValue] = useState('');
@@ -33,10 +33,12 @@ export const useMiniAppRegister = (miniApps: CloudMiniApps, onRegistered: () => 
 
     const submit = async () => {
         if (!cloudId) return;
-        const saved = await details.save(patch =>
-            miniApps.addMiniApp(cloudId, { ...patch, name: patch.name ?? '', url: url.trim() })
-        );
-        if (saved) onRegistered();
+        let addedId = '';
+        const saved = await details.save(async patch => {
+            const added = await miniApps.addMiniApp(cloudId, { ...patch, name: patch.name ?? '', url: url.trim() });
+            addedId = added.id;
+        });
+        if (saved) onRegistered(addedId);
     };
 
     return {

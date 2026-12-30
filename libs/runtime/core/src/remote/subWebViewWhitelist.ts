@@ -290,6 +290,8 @@ export const SUB_WEB_VIEW_REPOSITORY_WHITELIST = {
             addMiniApp: deny('write'),
             updateMiniApp: deny('write'),
             removeMiniApp: deny('write'),
+            listFavoriteMiniApps: deny('otherCloud'),
+            changeFavoriteMiniApps: deny('write'),
             verifyCloudEmail: deny('account'),
             cacheWrite: deny('cacheWrite'),
             cacheDelete: deny('cacheWrite'),

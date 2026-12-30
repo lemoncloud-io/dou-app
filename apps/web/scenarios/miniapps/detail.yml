@@ -1,0 +1,132 @@
+screen:
+    id: web.miniapps.detail
+    kind: route
+    route: '/miniapps/detail/:id'
+    sources:
+        - apps/web/src/app/features/miniapps/pages/MiniAppDetailPage.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppRegistrant.tsx
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppFavorites.ts
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppLauncher.ts
+        - apps/web/src/app/features/miniapps/routes/index.tsx
+    overlays:
+        - consent-dialog
+    docs: apps/web/docs/feature/miniapps/README.md
+    not_applicable:
+        - type: error
+          reason: A refused save ends as a dropped connection does, which web.miniapps.detail.heart-save-fails checks.
+        - type: multi
+          reason: The screen reads the tab's own list query, and web.miniapps.tab.other-device-change-on-revisit checks how another device's change reaches it.
+        - type: boundary
+          reason: The lengths are held to at registration, which web.miniapps.app-sheet.name-too-long and web.miniapps.register.summary-too-long check.
+        - type: restore
+          reason: The screen keeps nothing of its own; the heart is read from the server each time it opens.
+scenarios:
+    - id: web.miniapps.detail.after-registering
+      title: Registering a mini app ends on its details
+      type: navigation
+      priority: P0
+      status: blocked
+      blocked_by: tool
+      note: 'Registration needs two pictures, and the picker is the system file picker, which the Studio tools cannot drive.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is on the second step of registering Scenario app ${run}, with every field filled in'
+      steps:
+          - actor: owner
+            do: register it
+            target: { role: button, name: 't:miniApps.register.submit' }
+      expect:
+          - actor: owner
+            target: { role: heading, name: 'Scenario app ${run}' }
+            assert: { visible: true }
+            within_ms: 10000
+          - actor: owner
+            target: { role: button, name: 't:miniApps.detail.start' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/mini-app-detail.spec.ts
+
+    - id: web.miniapps.detail.heart-adds-favorite
+      title: The heart puts the mini app among my favorites
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a mini app registered in the cloud, which no seed has and registration cannot make without the file picker.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is on the details of Scenario app ${run}, which is not a favorite'
+      steps:
+          - actor: owner
+            do: press the heart
+            target: { role: button, name: 't:miniApps.favorites.toggle' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.favorites.added' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/mini-app-detail.spec.ts
+
+    - id: web.miniapps.detail.heart-save-fails
+      title: A favorite that could not be saved turns back and says so
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a mini app registered in the cloud, which no seed has and registration cannot make without the file picker.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is on the details of Scenario app ${run}, and the connection has dropped'
+      steps:
+          - actor: owner
+            do: press the heart
+            target: { role: button, name: 't:miniApps.favorites.toggle' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.favorites.failed' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.miniapps.detail.private-is-mine-alone
+      title: The details of my private mini app say only I can see it, and do not start it
+      type: permission
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a mini app registered in the cloud, which no seed has and registration cannot make without the file picker.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner has registered Scenario app ${run} and turned it private'
+      steps:
+          - actor: owner
+            do: open its details
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.detail.onlyMe' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.miniapps.detail.unknown-goes-to-tab
+      title: The address of a mini app that is not there goes to the tab
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in and their cloud, which has no mini apps, is the open cloud
+      steps:
+          - actor: owner
+            do: open the details of a mini app that was never registered
+            path: /miniapps/detail/none
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:miniApps.search.entry' }
+            assert: { visible: true }
+            within_ms: 5000

@@ -16,12 +16,15 @@ export const makeV2Mocks = <M extends Stub>(stub: () => M) => ({
         addMiniApp: stub(),
         updateMiniApp: stub(),
         removeMiniApp: stub(),
+        listFavoriteMiniApps: stub(),
+        changeFavoriteMiniApps: stub(),
     },
     reset() {
         window.localStorage.clear();
         this.selection = { selectedCloudId: 'c1', selectedSiteId: 'p1' };
         this.owned = [];
         this.invited = [{ id: 'c1', name: 'Team' }];
+        this.repo.listFavoriteMiniApps.mockResolvedValue([]);
         this.upload.mockResolvedValue('up-1');
         this.openSubWebView.mockResolvedValue({ via: 'subWebView', viewId: 'view-1' });
     },

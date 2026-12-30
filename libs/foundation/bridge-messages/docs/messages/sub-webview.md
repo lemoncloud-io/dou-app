@@ -42,6 +42,8 @@ or the page's own view, has already closed).
   (since 2.19.0) names the app the web resolved `url` from, one DNS label such as `quiz`, so the page's
   `appLink` names the app rather than its host (apps before 2.19.0 ignore it and use the page's label). Reply:
   `viewId`, which names the view in `CloseSubWebView` and `OnSubWebViewClosed`.
+    - `miniApp` names a registered mini app the shell runs under a bar of its own. `mine`, `detail` and
+      `favorite` (whether it is one now) each add to the bar's menu; a shell that does not know one ignores it.
     - `MiniAppLaunchParams` is what DoU's own web passes a mini app as `params` (since 2.22.0): who is looking, in
       which cloud and place. Ids and display names only, nothing that authenticates. `user.id` is the user's id in
       that cloud, so a page sees a different id per cloud. `user.isOwner` and `miniApps` go to the hub
@@ -58,7 +60,8 @@ or the page's own view, has already closed).
   elsewhere: a deep link or a tapped push; also since 2.33.0 when the page's process died), `page` (the page
   called `FinishSubWebView`, optionally with a `result`, present only for `page`). Not sent when the web itself
   reloaded while the view showed: the page that opened it is gone, so the shell closes the view without telling
-  the page that replaced it.
+  the page that replaced it. `action` is what the user chose in the menu (`edit`, `delete`, `detail`), and
+  `favorite` the value they left it at, only when it changed.
 
 ## From the page to its own host
 

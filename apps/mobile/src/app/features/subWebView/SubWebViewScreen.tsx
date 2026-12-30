@@ -49,6 +49,7 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
     const foreground = isDark ? '#FFFFFF' : '#222325';
     const [loadState, setLoadState] = useState<SubWebViewLoadState>('loading');
     const [menuOpen, setMenuOpen] = useState(false);
+    const [favorite, setFavorite] = useState(miniApp?.favorite);
 
     useEffect(() => {
         if (external) return;
@@ -95,6 +96,14 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
             if (!result.ok && navigation.canGoBack()) navigation.goBack();
         },
         [viewId, navigation]
+    );
+
+    const changeFavorite = useCallback(
+        (next: boolean) => {
+            setFavorite(next);
+            subWebViewService.setFavorite(viewId, next);
+        },
+        [viewId]
     );
 
     const confirmDelete = useCallback(() => {
@@ -201,7 +210,10 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
                     miniApp={miniApp}
                     isDark={isDark}
                     bottomInset={insets.bottom}
+                    favorite={favorite}
                     onDismiss={() => setMenuOpen(false)}
+                    onDetail={() => closeWith('detail')}
+                    onFavorite={changeFavorite}
                     onEdit={() => closeWith('edit')}
                     onDelete={confirmDelete}
                 />

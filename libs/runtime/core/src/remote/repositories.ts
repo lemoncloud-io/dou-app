@@ -115,6 +115,8 @@ export const REPOSITORY_METHODS = {
         addMiniApp: 'call',
         updateMiniApp: 'call',
         removeMiniApp: 'call',
+        listFavoriteMiniApps: 'call',
+        changeFavoriteMiniApps: 'call',
     } satisfies CrossingsOf<PageRepositories['cloud']>,
     device: {
         syncDevice: 'send',

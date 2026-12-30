@@ -91,11 +91,11 @@ the endpoint to post to as `Location`.
 
 ### Mini app
 
-`miniapp.list` / `create` / `update` / `delete` read and write the open cloud's mini apps — a list of
+`miniapp.list` / `create` / `update` / `delete` / `favorite` read and write the open cloud's mini apps — a list of
 names and https addresses, with two images and two descriptions. They go to the **active** slot: the list belongs to the cloud
 server the session is connected to, so the cloud is the connection, not an argument. The relay keeps
 no list of a customer cloud's mini apps (it answers with its own whatever cloud is asked for), so
-nothing here goes over HTTP. `CloudRepository` keeps the cloud id in its four method signatures for
+nothing here goes over HTTP. `CloudRepository` keeps the cloud id in its method signatures for
 the screens and drops it here. The single link on the cloud record (`fetchMiniAppUrl` /
 `saveMiniAppUrl`) is a different thing and stays on the HTTP axis.
 
@@ -113,6 +113,11 @@ the screens and drops it here. The single link on the cloud record (`fetchMiniAp
   `desc` (500, read as `description`). Empty ones are left out of what is read. The two ids name uploads of
   this same cloud that were stored as public, a JPEG, PNG or WebP within 1MB
   ([`uploadPublicImage`](../uploads/avatars.md#saving)).
+- **When, where and by whom** it was registered are `createdAt`, `$.sid` (the place, read as `addedInPlace`) and
+  `user$.name` (the account's name, `addedByName`), each left out when missing.
+- **Favorites are the signed-in person's**, ids with the last added first. `listFavoriteIds` asks for one row of
+  the list and keeps `favoriteIds` alone; `changeFavorites` sends `{ mode, ids }` and answers with what the server
+  kept. An id stays after its mini app is deleted or turned private, so a screen matches them with the list.
 - **`enabled` is the owner's switch** (`state$.use === 'on'`); `status` is what to show. A held mini
   app can be enabled and still not `active`, so screens branch on `status`.
 - **Bodies are built field by field, never by spreading a read mini app.** The server refuses a
@@ -206,7 +211,7 @@ The wiring itself belongs to
 | `ProfileSocketDataSource`    | `get()`, `getMine()`, `set()`, `sync()`                                                                                                                                                                                                                                                                                                                                 |
 | `ConnectionSocketDataSource` | `findConnection()` → `request('find-connection', payload)`                                                                                                                                                                                                                                                                                                              |
 | `WebhookSocketDataSource`    | `list()` · `makeToken()` · `update()` · `delete()` (`webhook.*`, `active` slot)                                                                                                                                                                                                                                                                                         |
-| `MiniAppSocketDataSource`    | `listMiniApps()` · `addMiniApp()` · `updateMiniApp()` · `removeMiniApp()` (`miniapp.*`, `active` slot)                                                                                                                                                                                                                                                                  |
+| `MiniAppSocketDataSource`    | `listMiniApps()` · `addMiniApp()` · `updateMiniApp()` · `removeMiniApp()` · `listFavoriteIds()` · `changeFavorites()` (`miniapp.*`, `active` slot)                                                                                                                                                                                                                      |
 
 `syncDevice()` is the only one that returns `void`. It is a fire-and-forget signal and does not wait for
 a response. It also never throws: the SDK rejects a send on a closed socket synchronously with

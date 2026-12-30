@@ -3265,6 +3265,29 @@
             "publicHint": "다른 사용자도 볼 수 있어요",
             "private": "비공개",
             "privateHint": "나만 볼 수 있어요. 언제든 바꿀 수 있어요"
+        },
+        "detail": {
+            "start": "시작하기",
+            "registeredOn": "등록 일자",
+            "registeredBy": "등록자",
+            "about": "소개",
+            "onlyMe": "나만 볼 수 있는 미니앱이에요"
+        },
+        "favorites": {
+            "title": "관심 앱",
+            "more": "더보기",
+            "toggle": "관심 앱",
+            "added": "관심 앱에 담았어요",
+            "removed": "관심 앱에서 뺐어요",
+            "failed": "관심 앱을 바꾸지 못했어요",
+            "undo": "되돌리기",
+            "edit": "편집",
+            "done": "완료",
+            "editHint": "−를 누르면 관심에서 빠져요",
+            "takeOut": "{{name}} 관심에서 빼기",
+            "empty": "관심에 담은 미니앱이 없어요",
+            "leaveBody": "바꾼 내용은 저장되지 않아요.",
+            "stay": "계속 편집"
         }
     },
     "inviteAcceptVerify": {
