@@ -443,8 +443,10 @@ describe('createSyncPlans — 채널 거절 관찰이 중단 시점을 바꾸지
 });
 
 describe('channel plan onUpdate — a refusal outlives an answer that leaves me out', () => {
+    const cachedRow = jest.fn();
+    const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
     const answer = (view: Record<string, unknown>, uid: string | undefined = 'me') => {
-        mockRepositories.current = { channel: { cacheWrite: mockCacheWrite } };
+        mockRepositories.current = { channel: { cacheWrite: mockCacheWrite, cacheRead: cachedRow } };
         mockScopedContext.current = cid => ({ cid, uid: uid || undefined, socketCid: cid });
         const plan = createSyncPlans(CLOUD_1).find(candidate => candidate.domain === 'channel');
         const { onUpdate } = (plan as unknown as { options: { onUpdate: (target: object, view: object) => void } })
@@ -454,6 +456,7 @@ describe('channel plan onUpdate — a refusal outlives an answer that leaves me 
 
     beforeEach(() => {
         mockCacheWrite.mockClear();
+        cachedRow.mockReset().mockResolvedValue({ id: 'ch-1' });
         recordRefusedChannel('ch-1');
     });
     afterEach(() => {
@@ -462,8 +465,29 @@ describe('channel plan onUpdate — a refusal outlives an answer that leaves me 
         mockScopedContext.current = cid => ({ cid, uid: 'user-1', socketCid: cid });
     });
 
-    it('keeps the refusal when the roster no longer lists me, and still writes the roster', () => {
+    it('does not add a room that is not cached from an answer that leaves me out', async () => {
+        cachedRow.mockResolvedValue(null);
+
+        answer({ memberIds: ['mina'], updatedAt: 2 });
+        await flush();
+        expect(mockCacheWrite).not.toHaveBeenCalled();
+
+        answer({ memberIds: ['mina', 'me'], updatedAt: 3 });
+        await flush();
+        expect(mockCacheWrite).toHaveBeenCalledWith(expect.objectContaining({ id: 'ch-1', updatedAt: 3 }));
+    });
+
+    it('does not write an answer that leaves me out once the account changed under it', async () => {
+        answer({ memberIds: ['mina'], updatedAt: 2 });
+        mockScopedContext.current = cid => ({ cid, uid: 'someone-else', socketCid: cid });
+        await flush();
+
+        expect(mockCacheWrite).not.toHaveBeenCalled();
+    });
+
+    it('keeps the refusal when the roster no longer lists me, and still writes the roster', async () => {
         answer({ memberIds: ['mina'] });
+        await flush();
 
         expect(isChannelRefused('ch-1')).toBe(true);
         expect(mockCacheWrite).toHaveBeenCalledWith(expect.objectContaining({ id: 'ch-1', memberIds: ['mina'] }));

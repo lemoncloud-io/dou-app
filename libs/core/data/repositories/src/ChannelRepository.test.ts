@@ -194,6 +194,137 @@ describe('ChannelRepository', () => {
         clock.mockRestore();
     });
 
+    describe('a single-room answer that was read before the leave', () => {
+        const ROOM = { id: 'ch-left', sid: 'site-1', memberIds: ['me', 'mina'], updatedAt: 100 };
+        let clouds = 0;
+        const createCloud = () => {
+            const context = { cid: `cloud-left-${++clouds}`, uid: 'me' };
+            const channels = createPartitionedMemoryStorage('channel');
+            const chats = createPartitionedMemoryStorage('chat');
+            const socket = { leaveChannel: jest.fn(), deleteChannel: jest.fn(), startDm: jest.fn() };
+            const build = (scope = context) =>
+                new ChannelRepository(
+                    socket as unknown as ConstructorParameters<typeof ChannelRepository>[0],
+                    new ChannelLocalDataSource(new DataContextHolder(scope), channels),
+                    new ChatLocalDataSource(new DataContextHolder(scope), chats),
+                    new DataContextHolder(scope)
+                );
+            return { app: build(), sync: build(), build, socket, context };
+        };
+
+        it.each(['leaveChannel', 'deleteChannel'] as const)(
+            'cacheWrite — does not bring the room back after %s, through either repository of the cloud',
+            async removal => {
+                const { app, sync, socket } = createCloud();
+                await app.cacheWrite(ROOM);
+                socket[removal].mockResolvedValue({ id: ROOM.id });
+                await app[removal]({ channelId: ROOM.id });
+
+                await sync.cacheWrite(ROOM);
+                await app.cacheWrite(ROOM);
+
+                expect(await app.cacheRead(ROOM.id)).toBeNull();
+            }
+        );
+
+        it.each(['leaveChannel', 'deleteChannel'] as const)(
+            'cacheWrite — drops an answer newer than the cached row that was still read before %s, in flight or after',
+            async removal => {
+                const { app, sync, socket } = createCloud();
+                await app.cacheWrite(ROOM);
+                const withNewMessage = { ...ROOM, updatedAt: 105 };
+                socket[removal].mockImplementation(async () => {
+                    await sync.cacheWrite(withNewMessage);
+                    return { id: ROOM.id, updatedAt: 110 };
+                });
+
+                await app[removal]({ channelId: ROOM.id });
+                await sync.cacheWrite(withNewMessage);
+                expect(await app.cacheRead(ROOM.id)).toBeNull();
+
+                await sync.cacheWrite({ ...ROOM, updatedAt: 111 });
+                expect(await app.cacheRead(ROOM.id)).toMatchObject({ updatedAt: 111 });
+            }
+        );
+
+        it('evictLeftChannels — a row read before the place was left does not come back', async () => {
+            const { app, sync, context } = createCloud();
+            await app.cacheWrite(ROOM);
+            await app.evictLeftChannels([ROOM.id], context);
+
+            await sync.cacheWrite(ROOM);
+
+            expect(await app.cacheRead(ROOM.id)).toBeNull();
+        });
+
+        it('cacheWrite — takes a room I was invited back to at once, and goes on writing it', async () => {
+            const { app, sync, socket } = createCloud();
+            await app.cacheWrite(ROOM);
+            socket.leaveChannel.mockResolvedValue({ id: ROOM.id });
+            await app.leaveChannel({ channelId: ROOM.id });
+
+            await sync.cacheWrite({ ...ROOM, updatedAt: 101 });
+
+            expect(await app.cacheRead(ROOM.id)).toMatchObject({ id: ROOM.id, updatedAt: 101 });
+        });
+
+        it('cacheWrite — takes the room again when the leave failed', async () => {
+            const { app, sync, socket } = createCloud();
+            await app.cacheWrite(ROOM);
+            socket.leaveChannel.mockRejectedValue(new Error('denied'));
+            await expect(app.leaveChannel({ channelId: ROOM.id })).rejects.toThrow('denied');
+            await app.cacheDelete(ROOM.id);
+
+            await sync.cacheWrite(ROOM);
+
+            expect(await app.cacheRead(ROOM.id)).toMatchObject({ id: ROOM.id });
+        });
+
+        it.each(['leaveChannel', 'deleteChannel'] as const)(
+            'cacheWrite — takes the room again when %s could not even remove the row',
+            async removal => {
+                const { app, sync, socket } = createCloud();
+                await app.cacheWrite(ROOM);
+                const spy = jest
+                    .spyOn(ChannelLocalDataSource.prototype, 'cacheDelete')
+                    .mockRejectedValueOnce(new Error('disk full'));
+
+                await expect(app[removal]({ channelId: ROOM.id })).rejects.toThrow('disk full');
+                spy.mockRestore();
+                await sync.cacheWrite({ ...ROOM, updatedAt: 101 });
+
+                expect(socket[removal]).not.toHaveBeenCalled();
+                expect(await app.cacheRead(ROOM.id)).toMatchObject({ updatedAt: 101 });
+            }
+        );
+
+        it('cacheWrite — takes a 1:1 opened again whose answer names no place', async () => {
+            const { app, sync, socket } = createCloud();
+            const dm = { ...ROOM, id: 'me@mina', stereo: 'dm' as const };
+            await app.cacheWrite(dm);
+            socket.leaveChannel.mockResolvedValue({ id: dm.id });
+            await app.leaveChannel({ channelId: dm.id });
+            socket.startDm.mockResolvedValue({ id: dm.id, stereo: 'dm' });
+            await app.startDm({ peerId: 'mina' });
+
+            await sync.cacheWrite(dm);
+
+            expect(await app.cacheRead(dm.id)).toMatchObject({ id: dm.id });
+        });
+
+        it('cacheWrite — another account of the same cloud still takes the room', async () => {
+            const { app, build, socket, context } = createCloud();
+            await app.cacheWrite(ROOM);
+            socket.leaveChannel.mockResolvedValue({ id: ROOM.id });
+            await app.leaveChannel({ channelId: ROOM.id });
+            const other = build({ ...context, uid: 'someone-else' });
+
+            await other.cacheWrite(ROOM);
+
+            expect(await other.cacheRead(ROOM.id)).toMatchObject({ id: ROOM.id });
+        });
+    });
+
     it('syncChannels keeps the Self Channel, which has no place, and still drops other place-less rows', async () => {
         const { repository, channelSocketDataSource, channelLocalDataSource } = createRepository();
         channelSocketDataSource.syncChannel.mockResolvedValue({
