@@ -152,14 +152,16 @@ const INK = '220 20% 10%';
 const clears = (value: string, grounds: string[], min: number): boolean =>
     grounds.every(ground => contrast(value, ground) >= min);
 
-const fit = (value: string, grounds: string[], min: number): string => {
-    if (clears(value, grounds, min)) return value;
+const fit = (value: string, grounds: string[], min: number, fills: string[] = []): string => {
+    const readable = (candidate: string) =>
+        clears(candidate, grounds, min) && clears(candidate, fills, MARK_MIN_CONTRAST);
+    if (readable(value)) return value;
     const [ground = WHITE] = grounds;
     const step = contrast(BLACK, ground) >= contrast(WHITE, ground) ? -1 : 1;
     const color = parse(format(parse(value)));
     for (let l = color.l; l >= 0 && l <= 100; l += step) {
         const candidate = format({ ...color, l });
-        if (clears(candidate, grounds, min)) return candidate;
+        if (readable(candidate)) return candidate;
     }
     return step < 0 ? format({ ...color, l: 0 }) : format({ ...color, l: 100 });
 };
@@ -292,7 +294,9 @@ export const buildTheme = (knobs: ThemeKnobs, mode: ThemeMode): BuiltTheme => {
         glass: background,
         overlay: mode === 'light' ? foreground : format({ ...ground, l: 0 }),
         label: fit(mix(ink, ground, steps.label, 0.2), [background, card], TEXT_MIN_CONTRAST),
-        'muted-foreground': fit(mix(ink, ground, steps.mutedForeground, 0.5), [background, card], TEXT_MIN_CONTRAST),
+        'muted-foreground': fit(mix(ink, ground, steps.mutedForeground, 0.5), [background, card], TEXT_MIN_CONTRAST, [
+            muted,
+        ]),
         placeholder: mix(ink, ground, steps.placeholder, 0.2),
         border: surface(ground, ink, steps.border, 0.75),
         'border-strong': surface(ground, ink, steps.borderStrong, 0.25),

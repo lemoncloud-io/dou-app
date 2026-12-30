@@ -6,7 +6,9 @@ import it from `@chatic/design-system-assets/icons`.
 ## Buttons
 
 - `Button`: the pill button every preset extends. `tone` defaults to green for `solid` and neutral gray for
-  `outline` and `ghost`. `loading` shows a spinner and blocks presses.
+  `outline` and `ghost`. `loading` shows a spinner and blocks presses. A disabled `solid` button of any tone puts
+  `muted-foreground` on `muted`, a pair `buildTheme` keeps at 3:1 or more (4.05:1 light, 5.33:1 dark by default) for every
+  theme with a clearly light or dark background: a disabled label still has to be read. `control-idle` is for marks (tracks, rings, idle icons), never the ground of a label.
 - `buttonSurfaceClass` (the exported class set): lets a non-interactive twin look identical. Use it only for that;
   anything clickable is a `Button`.
 - `SubscriptionButton` and `SubscriptionBadge`: the same tier pill, as a button and as a `<span>`. The badge exists

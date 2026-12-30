@@ -7,7 +7,7 @@ import { IconSpinner } from '@chatic/design-system-assets/icons';
 const SOLID_TONE = {
     green: 'bg-primary text-primary-foreground',
     black: 'bg-foreground text-background',
-    gray: 'bg-control-idle text-placeholder',
+    gray: 'bg-muted text-muted-foreground',
 } as const;
 
 const OUTLINE_TONE = {
@@ -41,7 +41,7 @@ export const buttonSurfaceClass = ({
         (() => {
             const resolvedTone = tone ?? (variant === 'solid' ? 'green' : 'gray');
             if (variant === 'solid') {
-                return cn(SOLID_TONE[resolvedTone], 'disabled:bg-control-idle disabled:text-placeholder');
+                return cn(SOLID_TONE[resolvedTone], 'disabled:bg-muted disabled:text-muted-foreground');
             }
             if (variant === 'outline') {
                 return cn('border text-foreground disabled:opacity-50', OUTLINE_TONE[resolvedTone]);
