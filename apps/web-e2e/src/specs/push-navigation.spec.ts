@@ -39,10 +39,9 @@ test('a tap that launched the app opens its room, with home underneath', async (
 
     await expect(messageInRoom(page, DM_FIRST_MESSAGE)).toBeVisible({ timeout: 15_000 });
     expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
-    const screenAtLift = await page.evaluate(
-        () => (window as unknown as Record<string, string>)['__e2eScreenAtFirstScreenReady']
-    );
-    expect(screenAtLift).toBe(`/channels/${DM_CHANNEL.id}/room`);
+    await expect
+        .poll(() => page.evaluate(() => (window as unknown as Record<string, string>)['__e2eScreenAtFirstScreenReady']))
+        .toBe(`/channels/${DM_CHANNEL.id}/room`);
 
     await goBack(page, shell, shellPlatform);
     await expect(home(page)).toBeVisible();
