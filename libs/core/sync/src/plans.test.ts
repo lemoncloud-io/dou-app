@@ -467,14 +467,17 @@ describe('channel plan onUpdate — a refusal outlives an answer that leaves me 
 
     it('does not add a room that is not cached from an answer that leaves me out', async () => {
         cachedRow.mockResolvedValue(null);
+        clearRefusedChannels();
 
         answer({ memberIds: ['mina'], updatedAt: 2 });
         await flush();
         expect(mockCacheWrite).not.toHaveBeenCalled();
+        expect(isChannelRefused('ch-1')).toBe(true);
 
         answer({ memberIds: ['mina', 'me'], updatedAt: 3 });
         await flush();
         expect(mockCacheWrite).toHaveBeenCalledWith(expect.objectContaining({ id: 'ch-1', updatedAt: 3 }));
+        expect(isChannelRefused('ch-1')).toBe(false);
     });
 
     it('does not write an answer that leaves me out once the account changed under it', async () => {

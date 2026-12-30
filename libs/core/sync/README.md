@@ -426,7 +426,8 @@ that finished before it began; it sends its own.
   the same instance until the set changes so it can serve as a `useSyncExternalStore` snapshot.
 - **An answer that leaves this account out never adds a room.** The target of a room just left keeps polling for the 30-second
   grace, and the server goes on answering `channel.get` for it. The channel plan writes such an answer only over a row that is
-  still cached (a room left on another device), so it cannot put the room back in the list. The rosters that say nothing about
+  still cached (a room left on another device), so it cannot put the room back in the list. With no row it records
+  the channel as refused instead, which is how a screen opened on such a room (a push tap) learns to say so and leave. The rosters that say nothing about
   membership (none, an empty one, one at the cap) are still written, so they can bring a room back until the next list sync.
 - **An incoming delete is a write, not a removal.** `hidden: true` is what a delete is, matching what
   the user's own delete does: removing the row would let it return on the next sync and the screen

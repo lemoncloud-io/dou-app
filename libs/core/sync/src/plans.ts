@@ -123,7 +123,11 @@ export const createSyncPlans = (slot: SlotKey): DomainSyncPlan[] => {
                         const { channel } = getRepositories();
                         persist('channel update', async () => {
                             const row = toDomainChannel(view, getContext());
-                            if (isLeftOut && (!(await channel.cacheRead(row.id)) || getContext().uid !== uid)) return;
+                            if (isLeftOut) {
+                                const cached = await channel.cacheRead(row.id);
+                                if (getContext().uid !== uid) return;
+                                if (!cached) return recordRefusedChannel(row.id);
+                            }
                             await channel.cacheWrite(row);
                         });
                     },
