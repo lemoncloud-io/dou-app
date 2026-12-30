@@ -114,6 +114,9 @@ test('the menu over a running mini app edits and deletes the one I registered', 
 
     await tile(page, 'Lunch Picker').click();
     await expect.poll(() => shell.received('OpenSubWebView').length).toBe(3);
+    expect(shell.received('OpenSubWebView')[2].data.miniApp).toMatchObject({
+        icon: 'https://bucket.e2e.test/up-1?signed=1',
+    });
     shell.push('OnSubWebViewClosed', { viewId: 'view-3', reason: 'user', action: 'delete' });
     await expect(tile(page, 'Lunch Picker')).toBeHidden();
     await expect(tile(page, 'Team Shop')).toBeVisible();

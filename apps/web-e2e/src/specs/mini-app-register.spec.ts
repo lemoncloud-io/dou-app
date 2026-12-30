@@ -89,7 +89,8 @@ test('a member registers a mini app in two steps and finds it first in the grid,
     await expect(page.getByText('Step 2 of 2')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Register', exact: true })).toBeDisabled();
     await page.getByRole('textbox', { name: 'Mini app name' }).fill('Lunch Picker');
-    await evidence.shot('Step 2: the empty boxes');
+    await expect(page.getByRole('button', { name: 'Register', exact: true })).toBeEnabled();
+    await evidence.shot('Step 2: a name is enough, and the rest says it is optional');
 
     await page
         .getByTestId('thumbnail-album-input')

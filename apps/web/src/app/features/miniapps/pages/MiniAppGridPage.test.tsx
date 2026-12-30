@@ -45,6 +45,7 @@ jest.mock('@chatic/runtime-react', () =>
                 avatar?: { uploadId?: string };
                 children: (src?: string) => unknown;
             }) => children(avatar?.uploadId && `blob:${avatar.uploadId}`),
+            uploadedImageAddress: (...args: unknown[]) => mockV2.address(...args),
         },
         links: {
             subWebView: {
@@ -299,6 +300,34 @@ describe('MiniAppGridPage — the running mini app', () => {
 
         mockV2.openSubWebView.mockClear();
         expect((await openTile('shop')).miniApp).toEqual({ name: OLD.name, detail: true, favorite: false });
+    });
+
+    it('gives the shell the address of the thumbnail', async () => {
+        mockV2.address.mockResolvedValue('https://bucket.example/up-1?signed=1');
+        await show([{ ...NEW, uploadId: 'up-1' }]);
+
+        expect((await openTile('lunch')).miniApp).toMatchObject({ icon: 'https://bucket.example/up-1?signed=1' });
+        expect(mockV2.address).toHaveBeenCalledWith({ kind: 'upload', cid: 'c1', uploadId: 'up-1' });
+    });
+
+    it.each([
+        ['it cannot be read', null],
+        ['the shell would refuse its scheme', 'http://bucket.example/up-1'],
+        ['the shell would refuse its length', `https://bucket.example/${'a'.repeat(2048)}`],
+    ])('opens without a thumbnail when %s', async (_why, address) => {
+        mockV2.address.mockResolvedValue(address);
+        await show([{ ...NEW, uploadId: 'up-1' }]);
+
+        expect((await openTile('lunch')).miniApp).not.toHaveProperty('icon');
+    });
+
+    it('opens without a thumbnail when its address takes over a second', async () => {
+        mockV2.address.mockReturnValue(new Promise(() => undefined));
+        await show([{ ...NEW, uploadId: 'up-1' }]);
+        fireEvent.click(tile('lunch'));
+
+        await waitFor(() => expect(mockV2.openSubWebView).toHaveBeenCalledTimes(1), { timeout: 2000 });
+        expect(mockV2.openSubWebView.mock.calls[0][0].miniApp).not.toHaveProperty('icon');
     });
 
     it('says nothing of favorites to the shell, and draws none, when they cannot be read', async () => {

@@ -37,7 +37,6 @@ export const MiniAppDetailsFields = ({ form, url, urlLocked = false, held = fals
             disabled={form.busy}
             onPicked={file => form.setImage(slot, file)}
             onFailed={key => form.failImage(slot, key)}
-            onLeave={() => form.leave(slot)}
         />
     );
 
@@ -50,7 +49,7 @@ export const MiniAppDetailsFields = ({ form, url, urlLocked = false, held = fals
                 label={t('miniApps.register.nameLabel')}
                 value={form.texts.name}
                 onChange={value => form.setText('name', value)}
-                onBlur={() => form.leave('name')}
+                onBlur={() => form.leaveName()}
                 maxLength={TEXT_MAX.name}
                 enforceMaxLength={false}
                 error={messageOf('name')}
@@ -70,7 +69,6 @@ export const MiniAppDetailsFields = ({ form, url, urlLocked = false, held = fals
                 label={t('miniApps.details.summaryLabel')}
                 value={form.texts.summary}
                 onChange={value => form.setText('summary', value)}
-                onBlur={() => form.leave('summary')}
                 maxLength={TEXT_MAX.summary}
                 enforceMaxLength={false}
                 error={messageOf('summary')}
@@ -80,7 +78,6 @@ export const MiniAppDetailsFields = ({ form, url, urlLocked = false, held = fals
                 label={t('miniApps.details.descriptionLabel')}
                 value={form.texts.description}
                 onChange={value => form.setText('description', value)}
-                onBlur={() => form.leave('description')}
                 height={160}
                 description={`${lengthOf(form.texts.description)}/${TEXT_MAX.description}`}
                 error={messageOf('description')}

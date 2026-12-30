@@ -156,9 +156,8 @@ scenarios:
       title: A member registers a mini app in a cloud they do not own
       type: permission
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: 'This assumes the local backend lets every member register, as the app expects of the server. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
+      note: 'This assumes the local backend lets every member register, as the app expects of the server.'
       actors: [member]
       seed: chatting
       given:
@@ -178,12 +177,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: member
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: member
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: member
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }

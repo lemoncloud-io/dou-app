@@ -55,6 +55,18 @@ const douMiniAppLinks = async (t: (key: string) => string): Promise<MiniAppLink[
     return links.filter((link): link is MiniAppLink => link.url !== null);
 };
 
+const ICON_WAIT_MS = 1000;
+const ICON_ADDRESS_MAX = 2048;
+
+const iconOf = async (cid: string, uploadId: string | undefined): Promise<string | undefined> => {
+    if (!uploadId || !runtime.links.subWebView) return undefined;
+    const address = await Promise.race([
+        runtime.avatar.uploadedImageAddress({ kind: 'upload', cid, uploadId }),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), ICON_WAIT_MS)),
+    ]);
+    return address && address.length <= ICON_ADDRESS_MAX && /^https:\/\//i.test(address) ? address : undefined;
+};
+
 const hostOf = (url: string): string => new URL(url).host;
 
 export type MiniAppOpenOutcome = 'opened' | 'outside' | 'failed';
@@ -67,6 +79,7 @@ export interface PendingConsent {
 export interface Launch extends PendingConsent {
     id: string | null;
     miniApp?: SubWebViewMiniApp;
+    uploadId?: string;
 }
 
 interface Options {
@@ -139,7 +152,7 @@ export const useMiniAppOpener = ({
     );
 
     const launch = useCallback(
-        async ({ id, url, miniApp }: Launch, trust: SubWebViewTrust) => {
+        async ({ id, url, miniApp, uploadId }: Launch, trust: SubWebViewTrust) => {
             if (opening.current) return;
             if (!uid) {
                 onOpenedRef.current?.('failed');
@@ -168,10 +181,11 @@ export const useMiniAppOpener = ({
                     },
                     trust
                 );
+                const icon = miniApp ? await iconOf(launchCloudId, uploadId) : undefined;
                 const opened: SubWebViewOpening = await openSubWebView({
                     url,
                     params,
-                    ...(miniApp ? { miniApp } : {}),
+                    ...(miniApp ? { miniApp: { ...miniApp, ...(icon ? { icon } : {}) } } : {}),
                 });
                 openedHub.current =
                     opened.via === 'subWebView' && forHub ? { viewId: opened.viewId, cloudId: launchCloudId } : null;
@@ -196,7 +210,13 @@ export const useMiniAppOpener = ({
     const open = useCallback(
         (app: DomainMiniApp | null, miniApp?: SubWebViewMiniApp) => {
             const url = app?.url ?? miniAppHubUrl(isDevBuild() ? 'dev' : 'prod');
-            const launching: Launch = { id: app?.id ?? null, name: app?.name ?? '', url, miniApp };
+            const launching: Launch = {
+                id: app?.id ?? null,
+                name: app?.name ?? '',
+                url,
+                miniApp,
+                uploadId: app?.uploadId,
+            };
             const trust = subWebViewTrustOf(url);
             if (!trust) {
                 onOpenedRef.current?.('failed');

@@ -172,26 +172,24 @@ describe('MiniAppRegisterPage — the details step', () => {
         await waitFor(() => expect(mockV2.repo.addMiniApp.mock.calls[0][1]).toMatchObject({ enabled: false }));
     });
 
-    it('keeps Register off until every field is filled', async () => {
+    it('registers with a name and a link alone, uploading and sending nothing else', async () => {
         reachDetails();
-        await pickImage('thumbnail');
-        await pickImage('cover');
-        fireEvent.change(summaryField(), { target: { value: 'Pick lunch' } });
-        expect(button('miniApps.register.submit')).toBeDisabled();
-
-        fireEvent.change(descriptionField(), { target: { value: '   ' } });
-        expect(button('miniApps.register.submit')).toBeDisabled();
-        fireEvent.change(descriptionField(), { target: { value: 'About it' } });
         expect(button('miniApps.register.submit')).toBeEnabled();
+        fireEvent.click(button('miniApps.register.submit'));
+
+        await waitFor(() =>
+            expect(mockV2.repo.addMiniApp).toHaveBeenCalledWith('c1', { name: 'Lunch', url: LINK, enabled: true })
+        );
+        expect(mockV2.upload).not.toHaveBeenCalled();
     });
 
-    it('says a field is missing only once it was left empty', () => {
-        reachDetails();
-        expect(screen.queryByText('miniApps.details.missing.summary')).toBeNull();
-        fireEvent.blur(summaryField());
+    it('needs the name, and says so only once it was left empty', () => {
+        reachDetails('   ');
+        expect(button('miniApps.register.submit')).toBeDisabled();
+        expect(screen.queryByText('miniApps.details.missing.name')).toBeNull();
+        fireEvent.blur(nameField());
 
-        expect(screen.getByText('miniApps.details.missing.summary')).toBeTruthy();
-        expect(screen.queryByText('miniApps.details.missing.description')).toBeNull();
+        expect(screen.getByText('miniApps.details.missing.name')).toBeTruthy();
     });
 
     it.each([

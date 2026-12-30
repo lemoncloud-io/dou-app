@@ -38,10 +38,9 @@ interface ImageFieldProps {
     disabled?: boolean;
     onPicked: (file: File) => void;
     onFailed: (key: string) => void;
-    onLeave: () => void;
 }
 
-export const MiniAppImageField = ({ slot, image, error, disabled, onPicked, onFailed, onLeave }: ImageFieldProps) => {
+export const MiniAppImageField = ({ slot, image, error, disabled, onPicked, onFailed }: ImageFieldProps) => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const labelId = useId();
@@ -131,10 +130,7 @@ export const MiniAppImageField = ({ slot, image, error, disabled, onPicked, onFa
             <input aria-hidden="true" data-testid={`${slot}-camera-input`} {...picker.cameraInputProps} />
             <BottomSheet
                 open={sheetOpen}
-                onOpenChange={open => {
-                    setSheetOpen(open);
-                    if (!open) onLeave();
-                }}
+                onOpenChange={setSheetOpen}
                 title={label}
                 description={t(`miniApps.image.${slot}.hint`)}
                 hideHeader

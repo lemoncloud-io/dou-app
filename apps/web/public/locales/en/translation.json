@@ -3231,26 +3231,22 @@
             }
         },
         "details": {
-            "summaryLabel": "Short description",
-            "descriptionLabel": "Full description",
+            "summaryLabel": "Short description (optional)",
+            "descriptionLabel": "Full description (optional)",
             "tooLong": "Use {{max}} characters or fewer",
             "missing": {
-                "thumbnail": "Add a thumbnail image",
-                "cover": "Add a cover image",
-                "name": "Enter a mini app name",
-                "summary": "Enter a short description",
-                "description": "Enter a full description"
+                "name": "Enter a mini app name"
             }
         },
         "image": {
             "thumbnail": {
-                "label": "Thumbnail image",
+                "label": "Thumbnail image (optional)",
                 "hint": "Square JPG or PNG, 512×512 or larger",
                 "cropTitle": "Crop thumbnail",
                 "cropHint": "The thumbnail is shown at 1:1"
             },
             "cover": {
-                "label": "Cover image",
+                "label": "Cover image (optional)",
                 "hint": "16:9 JPG or PNG, 1280×720 or larger",
                 "placeholder": "Add an image that introduces your mini app",
                 "cropTitle": "Crop cover image",
