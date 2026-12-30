@@ -1,3 +1,6 @@
+import { toAppLogInfo } from '@chatic/bridge-client';
+import { toWireLogBatch, toWireLogEntry } from '@chatic/logger';
+
 import { clearNativeLogQueue, createNativeUploadSource, resetNativeUploadQueueSize } from './nativeUploadSource';
 
 import type { LogEntry } from '@chatic/logger';
@@ -5,6 +8,8 @@ import type { LogEntry } from '@chatic/logger';
 const mockFetchLogUploadQueue = jest.fn();
 const mockAckLogUploadQueue = jest.fn();
 const mockClearLogUploadQueue = jest.fn();
+
+jest.mock('../../../config/diagnosticsKind', () => ({ diagnosticsKind: () => 'shell' }));
 
 jest.mock('../../bridge/appBridge', () => ({
     appBridge: {
@@ -97,6 +102,46 @@ describe('nativeUploadSource — 배출', () => {
         await source.peek(50);
 
         expect(source.size()).toBe(12);
+    });
+});
+
+describe('nativeUploadSource — the app an entry came from', () => {
+    const relayed = (over: Partial<LogEntry>) =>
+        JSON.parse(JSON.stringify(toAppLogInfo(entry(over)))) as Record<string, unknown>;
+    const phoneQueue = (info: Record<string, unknown>) => toWireLogEntry(info as unknown as LogEntry);
+    const studioQueue = (info: Record<string, unknown>) => ({ ...info });
+
+    const uploadBody = async (logs: unknown[]) => {
+        mockFetchLogUploadQueue.mockResolvedValue({ success: true, data: { logs, size: logs.length } });
+        return toWireLogBatch(await createNativeUploadSource().peek(50));
+    };
+
+    afterEach(() => {
+        window.CHATIC_APP_PLATFORM = undefined;
+        window.CHATIC_APP_APPLICATION = undefined;
+    });
+
+    it.each([
+        ['the phone queue', 'mobile', 'ios', phoneQueue],
+        ['the Studio queue', 'studio', 'desktop', studioQueue],
+    ])('reaches the upload body through %s', async (_queue, app, platform, store) => {
+        const body = await uploadBody([store(relayed({ app, platform, host: 'app' }))]);
+
+        expect(body.list).toEqual([expect.objectContaining({ app, platform, host: 'app' })]);
+    });
+
+    it('is filled in when an installed phone app drops the field it does not know', async () => {
+        window.CHATIC_APP_PLATFORM = 'android';
+        const { app: _dropped, ...stored } = phoneQueue(relayed({ app: 'mobile' }));
+
+        expect((await uploadBody([stored])).list[0].app).toBe('mobile');
+    });
+
+    it('is not rewritten when the entry already names one', async () => {
+        window.CHATIC_APP_PLATFORM = 'desktop';
+        window.CHATIC_APP_APPLICATION = 'chatic-desktop-tauri';
+
+        expect((await uploadBody([relayed({ app: 'cli' })])).list[0].app).toBe('cli');
     });
 });
 

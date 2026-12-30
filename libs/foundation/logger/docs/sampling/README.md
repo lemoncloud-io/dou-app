@@ -53,7 +53,7 @@ The server owns the policy document; `parseTelemetryPolicy` is the only way one 
 
 `resolveTelemetryRate` reads it in this order: the kill switch; a live override (`force` — 100%,
 and an override past its `until` is ignored); the **first** rule whose every `match` key matches the
-record's (`stream`, `tag`, `platform`, `host`, `appVersion`, `webVersion` exactly; `minAppVersion` as
+record's (`stream`, `tag`, `app`, `platform`, `host`, `appVersion`, `webVersion` exactly; `minAppVersion` as
 "this app version or later"); the stream's default. A stream with no default is not collected — a
 policy has to say what it wants.
 
@@ -62,8 +62,9 @@ statistics queue share stores a relayed statistic as a plain log and loses its `
 a policy enables the app with one rule per mobile platform —
 `{ host: 'app', platform: 'ios', minAppVersion: '<first build with the share>' }` and the same for
 `android` — and the standalone web with `{ host: 'browser' }`, leaving older builds at the default.
-The platform belongs in the rule: the desktop app also runs the web as `host: 'app'` (with
-`platform: 'web'`), on a version line of its own that a mobile minimum says nothing about. The comparison is
+The platform belongs in the rule: a desktop shell also runs the web as `host: 'app'` (with
+`platform: 'desktop'`), on a version line of its own that a mobile minimum says nothing about; such a
+shell is matched by its `app` instead. The comparison is
 numeric, part by part (`1.10.0` is after `1.9.0`, a missing part is zero); a record with no app
 version (the standalone web) or one that does not parse (`1.2.0-beta`) never matches it, and a rule
 whose minimum is not a version is dropped when the policy is read.

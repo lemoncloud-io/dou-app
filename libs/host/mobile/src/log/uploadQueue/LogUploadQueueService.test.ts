@@ -1,4 +1,4 @@
-import { ingestLogEntry, logger } from '@chatic/logger';
+import { ingestLogEntry, logger, serializeLogs } from '@chatic/logger';
 
 import { LogUploadQueueService } from './LogUploadQueueService';
 
@@ -91,6 +91,25 @@ describe('LogUploadQueueService — 수집', () => {
 
         service.teardown();
         expect(p.stored.map(item => item.id)).toEqual(['x']);
+    });
+});
+
+describe('LogUploadQueueService — the app an entry came from', () => {
+    it('is still on the entry after the queue is written and read back by the next run', () => {
+        const p = createPersistence();
+        const service = new LogUploadQueueService({
+            ...p.port,
+            save: entries => p.port.save(serializeLogs(entries) as LogEntry[]),
+        });
+        service.init();
+        publish(entry({ id: 'a', app: 'mobile' }));
+        service.teardown();
+
+        const next = new LogUploadQueueService(p.port);
+        next.init();
+
+        expect(next.fetch()).toEqual([expect.objectContaining({ id: 'a', app: 'mobile' })]);
+        next.teardown();
     });
 });
 

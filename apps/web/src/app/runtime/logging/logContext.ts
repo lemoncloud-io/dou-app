@@ -7,6 +7,7 @@ import { readLaunchSessionOwner } from '../launchSessionOwner';
 import { currentTelemetrySessionId } from '../telemetry/telemetryRuntime';
 import { routeTemplateOf } from '../telemetry/routeTemplate';
 import { diagnosticsKind } from '../../../config/diagnosticsKind';
+import { readLogApp, readLogPlatform } from './logApp';
 
 import type { ShellGlobals } from '@chatic/bridge-client';
 import type { LogContext } from '@chatic/logger';
@@ -29,12 +30,11 @@ const resolveRunId = (): string => {
 const readNetwork = (): string | undefined =>
     (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType;
 
-const deviceContext = (globals: ShellGlobals): Pick<LogContext, 'platform' | 'host' | 'network' | 'locale'> => {
-    const hybrid = diagnosticsKind() === 'shell';
-    const injected = globals.CHATIC_APP_PLATFORM;
+const deviceContext = (globals: ShellGlobals): Pick<LogContext, 'app' | 'platform' | 'host' | 'network' | 'locale'> => {
     return {
-        platform: hybrid && (injected === 'ios' || injected === 'android') ? injected : 'web',
-        host: hybrid ? 'app' : 'browser',
+        app: readLogApp(globals),
+        platform: readLogPlatform(globals),
+        host: diagnosticsKind() === 'shell' ? 'app' : 'browser',
         network: readNetwork(),
         locale: document.documentElement.lang || navigator.language || undefined,
     };

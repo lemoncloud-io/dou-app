@@ -31,6 +31,7 @@ export type AppLogInfo = AppLogStructuredFields & {
     osVersion?: string;
     model?: string;
     sessionId?: string;
+    app?: string;
     platform?: string;
     host?: string;
     network?: string;
@@ -59,6 +60,7 @@ export type SendLogPayload = AppLogStructuredFields & {
     osVersion?: string;
     model?: string;
     sessionId?: string;
+    app?: string;
     platform?: string;
     host?: string;
     network?: string;

@@ -14,6 +14,7 @@ const COLLECTED: TelemetryPolicyMatch[] = [
     { host: 'app', platform: 'ios', minAppVersion: APP_VERSION_FLOOR },
     { host: 'app', platform: 'android', minAppVersion: APP_VERSION_FLOOR },
     { host: 'browser' },
+    { app: 'studio' },
 ];
 
 export const FULL_RATE_PERF_TAGS = [

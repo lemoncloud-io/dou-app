@@ -57,6 +57,7 @@ export class TelemetrySampler {
                 tag,
                 uid: context.uid,
                 runId,
+                app: context.app,
                 platform: context.platform,
                 host: context.host,
                 appVersion: context.appVersion,

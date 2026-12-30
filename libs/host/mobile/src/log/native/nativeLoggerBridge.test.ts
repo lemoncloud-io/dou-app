@@ -55,6 +55,7 @@ describe('attachNativeLoggerBridge', () => {
             message: 'push failed',
             timestamp: 777,
             source: 'native',
+            app: 'mobile',
             error: 'java.lang.Exception: boom',
         });
         teardown();

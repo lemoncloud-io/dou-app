@@ -96,6 +96,28 @@ describe('the built-in policy', () => {
         expect(rateOf({ host: 'app', platform: 'web', appVersion: '9.0.0', stream: 'usage' })).toBe(0);
     });
 
+    it('collects in DoU Studio at the same rates, whatever its version', () => {
+        const studio = { app: 'studio', host: 'app', platform: 'desktop', appVersion: '0.0.1' };
+        expect(rateOf({ ...studio, stream: 'usage' })).toBe(1);
+        expect(rateOf({ ...studio, stream: 'perf' })).toBe(DEFAULT_PERF_RATE);
+        expect(rateOf({ ...studio, stream: 'perf', tag: 'perf.boot' })).toBe(1);
+    });
+
+    it('keeps the Electron app and a shell it does not know off', () => {
+        for (const app of ['desktop', 'unknown-shell']) {
+            expect(rateOf({ app, host: 'app', platform: 'desktop', appVersion: '9.0.0', stream: 'usage' })).toBe(0);
+        }
+    });
+
+    it('answers the phone apps and a browser tab the same with and without the app named', () => {
+        const phone = { host: 'app', platform: 'ios', appVersion: '0.30.0' } as const;
+        const tab = { host: 'browser', platform: 'web' } as const;
+        for (const stream of ['usage', 'perf'] as const) {
+            expect(rateOf({ ...phone, app: 'mobile', stream })).toBe(rateOf({ ...phone, stream }));
+            expect(rateOf({ ...tab, app: 'web', stream })).toBe(rateOf({ ...tab, stream }));
+        }
+    });
+
     it('collects in a browser tab', () => {
         expect(rateOf({ host: 'browser', platform: 'web', stream: 'usage' })).toBe(1);
         expect(rateOf({ host: 'browser', platform: 'web', stream: 'perf' })).toBe(DEFAULT_PERF_RATE);

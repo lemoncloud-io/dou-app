@@ -45,6 +45,17 @@ describe('TelemetrySampler.decide', () => {
         expect(sampler.decide('perf', 'perf.boot', { runId: findRun(true) }).sampled).toBe(true);
     });
 
+    it('judges by the app in the record context', () => {
+        const policy: TelemetryPolicy = {
+            version: 1,
+            enabled: true,
+            rules: [{ match: { app: 'studio' }, rate: 1 }],
+        };
+        const sampler = new TelemetrySampler({ policy, runId: 'r1', now: () => NOW });
+        expect(sampler.decide('usage', 'usage.screen_view', { app: 'studio' }).sampled).toBe(true);
+        expect(sampler.decide('usage', 'usage.screen_view', { app: 'desktop' }).sampled).toBe(false);
+    });
+
     it('does not sample a fractional rate without a run id', () => {
         const sampler = new TelemetrySampler({ policy: on(), now: () => NOW });
         expect(sampler.decide('perf', 'perf.boot').sampled).toBe(false);

@@ -11,6 +11,7 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 
+import { resetHostProfileForTests } from '@chatic/bridge-client';
 import { runtime } from '@chatic/runtime-react';
 import { logger, setLogContextProvider } from '@chatic/logger';
 
@@ -35,6 +36,7 @@ beforeEach(() => {
     delete (window as unknown as Record<string, unknown>).CHATIC_APP_RUN_ID;
     delete (window as unknown as Record<string, unknown>).CHATIC_APP_CURRENT_VERSION;
     delete (window as unknown as Record<string, unknown>).CHATIC_APP_PLATFORM;
+    delete (window as unknown as Record<string, unknown>).CHATIC_APP_APPLICATION;
     delete (window as unknown as Record<string, unknown>).CHATIC_APP_DEVICE_MODEL;
     mockInsideTheApp = false;
 });
@@ -166,6 +168,62 @@ describe('readLogContext — statistics context', () => {
         (window as unknown as Record<string, unknown>).CHATIC_APP_PLATFORM = 'ios';
 
         expect(readLogContext()).toMatchObject({ platform: 'ios', host: 'app' });
+    });
+});
+
+describe('readLogContext — which app the entry came from', () => {
+    const inShell = (platform?: string, application?: string) => {
+        mockInsideTheApp = true;
+        window.CHATIC_APP_PLATFORM = platform;
+        window.CHATIC_APP_APPLICATION = application;
+    };
+
+    it.each([
+        ['the iOS app', 'ios', 'DoU', 'mobile', 'ios'],
+        ['the Android app', 'android', 'DoU', 'mobile', 'android'],
+        ['a phone app that names no application', 'ios', undefined, 'mobile', 'ios'],
+        ['DoU Studio', 'desktop', 'chatic-desktop-tauri', 'studio', 'desktop'],
+        ['the Electron app', 'desktop', 'chatic-desktop', 'desktop', 'desktop'],
+        ['a desktop shell this build does not know', 'desktop', 'chatic-next', 'unknown-shell', 'desktop'],
+        ['a desktop shell that names no application', 'desktop', undefined, 'unknown-shell', 'desktop'],
+        ['a shell that says nothing about itself', undefined, undefined, 'unknown-shell', 'web'],
+    ])('%s', (_shell, platform, application, app, logPlatform) => {
+        inShell(platform, application);
+
+        expect(readLogContext()).toMatchObject({ app, platform: logPlatform, host: 'app' });
+    });
+
+    it('is web in a browser tab', () => {
+        expect(readLogContext()).toMatchObject({ app: 'web', platform: 'web', host: 'browser' });
+    });
+
+    describe('when the page keeps the logs although a shell is there', () => {
+        beforeEach(() => {
+            window.ChaticMessageHandler = { postMessage: () => undefined };
+            resetHostProfileForTests();
+        });
+
+        afterEach(() => {
+            delete window.ChaticMessageHandler;
+            resetHostProfileForTests();
+        });
+
+        it.each([
+            ['desktop', 'chatic-desktop-tauri', 'studio', 'desktop'],
+            ['desktop', 'chatic-next', 'unknown-shell', 'desktop'],
+            ['ios', 'DoU', 'mobile', 'web'],
+        ])('%s · %s still names the shell', (platform, application, app, logPlatform) => {
+            inShell(platform, application);
+            mockInsideTheApp = false;
+
+            expect(readLogContext()).toMatchObject({ app, platform: logPlatform, host: 'browser' });
+        });
+    });
+
+    it('leaves os as the shell injected it', () => {
+        inShell('desktop', 'chatic-desktop-tauri');
+
+        expect(readLogContext().os).toBe('desktop');
     });
 });
 
