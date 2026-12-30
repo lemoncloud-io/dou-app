@@ -32,6 +32,7 @@ export const ROUTES = {
         register: '/miniapps/register',
         search: '/miniapps/search',
         favorites: '/miniapps/favorites',
+        arrange: '/miniapps/arrange',
         detail: (id: string) => `/miniapps/detail/${encodeURIComponent(id)}`,
         edit: (id: string) => `/miniapps/edit/${encodeURIComponent(id)}`,
     },

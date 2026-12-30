@@ -140,6 +140,15 @@ export const uiModule: ConfigRegistryModule = {
         writableBy: ['local'],
         persist: 'local',
     },
+    'ui.miniAppArrangement': {
+        title: 'Mini app arrangement',
+        description: 'The order, the hidden ones and the favorites order of the mini apps, for each cloud.',
+        type: 'json',
+        defaultValue: {},
+        surface: 'internal',
+        writableBy: ['local'],
+        persist: 'local',
+    },
     'ui.permissionsRefused': {
         title: 'Refused device permissions',
         description: 'The device permissions the person refused at the OS prompt, until each one is on.',

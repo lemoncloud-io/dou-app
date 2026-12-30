@@ -18,7 +18,7 @@ const applied = (current: string[], { mode, ids }: Change): string[] => [
     ...(mode === 'add' ? current : current.filter(id => !ids.includes(id))),
 ];
 
-export const useMiniAppFavorites = (cloudId: string | null) => {
+export const useMiniAppFavorites = (cloudId: string | null, { onAdded }: { onAdded: (id: string) => void }) => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const { cloud } = runtime.data.useRuntimeRepositories();
@@ -67,6 +67,7 @@ export const useMiniAppFavorites = (cloudId: string | null) => {
         busy: change.isPending,
         toggle: async (id: string, favorite: boolean) => {
             if (ids === null || ids.includes(id) === favorite) return;
+            if (favorite) onAdded(id);
             if (!(await send(favorite ? 'add' : 'remove', [id]))) return;
             toast({ title: t(favorite ? 'miniApps.favorites.added' : 'miniApps.favorites.removed') });
         },

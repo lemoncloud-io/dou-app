@@ -62,6 +62,7 @@
             "relay-invite-entry.spec.ts"
         ],
         "miniapps": [
+            "mini-app-arrange.spec.ts",
             "mini-app-detail.spec.ts",
             "mini-app-home.spec.ts",
             "mini-app-register.spec.ts",

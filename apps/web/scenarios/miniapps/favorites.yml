@@ -5,6 +5,8 @@ screen:
     sources:
         - apps/web/src/app/features/miniapps/pages/MiniAppFavoritesPage.tsx
         - apps/web/src/app/features/miniapps/components/MiniAppFavoritesCard.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppArrangeGrid.tsx
+        - apps/web/src/app/features/miniapps/utils/arrangement.ts
         - apps/web/src/app/features/miniapps/hooks/useMiniAppFavorites.ts
         - apps/web/src/app/features/miniapps/hooks/useMiniAppLauncher.ts
         - apps/web/src/app/features/miniapps/routes/index.tsx

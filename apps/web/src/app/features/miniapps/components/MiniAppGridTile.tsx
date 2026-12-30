@@ -15,10 +15,22 @@ interface GridTileProps {
     image?: AvatarRef;
     status?: DomainMiniApp['status'];
     disabled?: boolean;
-    onPress: () => void;
+    describedBy?: string;
+    roleDescription?: string;
+    onPress?: () => void;
 }
 
-export const MiniAppGridTile = ({ tileId, name, badge, image, status, disabled, onPress }: GridTileProps) => {
+export const MiniAppGridTile = ({
+    tileId,
+    name,
+    badge,
+    image,
+    status,
+    disabled,
+    describedBy,
+    roleDescription,
+    onPress,
+}: GridTileProps) => {
     const { t } = useTranslation();
     const dimmed = status !== undefined && status !== 'active';
     return (
@@ -27,6 +39,8 @@ export const MiniAppGridTile = ({ tileId, name, badge, image, status, disabled, 
             onClick={onPress}
             disabled={disabled}
             data-mini-app-id={tileId}
+            aria-describedby={describedBy}
+            aria-roledescription={roleDescription}
             className={cn(
                 'group flex w-full min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-2 disabled:active:scale-100',
                 PRESS

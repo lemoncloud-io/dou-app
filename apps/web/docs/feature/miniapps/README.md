@@ -19,6 +19,7 @@ features/miniapps/
 │   ├── MiniAppSearchPage.tsx  finding a mini app by name — /miniapps/search
 │   ├── MiniAppDetailPage.tsx  what one mini app is — /miniapps/detail/:id
 │   ├── MiniAppFavoritesPage.tsx  my favorites — /miniapps/favorites
+│   ├── MiniAppArrangePage.tsx  the order of the tab and what it hides — /miniapps/arrange
 │   ├── MiniAppRegisterPage.tsx  two-step registration — /miniapps/register
 │   ├── MiniAppEditPage.tsx    editing one I registered — /miniapps/edit/:id
 │   └── MyMiniAppsPage.tsx     the mini apps I registered — /miniapps/manage
@@ -27,6 +28,8 @@ features/miniapps/
 │   ├── MiniAppLauncherDialogs.tsx  the consent question a press may raise
 │   ├── RecentMiniAppSearches.tsx   the kept keywords under an empty search box
 │   ├── MiniAppFavoritesCard.tsx  the first favorites, on the tab
+│   ├── MiniAppFavoritesSwitchCard.tsx  that card while arranging, with its switch
+│   ├── MiniAppArrangeGrid.tsx  tiles that can be dragged and marked; the hidden ones
 │   ├── MiniAppRegistrant.tsx  who registered it: the photo and name they use in that place
 │   ├── MiniAppGridTile.tsx    one tile of the grid: the thumbnail or initial, name, the DoU or Mine badge
 │   ├── MiniAppDetailsFields.tsx  the fields registration and editing share
@@ -38,6 +41,8 @@ features/miniapps/
 ├── hooks/
 │   ├── useCloudMiniApps.ts    the list query, who owns the cloud, the three writes
 │   ├── useMiniAppFavorites.ts  my favorites: the read, the heart, taking several out
+│   ├── useMiniAppArrangement.ts  the order and the hidden ones kept on this device
+│   ├── useArrangementDraft.ts  what the arrange screen changed and has not saved
 │   ├── useMiniAppLauncher.ts  the grid's tiles and what pressing one does, for the tab and the search
 │   ├── useMiniAppOpener.ts    opening the hub and a mini app, the consent, the hub's result
 │   ├── useMiniAppEditor.ts    the owner's sheet: what it edits, what a save sends
@@ -46,6 +51,7 @@ features/miniapps/
 ├── utils/
 │   ├── miniAppDetails.ts      the fields, their limits and what is wrong with one
 │   ├── bakeMiniAppImage.ts    a cropped photo → a JPEG within the server's limit
+│   ├── arrangement.ts         placing, hiding, undoing and what counts as a change
 │   ├── matchMiniAppName.ts    whether a name has the typed keyword
 │   ├── realName.ts            a person's name, or null for a stand-in
 │   ├── saveError.ts           a refusal → its field and message
@@ -69,9 +75,9 @@ locally, a build is as it was before the tab — three tabs, no routes, and no w
 
 ## The icon grid, behind a second toggle
 
-`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the seven
+`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the eight
 addresses draw the screens in this section; with it off, they draw the list, the owner's list and no
-registration, editing, detail, favorites or search address, exactly as the sections below describe. The first toggle still decides whether
+registration, editing, detail, favorites, arrange or search address, exactly as the sections below describe. The first toggle still decides whether
 there is a tab at all.
 
 ### The tab — `/miniapps`
@@ -80,14 +86,17 @@ there is a tab at all.
 - **The banner** under it goes to registration. Every member sees it; on the Default Cloud there is
   none, as there is no list to add to.
 - **Favorites** is a card of my favorites, four to a row and without badges, in the order the server keeps
-  (the last added first). It shows seven; from the seventh on, a last cell opens
-  [the favorites](#favorites--miniappsfavorites). Without one, or when they cannot be read, there is no card.
+  (the last added first) until one is chosen on this device. It shows seven; from the seventh on, a last cell opens
+  [the favorites](#favorites--miniappsfavorites). Without one, when they cannot be read, or when
+  turned off while arranging, there is no card. Hidden mini apps are left out and not counted.
 - **All** is one three-column grid of tiles: an icon, a name, a badge.
     - DoU's own pages (Raise DoU, Closer Word, Sky 45) come first, badged **DoU**. They open by app id
       (`useMiniAppOpener`'s `openDouMiniApp`), and are drawn whatever the cloud — also while the list loads
       or cannot be read. The list is `DOU_MINI_APPS` in `bridge/inAppPages.ts`.
     - Then the cloud's mini apps, **newest first**: the server answers in registration order and the
       grid reverses it.
+    - Once [arranged](#arranging--miniappsarrange), the order chosen on this device replaces that one, a mini app
+      it does not know comes first, and hidden ones are left out.
     - A member sees the active ones and their own that are off or on hold; the owner sees every one. A
       tile that is not active is dimmed and carries its chip.
     - **Mine** marks a mini app whose `addedBy` is my id in this cloud. An answer that names nobody
@@ -103,7 +112,7 @@ there is a tab at all.
 ### Searching — `/miniapps/search`
 
 - **What is searched** is what the tab's grid holds, in its order: DoU's own pages, then the open cloud's
-  mini apps newest first, with the same badges, chips and dimming. No request of its own is sent; the list
+  mini apps newest first, or the order chosen on this device, hidden ones included, with the same badges, chips and dimming. No request of its own is sent; the list
   query is the tab's.
 - **A match** is a name that contains the keyword, whatever the case, the spaces and the Unicode form
   (`matchMiniAppName`). Spaces alone are no keyword.
@@ -182,13 +191,32 @@ Registration and editing draw the same fields (`MiniAppDetailsFields` over `useM
 
 ### Favorites — `/miniapps/favorites`
 
-- Every favorite in the server's order, opened by a press. One that was deleted or turned private by someone else
+- Every favorite in the server's order, or the one chosen here, opened by a press. One that was deleted or turned private by someone else
   stays in the server's ids but is left out here, and out of the count.
-- **Edit** shows a minus on each. Taking one out says so with **Undo**; nothing is sent until **Done**, which
-  sends them together. A save that fails stays in editing.
-- **Back while editing** asks once something was taken out, and otherwise just stops editing.
+- **Edit** shows a minus on each and lets them be dragged as [arranging](#arranging--miniappsarrange) does. Taking one out says so with **Undo**; nothing is sent until **Done**, which
+  sends them together and then keeps the order on this device. A save that fails stays in editing.
+- **Back while editing** asks once something was taken out or moved, and otherwise just stops editing.
 - **They are read apart from the list** (`listFavoriteMiniApps`), so a shell that holds the session and does
   not know the method loses the favorites, not the mini apps.
+
+### Arranging — `/miniapps/arrange`
+
+- It opens from **Arrange** beside **All**, on every cloud, once the list has been read. An order saved from a list
+  that could not be read would lose the cloud's mini apps, so there is no **Done** then.
+- **Dragging** starts at once with a mouse, after a fifth of a second's hold with a finger (a plain swipe scrolls),
+  and with Space and the arrow keys on a keyboard. A screen reader is told each place.
+- **A minus hides**, a plus under **Hidden** shows again. The latest hidden is first there; one shown again goes last.
+  Each says so with **Undo**, which returns it to the place it had, also after other changes. Hiding does not undo a
+  favorite.
+- **The favorites switch** keeps the card off the tab. It is drawn only when there is a favorite.
+- **Pressing an icon** opens its details, except for DoU's own, which have none. What was changed goes into the
+  history entry, so coming back finds it.
+- **Nothing is kept until Done.** Back asks once something differs from what is kept; moved away and back is no
+  difference. The device's own back leaves without asking, as on the other forms here.
+- **What is kept** is `ui.miniAppArrangement`, one row for each cloud (`home` for the Default Cloud): `order`,
+  `hidden`, `favoritesOff`, `favoriteOrder`. An order is written only when it was changed, so hiding alone leaves new
+  mini apps where they would be. It stays on this device, whoever is signed in.
+- **A favorite added again on this device** loses its old place and comes first (`forgetFavoritePlace`).
 
 ### Motion
 
@@ -363,7 +391,7 @@ The copy says the list is seen by everyone in the cloud.
 - The native shell: the tab is web. It is not hidden by the shell's `subWebViewOpenScope`.
 - The lists the Lab's old mini app card kept on phones (`dou.miniAppLinks.<cloudId>`): nothing reads,
   moves or removes them.
-- Reordering the tab or the favorites, hiding a mini app, and searching by description.
+- Carrying the order or the hidden ones to another device, and searching by description.
 - Details of DoU's own mini apps, or making one a favorite: they run without the menu.
 - Drawing the bar and menu over a running mini app, or its loading and failure screens: the native
   shell does ([sub-webview.md](../../../../mobile/docs/webview/sub-webview.md)).

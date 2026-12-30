@@ -74,16 +74,33 @@ export const MiniAppGridPage = () => {
                     </button>
                 )}
 
-                <MiniAppFavoritesCard
-                    tiles={launcher.favoriteTiles}
-                    onMore={() => navigate(ROUTES.miniApps.favorites)}
-                />
+                {!launcher.arranging.arrangement.favoritesOff && (
+                    <MiniAppFavoritesCard
+                        tiles={launcher.favoriteTiles}
+                        onMore={() => navigate(ROUTES.miniApps.favorites)}
+                    />
+                )}
 
-                <h2 className="flex h-12 items-center px-4 text-heading font-bold text-foreground">
-                    {t('miniApps.all')}
-                </h2>
+                <div className="flex h-12 items-center justify-between px-4">
+                    <h2 className="text-heading font-bold text-foreground">{t('miniApps.all')}</h2>
+                    {!miniApps.isLoading && !miniApps.isError && (
+                        <button
+                            type="button"
+                            onClick={() => navigate(ROUTES.miniApps.arrange)}
+                            className={cn('-mr-1 min-h-10 px-1 text-callout text-muted-foreground', PRESS)}
+                        >
+                            {t('miniApps.arrange.entry')}
+                        </button>
+                    )}
+                </div>
 
-                <MiniAppGrid tiles={launcher.tiles} label={t('miniApps.all')} isLoading={miniApps.isLoading} />
+                <MiniAppGrid tiles={launcher.shownTiles} label={t('miniApps.all')} isLoading={miniApps.isLoading} />
+
+                {!miniApps.isLoading && !miniApps.isError && launcher.shownTiles.length === 0 && (
+                    <p role="status" className={cn('px-6 py-8 text-center text-callout text-muted-foreground', ENTER)}>
+                        {t('miniApps.arrange.allHidden')}
+                    </p>
+                )}
 
                 {miniApps.isError && <MiniAppLoadFailed onRetry={miniApps.retry} />}
                 <BottomNavSpacer />

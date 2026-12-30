@@ -3283,11 +3283,33 @@
             "undo": "Undo",
             "edit": "Edit",
             "done": "Done",
-            "editHint": "Tap − to remove a mini app from favorites",
+            "editHint": "Drag to reorder, and tap − to remove from favorites",
             "takeOut": "Remove {{name}} from favorites",
             "empty": "No favorite mini apps yet",
             "leaveBody": "Your changes won't be saved.",
             "stay": "Keep editing"
+        },
+        "arrange": {
+            "title": "Arrange mini apps",
+            "entry": "Arrange",
+            "done": "Done",
+            "hint": "Drag to reorder, and tap − to hide. Tap an icon to see its details",
+            "hidden": "Hidden",
+            "allHidden": "Every mini app is hidden",
+            "hide": "Hide {{name}}",
+            "unhide": "Show {{name}} again",
+            "movedToHidden": "Moved to Hidden",
+            "movedToAll": "Moved back to All",
+            "favoritesOff": "Favorites are hidden on the mini app tab",
+            "favoritesSwitch": "Show favorites on the mini app tab",
+            "movable": "movable mini app",
+            "say": {
+                "how": "Press Space to pick up, use the arrow keys to move, and press Space to drop. Press Escape to cancel.",
+                "lifted": "Picked up {{name}}, {{position}} of {{total}}",
+                "over": "{{name}}, {{position}} of {{total}}",
+                "dropped": "Dropped {{name}}, {{position}} of {{total}}",
+                "cancelled": "Stopped moving {{name}}"
+            }
         }
     },
     "inviteAcceptVerify": {
