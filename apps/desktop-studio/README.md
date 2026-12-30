@@ -18,7 +18,7 @@ The product is named **DoU Studio** (the dev build **DoU Studio Dev**); before i
 | `crates/capture`     | PNG of a webview, taken by the webview itself, and the composite of two (one of three crates allowed `unsafe`)                                                                                                 |
 | `crates/shell-data`  | what the DoU window keeps in the shell: preferences, config, the log queue, boot records, shell-owned files, transfers, the voice recorder's rules and each mini-app origin's storage and device answers       |
 | `crates/media`       | the microphone permission, the voice recorder and video frames through AVFoundation (macOS only; allowed `unsafe`)                                                                                             |
-| `crates/os-notify`   | whether macOS lets the app show notifications, read without asking for permission (allowed `unsafe`)                                                                                                           |
+| `crates/os-notify`   | macOS notifications through `UNUserNotificationCenter`: the setting, showing one and the click on it (macOS only; allowed `unsafe`)                                                                            |
 | `scripts/`           | `check-bridge-contract.mjs`; `stage-dou-mcp.mjs`; `smoke/` (a fixture page and a server for the CI smoke run); `bench-desktop.sh`, `bench-proxy.mjs`, `bench-window.swift` (the Tauri vs Electron measurement) |
 | `docs/`              | [studio](./docs/studio/README.md), [agent](./docs/agent/README.md), [bridge](./docs/bridge/README.md), [storage](./docs/storage/README.md), [shell](./docs/shell/README.md), [perf](./docs/perf/README.md)     |
 

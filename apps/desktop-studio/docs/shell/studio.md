@@ -128,10 +128,10 @@ The services the harness does not run point at `/none/...` on the entry, which a
 | `osNotifications` | Meaning                                                                                                   |
 | ----------------- | --------------------------------------------------------------------------------------------------------- |
 | `on`              | notifications are allowed (`authorized`, `provisional`)                                                   |
-| `off`             | the person turned them off (`denied`)                                                                     |
+| `off`             | the person turned them off (`denied`), or macOS is still asking them                                      |
 | `unknown`         | not asked yet, no answer within 500 ms, not run from an app bundle (a debug run, a test), or not on macOS |
 
-Reading it never asks for permission. The push is sent to the OS whatever the value is, and one that goes there while it is `off`, real or test, writes one `shell.log` line without its title or body. `on` does not promise a banner: a banner style of None and a Focus mode are not read. The Notifications tab warns on `off` only ([Tabs](../studio/README.md#tabs)); its button calls `studio_notification_settings`, which opens this build's page in System Settings and is served to the Studio view alone, not to `shell.sock` or the MCP tools.
+Reading it never asks for permission; the first push that goes to the OS while the person has not chosen yet does ([OS notifications](./README.md#os-notifications)), and its answer says `unknown` or, once the question is up, `off`. The push takes the OS route whatever the value is, and one that is not shown because it is `off` or macOS refused it, real or test, writes one `shell.log` line without its title or body. `on` does not promise a banner: a banner style of None and a Focus mode are not read. The Notifications tab warns on `off` only ([Tabs](../studio/README.md#tabs)); its button calls `studio_notification_settings`, which opens this build's page in System Settings and is served to the Studio view alone, not to `shell.sock` or the MCP tools.
 
 ## Permissions
 
