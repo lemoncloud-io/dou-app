@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Minus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
@@ -12,23 +11,25 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { ROUTES } from '../../../routes/paths';
 import { PageHeader } from '../../../ui/components/PageHeader';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
+import { MiniAppArrangeGrid } from '../components/MiniAppArrangeGrid';
 import { MiniAppGrid, MiniAppLoadFailed } from '../components/MiniAppGrid';
-import { MiniAppGridTile } from '../components/MiniAppGridTile';
 import { MiniAppLauncherDialogs } from '../components/MiniAppLauncherDialogs';
-import { ENTER, POP, PRESS } from '../components/motion';
+import { ENTER, PRESS } from '../components/motion';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppLauncher } from '../hooks/useMiniAppLauncher';
+import { arrangeIds, reorderShown } from '../utils/arrangement';
 
 const UNDO_MS = 5000;
 
 export const MiniAppFavoritesPage = () => {
     const { t } = useTranslation();
-    const { toast } = useToast();
+    const { toast, dismiss } = useToast();
     const navigate = useNavigateWithTransition();
     const miniApps = useCloudMiniApps();
     const launcher = useMiniAppLauncher(miniApps);
     const { favorites } = launcher;
     const [removed, setRemoved] = useState<string[] | null>(null);
+    const [order, setOrder] = useState<string[]>();
     const [leaving, setLeaving] = useState(false);
 
     if (miniApps.cloudId === null) return <Navigate to={ROUTES.miniApps.root} replace />;
@@ -36,7 +37,16 @@ export const MiniAppFavoritesPage = () => {
     const isEditing = removed !== null;
     const isLoading = miniApps.isLoading || favorites.isLoading;
     const isError = miniApps.isError || favorites.isError;
-    const tiles = launcher.favoriteTiles.filter(tile => !removed?.includes(tile.id));
+    const kept = launcher.favoriteTiles;
+    const allIds = arrangeIds(launcher.favoriteIds, order);
+    const tiles = allIds.flatMap(id => (removed?.includes(id) ? [] : (kept.find(tile => tile.id === id) ?? [])));
+    const isMoved = allIds.some((id, index) => id !== launcher.favoriteIds[index]);
+
+    const stopEditing = () => {
+        dismiss();
+        setRemoved(null);
+        setOrder(undefined);
+    };
 
     const takeOut = (id: string) => {
         setRemoved(current => current && [...current, id]);
@@ -58,14 +68,15 @@ export const MiniAppFavoritesPage = () => {
     const finish = async () => {
         if (!removed || favorites.busy) return;
         if (removed.length > 0 && !(await favorites.remove(removed))) return;
-        setRemoved(null);
+        if (isMoved) launcher.arranging.save({ favoriteOrder: allIds.filter(id => !removed.includes(id)) });
+        stopEditing();
     };
 
     const back = () => {
         if (favorites.busy) return;
         if (!removed) navigate(-1);
-        else if (removed.length > 0) setLeaving(true);
-        else setRemoved(null);
+        else if (removed.length > 0 || isMoved) setLeaving(true);
+        else stopEditing();
     };
 
     const retry = () => {
@@ -110,31 +121,13 @@ export const MiniAppFavoritesPage = () => {
                             </div>
                         )}
                         {isEditing ? (
-                            <ul
-                                className="grid grid-cols-3 gap-x-2 gap-y-3 px-3"
-                                aria-label={t('miniApps.favorites.title')}
-                            >
-                                {tiles.map(({ id, ...tile }) => (
-                                    <li key={id} className="relative min-w-0">
-                                        <MiniAppGridTile tileId={id} {...tile} disabled />
-                                        <button
-                                            type="button"
-                                            aria-label={t('miniApps.favorites.takeOut', { name: tile.name })}
-                                            onClick={() => takeOut(id)}
-                                            className="absolute left-[calc(50%-3.25rem)] top-0 flex size-10 items-center justify-center"
-                                        >
-                                            <span
-                                                className={cn(
-                                                    'flex size-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground',
-                                                    POP
-                                                )}
-                                            >
-                                                <Minus aria-hidden="true" size={14} strokeWidth={3} />
-                                            </span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
+                            <MiniAppArrangeGrid
+                                tiles={tiles}
+                                label={t('miniApps.favorites.title')}
+                                markLabel={name => t('miniApps.favorites.takeOut', { name })}
+                                onMark={takeOut}
+                                onReorder={shown => setOrder(reorderShown(allIds, shown))}
+                            />
                         ) : (
                             <MiniAppGrid tiles={tiles} label={t('miniApps.favorites.title')} isLoading={isLoading} />
                         )}
@@ -150,7 +143,7 @@ export const MiniAppFavoritesPage = () => {
                 description={t('miniApps.favorites.leaveBody')}
                 cancelLabel={t('miniApps.favorites.stay')}
                 confirmLabel={t('miniApps.register.leave.leave')}
-                onConfirm={() => setRemoved(null)}
+                onConfirm={stopEditing}
             />
             <MiniAppLauncherDialogs launcher={launcher} />
         </div>

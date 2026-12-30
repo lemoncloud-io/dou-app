@@ -7,6 +7,7 @@ import { makeV2Mocks } from '../testing/v2Mocks';
 import { MiniAppFavoritesPage } from './MiniAppFavoritesPage';
 
 const mockV2 = makeV2Mocks(() => jest.fn());
+const mockKept = { value: {} as unknown, set: jest.fn() };
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -14,7 +15,7 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
-    useToast: () => ({ toast: mockV2.toast }),
+    useToast: () => ({ toast: mockV2.toast, dismiss: () => undefined }),
 }));
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
@@ -22,6 +23,14 @@ jest.mock('../../../navigation/usePageTransition', () => ({
 }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
+        settings: {
+            useConfigValue: () => mockKept.value,
+            get: () => mockKept.value,
+            set: (key: string, value: unknown, options: unknown) => {
+                mockKept.value = value;
+                mockKept.set(key, value, options);
+            },
+        },
         session: {
             useSessionSelection: () => mockV2.selection,
             useUidInCloud: (cloudId: string) => (cloudId ? `uid-${cloudId}` : null),
@@ -77,6 +86,7 @@ const open = async (ids: string[]) => {
 beforeEach(() => {
     jest.clearAllMocks();
     mockV2.reset();
+    mockKept.value = {};
 });
 
 describe('MiniAppFavoritesPage', () => {
@@ -153,5 +163,27 @@ describe('MiniAppFavoritesPage', () => {
 
         await waitFor(() => expect(shown()).toEqual(['poll', 'shop']));
         expect(mockV2.repo.changeFavoriteMiniApps).not.toHaveBeenCalled();
+    });
+
+    it('draws the order kept on this device, a newer favorite first and a hidden one left out', async () => {
+        mockKept.value = { c1: { favoriteOrder: ['lunch', 'shop'], hidden: ['shop'] } };
+        await open(['shop', 'poll', 'lunch']);
+
+        expect(shown()).toEqual(['poll', 'lunch']);
+    });
+
+    it('keeps the order of this device while one is taken out', async () => {
+        mockKept.value = { c1: { favoriteOrder: ['lunch', 'shop', 'poll'] } };
+        mockV2.repo.changeFavoriteMiniApps.mockResolvedValue(['shop', 'poll']);
+        await open(['shop', 'poll', 'lunch']);
+        expect(shown()).toEqual(['lunch', 'shop', 'poll']);
+
+        press('miniApps.favorites.edit');
+        press('miniApps.favorites.takeOut:Lunch');
+        press('miniApps.favorites.done');
+        await screen.findByRole('button', { name: 'miniApps.favorites.edit' });
+
+        expect(shown()).toEqual(['shop', 'poll']);
+        expect(mockKept.set).not.toHaveBeenCalled();
     });
 });

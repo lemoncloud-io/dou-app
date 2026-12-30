@@ -9,6 +9,7 @@ import { MiniAppGridPage } from './MiniAppGridPage';
 import type { DomainMiniApp } from '@chatic/runtime-react';
 
 const mockV2 = makeV2Mocks(() => jest.fn());
+const mockKept = { value: {} as unknown, set: jest.fn() };
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -24,6 +25,11 @@ jest.mock('../../../navigation/usePageTransition', () => ({
 }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
+        settings: {
+            useConfigValue: () => mockKept.value,
+            get: () => mockKept.value,
+            set: (_key: string, value: unknown) => mockKept.set(value),
+        },
         session: {
             useSessionSelection: () => mockV2.selection,
             useUidInCloud: (cloudId: string) => (cloudId ? `uid-${cloudId}` : null),
@@ -89,6 +95,7 @@ const show = async (apps: DomainMiniApp[]) => {
 beforeEach(() => {
     jest.clearAllMocks();
     mockV2.reset();
+    mockKept.value = {};
 });
 
 describe('MiniAppGridPage — what is in the grid', () => {
@@ -223,6 +230,41 @@ describe('MiniAppGridPage — favorites', () => {
         await waitFor(() => expect(favorites()).toHaveLength(7));
         fireEvent.click(screen.getByRole('button', { name: 'miniApps.favorites.more' }));
         expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps/favorites');
+    });
+});
+
+describe('MiniAppGridPage — arranged on this device', () => {
+    it('draws the kept order without the hidden ones, a newer mini app first', async () => {
+        mockKept.value = { c1: { order: ['shop', ...DOU, 'lunch'], hidden: ['dou-sky', 'shop'] } };
+        mockV2.repo.listFavoriteMiniApps.mockResolvedValue(['shop', 'lunch']);
+        await show([OLD, NEW, NO_UID]);
+
+        expect(tiles()).toEqual(['plain', 'dou-raise', 'dou-closer-word', 'lunch']);
+        await waitFor(() => expect(favorites()).toEqual(['lunch']));
+    });
+
+    it('draws no favorites when they were turned off, and says so when everything is hidden', async () => {
+        mockKept.value = { c1: { hidden: [...DOU, 'shop'], favoritesOff: true } };
+        mockV2.repo.listFavoriteMiniApps.mockResolvedValue(['shop']);
+        await show([OLD]);
+
+        expect(favorites()).toEqual([]);
+        expect(screen.getByText('miniApps.arrange.allHidden')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'miniApps.arrange.entry' }));
+        expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps/arrange');
+    });
+
+    it('forgets the old place of a favorite added again', async () => {
+        mockKept.value = { c1: { favoriteOrder: ['lunch', 'shop'] } };
+        mockV2.repo.changeFavoriteMiniApps.mockResolvedValue(['shop', 'lunch']);
+        mockV2.repo.listFavoriteMiniApps.mockResolvedValue(['lunch']);
+        await show([OLD, NEW]);
+        await waitFor(() => expect(favorites()).toEqual(['lunch']));
+        fireEvent.click(tile('shop'));
+        await waitFor(() => expect(mockV2.openSubWebView).toHaveBeenCalled());
+        await act(async () => mockV2.closed?.({ viewId: 'view-1', reason: 'user', favorite: true }));
+
+        expect(mockKept.set).toHaveBeenCalledWith({ c1: expect.objectContaining({ favoriteOrder: ['lunch'] }) });
     });
 });
 

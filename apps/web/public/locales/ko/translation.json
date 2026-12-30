@@ -3283,11 +3283,33 @@
             "undo": "되돌리기",
             "edit": "편집",
             "done": "완료",
-            "editHint": "−를 누르면 관심에서 빠져요",
+            "editHint": "끌어서 순서를 바꾸고, −를 누르면 관심에서 빠져요",
             "takeOut": "{{name}} 관심에서 빼기",
             "empty": "관심에 담은 미니앱이 없어요",
             "leaveBody": "바꾼 내용은 저장되지 않아요.",
             "stay": "계속 편집"
+        },
+        "arrange": {
+            "title": "미니앱 편집",
+            "entry": "편집",
+            "done": "완료",
+            "hint": "끌어서 순서를 바꾸고, −를 눌러 숨겨요. 아이콘을 누르면 정보를 볼 수 있어요",
+            "hidden": "숨긴 앱",
+            "allHidden": "모든 미니앱을 숨겼어요",
+            "hide": "{{name}} 숨기기",
+            "unhide": "{{name}} 다시 꺼내기",
+            "movedToHidden": "숨긴 앱으로 옮겼어요",
+            "movedToAll": "전체로 다시 옮겼어요",
+            "favoritesOff": "메인에서 관심 앱 영역을 숨겨요",
+            "favoritesSwitch": "메인에 관심 앱 보이기",
+            "movable": "옮길 수 있는 미니앱",
+            "say": {
+                "how": "스페이스를 눌러 들고, 화살표로 옮기고, 스페이스로 내려놓아요. Esc를 누르면 취소해요.",
+                "lifted": "{{name}}, {{total}}개 중 {{position}}번째에서 들었어요",
+                "over": "{{name}}, {{total}}개 중 {{position}}번째",
+                "dropped": "{{name}}, {{total}}개 중 {{position}}번째에 놓았어요",
+                "cancelled": "{{name}} 옮기기를 취소했어요"
+            }
         }
     },
     "inviteAcceptVerify": {

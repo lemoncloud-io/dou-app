@@ -9,7 +9,9 @@ import { DOU_MINI_APPS } from '../../../bridge/inAppPages';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ROUTES } from '../../../routes/paths';
 import type { MiniAppBadge } from '../components/MiniAppGridTile';
+import { arrangeIds, splitHidden } from '../utils/arrangement';
 import type { CloudMiniApps } from './useCloudMiniApps';
+import { useMiniAppArrangement } from './useMiniAppArrangement';
 import { useMiniAppFavorites } from './useMiniAppFavorites';
 import { useMiniAppOpener, type MiniAppOpenOutcome } from './useMiniAppOpener';
 
@@ -29,7 +31,9 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
     const navigate = useNavigateWithTransition();
     const { pathname } = useLocation();
     const { cloudId, cloudName, isOwner, active, newestFirst, isMine } = miniApps;
-    const favorites = useMiniAppFavorites(cloudId);
+    const arranging = useMiniAppArrangement(cloudId);
+    const { arrangement } = arranging;
+    const favorites = useMiniAppFavorites(cloudId, { onAdded: arranging.forgetFavoritePlace });
 
     const removeFromMenu = async (app: DomainMiniApp) => {
         if (cloudId === null) return;
@@ -105,12 +109,24 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
                   })
               );
 
+    const everyTile = [...douTiles, ...cloudTiles];
+    const everyId = everyTile.map(tile => tile.id);
+    const tilesOf = (ids: string[]) => ids.flatMap(id => everyTile.find(tile => tile.id === id) ?? []);
+    const favoriteIds = arrangeIds(favorites.ids ?? [], arrangement.favoriteOrder);
+
+    const favoriteTilesWithout = (hidden: string[]) =>
+        tilesOf(favoriteIds.filter(id => !hidden.includes(id))).filter(tile => !tile.disabled);
+
     return {
-        tiles: [...douTiles, ...cloudTiles],
+        ids: everyId,
+        tiles: tilesOf(arrangeIds(everyId, arrangement.order)),
+        shownTiles: tilesOf(splitHidden(everyId, arrangement).shown),
+        tilesOf,
+        arranging,
         favorites,
-        favoriteTiles: (favorites.ids ?? []).flatMap(
-            id => cloudTiles.find(tile => tile.id === id && !tile.disabled) ?? []
-        ),
+        favoriteIds,
+        favoriteTilesWithout,
+        favoriteTiles: favoriteTilesWithout(arrangement.hidden),
         canOpen,
         press,
         pendingConsent: opener.pendingConsent,
