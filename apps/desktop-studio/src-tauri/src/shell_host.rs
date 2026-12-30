@@ -432,16 +432,6 @@ impl Delivery {
     }
 }
 
-fn os_push_log(presented: bool, setting: OsNotifications) -> Option<&'static str> {
-    match (presented, setting) {
-        (false, _) => Some("a push was not shown: no title or the OS refused it"),
-        (true, OsNotifications::Off) => {
-            Some("a push went to the OS, but macOS notifications are off for this app")
-        }
-        (true, _) => None,
-    }
-}
-
 pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> Delivery {
     if !test {
         crate::handlers::record_push_mark(host, &crate::fcm::context_of(&push.data));
@@ -474,11 +464,10 @@ pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> Delivery {
                 &push.body,
                 path.as_deref(),
             );
-            let setting = crate::os_notifications::current();
-            if let Some(line) = os_push_log(presented, setting) {
-                host.log(line);
+            if !presented {
+                host.log("a push was not shown: no title or the OS refused it");
             }
-            Delivery::os(setting)
+            Delivery::os(crate::os_notifications::current())
         }
     }
 }
@@ -519,13 +508,5 @@ mod tests {
             Delivery::without_os("inapp").received(),
             json!({ "test": false, "route": "inapp" })
         );
-    }
-
-    #[test]
-    fn a_push_the_os_took_is_logged_only_while_notifications_are_off() {
-        assert!(os_push_log(true, OsNotifications::Off).is_some_and(|l| l.contains("are off")));
-        assert_eq!(os_push_log(true, OsNotifications::On), None);
-        assert_eq!(os_push_log(true, OsNotifications::Unknown), None);
-        assert!(os_push_log(false, OsNotifications::Off).is_some_and(|l| l.contains("not shown")));
     }
 }

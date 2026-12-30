@@ -1,4 +1,5 @@
 use bridge_host::BridgeHost;
+use os_notify::{Info, Note, Refusal};
 use serde_json::{Map, Value, json};
 use tauri::AppHandle;
 use tauri_plugin_notification::NotificationExt;
@@ -8,6 +9,7 @@ use crate::fcm::{BODY_MAX, TITLE_MAX, clip};
 use crate::profile_host::{ProfileHost, ProfileId};
 
 pub const PROFILE_EXTRA: &str = "profile";
+const PATH_EXTRA: &str = "path";
 const PROFILE_SEPARATOR: &str = " · ";
 
 pub fn titled(title: &str, profile: Option<&str>) -> String {
@@ -27,17 +29,53 @@ pub fn present(host: &ProfileHost, title: &str, body: &str, path: Option<&str>) 
         return false;
     }
     let profile = crate::studio::profiles::notification_name(host.app(), host.paths.root());
+    let title = titled(title, profile.as_deref());
+    if os_notify::available() {
+        let note = Note {
+            title,
+            body: body.to_string(),
+            info: info_for(host.id.as_str(), path),
+        };
+        let (app, id) = (host.app().clone(), host.id.clone());
+        os_notify::show(note, move |shown| {
+            let Some(line) = refusal_log(&shown) else {
+                return;
+            };
+            match crate::profile_host::find(&app, &id) {
+                Some(host) => host.log(&line),
+                None => crate::logs::shell(&line),
+            }
+        });
+        return true;
+    }
     let mut builder = host
         .app()
         .notification()
         .builder()
-        .title(titled(title, profile.as_deref()))
+        .title(title)
         .body(body)
         .extra(PROFILE_EXTRA, host.id.as_str());
     if let Some(path) = path {
-        builder = builder.extra("path", path);
+        builder = builder.extra(PATH_EXTRA, path);
     }
     builder.show().is_ok()
+}
+
+fn info_for(profile: &str, path: Option<&str>) -> Info {
+    let path = path.map(|path| (PATH_EXTRA.to_string(), path.to_string()));
+    std::iter::once((PROFILE_EXTRA.to_string(), profile.to_string()))
+        .chain(path)
+        .collect()
+}
+
+fn refusal_log(shown: &Result<(), Refusal>) -> Option<String> {
+    match shown {
+        Ok(()) => None,
+        Err(Refusal::NotAllowed) => Some(
+            "macOS did not take a notification: notifications are off for this app".to_string(),
+        ),
+        Err(Refusal::Failed(why)) => Some(format!("macOS did not take a notification: {why}")),
+    }
 }
 
 pub fn tapped_profile(app: &AppHandle, id: Option<&str>) -> Option<std::sync::Arc<ProfileHost>> {
@@ -63,24 +101,30 @@ pub fn open_tapped(app: &AppHandle, profile: Option<String>, path: Option<String
     }
 }
 
+fn tapped(app: &AppHandle, extra: impl Fn(&str) -> Option<String>) {
+    let path = extra(PATH_EXTRA)
+        .as_deref()
+        .and_then(crate::fcm::checked_path);
+    let profile = extra(PROFILE_EXTRA);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || open_tapped(&handle, profile, path));
+}
+
 pub fn listen_for_taps(app: &AppHandle) {
     let handle = app.clone();
+    if os_notify::available() {
+        os_notify::on_tap(move |info| tapped(&handle, |key| info.get(key).cloned()));
+        return;
+    }
     let _ = app.notification().on_action(move |performed| {
         if performed.action_id() != "tap" {
             return;
         }
-        let extra = |key: &str| {
+        tapped(&handle, |key| {
             performed
                 .notification()
-                .and_then(|shown| shown.extra().get(key).cloned())
-        };
-        let path = extra("path")
-            .as_ref()
-            .and_then(Value::as_str)
-            .and_then(crate::fcm::checked_path);
-        let profile = extra(PROFILE_EXTRA).and_then(|v| v.as_str().map(str::to_string));
-        let app = handle.clone();
-        let _ = handle.run_on_main_thread(move || open_tapped(&app, profile, path));
+                .and_then(|shown| shown.extra().get(key)?.as_str().map(str::to_string))
+        });
     });
 }
 
@@ -156,6 +200,27 @@ mod tests {
             Some("Profile 7"),
         );
         assert!(spaced.ends_with("a · Profile 7"));
+    }
+
+    #[test]
+    fn a_notification_carries_its_profile_and_the_room_it_opens() {
+        let info = info_for("prod-2", Some("/channel/1?cid=a"));
+        assert_eq!(info.get(PROFILE_EXTRA).map(String::as_str), Some("prod-2"));
+        assert_eq!(
+            info.get(PATH_EXTRA).map(String::as_str),
+            Some("/channel/1?cid=a")
+        );
+        assert_eq!(info_for("prod", None).get(PATH_EXTRA), None);
+    }
+
+    #[test]
+    fn only_a_notification_macos_refused_is_logged() {
+        assert_eq!(refusal_log(&Ok(())), None);
+        assert!(refusal_log(&Err(Refusal::NotAllowed)).is_some_and(|l| l.contains("are off")));
+        assert!(
+            refusal_log(&Err(Refusal::Failed("UNErrorDomain 100".into())))
+                .is_some_and(|l| l.ends_with("UNErrorDomain 100"))
+        );
     }
 
     #[test]
