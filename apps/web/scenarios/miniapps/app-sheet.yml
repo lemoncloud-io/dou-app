@@ -18,9 +18,7 @@ scenarios:
       title: A person adds a mini app by entering an address and a name
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:
@@ -40,12 +38,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -88,9 +80,7 @@ scenarios:
       title: Delete asks first, then removes the mini app and leaves the edit screen
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:
@@ -111,12 +101,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -157,9 +141,7 @@ scenarios:
       title: A mini app another person registered cannot be edited by a member
       type: permission
       priority: P0
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner, member]
       seed: chatting
       given:
@@ -182,12 +164,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -231,9 +207,8 @@ scenarios:
       title: Saving an edit sends only the fields that changed
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: 'What the save sends cannot be seen from the page; the scenario checks that the changed name shows and the untouched address and visibility stay as they were. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
+      note: 'What the save sends cannot be seen from the page; the scenario checks that the changed name shows and the untouched address and visibility stay as they were.'
       actors: [owner]
       seed: base
       given:
@@ -254,12 +229,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -316,9 +285,7 @@ scenarios:
       title: An empty name shows a notice under the name field
       type: error
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:
@@ -339,12 +306,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -489,12 +450,6 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
           - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
-          - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
             input: 'Scenario summary'
@@ -541,12 +496,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -635,9 +584,7 @@ scenarios:
       title: A person leaves the edit screen without saving
       type: navigation
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:
@@ -658,12 +605,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -720,9 +661,7 @@ scenarios:
       title: "Each opening starts from that mini app's saved values"
       type: restore
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:
@@ -743,12 +682,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -880,9 +813,8 @@ scenarios:
       title: "More than ten in the cloud shows the server's refusal notice"
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: tool
-      note: 'Registration stays open at ten, so the refusal comes from the server when the eleventh is sent. This assumes the local backend enforces the cap of ten as the server does. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
+      note: 'Registration stays open at ten, so the refusal comes from the server when the eleventh is sent. This assumes the local backend enforces the cap of ten as the server does.'
       actors: [owner]
       seed: base
       given:
@@ -905,12 +837,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Eleventh ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -945,9 +871,8 @@ scenarios:
       title: Spaces around the name and the address are cut before sending
       type: boundary
       priority: P2
-      status: blocked
-      blocked_by: tool
-      note: 'What is sent cannot be seen from the page; the scenario reads the stored values back on the edit screen. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
+      note: 'What is sent cannot be seen from the page; the scenario reads the stored values back on the edit screen.'
       actors: [owner]
       seed: base
       given:
@@ -968,12 +893,6 @@ scenarios:
             do: type the name with spaces around it
             target: { label: 't:miniApps.register.nameLabel' }
             input: '  Scenario app ${run}  '
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }

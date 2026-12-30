@@ -7,6 +7,7 @@ export const makeV2Mocks = <M extends Stub>(stub: () => M) => ({
     toast: stub(),
     navigate: stub(),
     upload: stub(),
+    address: stub(),
     closed: null as ((closed: unknown) => void) | null,
     selection: { selectedCloudId: 'c1' as string | null, selectedSiteId: 'p1' },
     owned: [] as { id: string; name?: string }[],
@@ -26,6 +27,7 @@ export const makeV2Mocks = <M extends Stub>(stub: () => M) => ({
         this.invited = [{ id: 'c1', name: 'Team' }];
         this.repo.listFavoriteMiniApps.mockResolvedValue([]);
         this.upload.mockResolvedValue('up-1');
+        this.address.mockResolvedValue(null);
         this.openSubWebView.mockResolvedValue({ via: 'subWebView', viewId: 'view-1' });
     },
 });

@@ -3230,26 +3230,22 @@
             }
         },
         "details": {
-            "summaryLabel": "간략 소개",
-            "descriptionLabel": "전체 소개",
+            "summaryLabel": "간략 소개 (선택)",
+            "descriptionLabel": "전체 소개 (선택)",
             "tooLong": "{{max}}자 이내로 입력해 주세요",
             "missing": {
-                "thumbnail": "썸네일 이미지를 등록해 주세요",
-                "cover": "소개 이미지를 등록해 주세요",
-                "name": "미니앱 이름을 입력해 주세요",
-                "summary": "간략 소개를 입력해 주세요",
-                "description": "전체 소개를 입력해 주세요"
+                "name": "미니앱 이름을 입력해 주세요"
             }
         },
         "image": {
             "thumbnail": {
-                "label": "썸네일 이미지",
+                "label": "썸네일 이미지 (선택)",
                 "hint": "512×512 이상 정사각형, JPG, PNG 형태의 이미지",
                 "cropTitle": "썸네일 자르기",
                 "cropHint": "썸네일은 1:1로 보여요"
             },
             "cover": {
-                "label": "소개 이미지",
+                "label": "소개 이미지 (선택)",
                 "hint": "1280×720 이상 16:9 비율, JPG, PNG 형태의 이미지",
                 "placeholder": "미니앱을 소개할 수 있는 이미지로 등록해 주세요",
                 "cropTitle": "소개 이미지 자르기",

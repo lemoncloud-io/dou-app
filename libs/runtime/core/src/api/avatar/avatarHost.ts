@@ -1,4 +1,4 @@
-import type { AvatarRef } from '@chatic/data-model';
+import type { AvatarRef, UploadedAvatar } from '@chatic/data-model';
 
 import { AvatarImages } from '../../engine/avatar/AvatarImages';
 import type { AvatarFile, AvatarHost, AvatarRuntime } from '../../engine/avatar/avatarRuntime';
@@ -27,6 +27,14 @@ export const configureAvatars = <F extends AvatarFile>(next: AvatarHost<F> | nul
 export const configuredAvatars = (): AvatarRuntime | null => runtimeInstance().avatars;
 
 export const avatarImages = (): AvatarImages | null => configuredAvatars()?.images ?? null;
+
+export const uploadedImageAddress = async ({ cid, uploadId }: UploadedAvatar): Promise<string | null> => {
+    try {
+        return (await getCloudRepositories(cid).chat.readUpload({ id: uploadId })).url ?? null;
+    } catch {
+        return null;
+    }
+};
 
 export const avatarFile = async <F extends AvatarFile = AvatarFile>(avatar: AvatarRef): Promise<F | null> => {
     const avatars = configuredAvatars();

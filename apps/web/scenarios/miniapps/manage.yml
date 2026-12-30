@@ -21,9 +21,7 @@ scenarios:
       title: A person makes their own mini app private
       type: happy
       priority: P0
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:
@@ -44,12 +42,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -103,9 +95,7 @@ scenarios:
       title: "A member opens their own list, which holds none of another person's mini apps"
       type: permission
       priority: P0
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner, member]
       seed: chatting
       given:
@@ -128,12 +118,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -178,9 +162,7 @@ scenarios:
       title: Pressing a row opens its edit screen
       type: happy
       priority: P1
-      status: blocked
-      blocked_by: tool
-      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:
@@ -201,12 +183,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -331,12 +307,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }
@@ -630,12 +600,6 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
-          - actor: owner
-            do: press the thumbnail box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
-          - actor: owner
-            do: press the cover box, choose the album row and crop a picture
-            target: { role: button, name: 't:miniApps.image.cover.label' }
           - actor: owner
             do: type the short description
             target: { label: 't:miniApps.details.summaryLabel' }

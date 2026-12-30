@@ -55,7 +55,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: 'Needs a mini app registered without images, which registration no longer allows and no seed has.'
+      note: 'Needs a mini app registered with a name and a link alone, which no seed has.'
       actors: [owner]
       seed: base
       given:
@@ -105,9 +105,7 @@ scenarios:
       title: With the network cut a save says it failed and keeps what was typed
       type: offline
       priority: P2
-      status: blocked
-      blocked_by: tool
-      note: 'Registering the mini app needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:

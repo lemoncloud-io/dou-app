@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { avatarOf, hasAvatar, runtime, type AvatarRef, type DomainMiniApp } from '@chatic/runtime-react';
+import { avatarOf, runtime, type AvatarRef, type DomainMiniApp } from '@chatic/runtime-react';
 
 import {
-    missingError,
     textProblem,
     type MiniAppDetailField,
     type MiniAppImageSlot,
@@ -33,7 +32,7 @@ export const useMiniAppDetails = (cloudId: string | null, initial: DomainMiniApp
     const [texts, setTexts] = useState(kept);
     const [drafts, setDrafts] = useState<Partial<Record<MiniAppImageSlot, MiniAppImageDraft>>>({});
     const [isPublic, setPublic] = useState(initial?.enabled ?? true);
-    const [left, setLeft] = useState<readonly MiniAppDetailField[]>([]);
+    const [nameLeft, setNameLeft] = useState(false);
     const [failure, setFailure] = useState<MiniAppSaveError | null>(null);
     const [busy, setBusy] = useState(false);
 
@@ -60,32 +59,18 @@ export const useMiniAppDetails = (cloudId: string | null, initial: DomainMiniApp
         return draft ? { kind: 'inline', src: draft.src } : storedImage(slot);
     };
 
-    const isRequired = (field: MiniAppDetailField): boolean => {
-        if (!initial) return true;
-        return field === 'thumbnail' || field === 'cover'
-            ? hasAvatar(storedImage(field))
-            : field === 'name' || kept[field] !== '';
-    };
-
-    const problemOf = (field: MiniAppDetailField): MiniAppSaveError | null => {
-        if (field === 'thumbnail' || field === 'cover') {
-            return isRequired(field) && !hasAvatar(imageOf(field)) ? missingError(field) : null;
-        }
-        return textProblem(field, texts[field], isRequired(field));
-    };
-
     const errorOf = (field: MiniAppDetailField | 'url'): MiniAppSaveError | null => {
         if (failure?.field === field) return failure;
-        if (field === 'url') return null;
-        const problem = problemOf(field);
+        if (field === 'url' || field === 'thumbnail' || field === 'cover') return null;
+        const problem = textProblem(field, texts[field]);
         if (!problem) return null;
-        return problem.key === 'miniApps.details.tooLong' || left.includes(field) ? problem : null;
+        return problem.key === 'miniApps.details.tooLong' || nameLeft ? problem : null;
     };
 
     const changedTexts = TEXTS.filter(field => texts[field].trim() !== kept[field]);
     const changedImages = IMAGES.filter(slot => drafts[slot] !== undefined);
     const isPublicChanged = initial !== null && initial.status !== 'held' && isPublic !== initial.enabled;
-    const hasProblem = [...IMAGES, ...TEXTS].some(field => problemOf(field) !== null);
+    const hasProblem = TEXTS.some(field => textProblem(field, texts[field]) !== null);
 
     const save = async (send: (patch: MiniAppDetailsPatch) => Promise<unknown>): Promise<boolean> => {
         if (busy || hasProblem || !cloudId) return false;
@@ -139,8 +124,7 @@ export const useMiniAppDetails = (cloudId: string | null, initial: DomainMiniApp
         },
         failImage: (slot: MiniAppImageSlot, key: string) => setFailure({ field: slot, key, values: {} }),
         setPublic,
-        leave: (field: MiniAppDetailField) =>
-            setLeft(previous => (previous.includes(field) ? previous : [...previous, field])),
+        leaveName: () => setNameLeft(true),
         save,
     };
 };

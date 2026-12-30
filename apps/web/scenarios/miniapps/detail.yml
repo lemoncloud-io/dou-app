@@ -25,13 +25,11 @@ scenarios:
       title: Registering a mini app ends on its details
       type: navigation
       priority: P0
-      status: blocked
-      blocked_by: tool
-      note: 'Registration needs two pictures, and the picker is the system file picker, which the Studio tools cannot drive.'
+      status: ready
       actors: [owner]
       seed: base
       given:
-          - 'owner is on the second step of registering Scenario app ${run}, with every field filled in'
+          - 'owner is on the second step of registering Scenario app ${run}, with its name typed'
       steps:
           - actor: owner
             do: register it
@@ -54,7 +52,7 @@ scenarios:
       priority: P0
       status: blocked
       blocked_by: seed
-      note: 'Needs a mini app registered in the cloud, which no seed has and registration cannot make without the file picker.'
+      note: 'Needs a mini app registered in the cloud, which no seed has.'
       actors: [owner]
       seed: base
       given:
@@ -77,7 +75,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: 'Needs a mini app registered in the cloud, which no seed has and registration cannot make without the file picker.'
+      note: 'Needs a mini app registered in the cloud, which no seed has.'
       actors: [owner]
       seed: base
       given:
@@ -98,7 +96,7 @@ scenarios:
       priority: P1
       status: blocked
       blocked_by: seed
-      note: 'Needs a mini app registered in the cloud, which no seed has and registration cannot make without the file picker.'
+      note: 'Needs a mini app registered in the cloud, which no seed has.'
       actors: [owner]
       seed: base
       given:

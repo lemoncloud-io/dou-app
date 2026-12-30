@@ -133,7 +133,7 @@ there is a tab at all.
 1. **The link.** **Next** checks the address with `checkMiniAppUrl` and says what is wrong under the
    field; the button stays off until the address changes. A valid one goes straight to the details:
    the page behind it is not asked for anything.
-2. **The details**, [below](#the-details). Every field is needed. **Register** uploads the images, then calls
+2. **The details**, [below](#the-details). Only the name is needed. **Register** uploads the images, then calls
    `addMiniApp`. Then [its details](#the-details-of-one--miniappsdetailid) in place of the form, with a toast.
 
 Back from the details returns to the link and keeps what was filled in. Back from the link asks before leaving once something
@@ -154,7 +154,10 @@ Registration and editing draw the same fields (`MiniAppDetailsFields` over `useM
 | Who can see it    | **Public** at first, or Private   | `enabled`       |
 
 - **A character is what a person counts**: an emoji is one, not two. A text that is too long is kept and says so
-  while typing; an empty field says so once it was left. The button is off until nothing is wrong.
+  while typing; an empty name says so once it was left. The button is off until nothing is wrong.
+- **The images and both descriptions are optional**, and their labels say so
+  ([ADR-0484](../../../../../docs/adr/0484-a-mini-app-needs-a-name-and-a-link-alone-and-runs-under-its-thumbnail.md)).
+  Without a thumbnail the icon is the first character of the name.
 - **An image** is picked from the album or the camera, up to 10MB, and cropped on a screen of its own
   (`PhotoCropScreen`). It is drawn on white as a JPEG, never enlarged, and its quality is lowered until it is
   within 1MB, the server's limit. The sizes written under a box are advice: a smaller photo is taken.
@@ -169,8 +172,7 @@ Registration and editing draw the same fields (`MiniAppDetailsFields` over `useM
   the Default Cloud and a cloud switched meanwhile go to the tab.
 - **The link is locked**, with a note that it cannot change after registering.
 - **A save sends only what changed**, and is off until something did.
-- **A field that was empty may stay empty**, so one registered with a name and a link alone can be renamed. A
-  field that was filled cannot be emptied.
+- **A description may be emptied; the name may not.** An image can be replaced, not removed.
 - **Turning it private asks first.** A held one's choice is locked, since an admin decides there.
 - **Delete mini app** asks first, naming it. A server refusal to delete says who may.
 - Going back asks once something changed. The form keeps the values it opened with, so the list being read
@@ -247,8 +249,9 @@ the web is. The web does not guess an owner for such an answer; updating that sh
 ### The menu over a running mini app
 
 Pressing a tile sends the shell the registered name, `mine` for one I registered, `detail`, and `favorite` (whether
-it is one now) when the favorites could be read. The bridge also
-takes an icon address, which nothing sends now. The shell's menu closes the mini app with a choice and `useMiniAppOpener` hands
+it is one now) when the favorites could be read. With a thumbnail it also
+sends `icon`, the signed https address of the image (`uploadedImageAddress`), read at the press. The mini app opens without it when
+there is none within a second or the shell would refuse it (not https, or over 2048 characters). The shell's menu closes the mini app with a choice and `useMiniAppOpener` hands
 it to the grid as `onMenuAction`: `detail` opens the details, `edit` the edit screen, `delete` deletes at once,
 since the shell has already asked. A favorite changed in the menu arrives with the close as `favorite` and is
 saved then (`onFavoriteChange`). A choice is dropped when the cloud has changed, and an edit or delete when the mini app is no

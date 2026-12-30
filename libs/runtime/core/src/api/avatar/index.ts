@@ -1,4 +1,4 @@
-export { avatarFile, avatarImages, configureAvatars } from './avatarHost';
+export { avatarFile, avatarImages, configureAvatars, uploadedImageAddress } from './avatarHost';
 export type { AvatarFile, AvatarHost } from './avatarHost';
 export { AvatarSaveError, avatarFieldsOf, selectedCloudAvatar, uploadPublicImage } from './saveAvatar';
 export type { AvatarChange, AvatarFields, PickedAvatar } from './saveAvatar';

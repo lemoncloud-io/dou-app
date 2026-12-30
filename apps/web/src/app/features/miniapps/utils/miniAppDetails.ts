@@ -17,16 +17,10 @@ export const TEXT_MAX: Record<MiniAppTextSlot, number> = {
 
 export const lengthOf = (text: string): number => Array.from(text.trim()).length;
 
-export const missingError = (field: MiniAppDetailField): MiniAppSaveError => ({
-    field,
-    key: `miniApps.details.missing.${field}`,
-    values: {},
-});
-
-export const textProblem = (field: MiniAppTextSlot, text: string, required: boolean): MiniAppSaveError | null => {
+export const textProblem = (field: MiniAppTextSlot, text: string): MiniAppSaveError | null => {
     const length = lengthOf(text);
     if (length > TEXT_MAX[field]) {
         return { field, key: 'miniApps.details.tooLong', values: { max: TEXT_MAX[field] } };
     }
-    return required && length === 0 ? missingError(field) : null;
+    return field === 'name' && length === 0 ? { field, key: 'miniApps.details.missing.name', values: {} } : null;
 };

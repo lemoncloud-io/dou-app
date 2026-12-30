@@ -125,13 +125,17 @@ describe('MiniAppEditPage — saving', () => {
         await waitFor(() => expect(mockV2.repo.updateMiniApp).toHaveBeenCalledWith('lunch', { name: 'Lunch picker' }));
     });
 
-    it('does not let a filled field be emptied', async () => {
+    it('lets a description be emptied, but not the name', async () => {
         await edit(FULL);
-        fireEvent.change(summaryField(), { target: { value: '' } });
-        fireEvent.blur(summaryField());
-
-        expect(screen.getByText('miniApps.details.missing.summary')).toBeTruthy();
+        fireEvent.change(nameField(), { target: { value: '' } });
+        fireEvent.blur(nameField());
+        expect(screen.getByText('miniApps.details.missing.name')).toBeTruthy();
         expect(button('miniApps.edit.save')).toBeDisabled();
+
+        fireEvent.change(nameField(), { target: { value: FULL.name } });
+        fireEvent.change(summaryField(), { target: { value: '' } });
+        fireEvent.click(button('miniApps.edit.save'));
+        await waitFor(() => expect(mockV2.repo.updateMiniApp).toHaveBeenCalledWith('lunch', { summary: '' }));
     });
 
     it('asks before turning private, and sends it only on the answer', async () => {
