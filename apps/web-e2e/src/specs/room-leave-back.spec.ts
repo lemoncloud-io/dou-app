@@ -234,3 +234,46 @@ test('a room left on another device closes at once, though its row has long stop
     await expect(home(page)).toBeVisible();
     await expect(composer(page)).toHaveCount(0);
 });
+
+test('an answer about the room that lands just after the leave does not put it back in the home list', async ({
+    page,
+    backend,
+}) => {
+    const room = groupRoom('leave');
+    const handlers = roomsSocket(backend, [room]);
+    let isHolding = false;
+    let heldReads = 0;
+    let answerHeldReads: () => void = () => undefined;
+    const held = new Promise<void>(resolve => (answerHeldReads = resolve));
+    let left = false;
+    backend.useSocket({
+        ...handlers,
+        'channel.get': async (data, frame) => {
+            if (joinTargetOf(data).channelId !== ROOM_ID || !isHolding) return handlers['channel.get'](data, frame);
+            heldReads += 1;
+            await held;
+            return { ...room.channel, memberIds: [MINA.uid], memberNo: 1, updatedAt: GUEST.createdAt + 1 };
+        },
+        'channel.sync': (data, frame) => {
+            const synced = handlers['channel.sync'](data, frame) as { list: { id: string }[]; ids: string[] };
+            const list = synced.list.filter(channel => !left || channel.id !== ROOM_ID);
+            return { ...synced, list, ids: list.map(channel => channel.id) };
+        },
+        'channel.leave': () => {
+            left = true;
+            return room.channel;
+        },
+    });
+    await page.goto('/');
+    await roomRow(page, ROOM_NAME).click();
+    await openSettings(page);
+    isHolding = true;
+    await expect.poll(() => heldReads, { timeout: 15_000 }).toBeGreaterThan(0);
+
+    await removeRoom(page, 'leave');
+    await expect(roomRow(page, ROOM_NAME)).toHaveCount(0);
+    answerHeldReads();
+
+    await page.waitForTimeout(1_500);
+    await expect(roomRow(page, ROOM_NAME)).toHaveCount(0);
+});

@@ -22,6 +22,7 @@ import type {
 } from '@chatic/data-local';
 import type { IChannelSocketDataSource } from '@chatic/data-api';
 import { forgetChannelCoverage } from './feedCoverage';
+import { forgetLeftRoom, holdLeavingRoom, predatesLeave, rememberLeftRoom } from './leftRooms';
 import { dropsDepartedMembers, noteRoomChange } from './roomMembership';
 import type { DataContext, DataContextProvider } from './types';
 import { BaseRepository, type DisposableRepository } from './types';
@@ -149,8 +150,10 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
         return this.channelLocalDataSource.cacheReadList(query, this.getRepositoryContext());
     }
 
-    public cacheWrite(item: Partial<DomainChannel>): Promise<void> {
-        return this.channelLocalDataSource.cacheWrite(item, this.getRepositoryContext());
+    public async cacheWrite(item: Partial<DomainChannel>): Promise<void> {
+        const context = this.getRequestContext();
+        if (predatesLeave(context, item)) return;
+        await this.channelLocalDataSource.cacheWrite(item, context);
     }
 
     public cacheDelete(id: string): Promise<void> {
@@ -262,6 +265,7 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
         const normalizedContext = this.getNormalizedContext(requestContext);
         const answer = await this.channelSocketDataSource.startDm(payload, { ...normalizedContext, sid: undefined });
         const domain: DomainChannel = { ...answer, stereo: answer.stereo || 'dm', sid: dmPlaceOf(answer) };
+        if (domain.id) forgetLeftRoom(requestContext, domain.id);
         if (domain.sid && this.acceptsAnswer(requestContext, 'channel-start-dm')) {
             if (domain.id) {
                 this.leftChannelGuards.delete(domain.id);
@@ -330,11 +334,11 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
         const requestContext = this.getRequestContext();
         const normalizedContext = this.getNormalizedContext(requestContext);
         const existing = channelId ? await this.channelLocalDataSource.cacheRead(channelId, requestContext) : null;
-        if (isSelfLeave && channelId) {
-            await this.markChannelLeft(channelId, requestContext);
-        }
-
         try {
+            if (isSelfLeave && channelId) {
+                holdLeavingRoom(requestContext, channelId);
+                await this.markChannelLeft(channelId, requestContext);
+            }
             const domain = await this.channelSocketDataSource.leaveChannel(payload, normalizedContext);
             if (!isSelfLeave && channelId) {
                 noteRoomChange(requestContext, channelId);
@@ -345,11 +349,15 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
                 await this.channelLocalDataSource.cacheWrite({ ...domain, memberIds }, requestContext);
                 await this.dropCachedMember({ ...existing, ...domain }, payload.userId as string, requestContext);
             }
-            if (isSelfLeave && channelId) await this.purgeChatHistory(channelId, requestContext);
+            if (isSelfLeave && channelId) {
+                rememberLeftRoom(requestContext, channelId, domain?.updatedAt ?? existing?.updatedAt);
+                await this.purgeChatHistory(channelId, requestContext);
+            }
             return domain;
         } catch (error) {
             if (isSelfLeave && channelId) {
                 this.leftChannelGuards.delete(channelId);
+                forgetLeftRoom(requestContext, channelId);
                 if (existing) {
                     await this.channelLocalDataSource.cacheWrite(existing, requestContext);
                 }
@@ -361,6 +369,8 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
     public async evictLeftChannels(channelIds: string[], requestContext: DataContext): Promise<void> {
         for (const channelId of new Set(channelIds.filter(Boolean))) {
             try {
+                const existing = await this.channelLocalDataSource.cacheRead(channelId, requestContext);
+                rememberLeftRoom(requestContext, channelId, existing?.updatedAt);
                 await this.markChannelLeft(channelId, requestContext);
             } catch (error) {
                 logger.warn('CACHE', '[ChannelRepository] a left channel could not be removed from the cache', {
@@ -411,14 +421,19 @@ export class ChannelRepository extends BaseRepository implements IChannelReposit
         const requestContext = this.getRequestContext();
         const normalizedContext = this.getNormalizedContext(requestContext);
         const existing = channelId ? await this.channelLocalDataSource.cacheRead(channelId, requestContext) : null;
-        if (channelId) {
-            await this.markChannelLeft(channelId, requestContext);
-        }
-
         try {
-            return await this.channelSocketDataSource.deleteChannel(payload, normalizedContext);
+            if (channelId) {
+                holdLeavingRoom(requestContext, channelId);
+                await this.markChannelLeft(channelId, requestContext);
+            }
+            const domain = await this.channelSocketDataSource.deleteChannel(payload, normalizedContext);
+            if (channelId) rememberLeftRoom(requestContext, channelId, domain?.updatedAt ?? existing?.updatedAt);
+            return domain;
         } catch (error) {
-            if (channelId) this.leftChannelGuards.delete(channelId);
+            if (channelId) {
+                this.leftChannelGuards.delete(channelId);
+                forgetLeftRoom(requestContext, channelId);
+            }
             if (existing) {
                 await this.channelLocalDataSource.cacheWrite(existing, requestContext);
             }

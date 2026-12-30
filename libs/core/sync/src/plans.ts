@@ -117,9 +117,19 @@ export const createSyncPlans = (slot: SlotKey): DomainSyncPlan[] => {
                 new ChannelSyncPlan<ChannelView>({
                     ...KEEP_SNAPSHOT_ON_RECONNECT,
                     onUpdate: (target, view) => {
-                        if (target.id && !leavesOut(view, getContext().uid)) clearRefusedChannel(target.id);
+                        const { uid } = getContext();
+                        const isLeftOut = leavesOut(view, uid);
+                        if (target.id && !isLeftOut) clearRefusedChannel(target.id);
                         const { channel } = getRepositories();
-                        persist('channel update', () => channel.cacheWrite(toDomainChannel(view, getContext())));
+                        persist('channel update', async () => {
+                            const row = toDomainChannel(view, getContext());
+                            if (isLeftOut) {
+                                const cached = await channel.cacheRead(row.id);
+                                if (getContext().uid !== uid) return;
+                                if (!cached) return recordRefusedChannel(row.id);
+                            }
+                            await channel.cacheWrite(row);
+                        });
                     },
                     onRemove: target => {
                         const { id } = target;
