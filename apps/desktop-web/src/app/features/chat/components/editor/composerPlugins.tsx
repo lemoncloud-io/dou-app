@@ -9,7 +9,6 @@ import {
     INSERT_UNORDERED_LIST_COMMAND,
     type ListItemNode,
     type ListType,
-    REMOVE_LIST_COMMAND,
 } from '@lexical/list';
 import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -51,6 +50,7 @@ import {
     useComposerFocusStore,
 } from '../../../../shared';
 import { type FenceSegment, splitFences } from '../../utils';
+import { $unlistSelectedLines } from './unlistLines';
 import { $importWireMarkdown } from './wireMarkdown';
 
 export const toggleCodeBlock = (editor: LexicalEditor): void => {
@@ -77,7 +77,7 @@ export const $selectedListType = (): ListType | null => {
 
 export const toggleList = (editor: LexicalEditor, type: Extract<ListType, 'bullet' | 'number'>): void => {
     const current = editor.getEditorState().read($selectedListType);
-    if (current === type) editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
+    if (current === type) editor.update($unlistSelectedLines);
     else if (type === 'bullet') editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined);
     else editor.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined);
 };

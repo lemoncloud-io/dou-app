@@ -44,8 +44,14 @@ A list is sent as markdown lines, the one form every reader draws
 a list is exactly what the feed draws as one.
 
 - **Starting one.** Typing `- `, `* ` or `1. ` at the start of a line, the two list buttons, ⌘⇧8
-  (bulleted) and ⌘⇧7 (numbered) all turn the line into a list. The buttons and shortcuts take it back
-  out, and ⌘Z right after the typed shortcut restores the typed text. `+ ` is not a marker.
+  (bulleted) and ⌘⇧7 (numbered) all turn the line into a list. ⌘Z right after the typed shortcut
+  restores the typed text. `+ ` is not a marker.
+- **Taking lines out.** The same button or shortcut takes only the caret's line, or every selected line,
+  back to plain text; the lines around it stay a list, and a code block in the selection stays a code
+  block. A nested line comes out with no indent, and items left nested under nothing move up, keeping
+  their bullets or numbers and their depth relative to each other. The numbers below a line taken out
+  start again from the list's first number. This lives in `unlistLines.ts`: Lexical's own command takes
+  the whole list out.
 - **Continuing and leaving.** ↵ still sends. ⇧↵ inside a list starts the next item, and ⇧↵ on an empty
   item leaves the list; outside a list ⇧↵ stays a line break. This lives in `SubmitPlugin`, which owns
   Enter.
