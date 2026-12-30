@@ -208,6 +208,7 @@ export interface DevicePhotoLibrary {
     photos(input: PhotosRequest): Promise<PhotoPage>;
     read(id: string): Promise<PhotoContent>;
     keepVideo(id: string): Promise<KeptLibraryVideo>;
+    readonly selectionStartsTicked: boolean;
     manageSelection(): Promise<PhotoSelection>;
 }
 

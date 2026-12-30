@@ -4,7 +4,14 @@ import { cn } from '@chatic/design-system-primitives';
 import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
 
 import { FloatingButton, SHEET_PANEL, Checkbox } from '@chatic/design-system-components-mobile';
-import { IconCameraSolid, IconChevronDown, IconClose, IconEdit, IconPlus } from '@chatic/design-system-assets/icons';
+import {
+    IconCameraSolid,
+    IconChevronDown,
+    IconClose,
+    IconEdit,
+    IconGalleryWide,
+    IconPlus,
+} from '@chatic/design-system-assets/icons';
 import { BottomSheet } from '../overlay/BottomSheet';
 import { SLIDE_MOTION, useSlidePresence } from '../overlay/slidePresence';
 import { AlbumList } from './AlbumList';
@@ -28,6 +35,7 @@ import { useBoxSize } from './useBoxSize';
 export interface PhotoGridSheetLabels {
     camera: string;
     add: string;
+    manage: string;
     close: string;
     photo: (position: number) => string;
     video?: (position: number) => string;
@@ -56,6 +64,7 @@ export interface PhotoGridSheetProps {
     onCamera?: () => void;
     cameraOffLabel?: string;
     onAdd?: () => void;
+    onManage?: () => void;
     onVisibleRangeChange?: (range: PhotoGridRange) => void;
     columns?: number;
     onColumnsChange?: (columns: number) => void;
@@ -73,6 +82,7 @@ export interface PhotoGridSheetProps {
 const DEFAULT_LABELS: PhotoGridSheetLabels = {
     camera: 'Camera',
     add: 'Add photos',
+    manage: 'Change visible photos',
     close: 'Close',
     photo: position => `Photo ${position}`,
     remove: position => `Remove photo ${position}`,
@@ -225,6 +235,7 @@ export const PhotoGridSheet = ({
     onCamera,
     cameraOffLabel,
     onAdd,
+    onManage,
     onVisibleRangeChange,
     loading = false,
     columns,
@@ -245,7 +256,8 @@ export const PhotoGridSheet = ({
     const full = picked.length >= max;
     const columnCount = clampColumns(columns ?? DEFAULT_COLUMNS);
     const cameraCells = onCamera ? 1 : 0;
-    const leadCells = cameraCells + (onAdd ? 1 : 0);
+    const manageCell = cameraCells + (onAdd ? 1 : 0);
+    const leadCells = manageCell + (onManage ? 1 : 0);
 
     const scrollRef = React.useRef<HTMLDivElement | null>(null);
     const [scroller, setScroller] = React.useState<HTMLDivElement | null>(null);
@@ -453,6 +465,23 @@ export const PhotoGridSheet = ({
                     <IconPlus className="size-7" aria-hidden />
                     <span className="text-center text-footnote font-medium leading-tight tracking-[-0.07px]">
                         {text.add}
+                    </span>
+                </button>
+            );
+            continue;
+        }
+        if (onManage && cell === manageCell) {
+            tiles.push(
+                <button
+                    key="manage"
+                    type="button"
+                    onClick={onManage}
+                    style={style}
+                    className="absolute flex flex-col items-center justify-center gap-1 bg-muted px-2 text-muted-foreground"
+                >
+                    <IconGalleryWide className="size-7" aria-hidden />
+                    <span className="break-keep text-center text-footnote font-medium leading-tight tracking-[-0.07px]">
+                        {text.manage}
                     </span>
                 </button>
             );

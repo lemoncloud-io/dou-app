@@ -70,7 +70,8 @@ takes none, and React Native rejects a call with the wrong count.
   photos only and is not asked again. Android 13 and 14's dialogs have not been seen on a device.
 - **Limited access** — iOS "selected photos", Android 14 "allow limited access" — lists only what the
   user shared and reaches the web as `limited`. `ManagePhotoSelection` re-opens the choice: iOS's
-  "select more photos" sheet, or Android's permission request, which is how Android 14 offers it. iOS
+  "select more photos" sheet, or Android's permission request, which is how Android 14 offers it and
+  which lists the photos already shared as ticked (measured on API 35). iOS
   would also show its own alert on the first fetch of each launch; `Info.plist` turns that off
   (`PHPhotoLibraryPreventAutomaticLimitedAccessAlert`) because the web already has a tile for it.
 - **Media types.** `ListPhotos` and `ListPhotoAlbums` take `mediaTypes` (`image`, `video`); absent,

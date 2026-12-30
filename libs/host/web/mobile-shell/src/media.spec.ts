@@ -98,6 +98,13 @@ describe('mobileShellMedia — the phone app picks', () => {
         expect(MANAGE_PHOTO_SELECTION_TIMEOUT_MS).toBe(300_000);
     });
 
+    it('says whether the selection sheet opens with the shared photos ticked, as the app declared it', () => {
+        const ticked = mobileShellMedia(bridge as unknown as ShellBridge, { selectionStartsTicked: true });
+
+        expect(ticked({ kind: 'shell' }).photoLibrary?.selectionStartsTicked).toBe(true);
+        expect(shell().photoLibrary?.selectionStartsTicked).toBe(false);
+    });
+
     it('lists every album when asked with no filter', async () => {
         bridge.request.mockResolvedValue({ data: 'albums' });
 

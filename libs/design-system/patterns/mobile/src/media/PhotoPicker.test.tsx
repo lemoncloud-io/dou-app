@@ -1196,6 +1196,23 @@ describe('PhotoGridSheet', () => {
             expect(onAdd).toHaveBeenCalledTimes(1);
         });
 
+        it('puts the manage tile after the add tile and still numbers and reports photos from the first', () => {
+            const onAdd = jest.fn();
+            const onManage = jest.fn();
+            const onVisibleRangeChange = jest.fn();
+            render(<PhotoGridSheet {...base({ onCamera: jest.fn(), onAdd, onManage, onVisibleRangeChange })} />);
+
+            const names = within(screen.getByTestId('photo-grid'))
+                .getAllByRole('button')
+                .map(button => button.getAttribute('aria-label') ?? button.textContent);
+            expect(names).toEqual(['카메라', 'Add photos', 'Change visible photos', '사진 1', '사진 2', '사진 3']);
+            expect(onVisibleRangeChange).toHaveBeenLastCalledWith({ start: 0, end: 3, thumbSize: 128 });
+
+            fireEvent.click(screen.getByRole('button', { name: 'Change visible photos' }));
+            expect(onManage).toHaveBeenCalledTimes(1);
+            expect(onAdd).not.toHaveBeenCalled();
+        });
+
         it('keeps the title and the picked strip out of the scrolling part, and the notice in it', () => {
             render(<PhotoGridSheet {...base({ picked: photos(1), notice: <p>일부 사진만 공유됨</p> })} />);
 

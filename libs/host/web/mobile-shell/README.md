@@ -18,7 +18,7 @@ half of runtime-hybrid-web's `ShellOrBrowserImplementations`, handed the runtime
 | `mobileShellDiagnostics(bridge)`                    | `diagnostics` | debug switch (and the injected flag), boot metrics, pending reports                                                                                                                        |
 | `mobileShellFiles({ bridge, sender, syncUploads })` | `files`       | open and save a file, share it (`ShareFile`), save it to the photo library (`SaveToPhotoLibrary`), read a video frame; `put` and `putShellFile` go to the app's transfer module (`sender`) |
 | `mobileShellLinks({ bridge, subWebViewOpenScope })` | `links`       | open, copy, share sheet and intake, contacts, SMS, link preview, sub web view; image clipboard `null`                                                                                      |
-| `mobileShellMedia(bridge)`                          | `media`       | picker, photo library, video conversion, camera (`OpenCamera`); `images` is the page's own `browserImages`                                                                                 |
+| `mobileShellMedia(bridge, options?)`                | `media`       | picker, photo library, video conversion, camera (`OpenCamera`); `images` is the page's own `browserImages`                                                                                 |
 | `mobileShellPush(bridge)`                           | `push`        | notification feed, device token and cloud marks (`FetchPushMarks`)                                                                                                                         |
 | `mobileShellSignIn(bridge)`                         | `signIn`      | the native provider sign-in (Apple only on iOS)                                                                                                                                            |
 | `mobileShellStoreCheckout(bridge)(store)`           | `checkout`    | the store's catalog, purchase, finish, held purchases and management                                                                                                                       |
@@ -26,6 +26,10 @@ half of runtime-hybrid-web's `ShellOrBrowserImplementations`, handed the runtime
 Two values stay with the app because they are the app's state, not the shell's: the transfer module that
 moves uploads (`sender`, made once per page on the first upload) and the open scope the handshake reported
 for sub web views (`subWebViewOpenScope`).
+
+`mobileShellMedia` takes one fact the bridge does not report: `selectionStartsTicked`, true where the OS sheet
+that changes the allowed photos opens with the current ones ticked (Android). It defaults to false, and the
+app passes it from its own OS check.
 
 ```ts
 import { webClient } from '@chatic/bridge-client';

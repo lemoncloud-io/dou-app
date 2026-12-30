@@ -19,6 +19,8 @@ The in-app photo picker, the photo editor, audio detail and the room file list's
     - `max` locks unpicked tiles once reached. `onCamera` omitted hides the camera tile.
     - `onAdd` puts an add tile right after the camera, for a library the person shared only part of. It leads the
       grid so it is reachable however many photos follow; it is not counted in `count` or the reported range.
+    - `onManage` puts a tile after that one, for changing which photos the app may see where `onAdd` picks photos to
+      send instead. It is left out of `count` and the range the same way.
     - `sending` is for a pick the host is still reading (a video copied out of iCloud can take minutes): the send
       button greys but keeps its label and takes no second tap, and the sheet stays so the screen is never empty.
     - The footer (send button, plus an Edit button and a "one message" checkbox when provided) lies over the grid's

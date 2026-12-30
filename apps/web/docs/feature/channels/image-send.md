@@ -318,8 +318,15 @@ background the card does not show.
 In the grid (`usePhotoPicker`) picks keep their order across albums; one page loads at a time, and a
 page that lands after the album changed is dropped. Denied access opens a settings prompt instead of an
 empty grid. Limited access adds an "add photos" tile, right after the camera in the grid and last in the
-recent row; it opens the system selection sheet and the photos re-list after it closes, the open
-grid first; a recent row that cannot be read again keeps the photos it had. No line of text
+recent row. On iOS it opens the system selection sheet and the photos re-list after it closes, the open
+grid first; a recent row that cannot be read again keeps the photos it had. Android's sheet for that
+is a permission question whose list comes with every photo shared before already ticked, which reads as
+an earlier pick that never cleared, and unticking one there hides it from the app. So in the Android
+app (`selectionStartsTicked` on `media.photoLibrary`) the tile opens the OS photo picker instead (`PickAttachments`), nothing
+ticked, and that pick goes out at once like "choose from album": the grid and the panel close on it,
+stay on a cancel, and photos already picked in the app keep waiting. Changing what the app may see is
+a tile of its own there, "change visible photos", in the grid only. An app without `PickAttachments`
+keeps the one tile and the permission question. No line of text
 explains the limit: the tile sits where the missing photos would be.
 
 **The grid's footer.** It slides up from below when the first item is picked and back down when the

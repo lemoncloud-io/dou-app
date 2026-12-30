@@ -202,7 +202,13 @@ test('chosen photos with none chosen offer to choose them', async ({ page, shell
     await expect.poll(() => shell.received('ManagePhotoSelection').length).toBe(1);
 });
 
-test('chosen photos end with a tile that adds more, in the row and in the grid', async ({ page, shell, evidence }) => {
+test('chosen photos end with a tile that adds more, in the row and in the grid', async ({
+    page,
+    shell,
+    evidence,
+    shellPlatform,
+}) => {
+    const isAndroid = shellPlatform === 'android';
     phoneWith(shell, { PHOTO_LIBRARY: 'LIMITED' });
     const colors = ['#e07a5f', '#3d405b', '#81b29a', '#f2cc8f'];
     let shared = 3;
@@ -239,6 +245,7 @@ test('chosen photos end with a tile that adds more, in the row and in the grid',
         shared = 4;
         return { access: 'limited' };
     });
+    shell.handle('PickAttachments', () => ({ items: [], refused: [] }));
     await openPanel(page);
 
     await expect(page.getByRole('button', { name: 'Recent photo 3' })).toBeVisible();
@@ -246,12 +253,32 @@ test('chosen photos end with a tile that adds more, in the row and in the grid',
     await expect(add).toBeVisible();
     await evidence.shot('the add tile ends the recent row');
     await add.click();
+    const grid = page.getByTestId('photo-grid');
+    const change = page.getByRole('button', { name: 'Change visible photos', exact: true });
+    if (isAndroid) {
+        const request = await shell.waitFor('PickAttachments');
+        expect(request.data).toMatchObject({ source: 'media' });
+        expect(shell.received('ManagePhotoSelection')).toHaveLength(0);
+        await expect(change).toHaveCount(0);
+
+        await page.getByRole('button', { name: 'See all' }).click();
+        await expect(grid.getByRole('button', { name: 'Add photos', exact: true })).toBeVisible();
+        await evidence.shot('the grid adds photos and changes the visible ones apart');
+        await change.click();
+        await expect.poll(() => shell.received('ManagePhotoSelection').length).toBe(1);
+        await expect(grid.getByRole('button', { name: 'Photo 4' })).toBeVisible();
+        await page.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Recent photo 4' })).toBeVisible();
+        await evidence.shot('a photo made visible from the grid shows up in the row');
+        expect(shell.received('PickAttachments')).toHaveLength(1);
+        return;
+    }
     await expect.poll(() => shell.received('ManagePhotoSelection').length).toBe(1);
     await expect(page.getByRole('button', { name: 'Recent photo 4' })).toBeVisible();
     await evidence.shot('a photo added from the row shows up in it');
 
     await page.getByRole('button', { name: 'See all' }).click();
-    const grid = page.getByTestId('photo-grid');
+    await expect(change).toHaveCount(0);
     await expect(grid.getByRole('button', { name: 'Add photos', exact: true })).toBeVisible();
     await evidence.shot('the add tile follows the camera in the grid');
     await grid.getByRole('button', { name: 'Add photos', exact: true }).click();
