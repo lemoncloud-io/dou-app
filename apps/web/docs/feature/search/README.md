@@ -32,8 +32,8 @@ Cloud **names** are the exception, and they are matched across every known cloud
 catalog, the invited list and the cached-name map rather than from a cache scan, so the partitioning
 does not touch them — and matching them is what lets someone jump to another cloud from here.
 
-Three name sources are merged, cached name last so it wins, mirroring how home resolves a cloud
-name. The cached one is load-bearing on its own: the relay catalog is a REST read gated on
+Three name sources are merged, cached name last so it wins; home corrects a cached name the catalog
+disagrees with. The cached one is load-bearing on its own: the relay catalog is a REST read gated on
 `isAuthenticated`, so logging out of a cloud session empties it, and without the cache the cloud
 section and every row's cloud label went blank while the names sat in local storage.
 

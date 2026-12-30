@@ -414,8 +414,8 @@ gives an unnamed cloud is an internal label.
 answer has none — a relay that predates owner renames answers 200 and drops the name, and that must
 not read as success. On success the cloud list cache receives the answered name, not the typed one. The save itself re-reads no list, and drops one that was already out: the relay's list
 answers with the old name for up to about a second after a rename. A screen that mounts in that second
-reads the list on its own; the cloud lists and the switcher lay the locally saved name
-(`useCachedCloudNames`) over it, so they keep showing the new one.
+reads the list on its own; the cloud lists and the switcher keep showing the locally saved name over it
+(the hold is described in [home](../home/README.md)).
 The name step keeps its field and reports the failure in place; skipping it leaves the name the relay
 gave the cloud.
 

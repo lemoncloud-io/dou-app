@@ -3,6 +3,8 @@
 > Status: Accepted · Decided: 2026-10-22 · Implemented: `fix/cloud-update-on-relay`
 > · Scope: `libs/runtime/src/data/factories/socketFactory.ts` · `libs/data/src/repositories/CloudRepository.ts`
 > · `apps/web/src/app/features/mypage/pages/CloudEditPage.tsx`
+> · Amended by: [ADR-0484](./0484-the-catalog-names-a-cloud-over-the-devices-cached-name.md) — on web home
+> the catalog's name wins, and a rename on another device shows with the next catalog read
 > · The module doc is [libs/data remote/socket](../../libs/core/data/docs/remote/socket.md#routing--where-a-call-is-sent)
 
 ## Context

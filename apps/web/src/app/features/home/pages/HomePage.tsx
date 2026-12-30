@@ -61,8 +61,7 @@ import {
 import { getCloudDisplayName } from '../components/cloud-session';
 import { requestBackgroundRefresh } from '../../../runtime/backgroundRefresh';
 import { haptics } from '../../../bridge/haptics';
-import { divergenceReporter } from '../../../runtime/logging/divergenceReporter';
-import { useAddCloudFlow, usePlaceProfileNudge, useSwitchPlace } from '../hooks';
+import { useAddCloudFlow, useCloudNameRepair, usePlaceProfileNudge, useSwitchPlace } from '../hooks';
 import {
     useActiveCloudPlaces,
     useCachedCloudNames,
@@ -79,6 +78,7 @@ import { resolveHeaderProfile } from '../lib';
 import { useInviteListRows } from '../../invite/hooks/useInviteListRows';
 import { HomeCloudMoveCard } from '../../invite/components/HomeCloudMoveCard';
 import { useHomeCloudMoveCard } from '../../invite/hooks/useCloudMove';
+import { resolveCloudName } from '../../../utils/cloudNameHold';
 import { resolvePlaceInviteGate } from '../../../utils/placeInviteGate';
 
 const TABS_PIN_TOP = -8;
@@ -97,7 +97,7 @@ export const HomePage = () => {
     const isCloudOwner = !isDefaultCloud && !isInvitedCloud;
     const canAddPlace = isCloudOwner && permissions.canCreatePlace;
 
-    const { clouds, isPendingClouds, hasCloudCatalog, refetchClouds } = useCloudSessionCatalog();
+    const { clouds, isPendingClouds, hasCloudCatalog, cloudsReadAt, refetchClouds } = useCloudSessionCatalog();
     const activeOwnedCloud = clouds.find(cloud => cloud.id === selectedCloudId);
     const activeInvitedCloud = invitedClouds.find(
         cloud => cloud.id === selectedCloudId || cloud.cid === selectedCloudId
@@ -111,22 +111,22 @@ export const HomePage = () => {
         selectedCloudId && pairedCloudIds.includes(selectedCloudId)
             ? pairedCloudNames[selectedCloudId] || t('pairing.cloud.unnamed', { id: selectedCloudId.slice(-6) })
             : '';
+    const knownCloudName = selectedCloudId
+        ? resolveCloudName({
+              id: selectedCloudId,
+              cachedName: cachedCloudName,
+              listedName: activeOwnedCloud?.name,
+              listReadAt: cloudsReadAt,
+          })
+        : undefined;
     const cloudName =
-        cachedCloudName ??
+        knownCloudName ??
         (activeCloud
             ? getCloudDisplayName(activeCloud) || activeCloud.id || activeInvitedCloud?.cid || ''
             : pairedCloudFallback);
     const isCloudHeaderLoading = !isDefaultCloud && isPendingClouds && !cloudName;
 
-    const catalogCloudName = activeOwnedCloud ? getCloudDisplayName(activeOwnedCloud) : undefined;
-    useEffect(() => {
-        if (isPendingClouds || !selectedCloudId) return;
-        divergenceReporter.cloudName({
-            cid: selectedCloudId,
-            cachedName: cachedCloudName,
-            catalogName: catalogCloudName,
-        });
-    }, [selectedCloudId, cachedCloudName, catalogCloudName, isPendingClouds]);
+    useCloudNameRepair(clouds, cachedCloudNames, cloudsReadAt);
 
     const { data: membership, isLoading: isMembershipLoading, refetch: refetchMembership } = useMembershipInfo();
     const hasActiveCloud = clouds.some(cloud => cloud.status === 'active');

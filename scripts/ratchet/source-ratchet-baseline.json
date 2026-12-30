@@ -333,7 +333,7 @@
     "apps/web/src/app/features/home/components/PlaceChipRow.test.tsx": {"asAny":1},
     "apps/web/src/app/features/home/components/PlaceChipRow.tsx": {"useEffect":1},
     "apps/web/src/app/features/home/hooks/useSwitchPlace.ts": {"useEffect":3},
-    "apps/web/src/app/features/home/pages/HomePage.tsx": {"useEffect":2},
+    "apps/web/src/app/features/home/pages/HomePage.tsx": {"useEffect":1},
     "apps/web/src/app/features/invite/accept/cloudInviteAccept.integration.test.tsx": {"useEffect":1},
     "apps/web/src/app/features/invite/accept/components/RelayInviteAccept.tsx": {"useEffect":1},
     "apps/web/src/app/features/invite/accept/hooks/useRelayInviteFlow.ts": {"useEffect":3},

@@ -205,7 +205,7 @@ figure, the current plan card — is composed from [subscription](../subscriptio
 derives nothing about the membership itself. A row's badge comes from `resolveCloudRowState` in
 `app/utils`, and its name from `cloudDisplayName` beside it — the same two home's switcher draws,
 so a cloud never reads one way in the sheet and another here. The rows come from `useOwnedClouds`,
-which lets a locally cached name win over the catalog's, as home's header does: the catalog re-reads
+which lets a locally cached name win over the catalog's (home corrects a stale one): the catalog re-reads
 on every mount, and the relay can still answer with the old name for a moment after a rename, which
 is exactly when closing the profile screen remounts these screens. The add button raises `stores/useAddCloudRequest` like home does, and is away
 while a banner is up — that is the state in which the server would refuse the cloud, and the

@@ -52,8 +52,32 @@ describe('useCloudSessionCatalog', () => {
 
         await waitFor(() => expect(result.current.clouds).toEqual([{ id: 'c1' }]));
         expect(fetchCloudCatalog).toHaveBeenCalledWith({ limit: -1 });
-        expect(client.getQueryData(['clouds', 'list', { limit: -1 }])).toEqual({ list: [{ id: 'c1' }] });
+        expect(client.getQueryData(['clouds', 'list', { limit: -1 }])).toMatchObject({ list: [{ id: 'c1' }] });
         expect(result.current.hasCloudCatalog).toBe(true);
+    });
+
+    it('dates the list by when its read started, not by when it answered or was patched', async () => {
+        const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+        let answer: (value: unknown) => void = () => undefined;
+        fetchCloudCatalog.mockReturnValue(new Promise(resolve => (answer = resolve)));
+        const { result, client } = renderWith(() => useCloudSessionCatalog());
+        await waitFor(() => expect(fetchCloudCatalog).toHaveBeenCalled());
+        expect(result.current.cloudsReadAt).toBe(0);
+
+        now.mockReturnValue(9_000);
+        answer({ list: [{ id: 'c1' }] });
+        await waitFor(() => expect(result.current.hasCloudCatalog).toBe(true));
+        expect(result.current.cloudsReadAt).toBe(1_000);
+
+        act(() => {
+            client.setQueriesData<{ list: unknown[] }>(
+                { queryKey: ['clouds', 'list'] },
+                old => old && { ...old, list: [] }
+            );
+        });
+        await waitFor(() => expect(result.current.clouds).toEqual([]));
+        expect(result.current.cloudsReadAt).toBe(1_000);
+        now.mockRestore();
     });
 
     it('does not read while signed out', async () => {

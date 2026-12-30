@@ -8,6 +8,7 @@ import {
     CLOUD_USER,
     installCloud,
     ownCloud,
+    ownedCloudRow,
     SECOND_PLACE,
     SECOND_PLACE_ROOM,
     type OwnedCloudState,
@@ -218,4 +219,71 @@ test('a place the cloud will not move into leaves the previous place selected, w
     await expect(isSelectedPlace(page, SECOND_PLACE.name)).toHaveCount(0);
     await expect(roomRow(page, CLOUD_ROOM.name)).toBeVisible();
     await expect(roomRow(page, SECOND_PLACE_ROOM.name)).toHaveCount(0);
+});
+
+const enterRenamableCloud = async (page: Page, backend: FakeBackend) => {
+    const relay = { listed: CLOUD.name as string, lists: 0 };
+    backend.useSocket(roomsSocket(backend, [dmRoom()]));
+    ownCloud(backend);
+    installCloud(backend, { profileInPlace: true });
+    backend.useHttp({
+        'GET /clouds/0/list': () => {
+            relay.lists += 1;
+            return { sort: '', limit: 2000, page: 0, list: [{ ...ownedCloudRow(), name: relay.listed }], total: 1 };
+        },
+    });
+    backend.useSocket({
+        'cloud.update': data => ({ ...ownedCloudRow(), name: (data as { name: string }).name }),
+    });
+    await page.goto('/');
+    await (await openSwitcher(page)).getByRole('button', { name: new RegExp(`^\\S ${CLOUD.name}\\b`) }).click();
+    await expect(switcher(page)).toContainText(CLOUD.name);
+    return relay;
+};
+
+const renameCloud = async (page: Page, shell: FakeShell, name: string) => {
+    shell.push('OnNavigate', { path: `/mypage/cloud-manage/${CLOUD.id}/edit`, replace: false });
+    await page.getByRole('textbox').fill(name);
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+};
+
+test('a rename shows on home at once, even while the relay list still answers with the old name', async ({
+    page,
+    shell,
+    backend,
+    evidence,
+}) => {
+    const relay = await enterRenamableCloud(page, backend);
+    await renameCloud(page, shell, 'Lemon Studio');
+
+    const listsBefore = relay.lists;
+    shell.push('OnNavigate', { path: '/', replace: true });
+    await expect(switcher(page)).toContainText('Lemon Studio');
+    const sheet = await openSwitcher(page);
+    await expect.poll(() => relay.lists).toBeGreaterThan(listsBefore);
+    await expect(sheet.getByRole('button', { name: /^\S Lemon Studio\b/ })).toBeVisible();
+    await expect(page.getByText(CLOUD.name, { exact: true })).toHaveCount(0);
+    await evidence.shot('The relay list still says the old name; the sheet keeps the new one');
+});
+
+test('a cloud renamed on another device takes the new name on home, not the one this device had stored', async ({
+    page,
+    shell,
+    backend,
+    evidence,
+}) => {
+    const relay = await enterRenamableCloud(page, backend);
+    await renameCloud(page, shell, 'Lemon Studio');
+    relay.listed = 'Lime Studio';
+
+    await page.goto('/');
+    await expect(switcher(page)).toContainText('Lime Studio');
+    await expect(page.getByText('Lemon Studio')).toHaveCount(0);
+    await evidence.shot('Home names the cloud as the relay does');
+
+    await expect((await openSwitcher(page)).getByRole('button', { name: /^\S Lime Studio\b/ })).toBeVisible();
+    shell.push('OnNavigate', { path: '/mypage/cloud-manage', replace: false });
+    await expect(page.getByRole('button', { name: /Lime Studio/ })).toBeVisible();
+    await expect(page.getByText('Lemon Studio')).toHaveCount(0);
 });

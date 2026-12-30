@@ -5,6 +5,8 @@ import type { DomainCloud, DomainListResult } from '@chatic/data-model';
 
 import { liveRuntimeGroups, type RuntimeGroups } from './runtimeGroups';
 
+type CloudCatalog = DomainListResult<DomainCloud> & { readStartedAt?: number };
+
 const CATALOG_PARAMS = { limit: -1 };
 
 const GUEST_CATALOG: DomainListResult<DomainCloud> = { list: [], meta: { total: 0, source: 'local' } };
@@ -31,7 +33,11 @@ export const createCloudSessionCatalogHook = (groupsOf: () => RuntimeGroups) => 
             refetch,
         } = useQuery({
             queryKey: isGuest ? [...listKey, 'guest'] : listKey,
-            queryFn: isGuest ? () => Promise.resolve(GUEST_CATALOG) : () => cloud.fetchCloudCatalog(CATALOG_PARAMS),
+            queryFn: async (): Promise<CloudCatalog> => {
+                if (isGuest) return GUEST_CATALOG;
+                const readStartedAt = Date.now();
+                return { ...(await cloud.fetchCloudCatalog(CATALOG_PARAMS)), readStartedAt };
+            },
             enabled: isAuthenticated,
             refetchOnWindowFocus: false,
             staleTime: 0,
@@ -41,6 +47,7 @@ export const createCloudSessionCatalogHook = (groupsOf: () => RuntimeGroups) => 
         return {
             clouds: catalog?.list ?? [],
             hasCloudCatalog: catalog !== undefined,
+            cloudsReadAt: catalog?.readStartedAt ?? 0,
             isCloudsError: !isFetching && !isPending && isFetchError,
             isLastReadFailed: errorUpdatedAt > dataUpdatedAt,
             isFetchingClouds: isFetching,

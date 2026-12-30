@@ -19,6 +19,7 @@ import { useSessionLogout } from '../../../runtime/useSessionLogout';
 import { useCachedCloudNames, useInvitedClouds, useIsAccountGuest } from '../../../hooks';
 import { useCloudPushMarkStore } from '../stores/useCloudPushMarkStore';
 import { ROUTES } from '../../../routes/paths';
+import { resolveCloudName } from '../../../utils/cloudNameHold';
 import { RELAY_CLOUD_ID } from '../utils/resolvePushCloudId';
 import { CloudPromoBanner } from './CloudPromoBanner';
 
@@ -50,6 +51,7 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
 
     const {
         clouds: catalogClouds,
+        cloudsReadAt,
         isCloudsError,
         isFetchingClouds,
         isPendingClouds,
@@ -142,12 +144,18 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
     const isDefaultSelected = !selectedId || isRelayCloud(selectedId);
     const isLoading = isPendingClouds && isFetchingClouds;
 
-    const cloudsWithCachedNames = clouds.map(cloud => {
-        const cachedName = cloud.id ? cachedCloudNames[cloud.id] : undefined;
-        return cachedName ? { ...cloud, name: cachedName } : cloud;
+    const namedClouds = clouds.map(cloud => {
+        if (!cloud.id) return cloud;
+        const name = resolveCloudName({
+            id: cloud.id,
+            cachedName: cachedCloudNames[cloud.id],
+            listedName: cloud.name,
+            listReadAt: cloudsReadAt,
+        });
+        return name && name !== cloud.name ? { ...cloud, name } : cloud;
     });
 
-    const sortedClouds = sortCloudsForSwitcher(cloudsWithCachedNames, selectedId);
+    const sortedClouds = sortCloudsForSwitcher(namedClouds, selectedId);
     const sortedInvited = sortCloudsForSwitcher(invitedClouds, selectedId);
     const invitedSectionProps = {
         selectedId,

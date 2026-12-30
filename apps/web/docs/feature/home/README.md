@@ -169,9 +169,15 @@ place's own empty state (create a room, or rooms arrive by invitation). `채널`
 word a user would.
 
 **Cloud** (anything else). The header is `kind="cloud"`: a `CloudAvatar` built from the cloud's
-initials, since `CloudView` carries no image field, beside the cloud name — read from the local cache
-first and the relay catalog second, so a rename shows immediately. On a cold start with neither, the
-header shows a loading placeholder rather than a nameless circle. A catalog that failed — typically a
+initials, since `CloudView` carries no image field, beside the cloud name — the relay catalog's once it
+has answered, the locally cached one until then. The exception is a rename made on this device: the
+catalog can answer with the old name for about a second after a save, so `useUpdateCloudProfile` holds
+the name (`utils/cloudNameHold`) while it saves and against any catalog read started within five seconds
+of the save, however late that read answers. When the two names differ and no hold applies, `useCloudNameRepair` writes the catalog's
+name into the cache, which corrects every other screen that reads the cached name, and logs
+`cloud name diverged` only if they still differ after that.
+
+On a cold start with neither a catalog nor a cached name, the header shows a loading placeholder rather than a nameless circle. A catalog that failed — typically a
 boot after more than an hour away, when the relay signing credential has expired and the handshake
 has not yet re-minted it — is read again once the relay socket is verified
 (`useCloudCatalogRelayResync`, mounted once under `AppRuntime`), so the name fills in by itself
@@ -311,8 +317,8 @@ The sheet's lists follow a few rules worth knowing before changing it:
   shimmering.
 - **Invited clouds are not in the relay catalog.** They live in the local cloud cache
   (`cloudType === 'invited'`) and are observed separately; owned clouds are the catalog minus those.
-  A locally cached name (written first by `cloud.update` and `cloud.get`) overrides the catalog name,
-  so a just-renamed cloud shows at once.
+  An owned row is named as the header is (`resolveCloudName`): by the catalog, or by the cached name
+  while a rename made on this device is held, so a just-renamed cloud shows at once.
 - **Order is view-only**: the selected cloud first, then newest `createdAt` first, a cloud with no
   `createdAt` (an invited row, whose cache does not keep it) last. Polling and logic keep the
   unsorted list.
