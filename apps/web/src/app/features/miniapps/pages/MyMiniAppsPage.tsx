@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
@@ -11,7 +10,6 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { ROUTES } from '../../../routes/paths';
 import { PageHeader } from '../../../ui/components/PageHeader';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
-import { MiniAppEditSheet } from '../components/MiniAppEditSheet';
 import { MiniAppStatusChip, hostOf } from '../components/MiniAppParts';
 import { ENTER, enterDelay } from '../components/motion';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
@@ -21,11 +19,8 @@ export const MyMiniAppsPage = () => {
     const navigate = useNavigateWithTransition();
     const miniApps = useCloudMiniApps();
     const { cloudId, mine } = miniApps;
-    const [editingId, setEditingId] = useState<string | null>(null);
 
     if (cloudId === null) return <Navigate to={ROUTES.miniApps.root} replace />;
-
-    const editing = mine.find(app => app.id === editingId) ?? null;
 
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
@@ -59,7 +54,7 @@ export const MyMiniAppsPage = () => {
                                 key={app.id}
                                 type="button"
                                 data-mini-app-id={app.id}
-                                onClick={() => setEditingId(app.id)}
+                                onClick={() => navigate(ROUTES.miniApps.edit(app.id))}
                                 style={enterDelay(index)}
                                 className={cn(
                                     'group flex min-h-[60px] w-full items-center gap-2.5 px-4 text-left transition-colors duration-150 active:bg-muted/50 motion-reduce:transition-none',
@@ -68,7 +63,7 @@ export const MyMiniAppsPage = () => {
                             >
                                 <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
                                     <span className="flex min-w-0 items-center gap-1.5">
-                                        <MiniAppStatusChip status={app.status} />
+                                        <MiniAppStatusChip status={app.status} inactiveKey="miniApps.chip.private" />
                                         <span className="truncate text-body text-foreground">{app.name}</span>
                                     </span>
                                     <span className="truncate text-caption text-muted-foreground">
@@ -82,13 +77,6 @@ export const MyMiniAppsPage = () => {
                 )}
             </div>
             <SafeAreaBottomSpacer />
-
-            <MiniAppEditSheet
-                editing={editing}
-                onClose={() => setEditingId(null)}
-                onSave={(target, patch) => miniApps.updateMiniApp(cloudId, target.id, patch)}
-                onRemove={target => miniApps.removeMiniApp(cloudId, target.id)}
-            />
         </div>
     );
 };

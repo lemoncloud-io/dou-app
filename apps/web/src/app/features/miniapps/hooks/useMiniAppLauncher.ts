@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SubWebViewMenuAction } from '@chatic/bridge-messages';
-import { miniAppSaveProblemOf, type DomainMiniApp } from '@chatic/runtime-react';
+import { avatarOf, miniAppSaveProblemOf, type AvatarRef, type DomainMiniApp } from '@chatic/runtime-react';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { DOU_MINI_APPS } from '../../../bridge/inAppPages';
@@ -16,6 +15,7 @@ export interface MiniAppTileEntry {
     id: string;
     name: string;
     badge?: MiniAppBadge;
+    image?: AvatarRef;
     status?: DomainMiniApp['status'];
     disabled?: boolean;
     onPress: () => void;
@@ -26,7 +26,6 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
     const { toast } = useToast();
     const navigate = useNavigateWithTransition();
     const { cloudId, cloudName, isOwner, active, newestFirst, isMine } = miniApps;
-    const [editingId, setEditingId] = useState<string | null>(null);
 
     const removeFromMenu = async (app: DomainMiniApp) => {
         if (cloudId === null) return;
@@ -55,7 +54,7 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
         onMenuAction: (id: string, action: SubWebViewMenuAction) => {
             const app = miniApps.mine.find(candidate => candidate.id === id);
             if (!app) return;
-            if (action === 'edit') setEditingId(id);
+            if (action === 'edit') navigate(ROUTES.miniApps.edit(id));
             if (action === 'delete') void removeFromMenu(app);
         },
     });
@@ -82,6 +81,7 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
                       id: app.id,
                       name: app.name,
                       badge: isMine(app) ? 'mine' : undefined,
+                      image: avatarOf({ cid: cloudId, uploadId: app.uploadId }),
                       status: app.status,
                       disabled: app.status !== 'active' && !isMine(app),
                       onPress: () => press(app),
@@ -90,8 +90,6 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
 
     return {
         tiles: [...douTiles, ...cloudTiles],
-        editing: miniApps.mine.find(app => app.id === editingId) ?? null,
-        closeEditing: () => setEditingId(null),
         pendingConsent: opener.pendingConsent,
         answerConsent: opener.answerConsent,
     };

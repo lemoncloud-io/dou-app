@@ -41,6 +41,26 @@ describe('MiniAppSocketDataSource', () => {
             expect(gateway.list).toHaveBeenCalledWith();
         });
 
+        it('reads the images and both descriptions, and leaves out the empty ones', async () => {
+            const row = { id: 'm1', name: 'A', url: 'https://a.example/', state$: { use: 'on' }, status: 'active' };
+            gateway.list.mockResolvedValue({
+                list: [
+                    { ...row, uploadId: 'u1', coverUploadId: 'u2', summary: 'Short', desc: 'Long\ntext' },
+                    { ...row, id: 'm2', uploadId: '', coverUploadId: null, summary: '', desc: 3 },
+                ],
+            });
+
+            const [full, empty] = await dataSource.listMiniApps();
+
+            expect(full).toMatchObject({
+                uploadId: 'u1',
+                coverUploadId: 'u2',
+                summary: 'Short',
+                description: 'Long\ntext',
+            });
+            expect(Object.keys(empty)).toEqual(['id', 'name', 'url', 'enabled', 'status']);
+        });
+
         it('drops an entry with no id', async () => {
             gateway.list.mockResolvedValue({ list: [{ name: 'X' }, { id: 'm1', status: 'active' }] });
 
@@ -87,12 +107,29 @@ describe('MiniAppSocketDataSource', () => {
     });
 
     describe('addMiniApp', () => {
-        beforeEach(() => gateway.create.mockResolvedValue({ id: 'm1', status: 'active' }));
+        beforeEach(() => {
+            gateway.create.mockResolvedValue({ id: 'm1', status: 'active' });
+            gateway.update.mockResolvedValue({ id: 'm1', status: 'active' });
+        });
 
         it('sends no state$ when enabled is left out, so the server default applies', async () => {
             await dataSource.addMiniApp({ name: 'Shop', url: 'https://shop.example/' });
 
             expect(gateway.create).toHaveBeenCalledWith({ name: 'Shop', url: 'https://shop.example/' });
+        });
+
+        it('sends the images and descriptions under the names the server knows', async () => {
+            const details = { uploadId: 'u1', coverUploadId: 'u2', summary: 'Short' };
+            await dataSource.addMiniApp({ name: 'S', url: 'https://s.example/', ...details, description: 'Long' });
+            await dataSource.updateMiniApp('m1', { description: '' });
+
+            expect(gateway.create).toHaveBeenCalledWith({
+                name: 'S',
+                url: 'https://s.example/',
+                ...details,
+                desc: 'Long',
+            });
+            expect(gateway.update).toHaveBeenCalledWith({ id: 'm1', desc: '' });
         });
 
         it('maps enabled true/false to use on/off', async () => {

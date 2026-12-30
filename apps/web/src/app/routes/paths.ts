@@ -31,6 +31,7 @@ export const ROUTES = {
         manage: '/miniapps/manage',
         register: '/miniapps/register',
         search: '/miniapps/search',
+        edit: (id: string) => `/miniapps/edit/${encodeURIComponent(id)}`,
     },
 
     channels: {

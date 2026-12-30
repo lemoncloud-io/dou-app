@@ -42,6 +42,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -79,8 +93,9 @@ scenarios:
       title: The question is asked only on the first open of a site DoU does not run
       type: permission
       priority: P0
-      status: ready
-      note: The other half, that a site DoU runs or has reviewed opens without the question, goes through the sub web view and is not covered here.
+      status: blocked
+      blocked_by: tool
+      note: 'The other half, that a site DoU runs or has reviewed opens without the question, goes through the sub web view and is not covered here. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [owner]
       seed: base
       given:
@@ -101,6 +116,20 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
+          - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
           - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
@@ -143,7 +172,9 @@ scenarios:
       title: Cancel closes the question and the mini app does not open
       type: navigation
       priority: P1
-      status: ready
+      status: blocked
+      blocked_by: tool
+      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [owner]
       seed: base
       given:
@@ -164,6 +195,20 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
+          - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
           - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
@@ -226,6 +271,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -287,6 +346,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -327,6 +400,20 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
+          - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
           - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }

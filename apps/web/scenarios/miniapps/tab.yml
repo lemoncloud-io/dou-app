@@ -6,7 +6,7 @@ screen:
         - apps/web/src/app/features/miniapps/pages/MiniAppGridPage.tsx
         - apps/web/src/app/features/miniapps/components/MiniAppGrid.tsx
         - apps/web/src/app/features/miniapps/components/MiniAppGridTile.tsx
-        - apps/web/src/app/features/miniapps/components/MiniAppEditSheet.tsx
+        - apps/web/src/app/features/miniapps/pages/MiniAppEditPage.tsx
         - apps/web/src/app/features/miniapps/hooks/useCloudMiniApps.ts
         - apps/web/src/app/features/miniapps/hooks/useMiniAppLauncher.ts
         - apps/web/src/app/features/miniapps/hooks/useMiniAppOpener.ts
@@ -47,6 +47,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -81,8 +95,9 @@ scenarios:
       title: "A member sees another person's mini apps only while they are active, with no off chip"
       type: permission
       priority: P0
-      status: ready
-      note: The on-hold half needs a mini app an admin holds, which no seed has and the owner cannot create; the steps cover a mini app that is off.
+      status: blocked
+      blocked_by: tool
+      note: 'The on-hold half needs a mini app an admin holds, which no seed has and the owner cannot create; the steps cover a mini app that is off. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [owner, member]
       seed: chatting
       given:
@@ -105,6 +120,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'On app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile On app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -122,6 +151,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Off app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile Off app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -131,11 +174,14 @@ scenarios:
             do: 'open the row Off app ${run}'
             target: { text: 'Off app ${run}' }
           - actor: owner
-            do: turn the show to members switch off
-            target: { role: switch, name: 't:miniApps.sheet.visible' }
+            do: choose private
+            target: { role: radio, name: 't:miniApps.visibility.private' }
           - actor: owner
-            do: save and wait for the sheet to close
+            do: save
             target: { role: button, name: 't:miniApps.edit.save' }
+          - actor: owner
+            do: answer that it should turn private
+            target: { role: button, name: 't:miniApps.edit.private.confirm' }
           - actor: member
             do: open the mini app tab
             path: /miniapps
@@ -148,7 +194,7 @@ scenarios:
             target: { text: 'Off app ${run}' }
             assert: { count: 0 }
           - actor: member
-            target: { text: 't:miniApps.chip.inactive' }
+            target: { text: 't:miniApps.chip.private' }
             assert: { count: 0 }
       cleanup:
           - actor: owner
@@ -539,6 +585,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -570,8 +630,9 @@ scenarios:
       title: A mini app whose page cannot be read shows its registered name
       type: error
       priority: P1
-      status: ready
-      note: The initial tile is hidden from the accessibility tree and the tile shows no host, so only the name is asserted.
+      status: blocked
+      blocked_by: tool
+      note: 'The initial tile is hidden from the accessibility tree and the tile shows no host, so only the name is asserted. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [owner]
       seed: base
       given:
@@ -592,6 +653,20 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
+          - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
           - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
@@ -621,8 +696,9 @@ scenarios:
       title: The owner sees every mini app, with off and on hold chips
       type: permission
       priority: P1
-      status: ready
-      note: The on hold chip needs a mini app an admin holds, which no seed has and the owner cannot create; the steps cover the off chip.
+      status: blocked
+      blocked_by: tool
+      note: 'The on hold chip needs a mini app an admin holds, which no seed has and the owner cannot create; the steps cover the off chip. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [owner]
       seed: base
       given:
@@ -644,6 +720,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'On app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile On app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -661,6 +751,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Off app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile Off app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -670,11 +774,14 @@ scenarios:
             do: 'open the row Off app ${run}'
             target: { text: 'Off app ${run}' }
           - actor: owner
-            do: turn the show to members switch off
-            target: { role: switch, name: 't:miniApps.sheet.visible' }
+            do: choose private
+            target: { role: radio, name: 't:miniApps.visibility.private' }
           - actor: owner
-            do: save and wait for the sheet to close
+            do: save
             target: { role: button, name: 't:miniApps.edit.save' }
+          - actor: owner
+            do: answer that it should turn private
+            target: { role: button, name: 't:miniApps.edit.private.confirm' }
           - actor: owner
             do: open the mini app tab
             path: /miniapps
@@ -687,7 +794,7 @@ scenarios:
             target: { text: 'Off app ${run}' }
             assert: { visible: true }
           - actor: owner
-            target: { text: 't:miniApps.chip.inactive' }
+            target: { text: 't:miniApps.chip.private' }
             assert: { count: 1 }
       cleanup:
           - actor: owner
@@ -803,8 +910,9 @@ scenarios:
       title: Every row of my own mini apps shows the host of its registered address
       type: happy
       priority: P2
-      status: ready
-      note: The tiles on the tab show no host; the rows of the registered list do.
+      status: blocked
+      blocked_by: tool
+      note: 'The tiles on the tab show no host; the rows of the registered list do. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [owner]
       seed: base
       given:
@@ -825,6 +933,20 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
+          - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
           - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
@@ -915,8 +1037,9 @@ scenarios:
       title: Pressing their own off or on hold tile takes the person to the mini apps they registered
       type: permission
       priority: P2
-      status: ready
-      note: An on hold tile needs a mini app an admin holds, which no seed has; the steps cover a tile that is off.
+      status: blocked
+      blocked_by: tool
+      note: 'An on hold tile needs a mini app an admin holds, which no seed has; the steps cover a tile that is off. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [owner]
       seed: base
       given:
@@ -938,6 +1061,20 @@ scenarios:
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
           - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
+          - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }
           - actor: owner
@@ -947,11 +1084,14 @@ scenarios:
             do: 'open the row Scenario app ${run}'
             target: { text: 'Scenario app ${run}' }
           - actor: owner
-            do: turn the show to members switch off
-            target: { role: switch, name: 't:miniApps.sheet.visible' }
+            do: choose private
+            target: { role: radio, name: 't:miniApps.visibility.private' }
           - actor: owner
-            do: save and wait for the sheet to close
+            do: save
             target: { role: button, name: 't:miniApps.edit.save' }
+          - actor: owner
+            do: answer that it should turn private
+            target: { role: button, name: 't:miniApps.edit.private.confirm' }
           - actor: owner
             do: open the mini app tab
             path: /miniapps
@@ -964,7 +1104,7 @@ scenarios:
             assert: { visible: true }
             within_ms: 5000
           - actor: owner
-            target: { role: dialog, name: 't:miniApps.edit.title' }
+            target: { role: heading, name: 't:miniApps.edit.title' }
             assert: { count: 0 }
           - actor: owner
             target: { text: 't:miniApps.consent.body' }
@@ -1045,7 +1185,9 @@ scenarios:
       title: A list changed on another device shows when the tab is opened again
       type: multi
       priority: P2
-      status: ready
+      status: blocked
+      blocked_by: tool
+      note: 'Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [owner, member]
       seed: chatting
       given:
@@ -1069,6 +1211,20 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
+          - actor: owner
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: owner
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: owner
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
           - actor: owner
             do: 'register it and wait for the tile Scenario app ${run} on the mini app tab'
             target: { role: button, name: 't:miniApps.register.submit' }

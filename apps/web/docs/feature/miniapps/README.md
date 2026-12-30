@@ -18,24 +18,29 @@ features/miniapps/
 │   ├── MiniAppGridPage.tsx    the tab as an icon grid — /miniapps
 │   ├── MiniAppSearchPage.tsx  finding a mini app by name — /miniapps/search
 │   ├── MiniAppRegisterPage.tsx  two-step registration — /miniapps/register
+│   ├── MiniAppEditPage.tsx    editing one I registered — /miniapps/edit/:id
 │   └── MyMiniAppsPage.tsx     the mini apps I registered — /miniapps/manage
 ├── components/
 │   ├── MiniAppGrid.tsx        the three-column tiles, their placeholders, the failed-read line
-│   ├── MiniAppLauncherDialogs.tsx  what a press or the running menu may raise: consent, the edit sheet
+│   ├── MiniAppLauncherDialogs.tsx  the consent question a press may raise
 │   ├── RecentMiniAppSearches.tsx   the kept keywords under an empty search box
-│   ├── MiniAppGridTile.tsx    one tile of the grid: the initial, name, the DoU or Mine badge
-│   ├── MiniAppEditSheet.tsx   editing one I registered: the link locked, delete after a question
+│   ├── MiniAppGridTile.tsx    one tile of the grid: the thumbnail or initial, name, the DoU or Mine badge
+│   ├── MiniAppDetailsFields.tsx  the fields registration and editing share
+│   ├── MiniAppImageField.tsx  one image: its box, the album or camera, the crop
 │   ├── MiniAppSheet.tsx       add / edit / remove, with the save errors under their fields
 │   ├── MiniAppConsentDialog.tsx  the first-open question for a site DoU does not run
 │   ├── MiniAppCardRow.tsx     one row of the tab: the initial, name and host
-│   └── MiniAppParts.tsx       the initial tile, the off / on hold chip, the host under a name
+│   └── MiniAppParts.tsx       the thumbnail or initial tile, the off / on hold chip, the host under a name
 ├── hooks/
 │   ├── useCloudMiniApps.ts    the list query, who owns the cloud, the three writes
 │   ├── useMiniAppLauncher.ts  the grid's tiles and what pressing one does, for the tab and the search
 │   ├── useMiniAppOpener.ts    opening the hub and a mini app, the consent, the hub's result
 │   ├── useMiniAppEditor.ts    the owner's sheet: what it edits, what a save sends
-│   └── useMiniAppRegister.ts  the two steps: checking the link, then the name and the save
+│   ├── useMiniAppDetails.ts   the shared fields: values, problems, the uploads and the save
+│   └── useMiniAppRegister.ts  the two steps: checking the link, then the details
 ├── utils/
+│   ├── miniAppDetails.ts      the fields, their limits and what is wrong with one
+│   ├── bakeMiniAppImage.ts    a cropped photo → a JPEG within the server's limit
 │   ├── matchMiniAppName.ts    whether a name has the typed keyword
 │   ├── saveError.ts           a refusal → its field and message
 │   └── forgetMiniAppMeta.ts   removing the card values an earlier version kept on the device
@@ -58,11 +63,10 @@ locally, a build is as it was before the tab — three tabs, no routes, and no w
 
 ## The icon grid, behind a second toggle
 
-`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the four
+`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the five
 addresses draw the screens in this section; with it off, they draw the list, the owner's list and no
-registration or search address, exactly as the sections below describe. The first toggle still decides whether
-there is a tab at all. Nothing here needs a server change: the screens use the four calls the list
-uses.
+registration, editing or search address, exactly as the sections below describe. The first toggle still decides whether
+there is a tab at all.
 
 ### The tab — `/miniapps`
 
@@ -83,7 +87,8 @@ uses.
   One of mine that is not active goes to the mini apps I registered; another member's cannot be
   pressed. There is no hub row; the hub's "add a mini app" answer, should one arrive, goes to
   registration.
-- A tile is the registered name over the first character of it. The mini app's page is not read
+- A tile is the registered name over its thumbnail, or over the first character of the name while the image
+  loads, when it cannot be read and for one registered without any. The mini app's page is not read
   ([ADR-0477](../../../../../docs/adr/0477-the-mini-app-screens-no-longer-read-a-mini-apps-page.md)).
 
 ### Searching — `/miniapps/search`
@@ -110,12 +115,48 @@ uses.
 1. **The link.** **Next** checks the address with `checkMiniAppUrl` and says what is wrong under the
    field; the button stays off until the address changes. A valid one goes straight to the details:
    the page behind it is not asked for anything.
-2. **The details.** The name, empty and typed by the person, and the link, read-only. A name over 30
-   characters is refused, never cut. **Register** calls `addMiniApp` with the name and the link; a
-   refusal goes under its field as in [the sheet](#the-sheet). Then the tab, with a toast.
+2. **The details**, [below](#the-details). Every field is needed. **Register** uploads the images, then calls
+   `addMiniApp`. Then the tab, with a toast.
 
-Back from the details returns to the link and keeps the name. Back from the link asks before leaving once something
+Back from the details returns to the link and keeps what was filled in. Back from the link asks before leaving once something
 was typed. On the Default Cloud the address returns to the tab.
+
+### The details
+
+Registration and editing draw the same fields (`MiniAppDetailsFields` over `useMiniAppDetails`).
+
+| Field             | Limit                             | Sent as         |
+| ----------------- | --------------------------------- | --------------- |
+| Thumbnail image   | cropped 1:1, at most 512×512      | `uploadId`      |
+| Cover image       | cropped 16:9, at most 1280×720    | `coverUploadId` |
+| Mini app name     | 30 characters                     | `name`          |
+| Address           | set in the first step, never here | `url`           |
+| Short description | 30 characters                     | `summary`       |
+| Full description  | 500 characters, line breaks kept  | `description`   |
+| Who can see it    | **Public** at first, or Private   | `enabled`       |
+
+- **A character is what a person counts**: an emoji is one, not two. A text that is too long is kept and says so
+  while typing; an empty field says so once it was left. The button is off until nothing is wrong.
+- **An image** is picked from the album or the camera, up to 10MB, and cropped on a screen of its own
+  (`PhotoCropScreen`). It is drawn on white as a JPEG, never enlarged, and its quality is lowered until it is
+  within 1MB, the server's limit. The sizes written under a box are advice: a smaller photo is taken.
+- **Images are uploaded on the press of Register or Save**, not when picked, so one that is dropped leaves
+  nothing on the server. They go to the open cloud as public uploads (`uploadPublicImage`). When one fails its
+  field says so and nothing is saved; the next press does not send again what already arrived.
+- **A cloud switched during the uploads** saves nothing: the ids belong to the cloud left behind.
+
+### Editing — `/miniapps/edit/:id`
+
+- It opens from a row of the mini apps I registered and from the running menu. An id that is not one of mine,
+  the Default Cloud and a cloud switched meanwhile go to the tab.
+- **The link is locked**, with a note that it cannot change after registering.
+- **A save sends only what changed**, and is off until something did.
+- **A field that was empty may stay empty**, so one registered with a name and a link alone can be renamed. A
+  field that was filled cannot be emptied.
+- **Turning it private asks first.** A held one's choice is locked, since an admin decides there.
+- **Delete mini app** asks first, naming it. A server refusal to delete says who may.
+- Going back asks once something changed. The form keeps the values it opened with, so the list being read
+  again does not change what is being typed.
 
 ### Motion
 
@@ -130,9 +171,7 @@ an entrance has ended.
 ### The mini apps I registered — `/miniapps/manage`
 
 Every member may open it; it lists only the ones whose `addedBy` is mine, the cloud's owner included.
-A row opens the edit sheet: the name, the link disabled with a note that it cannot change after
-registering, and **Show to members**. A save sends only what changed, never the link and never a held
-mini app's switch. **Delete mini app** asks first, naming it. A server refusal to delete says who may.
+A row opens [the edit screen](#editing--miniappseditid). One that is off is marked **Private** here and in the grid.
 
 **The runtime that holds the session decides whether anything is listed.** The server names the registrant as
 `uid`, and that runtime reads it into `addedBy`. In a browser, and in a phone app launch where the page owns the
@@ -149,7 +188,7 @@ the web is. The web does not guess an owner for such an answer; updating that sh
 
 Pressing a tile sends the shell the registered name, and `mine` for one I registered. The bridge also
 takes an icon address, which nothing sends now. The shell's menu closes the mini app with a choice and `useMiniAppOpener` hands
-it to the grid as `onMenuAction`: `edit` opens the edit sheet over the grid, `delete` deletes at once,
+it to the grid as `onMenuAction`: `edit` opens the edit screen, `delete` deletes at once,
 since the shell has already asked. A choice is dropped when the cloud has changed or the mini app is no
 longer in my list. The list under the first toggle sends none of this.
 
@@ -260,6 +299,9 @@ it, and its switch is locked. An edit sends only the fields that changed, and ne
 switch.
 
 Before sending, the sheet checks with the shared `checkMiniAppLink`, the rule the server applies too.
+The edit screen and registration read a refusal the same way, with two more:
+`summaryTooLong` and `descriptionTooLong`, each under its own description.
+
 A refusal from the server is read with `miniAppSaveProblemOf(error)` — never `instanceof`: where the
 shell's runtime owns the session the error arrives across the bridge as a plain `Error`, and the
 helper reads the `name` and `code` that survive that. The message goes under its field:
@@ -287,8 +329,8 @@ The copy says the list is seen by everyone in the cloud.
 - The native shell: the tab is web. It is not hidden by the shell's `subWebViewOpenScope`.
 - The lists the Lab's old mini app card kept on phones (`dou.miniAppLinks.<cloudId>`): nothing reads,
   moves or removes them.
-- Reordering, and searching by description: the server keeps no description yet.
-- What the icon grid's design also draws and the server cannot keep yet: a detail screen, favourites,
-  uploaded images and descriptions, and a private mini app.
+- Reordering, and searching by description.
+- What the icon grid's design also draws: a detail screen, which is where the cover and the full description
+  will show, the person who registered it, and favourites.
 - Drawing the bar and menu over a running mini app, or its loading and failure screens: the native
   shell does ([sub-webview.md](../../../../mobile/docs/webview/sub-webview.md)).

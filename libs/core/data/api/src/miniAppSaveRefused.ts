@@ -1,4 +1,12 @@
-export type MiniAppSaveProblem = 'nameMissing' | 'nameTooLong' | 'invalidUrl' | 'hubUrl' | 'tooMany' | 'notAllowed';
+export type MiniAppSaveProblem =
+    | 'nameMissing'
+    | 'nameTooLong'
+    | 'summaryTooLong'
+    | 'descriptionTooLong'
+    | 'invalidUrl'
+    | 'hubUrl'
+    | 'tooMany'
+    | 'notAllowed';
 
 const MINI_APP_SAVE_REFUSED = 'MiniAppSaveRefused';
 
@@ -18,6 +26,8 @@ export class MiniAppSaveRefused extends Error {
 const PROBLEMS: readonly MiniAppSaveProblem[] = [
     'nameMissing',
     'nameTooLong',
+    'summaryTooLong',
+    'descriptionTooLong',
     'invalidUrl',
     'hubUrl',
     'tooMany',
@@ -59,6 +69,8 @@ const problemIn = (text: string, status: number | undefined): MiniAppSaveProblem
     if (words.startsWith('.url (string) is required')) return 'invalidUrl';
     if (words.startsWith('.name (string) is required')) return 'nameMissing';
     if (words.startsWith('.name is too long')) return 'nameTooLong';
+    if (words.startsWith('.summary is too long')) return 'summaryTooLong';
+    if (words.startsWith('.desc is too long')) return 'descriptionTooLong';
     return null;
 };
 

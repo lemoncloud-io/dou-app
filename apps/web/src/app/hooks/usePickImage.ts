@@ -10,14 +10,23 @@ import type { PickImageError } from '../utils/pickImageError';
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const CAMERA_TAP_WINDOW_MS = 800;
 
-export interface PickImageOptions {
-    onPicked: (avatar: PickedAvatar) => void;
+export interface PickPreparedOptions<T> {
+    prepare: (file: File) => Promise<T>;
+    onPicked: (picked: T) => void;
     onError: (error: PickImageError) => void;
     onCameraLate?: () => void;
     albumLabel?: string;
 }
 
-export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: PickImageOptions) => {
+export type PickImageOptions = Omit<PickPreparedOptions<PickedAvatar>, 'prepare'>;
+
+export const usePickPrepared = <T>({
+    prepare,
+    onPicked,
+    onError,
+    onCameraLate,
+    albumLabel,
+}: PickPreparedOptions<T>) => {
     const camera = usePermissionGate('CAMERA', false);
     const inputRef = useRef<HTMLInputElement>(null);
     const cameraRef = useRef<HTMLInputElement>(null);
@@ -47,7 +56,7 @@ export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: Pi
                     onError('tooLarge');
                     return;
                 }
-                onPicked(await prepareAvatar(file));
+                onPicked(await prepare(file));
             } catch (error) {
                 logger.warn('PROFILE', 'image encoding failed', {
                     error,
@@ -58,7 +67,7 @@ export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: Pi
                 if (latestPick.current.get(input) === file) input.value = '';
             }
         },
-        [onPicked, onError]
+        [prepare, onPicked, onError]
     );
 
     const inputProps = {
@@ -73,3 +82,5 @@ export const usePickImage = ({ onPicked, onError, onCameraLate, albumLabel }: Pi
 
     return { open, openCamera, inputProps, cameraInputProps };
 };
+
+export const usePickImage = (options: PickImageOptions) => usePickPrepared({ ...options, prepare: prepareAvatar });

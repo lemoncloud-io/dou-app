@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
-import { MINI_APP_LINK_NAME_MAX } from '@chatic/mini-app-protocol';
 import { cn } from '@chatic/design-system-primitives';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button, TextField } from '@chatic/design-system-components-mobile';
@@ -12,6 +11,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { ROUTES } from '../../../routes/paths';
 import { PageHeader } from '../../../ui/components/PageHeader';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
+import { MiniAppDetailsFields } from '../components/MiniAppDetailsFields';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppRegister } from '../hooks/useMiniAppRegister';
 
@@ -28,10 +28,8 @@ export const MiniAppRegisterPage = () => {
 
     if (miniApps.cloudId === null) return <Navigate to={ROUTES.miniApps.root} replace />;
 
-    const messageFor = (field: 'name' | 'url') =>
-        form.error?.field === field ? t(form.error.key, form.error.values) : undefined;
-
     const back = () => {
+        if (form.details.busy) return;
         if (form.step === 2) form.backToLink();
         else if (form.hasInput) setLeaving(true);
         else navigate(-1);
@@ -89,42 +87,26 @@ export const MiniAppRegisterPage = () => {
                                 value={form.url}
                                 onChange={form.setUrl}
                                 placeholder="https://"
-                                error={messageFor('url')}
+                                error={form.linkError ? t(form.linkError.key, form.linkError.values) : undefined}
                             />
                         </div>
                     ) : (
                         <div
                             key="details"
-                            className="flex flex-col gap-4 duration-300 ease-out animate-in fade-in-0 slide-in-from-right-4 motion-reduce:animate-none"
+                            className="flex flex-col gap-6 duration-300 ease-out animate-in fade-in-0 slide-in-from-right-4 motion-reduce:animate-none"
                         >
-                            <TextField
-                                id="mini-app-register-name"
-                                label={t('miniApps.register.nameLabel')}
-                                value={form.name}
-                                onChange={form.setName}
-                                maxLength={MINI_APP_LINK_NAME_MAX}
-                                enforceMaxLength={false}
-                                error={messageFor('name')}
-                            />
-                            <TextField
-                                id="mini-app-register-url"
-                                label={t('miniApps.register.urlLabel')}
-                                value={form.url}
-                                onChange={() => undefined}
-                                readOnly
-                                error={messageFor('url')}
-                            />
+                            <MiniAppDetailsFields form={form.details} url={form.url} />
                         </div>
                     )}
                 </div>
 
                 <div className="shrink-0 px-4 pb-3 pt-2">
                     {form.step === 2 ? (
-                        <Button type="submit" fullWidth disabled={form.busy || form.name.trim() === ''}>
+                        <Button type="submit" fullWidth disabled={form.details.busy || !form.details.isComplete}>
                             {t('miniApps.register.submit')}
                         </Button>
                     ) : (
-                        <Button type="submit" fullWidth disabled={form.url.trim() === '' || form.error !== null}>
+                        <Button type="submit" fullWidth disabled={form.url.trim() === '' || form.linkError !== null}>
                             {t('miniApps.register.next')}
                         </Button>
                     )}

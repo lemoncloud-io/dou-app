@@ -211,6 +211,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'avatarImages',
         'configureAvatars',
         'selectedCloudAvatar',
+        'uploadPublicImage',
         'useAvatarImages',
     ],
     settings: [

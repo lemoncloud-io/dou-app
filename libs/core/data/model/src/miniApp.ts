@@ -7,12 +7,20 @@ export interface DomainMiniApp {
     enabled: boolean;
     status: DomainMiniAppStatus;
     addedBy?: string;
+    uploadId?: string;
+    coverUploadId?: string;
+    summary?: string;
+    description?: string;
 }
 
 export interface MiniAppInput {
     name: string;
     url: string;
     enabled?: boolean;
+    uploadId?: string;
+    coverUploadId?: string;
+    summary?: string;
+    description?: string;
 }
 
 export type MiniAppPatch = Partial<MiniAppInput>;

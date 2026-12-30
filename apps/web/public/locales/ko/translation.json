@@ -3105,7 +3105,8 @@
         },
         "chip": {
             "inactive": "꺼짐",
-            "held": "보류"
+            "held": "보류",
+            "private": "비공개"
         },
         "ownerNote": "꺼짐 · 보류인 미니앱은 구성원에게 보이지 않아요.",
         "state": {
@@ -3181,7 +3182,7 @@
             "title": "미니앱 등록",
             "step": "{{step}}/2 단계",
             "linkHeading": "링크를 먼저 입력해 주세요",
-            "linkBody": "미니앱을 열 주소예요. 이름은 다음 단계에서 적어요.",
+            "linkBody": "미니앱을 열 주소예요. 이름과 이미지, 소개는 다음 단계에서 적어요.",
             "urlLabel": "미니앱 주소(URL)",
             "nameLabel": "미니앱 이름",
             "urlInvalid": "주소 형식이 올바르지 않아요. https://로 시작하는 주소를 입력해 주세요",
@@ -3203,6 +3204,14 @@
                 "title": "{{name}}를 삭제할까요?",
                 "body": "삭제하면 되돌릴 수 없어요.",
                 "confirm": "삭제하기"
+            },
+            "leave": {
+                "title": "편집을 그만할까요?"
+            },
+            "private": {
+                "title": "비공개로 바꿀까요?",
+                "body": "다른 사용자의 미니앱 목록과 관심 목록에서 보이지 않아요.",
+                "confirm": "비공개로 바꾸기"
             }
         },
         "search": {
@@ -3219,6 +3228,43 @@
                 "title": "‘{{query}}’에 맞는 DoU 미니앱이 없어요",
                 "hint": "다른 검색어로 찾아 보세요"
             }
+        },
+        "details": {
+            "summaryLabel": "간략 소개",
+            "descriptionLabel": "전체 소개",
+            "tooLong": "{{max}}자 이내로 입력해 주세요",
+            "missing": {
+                "thumbnail": "썸네일 이미지를 등록해 주세요",
+                "cover": "소개 이미지를 등록해 주세요",
+                "name": "미니앱 이름을 입력해 주세요",
+                "summary": "간략 소개를 입력해 주세요",
+                "description": "전체 소개를 입력해 주세요"
+            }
+        },
+        "image": {
+            "thumbnail": {
+                "label": "썸네일 이미지",
+                "hint": "512×512 이상 정사각형, JPG, PNG 형태의 이미지",
+                "cropTitle": "썸네일 자르기",
+                "cropHint": "썸네일은 1:1로 보여요"
+            },
+            "cover": {
+                "label": "소개 이미지",
+                "hint": "1280×720 이상 16:9 비율, JPG, PNG 형태의 이미지",
+                "placeholder": "미니앱을 소개할 수 있는 이미지로 등록해 주세요",
+                "cropTitle": "소개 이미지 자르기",
+                "cropHint": "소개 이미지는 16:9로 보여요"
+            },
+            "cropDone": "완료",
+            "tooLarge": "10MB 이하 이미지만 올릴 수 있어요",
+            "uploadFailed": "이미지를 올리지 못했어요. 다시 시도해 주세요"
+        },
+        "visibility": {
+            "label": "공개 범위",
+            "public": "공개",
+            "publicHint": "다른 사용자도 볼 수 있어요",
+            "private": "비공개",
+            "privateHint": "나만 볼 수 있어요. 언제든 바꿀 수 있어요"
         }
     },
     "inviteAcceptVerify": {

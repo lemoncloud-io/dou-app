@@ -5,6 +5,10 @@ screen:
     sources:
         - apps/web/src/app/features/miniapps/pages/MiniAppRegisterPage.tsx
         - apps/web/src/app/features/miniapps/hooks/useMiniAppRegister.ts
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppDetails.ts
+        - apps/web/src/app/features/miniapps/components/MiniAppDetailsFields.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppImageField.tsx
+        - libs/design-system/patterns/mobile/src/media/PhotoCropScreen.tsx
         - apps/web/src/app/features/miniapps/utils/saveError.ts
         - apps/web/src/app/features/miniapps/routes/index.tsx
     docs: apps/web/docs/feature/miniapps/README.md
@@ -152,8 +156,9 @@ scenarios:
       title: A member registers a mini app in a cloud they do not own
       type: permission
       priority: P1
-      status: ready
-      note: 'This assumes the local backend lets every member register, as the app expects of the server.'
+      status: blocked
+      blocked_by: tool
+      note: 'This assumes the local backend lets every member register, as the app expects of the server. Registering needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
       actors: [member]
       seed: chatting
       given:
@@ -173,6 +178,20 @@ scenarios:
             do: type the name
             target: { label: 't:miniApps.register.nameLabel' }
             input: 'Scenario app ${run}'
+          - actor: member
+            do: press the thumbnail box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: member
+            do: press the cover box, choose the album row and crop a picture
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+          - actor: member
+            do: type the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'Scenario summary'
+          - actor: member
+            do: type the full description
+            target: { label: 't:miniApps.details.descriptionLabel' }
+            input: 'Scenario description'
           - actor: member
             do: register
             target: { role: button, name: 't:miniApps.register.submit' }
@@ -237,6 +256,73 @@ scenarios:
           - actor: owner
             target: { text: { t: miniApps.register.step, vars: { step: 2 } } }
             assert: { visible: true }
+
+    - id: web.miniapps.register.summary-too-long
+      title: A short description over 30 characters is kept and says so while typing
+      type: boundary
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
+      steps:
+          - actor: owner
+            do: open the registration screen
+            path: /miniapps/register
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.register.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: type 31 characters as the short description
+            target: { label: 't:miniApps.details.summaryLabel' }
+            input: 'A summary that is far too long!'
+      expect:
+          - actor: owner
+            target: { text: { t: miniApps.details.tooLong, vars: { max: 30 } } }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { label: 't:miniApps.details.summaryLabel' }
+            assert: { value: 'A summary that is far too long!' }
+          - actor: owner
+            target: { role: button, name: 't:miniApps.register.submit' }
+            assert: { enabled: false }
+
+    - id: web.miniapps.register.photo-too-large
+      title: A picture over 10 MB is refused under its box
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: 'The picker is the system file picker, which the Studio tools cannot drive.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
+      steps:
+          - actor: owner
+            do: open the registration screen
+            path: /miniapps/register
+          - actor: owner
+            do: type the address
+            target: { label: 't:miniApps.register.urlLabel' }
+            input: 'https://scenario-book.example/'
+          - actor: owner
+            do: press next
+            target: { role: button, name: 't:miniApps.register.next' }
+          - actor: owner
+            do: press the cover box, choose the album row and pick an image larger than 10 MB
+            target: { role: button, name: 't:miniApps.image.cover.label' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.image.tooLarge' }
+            assert: { visible: true }
+            within_ms: 5000
 
     - id: web.miniapps.register.from-banner
       title: 'The banner of the mini app tab opens registration, and back returns at once when nothing was typed'

@@ -20,6 +20,8 @@ describe('refuseMiniAppSave', () => {
     describe.each([
         ['nameMissing', `400 INVALID - .name (string) is required - ${scope}`],
         ['nameTooLong', `400 INVALID - .name is too long (max 30) - ${scope}`],
+        ['summaryTooLong', `400 INVALID - .summary is too long (max 30) - ${scope}`],
+        ['descriptionTooLong', `400 INVALID - .desc is too long (max 500) - ${scope}`],
         ['invalidUrl', `400 INVALID - .url[http://shop.example/] is invalid - ${scope}`],
         ['invalidUrl', '400 INVALID - .url (string) is required'],
         ['hubUrl', `400 INVALID - .url[https://x.apps.chatic.io/] is hub - ${scope}`],

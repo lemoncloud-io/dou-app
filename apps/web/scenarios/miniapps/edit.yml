@@ -1,0 +1,189 @@
+screen:
+    id: web.miniapps.edit
+    kind: route
+    route: '/miniapps/edit/:id'
+    sources:
+        - apps/web/src/app/features/miniapps/pages/MiniAppEditPage.tsx
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppDetails.ts
+        - apps/web/src/app/features/miniapps/components/MiniAppDetailsFields.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppImageField.tsx
+        - apps/web/src/app/features/miniapps/routes/index.tsx
+    docs: apps/web/docs/feature/miniapps/README.md
+    not_applicable:
+        - type: boundary
+          reason: The fields and their limits are those of registration, which web.miniapps.app-sheet.name-too-long and web.miniapps.register.summary-too-long check.
+        - type: multi
+          reason: The form keeps the values it opened with, and web.miniapps.app-sheet.closes-on-cloud-switch checks a cloud switched meanwhile.
+        - type: restore
+          reason: web.miniapps.app-sheet.opens-from-target checks that each opening starts from the saved values.
+scenarios:
+    - id: web.miniapps.edit.replace-image
+      title: Replacing the thumbnail changes the icon in the grid
+      type: happy
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: 'The picker is the system file picker, which the Studio tools cannot drive.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in and has registered Scenario app ${run} in their open cloud'
+      steps:
+          - actor: owner
+            do: open the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: 'open the row Scenario app ${run}'
+            target: { text: 'Scenario app ${run}' }
+          - actor: owner
+            do: press the thumbnail box, choose the album row and crop another picture
+            target: { role: button, name: 't:miniApps.image.thumbnail.label' }
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:miniApps.edit.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.sheet.saved' }
+            assert: { visible: true }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/mini-app-run-menu.spec.ts
+
+    - id: web.miniapps.edit.earlier-one-has-empty-boxes
+      title: One registered with a name and a link alone can be renamed with the rest left empty
+      type: empty
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a mini app registered without images, which registration no longer allows and no seed has.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in and their open cloud has a mini app of theirs with a name and a link alone'
+      steps:
+          - actor: owner
+            do: open its edit screen from the mini apps I registered
+            path: /miniapps/manage
+          - actor: owner
+            do: change the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Renamed ${run}'
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:miniApps.edit.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.sheet.saved' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.miniapps.edit.upload-fails
+      title: A picture that cannot be uploaded says so under its box and saves nothing
+      type: error
+      priority: P1
+      status: blocked
+      blocked_by: tool
+      note: 'The Studio tools cannot drive the system file picker or inject a failed upload.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in and has registered Scenario app ${run} in their open cloud'
+      steps:
+          - actor: owner
+            do: 'open the edit screen of Scenario app ${run} and replace the cover while uploads fail'
+            path: /miniapps/manage
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:miniApps.edit.save' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.image.uploadFailed' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.miniapps.edit.offline
+      title: With the network cut a save says it failed and keeps what was typed
+      type: offline
+      priority: P2
+      status: blocked
+      blocked_by: tool
+      note: 'Registering the mini app needs two images, and their picker is the system file picker, which the Studio tools cannot drive.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in and has registered Scenario app ${run} in their open cloud'
+      steps:
+          - actor: owner
+            do: 'open the edit screen of Scenario app ${run}'
+            path: /miniapps/manage
+          - actor: owner
+            do: change the name
+            target: { label: 't:miniApps.register.nameLabel' }
+            input: 'Renamed ${run}'
+          - actor: owner
+            do: cut the network
+            studio: { net: offline }
+          - actor: owner
+            do: save
+            target: { role: button, name: 't:miniApps.edit.save' }
+      expect:
+          - actor: owner
+            target: { label: 't:miniApps.register.nameLabel' }
+            assert: { value: 'Renamed ${run}' }
+      cleanup:
+          - actor: owner
+            do: bring the network back
+            studio: { net: online }
+
+    - id: web.miniapps.edit.not-mine-to-tab
+      title: The address of a mini app that is not mine goes to the tab
+      type: permission
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is signed in and their cloud, which has no mini apps, is the open cloud'
+      steps:
+          - actor: owner
+            do: open the edit screen of a mini app that is not in the list
+            path: /miniapps/edit/not-mine
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.edit.title' }
+            assert: { count: 0 }
+
+    - id: web.miniapps.edit.default-cloud-to-tab
+      title: On the Default Cloud the address goes to the mini app tab
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in
+      steps:
+          - actor: owner
+            do: go to the home screen
+            path: /
+          - actor: owner
+            do: open the cloud switcher from the header
+            target: { role: button, name: 't:homePage.switchCloud' }
+          - actor: owner
+            do: 'switch to DoU Home, the default cloud, unless it is already the open one'
+            target: { text: 't:cloudSessionSheet.douHome' }
+          - actor: owner
+            do: open an edit screen by address
+            path: /miniapps/edit/not-mine
+      expect:
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.title' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: heading, name: 't:miniApps.edit.title' }
+            assert: { count: 0 }
