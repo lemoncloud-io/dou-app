@@ -104,7 +104,7 @@ export const AudioSendSheet = ({
                     type="button"
                     onClick={onSend}
                     disabled={items.length === 0}
-                    className="h-[50px] min-w-0 flex-1 truncate rounded-lg bg-brand px-3 text-callout font-semibold text-bubble-mine-foreground transition-opacity active:opacity-70 disabled:bg-control-idle disabled:text-placeholder"
+                    className="h-[50px] min-w-0 flex-1 truncate rounded-lg bg-brand px-3 text-callout font-semibold text-bubble-mine-foreground transition-opacity active:opacity-70 disabled:bg-muted disabled:text-muted-foreground"
                 >
                     {sendLabel}
                 </button>

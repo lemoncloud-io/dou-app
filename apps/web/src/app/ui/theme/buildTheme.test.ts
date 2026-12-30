@@ -147,6 +147,7 @@ const MARK_PAIRS: [string, string][] = [
     ['destructive', 'background'],
     ['destructive-foreground', 'destructive'],
     ['notice-foreground', 'notice'],
+    ['muted-foreground', 'muted'],
 ];
 
 describe.each(MODES)('default %s theme contrast', mode => {
@@ -238,6 +239,13 @@ describe('buildTheme on any knobs', () => {
                         }
                     }
                 }
+                const furthest =
+                    contrast('0 0% 0%', tokens.background) >= contrast('0 0% 100%', tokens.background)
+                        ? '0 0% 0%'
+                        : '0 0% 100%';
+                expect(ratio('muted-foreground', 'muted')).toBeGreaterThanOrEqual(
+                    Math.min(MARK_MIN_CONTRAST, contrast(furthest, tokens.muted))
+                );
                 const bestOnBubble = Math.max(
                     contrast('0 0% 100%', tokens['bubble-mine']),
                     contrast('220 20% 10%', tokens['bubble-mine'])

@@ -39,6 +39,10 @@ describe('AudioSendSheet', () => {
         const onOpenChange = jest.fn();
         render(<AudioSendSheet {...props} items={[]} onOpenChange={onOpenChange} />);
         expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Send' })).toHaveClass(
+            'disabled:bg-muted',
+            'disabled:text-muted-foreground'
+        );
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(onOpenChange).not.toHaveBeenCalled();
     });

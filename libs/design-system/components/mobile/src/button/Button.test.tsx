@@ -43,6 +43,16 @@ describe('Button', () => {
         expect(screen.getByRole('button').className).toContain('border-foreground');
     });
 
+    it.each(['green', 'black', 'gray'] as const)('disabled solid %s puts the muted text on the muted fill', tone => {
+        render(
+            <Button tone={tone} disabled>
+                확인
+            </Button>
+        );
+        expect(screen.getByRole('button')).toHaveClass('disabled:bg-muted', 'disabled:text-muted-foreground');
+        expect(screen.getByRole('button').className).not.toMatch(/control-idle|placeholder/);
+    });
+
     it('loading disables the button and hides the label', () => {
         render(<Button loading>완료</Button>);
         expect(screen.getByRole('button')).toBeDisabled();
