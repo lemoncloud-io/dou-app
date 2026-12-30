@@ -16,6 +16,7 @@ The capability `web-bridge-<profile id>` (added when a profile opens, for that p
 - `Ping` answers `Pong` with the payload.
 - A request type with no handler answers `ERROR` / `NOT_FOUND` (recoverable); a handler that fails answers `ERROR` with its code (not recoverable). Both echo `refId`, `version` and `nonce`.
 - Pushed events carry `success: true`, like the phone shell's, because the page reads a missing one as a failure (an `OnOAuthLogin` without it made every Google sign-in fail before the code exchange). They wait until the page's first request that is not a log, storage or runtime one, then go out before that request's answer. Each new page load in the main window (a reload, or the window opened again) waits again, so an event pushed while the page loads reaches the new page.
+- That first request can come before the page listens for events: the web's log upload reads `FetchLogUploadQueue` when its window is hidden during the start. So `OnNavigate`, the one event of `ACKED_APP_EVENTS`, carries an `ackId`, and the host keeps the latest one until the page answers `AckAppEvent` with it. Each `WebAppReady` that lists the type in `ackedAppEvents` gets the kept event again with `redelivered: true`, before `OnWebAppReady`; the page drops an `ackId` it already handled. A `WebAppReady` without the type drops the kept event, so an older web never opens a room twice.
 - A message that is not a JSON object with a string `type` is dropped without an answer.
 
 ## Injected globals

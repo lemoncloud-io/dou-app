@@ -20,6 +20,8 @@ pub const NON_READINESS_MESSAGE_TYPES: &[&str] = &[
     "RuntimeUnsubscribe",
 ];
 
+pub const ACKED_APP_EVENTS: &[&str] = &["OnNavigate"];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HandlerError {
     pub code: String,
@@ -51,6 +53,16 @@ pub struct Config {
 struct Ready {
     is_ready: bool,
     buffer: VecDeque<String>,
+    page_acks: Option<Vec<String>>,
+    unacked: HashMap<String, Value>,
+}
+
+impl Ready {
+    fn page_will_ack(&self, event_type: &str) -> bool {
+        self.page_acks
+            .as_ref()
+            .is_none_or(|types| types.iter().any(|name| name == event_type))
+    }
 }
 
 pub struct BridgeHost {
@@ -83,6 +95,8 @@ impl BridgeHost {
             ready: Mutex::new(Ready {
                 is_ready: false,
                 buffer: VecDeque::new(),
+                page_acks: None,
+                unacked: HashMap::new(),
             }),
         };
         host.register("WebAppReady", Arc::new(|_| Box::pin(async { Ok(None) })));
@@ -124,9 +138,16 @@ impl BridgeHost {
         }));
     }
 
-    fn push(&self, message: Value) {
-        let message = message.to_string();
+    fn push(&self, mut message: Value) {
         let mut state = lock(&self.ready);
+        let event_type = message["type"].as_str().unwrap_or_default().to_string();
+        if ACKED_APP_EVENTS.contains(&event_type.as_str()) {
+            message["ackId"] = message["refId"].clone();
+            if state.page_will_ack(&event_type) {
+                state.unacked.insert(event_type, message.clone());
+            }
+        }
+        let message = message.to_string();
         if state.is_ready {
             drop(state);
             (self.send_to_web)(message);
@@ -182,6 +203,37 @@ impl BridgeHost {
         }
     }
 
+    fn acknowledge(&self, request: &Map<String, Value>) {
+        let Some(ack_id) = request.get("data").and_then(|data| data["ackId"].as_str()) else {
+            return;
+        };
+        lock(&self.ready)
+            .unacked
+            .retain(|_, event| event["ackId"] != ack_id);
+    }
+
+    fn resend_unacked(&self, request: &Map<String, Value>) {
+        let page_acks = request
+            .get("data")
+            .and_then(|data| data["ackedAppEvents"].as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|name| name.as_str().map(str::to_string))
+            .collect();
+        let events: Vec<Value> = {
+            let mut state = lock(&self.ready);
+            state.page_acks = Some(page_acks);
+            let mut unacked = std::mem::take(&mut state.unacked);
+            unacked.retain(|event_type, _| state.page_will_ack(event_type));
+            state.unacked = unacked;
+            state.unacked.values().cloned().collect()
+        };
+        for mut event in events {
+            event["redelivered"] = Value::Bool(true);
+            (self.send_to_web)(event.to_string());
+        }
+    }
+
     async fn process(&self, request_type: &str, request: Map<String, Value>) {
         let Some(handler) = self.handlers.get(request_type) else {
             self.send_error(
@@ -196,8 +248,15 @@ impl BridgeHost {
             return;
         };
         let outcome = match request_type {
-            "WebAppReady" => Ok(Some(self.web_app_ready(&request))),
+            "WebAppReady" => {
+                self.resend_unacked(&request);
+                Ok(Some(self.web_app_ready(&request)))
+            }
             "Ping" => Ok(Some(pong(&request))),
+            "AckAppEvent" => {
+                self.acknowledge(&request);
+                handler(Value::Object(request.clone())).await
+            }
             _ => handler(Value::Object(request.clone())).await,
         };
         match outcome {
@@ -422,6 +481,115 @@ mod tests {
         assert_eq!(sent[1]["type"], "OnNavigate");
         assert_eq!(sent[1]["success"], true);
         assert_eq!(sent[2]["type"], "OnWebAppReady");
+    }
+
+    fn acking() -> Value {
+        json!({ "ackedAppEvents": ["OnNavigate"] })
+    }
+
+    fn navigations(log: &Arc<Mutex<Vec<Value>>>) -> Vec<Value> {
+        lock(log)
+            .iter()
+            .filter(|message| message["type"] == "OnNavigate")
+            .cloned()
+            .collect()
+    }
+
+    fn acks(host: &mut BridgeHost) {
+        host.register(
+            "AckAppEvent",
+            Arc::new(|_| {
+                Box::pin(async {
+                    Ok(Some(
+                        json!({ "type": "OnAckAppEvent", "success": true, "data": {} }),
+                    ))
+                })
+            }),
+        );
+    }
+
+    #[tokio::test]
+    async fn a_navigation_that_left_before_the_page_listened_is_sent_again_when_it_is_ready() {
+        let (host, log) = host_with_log();
+        host.push_event("OnNavigate", json!({ "path": "/x" }));
+        host.handle_message(&request("FetchLogUploadQueue", "early", json!({})))
+            .await;
+        let early = navigations(&log);
+        assert_eq!(early.len(), 1);
+        assert!(early[0].get("redelivered").is_none());
+
+        host.handle_message(&request("WebAppReady", "w", acking()))
+            .await;
+        let sent = navigations(&log);
+        assert_eq!(sent.len(), 2);
+        assert_eq!(sent[1]["redelivered"], true);
+        assert_eq!(sent[1]["ackId"], sent[0]["ackId"]);
+        assert!(sent[1]["ackId"].is_string());
+        assert_eq!(sent[1]["data"]["path"], "/x");
+        assert_eq!(lock(&log).last().unwrap()["type"], "OnWebAppReady");
+    }
+
+    #[tokio::test]
+    async fn an_acknowledged_navigation_is_not_sent_again() {
+        let (mut host, log) = host_with_log();
+        acks(&mut host);
+        host.handle_message(&request("WebAppReady", "w", acking()))
+            .await;
+        host.push_event("OnNavigate", json!({ "path": "/x" }));
+        let ack = json!({ "ackId": navigations(&log)[0]["ackId"] });
+        host.handle_message(&request("AckAppEvent", "a", ack)).await;
+        assert_eq!(lock(&log).last().unwrap()["type"], "OnAckAppEvent");
+
+        host.reset_ready();
+        host.handle_message(&request("WebAppReady", "w2", acking()))
+            .await;
+        assert_eq!(navigations(&log).len(), 1);
+    }
+
+    #[tokio::test]
+    async fn another_ack_id_leaves_the_navigation_and_only_the_latest_is_kept() {
+        let (mut host, log) = host_with_log();
+        acks(&mut host);
+        host.handle_message(&request("WebAppReady", "w", acking()))
+            .await;
+        host.push_event("OnNavigate", json!({ "path": "/first" }));
+        host.push_event("OnNavigate", json!({ "path": "/second" }));
+        host.handle_message(&request("AckAppEvent", "a", json!({ "ackId": "unknown" })))
+            .await;
+        host.handle_message(&request("WebAppReady", "w2", acking()))
+            .await;
+        let sent = navigations(&log);
+        assert_eq!(sent.len(), 3);
+        assert_eq!(sent[2]["data"]["path"], "/second");
+    }
+
+    #[tokio::test]
+    async fn a_page_that_does_not_acknowledge_is_sent_a_navigation_once() {
+        let (host, log) = host_with_log();
+        host.push_event("OnNavigate", json!({ "path": "/x" }));
+        host.handle_message(&request("WebAppReady", "w", json!({})))
+            .await;
+        host.push_event("OnNavigate", json!({ "path": "/y" }));
+        host.handle_message(&request("WebAppReady", "w2", acking()))
+            .await;
+        assert_eq!(navigations(&log).len(), 2);
+    }
+
+    #[tokio::test]
+    async fn an_event_no_page_acknowledges_has_no_ack_id() {
+        let (host, log) = host_with_log();
+        host.push_event("OnBackPressed", json!({}));
+        host.handle_message(&request("Ping", "p", json!({}))).await;
+        host.handle_message(&request("WebAppReady", "w", acking()))
+            .await;
+        let sent = lock(&log);
+        assert!(sent[0].get("ackId").is_none());
+        assert_eq!(
+            sent.iter()
+                .filter(|message| message["type"] == "OnBackPressed")
+                .count(),
+            1
+        );
     }
 
     #[tokio::test]
