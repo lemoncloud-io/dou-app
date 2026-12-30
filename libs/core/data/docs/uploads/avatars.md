@@ -57,6 +57,10 @@ The upload starts on Save, so a cancelled pick leaves nothing on the server.
 `uploadAvatar` is the only path that uploads one, because it sets `isPublic: true`, which cannot be changed
 later. Without it only the uploader could see the image. Chat attachments never set it.
 
+The runtime's `uploadPublicImage` takes the same path for an image that is no avatar, the thumbnail and cover of a
+[mini app](../remote/socket.md#mini-app). It answers the id alone. Those fields have no older form, so where an
+avatar would be saved as base64 it fails instead.
+
 - **The target server is fixed when the upload starts**, and a cloud, place or account switch meanwhile fails the save.
 - **An upload gets 30 seconds.** Past that it is aborted and the save fails, so a dialog is never held by a
   transfer that does not answer.

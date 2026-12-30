@@ -13,6 +13,10 @@ export interface MiniAppWireView {
     state$?: { use?: MiniAppWireUse; hold?: string };
     status?: MiniAppWireStatus;
     uid?: string;
+    uploadId?: string;
+    coverUploadId?: string;
+    summary?: string;
+    desc?: string;
 }
 
 export interface MiniAppWireList {
@@ -22,7 +26,14 @@ export interface MiniAppWireList {
     limit?: number;
 }
 
-interface MiniAppWireUpdate {
+interface MiniAppWireDetails {
+    uploadId?: string;
+    coverUploadId?: string;
+    summary?: string;
+    desc?: string;
+}
+
+interface MiniAppWireUpdate extends MiniAppWireDetails {
     id: string;
     name?: string;
     url?: string;
@@ -38,13 +49,27 @@ export interface IMiniAppSocketDataSource {
 
 const STATUSES: readonly DomainMiniAppStatus[] = ['active', 'inactive', 'held'];
 
+const textOf = <K extends string>(key: K, value: unknown): { [key in K]?: string } =>
+    typeof value === 'string' && value ? ({ [key]: value } as { [key in K]?: string }) : {};
+
 const toDomainMiniApp = (view: MiniAppWireView): DomainMiniApp => ({
     id: view.id,
     name: view.name ?? '',
     url: view.url ?? '',
     enabled: view.state$?.use === 'on',
     status: STATUSES.includes(view.status as DomainMiniAppStatus) ? (view.status as DomainMiniAppStatus) : 'inactive',
-    ...(typeof view.uid === 'string' && view.uid ? { addedBy: view.uid } : {}),
+    ...textOf('addedBy', view.uid),
+    ...textOf('uploadId', view.uploadId),
+    ...textOf('coverUploadId', view.coverUploadId),
+    ...textOf('summary', view.summary),
+    ...textOf('description', view.desc),
+});
+
+const toWireDetails = (patch: MiniAppPatch): MiniAppWireDetails => ({
+    ...(patch.uploadId === undefined ? {} : { uploadId: patch.uploadId }),
+    ...(patch.coverUploadId === undefined ? {} : { coverUploadId: patch.coverUploadId }),
+    ...(patch.summary === undefined ? {} : { summary: patch.summary }),
+    ...(patch.description === undefined ? {} : { desc: patch.description }),
 });
 
 const toUse = (enabled: boolean): MiniAppWireUse => (enabled ? 'on' : 'off');
@@ -62,6 +87,7 @@ export class MiniAppSocketDataSource implements IMiniAppSocketDataSource {
             .create<MiniAppWireView>({
                 name: input.name,
                 url: input.url,
+                ...toWireDetails(input),
                 ...(input.enabled === undefined ? {} : { state$: { use: toUse(input.enabled) } }),
             })
             .catch(refuseMiniAppSave);
@@ -69,7 +95,7 @@ export class MiniAppSocketDataSource implements IMiniAppSocketDataSource {
     }
 
     async updateMiniApp(id: string, patch: MiniAppPatch): Promise<DomainMiniApp> {
-        const body: MiniAppWireUpdate = { id };
+        const body: MiniAppWireUpdate = { id, ...toWireDetails(patch) };
         if (patch.name !== undefined) body.name = patch.name;
         if (patch.url !== undefined) body.url = patch.url;
         if (patch.enabled !== undefined) body.state$ = { use: toUse(patch.enabled) };

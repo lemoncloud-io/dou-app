@@ -31,6 +31,15 @@ jest.mock('@chatic/runtime-react', () =>
             useRuntimeProfile: () => ({ userName: 'Kim' }),
         },
         data: { useRuntimeRepositories: () => ({ cloud: mockV2.repo }) },
+        avatar: {
+            AvatarSource: ({
+                avatar,
+                children,
+            }: {
+                avatar?: { uploadId?: string };
+                children: (src?: string) => unknown;
+            }) => children(avatar?.uploadId && `blob:${avatar.uploadId}`),
+        },
         links: {
             subWebView: {
                 onClosed: (listener: (closed: unknown) => void) => {
@@ -107,7 +116,7 @@ describe('MiniAppGridPage — what is in the grid', () => {
         await show([OLD, MY_OFF, THEIR_OFF]);
 
         expect(tiles()).toEqual([...DOU, 'draft', 'shop']);
-        expect(within(tile('draft')).getByText('miniApps.chip.inactive')).toBeTruthy();
+        expect(within(tile('draft')).getByText('miniApps.chip.private')).toBeTruthy();
     });
 
     it('shows the owner every mini app, with another member’s that is off not pressable', async () => {
@@ -194,6 +203,16 @@ describe('MiniAppGridPage — pressing', () => {
     });
 });
 
+describe('MiniAppGridPage — the icon', () => {
+    it('draws the thumbnail, and the first character without one', async () => {
+        await show([OLD, { ...NEW, uploadId: 'up-1' }]);
+
+        expect(tile('lunch').querySelector('img')?.getAttribute('src')).toBe('blob:up-1');
+        expect(tile('shop').querySelector('img')).toBeNull();
+        expect(tile('shop').textContent).toContain(OLD.name.charAt(0));
+    });
+});
+
 describe('MiniAppGridPage — the running mini app', () => {
     const openTile = async (id: string) => {
         fireEvent.click(tile(id));
@@ -212,13 +231,13 @@ describe('MiniAppGridPage — the running mini app', () => {
         expect((await openTile('shop')).miniApp).toEqual({ name: OLD.name });
     });
 
-    it('opens the edit sheet when the menu chose edit', async () => {
+    it('opens the edit screen when the menu chose edit', async () => {
         await show([NEW]);
         await openTile('lunch');
 
         await closeWith('edit');
 
-        expect(await screen.findByLabelText('miniApps.register.nameLabel')).toHaveValue(NEW.name);
+        expect(mockV2.navigate).toHaveBeenCalledWith('/miniapps/edit/lunch');
     });
 
     it('deletes without asking again when the menu chose delete', async () => {

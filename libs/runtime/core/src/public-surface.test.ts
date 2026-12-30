@@ -134,6 +134,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'avatarImages',
         'configureAvatars',
         'selectedCloudAvatar',
+        'uploadPublicImage',
     ],
     settings: [
         'CONFIG_UNLOCK_KEY',

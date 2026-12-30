@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type { DomainMiniApp } from '@chatic/runtime-react';
+import type { AvatarRef, DomainMiniApp } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 
 import { MiniAppStatusChip, MiniAppTile } from './MiniAppParts';
@@ -12,12 +12,13 @@ interface GridTileProps {
     tileId: string;
     name: string;
     badge?: MiniAppBadge;
+    image?: AvatarRef;
     status?: DomainMiniApp['status'];
     disabled?: boolean;
     onPress: () => void;
 }
 
-export const MiniAppGridTile = ({ tileId, name, badge, status, disabled, onPress }: GridTileProps) => {
+export const MiniAppGridTile = ({ tileId, name, badge, image, status, disabled, onPress }: GridTileProps) => {
     const { t } = useTranslation();
     const dimmed = status !== undefined && status !== 'active';
     return (
@@ -33,6 +34,7 @@ export const MiniAppGridTile = ({ tileId, name, badge, status, disabled, onPress
         >
             <MiniAppTile
                 app={{ id: tileId, name }}
+                image={image}
                 className={cn('size-16 rounded-bubble text-display shadow-sm', dimmed && 'opacity-50')}
             />
             <span className="flex w-full min-w-0 items-center justify-center gap-1">
@@ -52,7 +54,7 @@ export const MiniAppGridTile = ({ tileId, name, badge, status, disabled, onPress
                     </span>
                 )}
             </span>
-            {status && <MiniAppStatusChip status={status} />}
+            {status && <MiniAppStatusChip status={status} inactiveKey="miniApps.chip.private" />}
         </button>
     );
 };

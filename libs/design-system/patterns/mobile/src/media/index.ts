@@ -11,6 +11,7 @@ export * from './GridScrubber';
 export * from './PreviewImage';
 export * from './EditedPhotoImage';
 export * from './PhotoEditor';
+export * from './PhotoCropScreen';
 export * from './Waveform';
 export * from './AudioDetailLayout';
 export * from './RoomMediaGrid';

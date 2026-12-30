@@ -1,16 +1,28 @@
 import type { Page } from '@playwright/test';
 
 import { CLOUD, CLOUD_ROOM, CLOUD_USER, installCloud, ownCloud } from '../fixtures/cloud';
+import { solidPng } from '../fixtures/load';
+import { miniAppUploads } from '../fixtures/miniAppUploads';
 import { dmRoom, roomsSocket } from '../fixtures/rooms';
 import { roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
-const row = (id: string, name: string, uid: string) => ({
+interface Row {
+    id: string;
+    name: string;
+    url: string;
+    state$: { use: 'on' | 'off' };
+    status: 'active' | 'inactive';
+    uid: string;
+    uploadId?: string;
+}
+
+const row = (id: string, name: string, uid: string): Row => ({
     id,
     name,
     url: `https://${id}.apps.chatic.io/`,
-    state$: { use: 'on' as const },
-    status: 'active' as const,
+    state$: { use: 'on' },
+    status: 'active',
     uid,
 });
 
@@ -25,6 +37,7 @@ test('the menu over a running mini app edits and deletes the one I registered', 
     evidence,
 }) => {
     let kept = [row('shop', 'Team Shop', '2999999'), row('lunch', 'Lunch Picker', CLOUD_USER.uid)];
+    const uploads = miniAppUploads();
     backend.useSocket(roomsSocket(backend, [dmRoom()]));
     ownCloud(backend);
     installCloud(backend, { profileInPlace: true });
@@ -36,7 +49,15 @@ test('the menu over a running mini app edits and deletes the one I registered', 
             kept = kept.filter(app => app.id !== id);
             return gone;
         },
+        'miniapp.update': data => {
+            const patch = data as Partial<Row> & { id: string };
+            const status = patch.state$?.use === 'off' ? 'inactive' : 'active';
+            kept = kept.map(app => (app.id === patch.id ? { ...app, ...patch, status } : app));
+            return kept.find(app => app.id === patch.id);
+        },
+        ...uploads.socket,
     });
+    backend.useHttp(uploads.http);
     let opened = 0;
     shell.handle('OpenSubWebView', () => ({ viewId: `view-${++opened}` }));
 
@@ -59,9 +80,28 @@ test('the menu over a running mini app edits and deletes the one I registered', 
     expect(shell.received('OpenSubWebView')[1].data.miniApp).toEqual({ name: 'Lunch Picker', mine: true });
     shell.push('OnSubWebViewClosed', { viewId: 'view-2', reason: 'user', action: 'edit' });
     await expect(page.getByRole('textbox', { name: 'Mini app name' })).toHaveValue('Lunch Picker');
-    await evidence.shot('Edit in the menu closes the mini app and opens its edit sheet');
+    await expect(page.getByRole('textbox', { name: 'Mini app address (URL)' })).toBeDisabled();
+    await evidence.shot('Edit in the menu closes the mini app and opens its edit screen');
+
+    await page
+        .getByTestId('thumbnail-album-input')
+        .setInputFiles({ name: 'icon.png', mimeType: 'image/png', buffer: solidPng(600, 600, [70, 160, 110]) });
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Crop thumbnail' })).toBeHidden();
+    await page.getByText('Private', { exact: true }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Make it private?' })).toBeVisible();
+    await evidence.shot('Turning it private asks first');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByText('Public', { exact: true }).click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Mini app name' })).toBeHidden();
+    expect(backend.sentAt(CLOUD.wss, 'miniapp.update').map(frame => frame.data)).toEqual([
+        { id: 'lunch', uploadId: 'up-1' },
+    ]);
+    // eslint-disable-next-line no-restricted-syntax -- the thumbnail is decorative, so it has no role or name
+    await expect(tile(page, 'Lunch Picker').locator('img')).toBeVisible();
+    await evidence.shot('Back on the grid with the new thumbnail');
 
     await tile(page, 'Lunch Picker').click();
     await expect.poll(() => shell.received('OpenSubWebView').length).toBe(3);

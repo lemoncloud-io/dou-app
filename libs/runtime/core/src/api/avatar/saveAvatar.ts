@@ -96,6 +96,14 @@ export const avatarFieldsOf = async <K extends 'thumbnail' | 'photo'>(
     return uploadId ? ({ uploadId } as AvatarFields<K>) : inline(change.dataUrl);
 };
 
+export const uploadPublicImage = async (file: AvatarFile, { cid }: { cid: string }): Promise<string> => {
+    const account = accountId();
+    const uploadId = await uploadTo(cid, file);
+    if (accountId() !== account) throw new AvatarSaveError('the account changed during the upload');
+    if (!uploadId) throw new AvatarSaveError('this server or app cannot keep public images');
+    return uploadId;
+};
+
 export const selectedCloudAvatar = async (
     pending: AvatarChange | Promise<AvatarChange>
 ): Promise<AvatarFields<'thumbnail'>> => {

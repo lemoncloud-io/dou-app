@@ -83,7 +83,7 @@ export const MiniAppGridPage = () => {
                 <BottomNavSpacer />
             </div>
 
-            <MiniAppLauncherDialogs miniApps={miniApps} launcher={launcher} />
+            <MiniAppLauncherDialogs launcher={launcher} />
         </div>
     );
 };

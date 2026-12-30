@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type { DomainMiniApp } from '@chatic/runtime-react';
+import { runtime, type AvatarRef, type DomainMiniApp } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 
 export const hostOf = (url: string): string => {
@@ -24,20 +24,39 @@ const tintOf = (id: string): string => {
     return TINTS[sum];
 };
 
-export const MiniAppTile = ({ app, className }: { app: Pick<DomainMiniApp, 'id' | 'name'>; className?: string }) => (
-    <span
-        aria-hidden="true"
-        className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-lg text-heading font-bold',
-            tintOf(app.id),
-            className
+interface TileProps {
+    app: Pick<DomainMiniApp, 'id' | 'name'>;
+    image?: AvatarRef;
+    className?: string;
+}
+
+export const MiniAppTile = ({ app, image, className }: TileProps) => (
+    <runtime.avatar.AvatarSource avatar={image}>
+        {src => (
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg text-heading font-bold',
+                    tintOf(app.id),
+                    className
+                )}
+            >
+                {src ? (
+                    <img src={src} alt="" draggable={false} className="size-full object-cover" />
+                ) : (
+                    (Array.from(app.name.trim())[0] ?? '')
+                )}
+            </span>
         )}
-    >
-        {Array.from(app.name.trim())[0] ?? ''}
-    </span>
+    </runtime.avatar.AvatarSource>
 );
 
-export const MiniAppStatusChip = ({ status }: { status: DomainMiniApp['status'] }) => {
+interface ChipProps {
+    status: DomainMiniApp['status'];
+    inactiveKey?: string;
+}
+
+export const MiniAppStatusChip = ({ status, inactiveKey = 'miniApps.chip.inactive' }: ChipProps) => {
     const { t } = useTranslation();
     if (status === 'active') return null;
     return (
@@ -47,7 +66,7 @@ export const MiniAppStatusChip = ({ status }: { status: DomainMiniApp['status'] 
                 status === 'held' ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'
             )}
         >
-            {t(status === 'held' ? 'miniApps.chip.held' : 'miniApps.chip.inactive')}
+            {t(status === 'held' ? 'miniApps.chip.held' : inactiveKey)}
         </span>
     );
 };

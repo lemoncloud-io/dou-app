@@ -13,6 +13,10 @@ export interface MiniAppFields {
     name: string;
     url: string;
     enabled?: boolean;
+    uploadId?: string;
+    coverUploadId?: string;
+    summary?: string;
+    description?: string;
 }
 
 export const useCloudMiniApps = () => {

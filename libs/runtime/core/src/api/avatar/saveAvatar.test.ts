@@ -1,5 +1,5 @@
 import { configureAvatars } from './avatarHost';
-import { AvatarSaveError, avatarFieldsOf, selectedCloudAvatar } from './saveAvatar';
+import { AvatarSaveError, avatarFieldsOf, selectedCloudAvatar, uploadPublicImage } from './saveAvatar';
 
 const mockChat = {
     canReadUploads: jest.fn(),
@@ -206,5 +206,31 @@ describe('a save that cannot go on', () => {
         ready(pick());
 
         await expect(saving).rejects.toBeInstanceOf(AvatarSaveError);
+    });
+});
+
+describe('uploadPublicImage', () => {
+    it('answers the id of the stored upload, and does not send the same file twice', async () => {
+        const { file } = pick();
+
+        await expect(uploadPublicImage(file, { cid: 'cloud-a' })).resolves.toBe('9');
+        await expect(uploadPublicImage(file, { cid: 'cloud-a' })).resolves.toBe('9');
+        expect(put).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails where public uploads are not known, having no inline form to fall back to', async () => {
+        mockChat.startUploads.mockResolvedValue({ list: [{ upload: { id: '9', status: 'pending' } }] });
+
+        await expect(uploadPublicImage(pick().file, { cid: 'cloud-a' })).rejects.toBeInstanceOf(AvatarSaveError);
+        expect(put).not.toHaveBeenCalled();
+    });
+
+    it('fails when the account changed during the upload', async () => {
+        put.mockImplementationOnce(async () => {
+            mockAccount = 'someone-else';
+            return { kind: 'responded', httpStatus: 200 };
+        });
+
+        await expect(uploadPublicImage(pick().file, { cid: 'cloud-a' })).rejects.toThrow('account changed');
     });
 });

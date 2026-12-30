@@ -3105,7 +3105,8 @@
         },
         "chip": {
             "inactive": "Off",
-            "held": "On hold"
+            "held": "On hold",
+            "private": "Private"
         },
         "ownerNote": "Members don't see mini apps that are off or on hold.",
         "state": {
@@ -3181,7 +3182,7 @@
             "title": "Register a mini app",
             "step": "Step {{step}} of 2",
             "linkHeading": "Enter the link first",
-            "linkBody": "This is the address the mini app opens. You'll name it in the next step.",
+            "linkBody": "This is the address the mini app opens. You'll add the name, images and descriptions in the next step.",
             "urlLabel": "Mini app address (URL)",
             "nameLabel": "Mini app name",
             "urlInvalid": "That address isn't valid. Enter one that starts with https://",
@@ -3203,6 +3204,14 @@
                 "title": "Delete {{name}}?",
                 "body": "This can't be undone.",
                 "confirm": "Delete"
+            },
+            "leave": {
+                "title": "Stop editing?"
+            },
+            "private": {
+                "title": "Make it private?",
+                "body": "It will disappear from other people's mini app lists and favorites.",
+                "confirm": "Make private"
             }
         },
         "search": {
@@ -3219,6 +3228,43 @@
                 "title": "No DoU mini apps match “{{query}}”",
                 "hint": "Try a different search"
             }
+        },
+        "details": {
+            "summaryLabel": "Short description",
+            "descriptionLabel": "Full description",
+            "tooLong": "Use {{max}} characters or fewer",
+            "missing": {
+                "thumbnail": "Add a thumbnail image",
+                "cover": "Add a cover image",
+                "name": "Enter a mini app name",
+                "summary": "Enter a short description",
+                "description": "Enter a full description"
+            }
+        },
+        "image": {
+            "thumbnail": {
+                "label": "Thumbnail image",
+                "hint": "Square JPG or PNG, 512×512 or larger",
+                "cropTitle": "Crop thumbnail",
+                "cropHint": "The thumbnail is shown at 1:1"
+            },
+            "cover": {
+                "label": "Cover image",
+                "hint": "16:9 JPG or PNG, 1280×720 or larger",
+                "placeholder": "Add an image that introduces your mini app",
+                "cropTitle": "Crop cover image",
+                "cropHint": "The cover image is shown at 16:9"
+            },
+            "cropDone": "Done",
+            "tooLarge": "Images must be 10MB or smaller",
+            "uploadFailed": "Couldn't upload the image. Please try again."
+        },
+        "visibility": {
+            "label": "Who can see it",
+            "public": "Public",
+            "publicHint": "Other people can see it too",
+            "private": "Private",
+            "privateHint": "Only you can see it. You can change this anytime."
         }
     },
     "inviteAcceptVerify": {

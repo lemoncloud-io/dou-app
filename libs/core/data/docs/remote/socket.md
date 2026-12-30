@@ -92,22 +92,27 @@ the endpoint to post to as `Location`.
 ### Mini app
 
 `miniapp.list` / `create` / `update` / `delete` read and write the open cloud's mini apps — a list of
-names and https addresses. They go to the **active** slot: the list belongs to the cloud
+names and https addresses, with two images and two descriptions. They go to the **active** slot: the list belongs to the cloud
 server the session is connected to, so the cloud is the connection, not an argument. The relay keeps
 no list of a customer cloud's mini apps (it answers with its own whatever cloud is asked for), so
 nothing here goes over HTTP. `CloudRepository` keeps the cloud id in its four method signatures for
 the screens and drops it here. The single link on the cloud record (`fetchMiniAppUrl` /
 `saveMiniAppUrl`) is a different thing and stays on the HTTP axis.
 
-- **The list is the server's, in its order, with every status.** An `inactive` (owner turned it off)
-  or `held` (an admin holds it) mini app is returned like an `active` one; what a member may see is
+- **The list is the server's, in its order, with every status.** An `inactive` (turned off, so private)
+  one is sent to the person who registered it alone. It
+  or a `held` (an admin holds it) mini app is returned like an `active` one; what a member may see is
   the screen's filter. A missing or unknown `status` reads as `inactive` — reading it as `active`
   could open a held mini app — and an entry without an `id` is dropped. `page` and `limit` are not
-  sent, and the server then answers its first ten — all of them while the server's own cap is ten.
+  sent, and the server then answers all of them.
 - **The wire types are declared in `MiniAppSocketDataSource.ts`.** The SDK leaves the answers as
   `unknown` (they belong to the backend types this app is pinned below), so `MiniAppWireView` names
   only the fields the app reads. The answer also carries `uid` (who added it), read into
   `addedBy` when it is non-empty text and left out otherwise; no request sends it.
+- **The images and descriptions** are `uploadId` (square), `coverUploadId` (16:9), `summary` (30 characters) and
+  `desc` (500, read as `description`). Empty ones are left out of what is read. The two ids name uploads of
+  this same cloud that were stored as public, a JPEG, PNG or WebP within 1MB
+  ([`uploadPublicImage`](../uploads/avatars.md#saving)).
 - **`enabled` is the owner's switch** (`state$.use === 'on'`); `status` is what to show. A held mini
   app can be enabled and still not `active`, so screens branch on `status`.
 - **Bodies are built field by field, never by spreading a read mini app.** The server refuses a
@@ -119,10 +124,10 @@ the screens and drops it here. The single link on the cloud record (`fetchMiniAp
   them before a save is the screen's job, with the same rule the server applies.
 - **A refusal becomes a save-rule reason** (`miniAppSaveRefused.ts`). The SDK rejects a server error as
   `new Error('<server message> - <type>')`, so the status is the number leading the text. A 400 for a
-  missing or too-long name, an address that cannot be opened (or none), or the hub's own address; a
+  missing or too-long name, a too-long description, an address that cannot be opened (or none), or the hub's own address; a
   409 for one past the server's cap; and a 403 `NOT ALLOWED - action[update|delete]` for changing or removing a
   mini app someone else added — reject with `MiniAppSaveRefused`, `problem` `nameMissing` ·
-  `nameTooLong` · `invalidUrl` · `hubUrl` · `tooMany` · `notAllowed`. Adding, updating and removing
+  `nameTooLong` · `summaryTooLong` · `descriptionTooLong` · `invalidUrl` · `hubUrl` · `tooMany` · `notAllowed`. Adding, updating and removing
   all convert. The reason is read from the status and the fixed part of the message, never the whole
   message (the address and count are inside it), and `403 NOT ALLOWED - denied by policy` (a
   connection that is not signed in) is not `notAllowed`. Anything else — no place chosen yet, no such

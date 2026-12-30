@@ -135,7 +135,7 @@ export const MiniAppSearchPage = () => {
                 )}
                 <SafeAreaBottomSpacer />
             </div>
-            <MiniAppLauncherDialogs miniApps={miniApps} launcher={launcher} />
+            <MiniAppLauncherDialogs launcher={launcher} />
         </div>
     );
 };

@@ -1,8 +1,9 @@
 import { miniAppSaveProblemOf, type MiniAppSaveProblem } from '@chatic/runtime-react';
-import { MINI_APP_LINK_NAME_MAX } from '@chatic/mini-app-protocol';
+
+import { TEXT_MAX, type MiniAppDetailField } from './miniAppDetails';
 
 export interface MiniAppSaveError {
-    field: 'name' | 'url';
+    field: 'url' | MiniAppDetailField;
     key: string;
     values: Record<string, number>;
 }
@@ -10,6 +11,8 @@ export interface MiniAppSaveError {
 const BY_PROBLEM: Record<MiniAppSaveProblem, Omit<MiniAppSaveError, 'values'>> = {
     nameMissing: { field: 'name', key: 'miniApps.error.nameMissing' },
     nameTooLong: { field: 'name', key: 'miniApps.error.nameTooLong' },
+    summaryTooLong: { field: 'summary', key: 'miniApps.details.tooLong' },
+    descriptionTooLong: { field: 'description', key: 'miniApps.details.tooLong' },
     invalidUrl: { field: 'url', key: 'miniApps.error.invalidUrl' },
     hubUrl: { field: 'url', key: 'miniApps.error.hubUrl' },
     tooMany: { field: 'url', key: 'miniApps.error.tooMany' },
@@ -18,7 +21,8 @@ const BY_PROBLEM: Record<MiniAppSaveProblem, Omit<MiniAppSaveError, 'values'>> =
 
 const errorFor = (problem: MiniAppSaveProblem): MiniAppSaveError => {
     const { field, key } = BY_PROBLEM[problem];
-    return { field, key, values: field === 'name' ? { max: MINI_APP_LINK_NAME_MAX } : {} };
+    const max = field in TEXT_MAX ? TEXT_MAX[field as keyof typeof TEXT_MAX] : undefined;
+    return { field, key, values: max === undefined ? {} : { max } };
 };
 
 export const saveErrorOfProblem = (problem: MiniAppSaveProblem): MiniAppSaveError => errorFor(problem);
