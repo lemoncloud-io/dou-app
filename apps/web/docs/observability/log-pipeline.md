@@ -133,7 +133,8 @@ All of them are quiet when healthy, so they are safe on paths that run forever.
   Skip rules: an unreadable device badge (Android has none, so `null` means skip, never zero); a room that
   marked nothing; messages that arrived after the read (a count is then correct, not stale); a join record
   count of zero (an unhydrated cache looks like an empty room); a channel row with no roster (not synced yet,
-  not "nobody"); one side absent for the cloud name (cold cache). A join without its own `metaNo` snapshot
+  not "nobody"); one side absent for the cloud name (cold cache). A cloud name is compared only after home has written the
+  catalog's name into the cache, for every listed cloud, so an entry means the correction did not take. A join without its own `metaNo` snapshot
   errs high by the system events between, the same symptom as a cursor that never landed, so the entry says
   which.
 - **Read marks (`readMarkRegistry.ts`).** What the room told the server it had read, kept module-level

@@ -8,6 +8,7 @@ import { useFindMeSheetRequest } from '../../../stores/useFindMeSheetRequest';
 import { ROUTES } from '../../../routes/paths';
 import { screenRenderTrace } from '../../../runtime/perf';
 import { MAX_PLACES } from '../../../utils';
+import { holdCloudName } from '../../../utils/cloudNameHold';
 
 let selectedCloudId: string | null = 'default';
 let pairedCloudIds: string[] = [];
@@ -16,7 +17,13 @@ let selectedSiteId: string | null = 'site-1';
 let membership: { isValid: boolean } | undefined = { isValid: false };
 let isMembershipLoading = false;
 let isAuthenticated = true;
-let catalog: { clouds: { id: string; status?: string }[]; hasCloudCatalog: boolean; isPendingClouds: boolean } = {
+let cachedCloudNames: Record<string, string> = {};
+let catalog: {
+    clouds: { id: string; name?: string; status?: string }[];
+    hasCloudCatalog: boolean;
+    isPendingClouds: boolean;
+    cloudsReadAt?: number;
+} = {
     clouds: [],
     hasCloudCatalog: true,
     isPendingClouds: false,
@@ -151,7 +158,7 @@ jest.mock('../../../hooks', () => ({
     useActiveCloudPlaces: (...args: unknown[]) => useActiveCloudPlaces(...(args as [])),
     useMyProfile: () => ({ profile: { nick: 'me' } }),
     useUserPermissions: () => ({ canCreatePlace: true }),
-    useCachedCloudNames: () => ({}),
+    useCachedCloudNames: () => cachedCloudNames,
     useChannelUnreads: () => ({ byChannel: {}, byPlace: {} }),
     useActiveCloudData: () => ({
         channels: activeCloudChannels,
@@ -290,6 +297,7 @@ let invitedClouds: { id: string }[] = [];
 const useActiveCloudPlaces = jest.fn(() => ({ places, isLoading: isPlacesLoading }));
 const useSwitchPlace = jest.fn(() => ({ selectedPlaceId, switchPlace: jest.fn(), isSwitching: isSwitchingPlace }));
 const requestAddCloudMock = jest.fn();
+const useCloudNameRepair = jest.fn();
 let isProfileNudgeVisible = false;
 let isProfileNudgeSettled = true;
 const usePlaceProfileNudge = jest.fn((_options: { nick?: string | null }) => ({
@@ -304,6 +312,7 @@ const setSectionOpenMock = jest.fn();
 
 jest.mock('../hooks', () => ({
     useAddCloudFlow: () => ({ requestAddCloud: requestAddCloudMock }),
+    useCloudNameRepair: (...args: unknown[]) => useCloudNameRepair(...args),
     useHomeSections: () => ({ isOpen: (id: string) => !collapsedSections[id], setOpen: setSectionOpenMock }),
     useSwitchPlace: (...args: unknown[]) => useSwitchPlace(...(args as [])),
     usePlaceProfileNudge: (options: { nick?: string | null }) => usePlaceProfileNudge(options),
@@ -342,6 +351,7 @@ beforeEach(() => {
     membership = { isValid: false };
     isMembershipLoading = false;
     catalog = { clouds: [], hasCloudCatalog: true, isPendingClouds: false };
+    cachedCloudNames = {};
     collapsedSections = {};
     isAuthenticated = true;
     isPlaceInviteEnabled = true;
@@ -508,6 +518,42 @@ describe('HomePage — cloud mode', () => {
         render(<HomePage />);
 
         expect(screen.getByTestId('header')).toHaveAttribute('data-name', 'pairing.cloud.unnamed:{"id":"000002"}');
+    });
+
+    it('names the cloud as the list does when the cached name differs, and hands both to the repair', () => {
+        cachedCloudNames = { 'cloud-1': 'Lemon' };
+        catalog = {
+            clouds: [{ id: 'cloud-1', name: 'Lime' }],
+            hasCloudCatalog: true,
+            isPendingClouds: false,
+            cloudsReadAt: 10,
+        };
+        render(<HomePage />);
+
+        expect(screen.getByTestId('header')).toHaveAttribute('data-name', 'Lime');
+        expect(useCloudNameRepair).toHaveBeenCalledWith(catalog.clouds, cachedCloudNames, 10);
+    });
+
+    it('names the cloud by the cached name until the list has answered', () => {
+        cachedCloudNames = { 'cloud-1': 'Lemon' };
+        catalog = { clouds: [], hasCloudCatalog: false, isPendingClouds: true, cloudsReadAt: 0 };
+        render(<HomePage />);
+
+        expect(screen.getByTestId('header')).toHaveAttribute('data-name', 'Lemon');
+    });
+
+    it('keeps a name just saved here while the list still answers with the old one', () => {
+        holdCloudName('cloud-1')('Renamed');
+        cachedCloudNames = { 'cloud-1': 'Renamed' };
+        catalog = {
+            clouds: [{ id: 'cloud-1', name: 'Old' }],
+            hasCloudCatalog: true,
+            isPendingClouds: false,
+            cloudsReadAt: Date.now(),
+        };
+        render(<HomePage />);
+
+        expect(screen.getByTestId('header')).toHaveAttribute('data-name', 'Renamed');
     });
 
     it('leaves a cloud that is neither listed nor paired unnamed', () => {

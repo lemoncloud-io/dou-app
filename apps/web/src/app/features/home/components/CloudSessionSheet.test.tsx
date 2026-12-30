@@ -31,12 +31,15 @@ let catalog: {
     isCloudsError: boolean;
     isFetchingClouds: boolean;
     isPendingClouds: boolean;
+    cloudsReadAt?: number;
 } = {
     clouds: [],
+    cloudsReadAt: 1,
     isCloudsError: false,
     isFetchingClouds: false,
     isPendingClouds: false,
 };
+let cachedCloudNames: Record<string, string> = {};
 let selectedCloudId: string | null = 'default';
 let invited: unknown[] = [];
 let promoVisible = true;
@@ -71,7 +74,7 @@ jest.mock('../../../runtime/useLogoutCloudSession', () => ({
 const logoutSession = jest.fn(() => Promise.resolve());
 jest.mock('../../../runtime/useSessionLogout', () => ({ useSessionLogout: () => logoutSession }));
 jest.mock('../../../hooks', () => ({
-    useCachedCloudNames: () => ({}),
+    useCachedCloudNames: () => cachedCloudNames,
     useInvitedClouds: () => ({ invitedClouds: invited }),
     useIsAccountGuest: () => accountGuest,
 }));
@@ -109,7 +112,8 @@ const renderSheet = () =>
 
 beforeEach(() => {
     jest.clearAllMocks();
-    catalog = { clouds: [], isCloudsError: false, isFetchingClouds: false, isPendingClouds: false };
+    catalog = { clouds: [], cloudsReadAt: 1, isCloudsError: false, isFetchingClouds: false, isPendingClouds: false };
+    cachedCloudNames = {};
     selectedCloudId = 'default';
     invited = [];
     promoVisible = true;
@@ -122,6 +126,18 @@ beforeEach(() => {
     guestSave = false;
     signedInAccount = null;
     joinedRows = null;
+});
+
+describe('CloudSessionSheet — cloud names', () => {
+    it('names an owned row as the list does, not by a stale cached name', () => {
+        catalog.clouds = [activeCloud('c1')];
+        cachedCloudNames = { c1: 'Stale name' };
+
+        renderSheet();
+
+        expect(screen.getByText('Cloud c1')).toBeInTheDocument();
+        expect(screen.queryByText('Stale name')).not.toBeInTheDocument();
+    });
 });
 
 describe('CloudSessionSheet — section layout', () => {

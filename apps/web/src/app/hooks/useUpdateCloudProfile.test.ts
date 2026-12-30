@@ -1,10 +1,11 @@
 import { createElement, type ReactNode } from 'react';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 
 import { runtime } from '@chatic/runtime-react';
 
+import { isCloudNameHeld } from '../utils/cloudNameHold';
 import { useUpdateCloudProfile } from './useUpdateCloudProfile';
 
 jest.mock('@chatic/runtime-react', () =>
@@ -135,6 +136,30 @@ describe('useUpdateCloudProfile', () => {
         await read;
 
         expect(queryClient.getQueryData(LIST_KEY)).toEqual({ list: [{ id: 'cloud-a', name: 'My Cloud' }] });
+    });
+
+    it('holds the typed name while it saves and right after, so a lagging list cannot replace it', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        updateCloudMock.mockReturnValue(new Promise(resolve => (answer = resolve)));
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+        const saving = result.current.mutateAsync({ id: 'cloud-held', name: 'My Cloud' });
+        await waitFor(() => expect(updateCloudMock).toHaveBeenCalled());
+        expect(isCloudNameHeld('cloud-held', Date.now() + 60_000)).toBe(true);
+
+        answer({ id: 'cloud-held', name: 'My Cloud' });
+        await saving;
+        expect(isCloudNameHeld('cloud-held', Date.now())).toBe(true);
+        expect(isCloudNameHeld('cloud-held', Date.now() + 60_000)).toBe(false);
+    });
+
+    it('lets the list name the cloud again when the save fails', async () => {
+        updateCloudMock.mockRejectedValue(new Error('boom'));
+
+        const { result } = renderHook(() => useUpdateCloudProfile(), { wrapper });
+        await expect(result.current.mutateAsync({ id: 'cloud-failed', name: 'x' })).rejects.toThrow('boom');
+
+        expect(isCloudNameHeld('cloud-failed', Date.now())).toBe(false);
     });
 
     it('does not re-read the cloud list after a save — the list answers with the old name for a moment', async () => {
