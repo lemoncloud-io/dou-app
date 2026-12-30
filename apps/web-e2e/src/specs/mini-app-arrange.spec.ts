@@ -115,6 +115,19 @@ test('the tab keeps the order and the hidden mini apps chosen on this device', a
     await page.reload();
     await expectOrder(all, ['Team fresh', ...arranged]);
 
+    await page.goto('/miniapps/favorites');
+    const favorites = list(page, 'Favorites');
+    await expectOrder(favorites, ['Team shop', 'Team lunch']);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Remove Team lunch from favorites' })).toBeVisible();
+    await drag(page, browserName, tile(favorites, 'Team lunch'), tile(favorites, 'Team shop'));
+    await expectOrder(favorites, ['Team lunch', 'Team shop']);
+    await page.waitForTimeout(CLICKS_BACK_MS);
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+    await page.goto('/miniapps');
+    await expectOrder(list(page, 'Favorites'), ['Team lunch', 'Team shop']);
+
     await page.getByRole('button', { name: 'Arrange', exact: true }).click();
     await page.getByRole('switch').click();
     await expect(page.getByText('Favorites are hidden on the mini app tab')).toBeVisible();
