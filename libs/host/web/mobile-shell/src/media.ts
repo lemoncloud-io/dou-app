@@ -19,8 +19,12 @@ export const KEEP_LIBRARY_VIDEO_TIMEOUT_MS = 10 * 60_000;
 
 export const MANAGE_PHOTO_SELECTION_TIMEOUT_MS = 300_000;
 
+export interface MobileShellMediaOptions {
+    readonly selectionStartsTicked: boolean;
+}
+
 export const mobileShellMedia =
-    (bridge: ShellBridge) =>
+    (bridge: ShellBridge, { selectionStartsTicked }: MobileShellMediaOptions = { selectionStartsTicked: false }) =>
     (base: Pick<MediaPort, 'kind'>): MediaPort => ({
         ...base,
         picker: {
@@ -54,6 +58,7 @@ export const mobileShellMedia =
                         { timeoutMs: KEEP_LIBRARY_VIDEO_TIMEOUT_MS }
                     )
                 ).data,
+            selectionStartsTicked,
             manageSelection: async () =>
                 (
                     await bridge.request(

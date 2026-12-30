@@ -65,6 +65,8 @@ import { AttachPhotosCard } from './AttachPhotosCard';
 
 const PHOTO_ACCEPT = CHAT_IMAGE_TYPES.join(',');
 
+type InputRef = RefObject<HTMLInputElement | null>;
+
 const NO_SOURCES: readonly ChatAttachmentSource[] = [];
 
 const NO_PHOTOS: PhotoItem[] = [];
@@ -462,7 +464,7 @@ export const useChatImageAttach = ({
             });
     };
 
-    const pickFromShell = (source: AttachmentPickSource, ref: RefObject<HTMLInputElement | null>) => () => {
+    const pickFromShell = (source: AttachmentPickSource, ref: InputRef, onPicked?: () => void) => () => {
         setSourceOpen(false);
         const holds = source === 'document';
         const room = holds ? IMAGE_MESSAGE_SLOT_MAX - picker.picked.length - held.length : IMAGE_MESSAGE_SLOT_MAX;
@@ -478,6 +480,7 @@ export const useChatImageAttach = ({
             .pick({ source, selectionLimit: room })
             .then(picked => {
                 if (!picked) return;
+                if (picked.items.length > 0) onPicked?.();
                 if (holds) hold(picked.items, { refusedByShell: picked.refused });
                 else send(picked.items, { refusedByShell: picked.refused });
             })
@@ -729,7 +732,21 @@ export const useChatImageAttach = ({
                 }
               : { title: t('chat.attach.photosEmpty.title'), hint: t('chat.attach.photosEmpty.hint') };
 
-    const addPhotos = picker.access === 'limited' && !isLibraryEmpty ? () => void picker.manageSelection() : undefined;
+    const changeVisible =
+        picker.access === 'limited' && !isLibraryEmpty ? () => void picker.manageSelection() : undefined;
+    const addsFromSystemPicker =
+        changeVisible !== undefined &&
+        runtime.media.photoLibrary?.selectionStartsTicked === true &&
+        !shellPicker.isUnsupported();
+    const addFromSystemPicker = () => {
+        const tappedIn = scopeRef.current;
+        pickFromShell('media', albumRef, () => {
+            if (!isStillHere(tappedIn)) return;
+            hidePanel();
+            picker.closeGrid();
+        })();
+    };
+    const addPhotos = addsFromSystemPicker ? addFromSystemPicker : changeVisible;
 
     const recent = photosCard ? (
         <AttachPhotosCard {...photosCard} className="mt-4" />
@@ -923,6 +940,7 @@ export const useChatImageAttach = ({
                     max={photoMax}
                     onCamera={openCamera}
                     onAdd={addPhotos}
+                    onManage={addsFromSystemPicker ? changeVisible : undefined}
                     cameraOffLabel={camera.isOff ? t('chat.attach.off') : undefined}
                     sendLabel={sendLabel}
                     sending={picker.preparing}
@@ -937,6 +955,7 @@ export const useChatImageAttach = ({
                     labels={{
                         camera: t('chat.attach.camera'),
                         add: t('chat.attach.addPhotos'),
+                        manage: t('chat.attach.changeVisiblePhotos'),
                         close: t('chat.attach.viewerClose'),
                         photo: position => t('chat.attach.gridPhoto', { position }),
                         video: position => t('chat.attach.gridVideo', { position }),

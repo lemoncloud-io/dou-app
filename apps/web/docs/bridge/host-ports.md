@@ -43,7 +43,9 @@ that moves one port to the page, or a host that does the work a third way, chang
 - **media** — the phone app's `picker` (its own picker for photos, videos and documents),
   `photoLibrary` (the device library the in-app grid reads), `videoConverter` (turns a video it keeps
   into one the server takes, with its poster) and `camera` (the app's own camera, which the pairing QR fallback photographs the code with).
-  All four are `null` in a browser, where the attach panel opens the page's own input.
+  All four are `null` in a browser, where the attach panel opens the page's own input. The library's
+  `selectionStartsTicked` says its selection sheet opens with every shared photo ticked: Android's does,
+  iOS's does not.
   `images` (`prepareImage`, `videoPoster`) is the page's canvas on both sides; screens still call the
   same functions from `@chatic/host-web-browser`, so nothing reads the member yet.
 - **files** — `put` everywhere: the phone app's transfer module, which hands the page's own PUT

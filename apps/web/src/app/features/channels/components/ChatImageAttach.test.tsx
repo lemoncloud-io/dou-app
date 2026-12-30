@@ -39,6 +39,7 @@ const mockSaved = new Map<string, unknown>();
 const guide = () => usePermissionStore.getState().guide;
 
 let mockNative = false;
+let mockStartsTicked = false;
 jest.mock('@chatic/bridge-client', () => ({
     ...jest.requireActual('@chatic/bridge-client'),
     isNative: () => mockNative,
@@ -65,6 +66,7 @@ jest.mock('@chatic/runtime-react', () => {
                           photos: jest.fn(),
                           read: jest.fn(),
                           keepVideo: jest.fn(),
+                          selectionStartsTicked: mockStartsTicked,
                           manageSelection: jest.fn(),
                       },
                       videoConverter: { prepare: jest.fn() },
@@ -216,6 +218,7 @@ beforeEach(() => {
     mockPermission.request.mockReset().mockResolvedValue('GRANTED');
     usePermissionStore.setState({ statuses: {}, guide: null, isGuideOpen: false });
     mockOwnPicker = unsupportedPicker();
+    mockStartsTicked = false;
     mockGrouped = true;
     mockSetGrouped.mockClear();
     sentPicked = undefined;
@@ -2382,6 +2385,122 @@ describe('useChatImageAttach — the camera inside the app', () => {
             expect(picker.manageSelection).toHaveBeenCalledTimes(tiles);
         }
     );
+
+    const sharing = (over: Partial<PhotoPicker> = {}): PhotoPicker => ({
+        ...unsupportedPicker(),
+        supported: true,
+        access: 'limited',
+        recentLoaded: true,
+        recent: [{ id: 'p1', src: 'data:p1' }],
+        ...over,
+    });
+    const systemPicker = (pick: AttachmentPicker['pick'], unsupported = false): AttachmentPicker => ({
+        pick,
+        readPhotos: jest.fn(async items => ({ items, refused: [] })),
+        prepareVideo: jest.fn() as unknown as AttachmentPicker['prepareVideo'],
+        isUnsupported: () => unsupported,
+    });
+    const ADD = { name: 'chat.attach.addPhotos' };
+    const CHANGE = { name: 'chat.attach.changeVisiblePhotos' };
+
+    it.each([
+        [true, false, 'the system picker', 1],
+        [true, true, 'the visible photos', 0],
+        [false, false, 'the visible photos', 0],
+    ] as const)(
+        'with a selection sheet that starts ticked: %s, and the system picker missing: %s, the add tile opens %s',
+        async (startsTicked, unsupported, opens, changeTiles) => {
+            const width = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360);
+            const height = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+            mockStartsTicked = startsTicked;
+            mockPermission.status.mockResolvedValue('LIMITED');
+            const pick = jest.fn().mockResolvedValue(null);
+            const picker = sharing({ gridOpen: true });
+            render(<Harness sendImages={jest.fn()} picker={picker} shellPicker={systemPicker(pick, unsupported)} />);
+            await flush();
+
+            fireEvent.click(screen.getByRole('button', ADD));
+            await flush();
+            const usesSystemPicker = opens === 'the system picker';
+            expect(pick).toHaveBeenCalledTimes(usesSystemPicker ? 1 : 0);
+            expect(picker.manageSelection).toHaveBeenCalledTimes(usesSystemPicker ? 0 : 1);
+
+            const change = screen.queryAllByRole('button', CHANGE);
+            expect(change).toHaveLength(changeTiles);
+            change.forEach(button => fireEvent.click(button));
+            expect(picker.manageSelection).toHaveBeenCalledTimes(1);
+            width.mockRestore();
+            height.mockRestore();
+        }
+    );
+
+    it('sends what the system picker gave, closes the grid and the panel, and leaves the in-app pick alone', async () => {
+        mockStartsTicked = true;
+        mockPermission.status.mockResolvedValue('LIMITED');
+        const pick = jest.fn().mockResolvedValue({ items: [photo('new.jpg')], refused: [] });
+        const sendImages = jest.fn().mockResolvedValue(undefined);
+        const picker = sharing({ picked: [{ id: 'p1', src: 'data:p1' }] });
+        render(<Harness sendImages={sendImages} picker={picker} shellPicker={systemPicker(pick)} />);
+        fireEvent.click(openButton());
+        await flush();
+
+        expect(screen.queryByRole('button', CHANGE)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', ADD));
+        await flush();
+
+        expect(pick).toHaveBeenCalledWith({ source: 'media', selectionLimit: 10 });
+        expect(sendImages.mock.calls.map(([files]) => files.map((file: File) => file.name))).toEqual([['new.jpg']]);
+        expect(picker.closeGrid).toHaveBeenCalledTimes(1);
+        expect(state()).toHaveAttribute('data-panel-open', 'false');
+        expect(picker.takePicked).not.toHaveBeenCalled();
+        expect(picker.clearPicked).not.toHaveBeenCalled();
+    });
+
+    it('keeps the panel and the grid when the system picker is left without a pick', async () => {
+        mockStartsTicked = true;
+        mockPermission.status.mockResolvedValue('LIMITED');
+        const pick = jest.fn().mockResolvedValue({ items: [], refused: [] });
+        const sendImages = jest.fn();
+        const picker = sharing();
+        render(<Harness sendImages={sendImages} picker={picker} shellPicker={systemPicker(pick)} />);
+        fireEvent.click(openButton());
+        await flush();
+        fireEvent.click(screen.getByRole('button', ADD));
+        await flush();
+
+        expect(pick).toHaveBeenCalledTimes(1);
+        expect(sendImages).not.toHaveBeenCalled();
+        expect(picker.closeGrid).not.toHaveBeenCalled();
+        expect(state()).toHaveAttribute('data-panel-open', 'true');
+    });
+
+    it('does not close the panel of a room opened while the system picker was up', async () => {
+        mockStartsTicked = true;
+        mockPermission.status.mockResolvedValue('LIMITED');
+        let answer: (pick: AttachmentPick) => void = () => undefined;
+        const pick = jest.fn(() => new Promise<AttachmentPick>(resolve => (answer = resolve)));
+        const picker = sharing();
+        const shell = systemPicker(pick);
+        const room = (scope: string) => (
+            <Harness
+                sendImages={jest.fn().mockResolvedValue(undefined)}
+                picker={picker}
+                shellPicker={shell}
+                scope={scope}
+            />
+        );
+        const { rerender } = render(room('a'));
+        fireEvent.click(openButton());
+        await flush();
+        fireEvent.click(screen.getByRole('button', ADD));
+        rerender(room('b'));
+        fireEvent.click(openButton());
+        await flush();
+        expect(state()).toHaveAttribute('data-panel-open', 'true');
+
+        await act(async () => answer({ items: [photo('new.jpg')], refused: [] }));
+        expect(state()).toHaveAttribute('data-panel-open', 'true');
+    });
 
     it('does not call the library empty when it could not be read', async () => {
         mockPermission.status.mockResolvedValue('GRANTED');

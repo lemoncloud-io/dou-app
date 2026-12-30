@@ -1597,6 +1597,7 @@
                 }
             },
             "addPhotos": "Add photos",
+            "changeVisiblePhotos": "Change visible photos",
             "rejected": {
                 "unsupported": "This file type can't be sent. You can send photos (JPG, PNG, GIF, WEBP), MP4 videos, PDF, Word, Excel, PowerPoint, Hangul (HWP) and TXT files, and ZIP archives",
                 "unsupportedImage": "Only PNG, JPEG, GIF and WEBP photos can be sent",
