@@ -9,6 +9,7 @@ import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
 import io.chatic.dou.handler.BackNavigationHandler
 import io.chatic.dou.share.ShareIntake
 import io.chatic.dou.splash.BootSplashState
@@ -44,6 +45,7 @@ class MainActivity : ReactActivity() {
         // A share from another app opens on the share URL instead: React Native reads the launch
         // URL from this intent, so it is replaced before the React host starts.
         ShareIntake.take(this, intent, restored = savedInstanceState != null)?.let { intent = it }
+        supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
         super.onCreate(savedInstanceState)
     }
 
