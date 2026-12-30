@@ -60,6 +60,8 @@ describe('SubWebViewService', () => {
             ['an icon that is not https', { name: 'Lunch', icon: 'data:image/png;base64,AA' }],
             ['an icon address over 2048 characters', { name: 'Lunch', icon: `https://a.example/${'a'.repeat(2048)}` }],
             ['a mine flag that is not a boolean', { name: 'Lunch', mine: 'yes' }],
+            ['a detail flag that is not a boolean', { name: 'Lunch', detail: 1 }],
+            ['a favorite flag that is not a boolean', { name: 'Lunch', favorite: 'on' }],
             ['a list', []],
             ['null', null],
         ])('answers INVALID for a mini app with %s', (_label, miniApp) => {
@@ -236,5 +238,35 @@ describe('SubWebViewService', () => {
         expect(events).toEqual([
             { type: 'closed', viewId: 'view-1', reason: 'user', notifyHost: true, action: 'edit' },
         ]);
+    });
+
+    describe('setFavorite', () => {
+        const closedAfter = (miniApp: unknown, ...values: boolean[]) => {
+            const service = createService();
+            service.open({ url: 'https://lunch.example/', miniApp });
+            const events = record(service);
+            values.forEach(value => service.setFavorite('view-1', value));
+            service.close('view-1', 'user');
+            return events[0];
+        };
+
+        it('reports the last value when it differs from the one the view opened with', () => {
+            const lunch = { name: 'Lunch', detail: true, favorite: false };
+
+            expect(closedAfter(lunch, true)).toMatchObject({ favorite: true });
+            expect(closedAfter(lunch, true, false)).not.toHaveProperty('favorite');
+            expect(closedAfter(lunch)).not.toHaveProperty('favorite');
+        });
+
+        it('ignores a view the web gave no favorite, and one that is not showing', () => {
+            expect(closedAfter({ name: 'Lunch' }, true)).not.toHaveProperty('favorite');
+
+            const service = createService();
+            service.open({ url: 'https://lunch.example/', miniApp: { name: 'Lunch', favorite: false } });
+            const events = record(service);
+            service.setFavorite('view-9', true);
+            service.close('view-1', 'user');
+            expect(events[0]).not.toHaveProperty('favorite');
+        });
     });
 });

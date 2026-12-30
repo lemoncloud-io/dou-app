@@ -21,14 +21,20 @@ export const SUB_WEBVIEW_MINI_APP_ICON_MAX = 2048;
 
 const miniAppOf = (value: unknown): SubWebViewMiniApp | null => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-    const { name, icon, mine } = value as { name?: unknown; icon?: unknown; mine?: unknown };
+    const { name, icon, mine, detail, favorite } = value as Record<string, unknown>;
     if (typeof name !== 'string' || !name.trim() || name.length > SUB_WEBVIEW_MINI_APP_NAME_MAX) return null;
     if (icon !== undefined) {
         if (typeof icon !== 'string' || icon.length > SUB_WEBVIEW_MINI_APP_ICON_MAX) return null;
         if (!/^https:\/\//i.test(icon)) return null;
     }
-    if (mine !== undefined && typeof mine !== 'boolean') return null;
-    return { name: name.trim(), ...(icon ? { icon } : {}), ...(mine ? { mine: true } : {}) };
+    if ([mine, detail, favorite].some(flag => flag !== undefined && typeof flag !== 'boolean')) return null;
+    return {
+        name: name.trim(),
+        ...(icon ? { icon } : {}),
+        ...(mine ? { mine: true } : {}),
+        ...(detail ? { detail: true } : {}),
+        ...(typeof favorite === 'boolean' ? { favorite } : {}),
+    };
 };
 
 let sequence = 0;
@@ -36,6 +42,7 @@ const defaultViewId = () => `sub-${Date.now().toString(36)}-${++sequence}`;
 
 export class SubWebViewService implements ISubWebViewService {
     private view: SubWebViewEntry | null = null;
+    private favorite: boolean | undefined;
     private readonly listeners = new Set<(event: SubWebViewEvent) => void>();
 
     constructor(
@@ -91,7 +98,10 @@ export class SubWebViewService implements ISubWebViewService {
         if (typeof viewId !== 'string' || !viewId) return { ok: false, code: 'INVALID' };
         if (!fitsSubWebViewData(result)) return { ok: false, code: 'INVALID' };
         if (this.view?.viewId !== viewId) return { ok: false, code: 'NOT_OPEN' };
+        const { favorite } = this;
+        const favoriteChanged = favorite !== undefined && favorite !== this.view.miniApp?.favorite;
         this.view = null;
+        this.favorite = undefined;
         this.emit({
             type: 'closed',
             viewId,
@@ -99,14 +109,21 @@ export class SubWebViewService implements ISubWebViewService {
             notifyHost: true,
             ...(result !== undefined ? { result } : {}),
             ...(action ? { action } : {}),
+            ...(favoriteChanged ? { favorite } : {}),
         });
         return { ok: true };
+    }
+
+    setFavorite(viewId: string, favorite: boolean): void {
+        if (this.view?.viewId !== viewId || this.view.miniApp?.favorite === undefined) return;
+        this.favorite = favorite;
     }
 
     resetForNewHost(): void {
         if (!this.view) return;
         const { viewId } = this.view;
         this.view = null;
+        this.favorite = undefined;
         this.emit({ type: 'closed', viewId, reason: 'host', notifyHost: false });
     }
 

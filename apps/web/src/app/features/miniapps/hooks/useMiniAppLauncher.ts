@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 
 import type { SubWebViewMenuAction } from '@chatic/bridge-messages';
 import { avatarOf, miniAppSaveProblemOf, type AvatarRef, type DomainMiniApp } from '@chatic/runtime-react';
@@ -9,6 +10,7 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { ROUTES } from '../../../routes/paths';
 import type { MiniAppBadge } from '../components/MiniAppGridTile';
 import type { CloudMiniApps } from './useCloudMiniApps';
+import { useMiniAppFavorites } from './useMiniAppFavorites';
 import { useMiniAppOpener, type MiniAppOpenOutcome } from './useMiniAppOpener';
 
 export interface MiniAppTileEntry {
@@ -25,7 +27,9 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const navigate = useNavigateWithTransition();
+    const { pathname } = useLocation();
     const { cloudId, cloudName, isOwner, active, newestFirst, isMine } = miniApps;
+    const favorites = useMiniAppFavorites(cloudId);
 
     const removeFromMenu = async (app: DomainMiniApp) => {
         if (cloudId === null) return;
@@ -52,16 +56,29 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
         },
         onAddRequested: () => navigate(ROUTES.miniApps.register),
         onMenuAction: (id: string, action: SubWebViewMenuAction) => {
+            if (action === 'detail') {
+                const detail = ROUTES.miniApps.detail(id);
+                if (pathname !== detail) navigate(detail);
+                return;
+            }
             const app = miniApps.mine.find(candidate => candidate.id === id);
             if (!app) return;
             if (action === 'edit') navigate(ROUTES.miniApps.edit(id));
             if (action === 'delete') void removeFromMenu(app);
         },
+        onFavoriteChange: (id, favorite) => void favorites.toggle(id, favorite),
     });
 
+    const canOpen = (app: DomainMiniApp) => app.status === 'active';
+
     const press = (app: DomainMiniApp) => {
-        if (app.status === 'active') {
-            opener.open(app, { name: app.name, ...(isMine(app) ? { mine: true } : {}) });
+        if (canOpen(app)) {
+            opener.open(app, {
+                name: app.name,
+                ...(isMine(app) ? { mine: true } : {}),
+                detail: true,
+                ...(favorites.ids ? { favorite: favorites.ids.includes(app.id) } : {}),
+            });
         } else if (isMine(app)) navigate(ROUTES.miniApps.manage);
     };
 
@@ -90,6 +107,12 @@ export const useMiniAppLauncher = (miniApps: CloudMiniApps) => {
 
     return {
         tiles: [...douTiles, ...cloudTiles],
+        favorites,
+        favoriteTiles: (favorites.ids ?? []).flatMap(
+            id => cloudTiles.find(tile => tile.id === id && !tile.disabled) ?? []
+        ),
+        canOpen,
+        press,
         pendingConsent: opener.pendingConsent,
         answerConsent: opener.answerConsent,
     };

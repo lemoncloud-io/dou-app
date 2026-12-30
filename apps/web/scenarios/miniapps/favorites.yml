@@ -1,0 +1,146 @@
+screen:
+    id: web.miniapps.favorites
+    kind: route
+    route: /miniapps/favorites
+    sources:
+        - apps/web/src/app/features/miniapps/pages/MiniAppFavoritesPage.tsx
+        - apps/web/src/app/features/miniapps/components/MiniAppFavoritesCard.tsx
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppFavorites.ts
+        - apps/web/src/app/features/miniapps/hooks/useMiniAppLauncher.ts
+        - apps/web/src/app/features/miniapps/routes/index.tsx
+    overlays:
+        - consent-dialog
+    docs: apps/web/docs/feature/miniapps/README.md
+    not_applicable:
+        - type: error
+          reason: A refused save ends as a dropped connection does, which web.miniapps.favorites.save-fails checks.
+        - type: permission
+          reason: Favorites are each person's own, and a mini app they may not see is left out, as web.miniapps.tab.member-active-only checks for the grid.
+        - type: multi
+          reason: The list is read from the server each time the screen opens, as web.miniapps.tab.other-device-change-on-revisit checks for the grid.
+        - type: boundary
+          reason: There is no limit on how many favorites a person keeps.
+scenarios:
+    - id: web.miniapps.favorites.none
+      title: Without a favorite the screen says so and offers no editing
+      type: empty
+      priority: P1
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no favorite mini apps, and their cloud is the open cloud
+      steps:
+          - actor: owner
+            do: open the favorites
+            path: /miniapps/favorites
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.favorites.empty' }
+            assert: { visible: true }
+            within_ms: 5000
+          - actor: owner
+            target: { role: button, name: 't:miniApps.favorites.edit' }
+            assert: { count: 0 }
+            within_ms: 5000
+
+    - id: web.miniapps.favorites.take-out
+      title: Taking one out is saved on Done
+      type: happy
+      priority: P0
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a favorite, so a mini app registered in the cloud, which no seed has.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'Scenario app ${run} is among the favorites of owner'
+      steps:
+          - actor: owner
+            do: open the favorites
+            path: /miniapps/favorites
+          - actor: owner
+            do: start editing
+            target: { role: button, name: 't:miniApps.favorites.edit' }
+          - actor: owner
+            do: 'press the minus on Scenario app ${run}'
+          - actor: owner
+            do: finish
+            target: { role: button, name: 't:miniApps.favorites.done' }
+      expect:
+          - actor: owner
+            target: { text: 'Scenario app ${run}' }
+            assert: { count: 0 }
+            within_ms: 5000
+      e2e:
+          - apps/web-e2e/src/specs/mini-app-detail.spec.ts
+
+    - id: web.miniapps.favorites.leaving-asks
+      title: Going back with something taken out asks first and keeps the favorite
+      type: restore
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a favorite, so a mini app registered in the cloud, which no seed has.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is editing the favorites and has taken out Scenario app ${run}'
+      steps:
+          - actor: owner
+            do: press back
+            target: { role: button, name: 't:common.back' }
+          - actor: owner
+            do: leave
+            target: { role: button, name: 't:miniApps.register.leave.leave' }
+      expect:
+          - actor: owner
+            target: { text: 'Scenario app ${run}' }
+            assert: { visible: true }
+            within_ms: 5000
+
+    - id: web.miniapps.favorites.save-fails
+      title: A change that could not be saved stays in editing and says so
+      type: offline
+      priority: P1
+      status: blocked
+      blocked_by: seed
+      note: 'Needs a favorite, so a mini app registered in the cloud, which no seed has.'
+      actors: [owner]
+      seed: base
+      given:
+          - 'owner is editing the favorites, has taken out Scenario app ${run}, and the connection has dropped'
+      steps:
+          - actor: owner
+            do: finish
+            target: { role: button, name: 't:miniApps.favorites.done' }
+      expect:
+          - actor: owner
+            target: { text: 't:miniApps.favorites.failed' }
+            assert: { visible: true }
+            within_ms: 15000
+
+    - id: web.miniapps.favorites.back-to-tab
+      title: Back from the favorites returns to the tab
+      type: navigation
+      priority: P2
+      status: ready
+      actors: [owner]
+      seed: base
+      given:
+          - owner is signed in, has no favorite mini apps, and their cloud is the open cloud
+      steps:
+          - actor: owner
+            do: open the mini app tab
+            path: /miniapps
+          - actor: owner
+            do: open the favorites
+            path: /miniapps/favorites
+          - actor: owner
+            do: press back
+            target: { role: button, name: 't:common.back' }
+      expect:
+          - actor: owner
+            target: { role: button, name: 't:miniApps.search.entry' }
+            assert: { visible: true }
+            within_ms: 5000

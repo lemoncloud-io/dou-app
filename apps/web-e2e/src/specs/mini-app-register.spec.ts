@@ -117,6 +117,10 @@ test('a member registers a mini app in two steps and finds it first in the grid,
     expect(uploads.puts).toEqual([]);
     await page.getByRole('button', { name: 'Register', exact: true }).click();
 
+    await expect(page.getByRole('heading', { name: 'Lunch Picker' })).toBeVisible();
+    await evidence.shot('Registering ends on the details of the new mini app');
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+
     await expect(tile(page, 'Lunch Picker')).toBeVisible();
     await expect(grid(page).getByRole('button')).toHaveText([
         /DoU$/,

@@ -72,12 +72,21 @@ test('the menu over a running mini app edits and deletes the one I registered', 
 
     await tile(page, 'Team Shop').click();
     await expect.poll(() => shell.received('OpenSubWebView').length).toBe(1);
-    expect(shell.received('OpenSubWebView')[0].data.miniApp).toEqual({ name: 'Team Shop' });
+    expect(shell.received('OpenSubWebView')[0].data.miniApp).toEqual({
+        name: 'Team Shop',
+        detail: true,
+        favorite: false,
+    });
     shell.push('OnSubWebViewClosed', { viewId: 'view-1', reason: 'user' });
 
     await tile(page, 'Lunch Picker').click();
     await expect.poll(() => shell.received('OpenSubWebView').length).toBe(2);
-    expect(shell.received('OpenSubWebView')[1].data.miniApp).toEqual({ name: 'Lunch Picker', mine: true });
+    expect(shell.received('OpenSubWebView')[1].data.miniApp).toEqual({
+        name: 'Lunch Picker',
+        mine: true,
+        detail: true,
+        favorite: false,
+    });
     shell.push('OnSubWebViewClosed', { viewId: 'view-2', reason: 'user', action: 'edit' });
     await expect(page.getByRole('textbox', { name: 'Mini app name' })).toHaveValue('Lunch Picker');
     await expect(page.getByRole('textbox', { name: 'Mini app address (URL)' })).toBeDisabled();

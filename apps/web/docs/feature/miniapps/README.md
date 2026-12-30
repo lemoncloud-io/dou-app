@@ -3,7 +3,7 @@
 `apps/web/src/app/features/miniapps` is the mobile web's top-level mini app tab: the hub first, then
 the open cloud's mini apps as its server keeps them, and a screen where the cloud's owner adds, edits,
 turns on and off, and removes them. It reads and writes the list through `CloudRepository`'s
-`listMiniApps` · `addMiniApp` · `updateMiniApp` · `removeMiniApp`, which go over the socket to the
+`listMiniApps` · `addMiniApp` · `updateMiniApp` · `removeMiniApp` · `listFavoriteMiniApps` · `changeFavoriteMiniApps`, which go over the socket to the
 connected cloud (`@chatic/data-*`'s [mini app](../../../../../libs/core/data/docs/remote/socket.md#mini-app)).
 
 ## Layout
@@ -17,6 +17,8 @@ features/miniapps/
 │   ├── MiniAppManagePage.tsx  the owner's list — /miniapps/manage
 │   ├── MiniAppGridPage.tsx    the tab as an icon grid — /miniapps
 │   ├── MiniAppSearchPage.tsx  finding a mini app by name — /miniapps/search
+│   ├── MiniAppDetailPage.tsx  what one mini app is — /miniapps/detail/:id
+│   ├── MiniAppFavoritesPage.tsx  my favorites — /miniapps/favorites
 │   ├── MiniAppRegisterPage.tsx  two-step registration — /miniapps/register
 │   ├── MiniAppEditPage.tsx    editing one I registered — /miniapps/edit/:id
 │   └── MyMiniAppsPage.tsx     the mini apps I registered — /miniapps/manage
@@ -24,6 +26,8 @@ features/miniapps/
 │   ├── MiniAppGrid.tsx        the three-column tiles, their placeholders, the failed-read line
 │   ├── MiniAppLauncherDialogs.tsx  the consent question a press may raise
 │   ├── RecentMiniAppSearches.tsx   the kept keywords under an empty search box
+│   ├── MiniAppFavoritesCard.tsx  the first favorites, on the tab
+│   ├── MiniAppRegistrant.tsx  who registered it: the photo and name they use in that place
 │   ├── MiniAppGridTile.tsx    one tile of the grid: the thumbnail or initial, name, the DoU or Mine badge
 │   ├── MiniAppDetailsFields.tsx  the fields registration and editing share
 │   ├── MiniAppImageField.tsx  one image: its box, the album or camera, the crop
@@ -33,6 +37,7 @@ features/miniapps/
 │   └── MiniAppParts.tsx       the thumbnail or initial tile, the off / on hold chip, the host under a name
 ├── hooks/
 │   ├── useCloudMiniApps.ts    the list query, who owns the cloud, the three writes
+│   ├── useMiniAppFavorites.ts  my favorites: the read, the heart, taking several out
 │   ├── useMiniAppLauncher.ts  the grid's tiles and what pressing one does, for the tab and the search
 │   ├── useMiniAppOpener.ts    opening the hub and a mini app, the consent, the hub's result
 │   ├── useMiniAppEditor.ts    the owner's sheet: what it edits, what a save sends
@@ -42,6 +47,7 @@ features/miniapps/
 │   ├── miniAppDetails.ts      the fields, their limits and what is wrong with one
 │   ├── bakeMiniAppImage.ts    a cropped photo → a JPEG within the server's limit
 │   ├── matchMiniAppName.ts    whether a name has the typed keyword
+│   ├── realName.ts            a person's name, or null for a stand-in
 │   ├── saveError.ts           a refusal → its field and message
 │   └── forgetMiniAppMeta.ts   removing the card values an earlier version kept on the device
 └── testing/                   the page tests' router + query client harness, and the grid screens' mocks
@@ -63,9 +69,9 @@ locally, a build is as it was before the tab — three tabs, no routes, and no w
 
 ## The icon grid, behind a second toggle
 
-`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the five
+`feature.miniApp.tabV2` is on in local and dev builds and off in production. With it on, the seven
 addresses draw the screens in this section; with it off, they draw the list, the owner's list and no
-registration, editing or search address, exactly as the sections below describe. The first toggle still decides whether
+registration, editing, detail, favorites or search address, exactly as the sections below describe. The first toggle still decides whether
 there is a tab at all.
 
 ### The tab — `/miniapps`
@@ -73,6 +79,9 @@ there is a tab at all.
 - **The header** is the title, a search button and, in a cloud, a button to the mini apps I registered.
 - **The banner** under it goes to registration. Every member sees it; on the Default Cloud there is
   none, as there is no list to add to.
+- **Favorites** is a card of my favorites, four to a row and without badges, in the order the server keeps
+  (the last added first). It shows seven; from the seventh on, a last cell opens
+  [the favorites](#favorites--miniappsfavorites). Without one, or when they cannot be read, there is no card.
 - **All** is one three-column grid of tiles: an icon, a name, a badge.
     - DoU's own pages (Raise DoU, Closer Word, Sky 45) come first, badged **DoU**. They open by app id
       (`useMiniAppOpener`'s `openDouMiniApp`), and are drawn whatever the cloud — also while the list loads
@@ -116,7 +125,7 @@ there is a tab at all.
    field; the button stays off until the address changes. A valid one goes straight to the details:
    the page behind it is not asked for anything.
 2. **The details**, [below](#the-details). Every field is needed. **Register** uploads the images, then calls
-   `addMiniApp`. Then the tab, with a toast.
+   `addMiniApp`. Then [its details](#the-details-of-one--miniappsdetailid) in place of the form, with a toast.
 
 Back from the details returns to the link and keeps what was filled in. Back from the link asks before leaving once something
 was typed. On the Default Cloud the address returns to the tab.
@@ -158,6 +167,29 @@ Registration and editing draw the same fields (`MiniAppDetailsFields` over `useM
 - Going back asks once something changed. The form keeps the values it opened with, so the list being read
   again does not change what is being typed.
 
+### The details of one — `/miniapps/detail/:id`
+
+- It opens from **Details** in the running menu and after registering. An id the list does not have, and the
+  Default Cloud, go to the tab.
+- **From the top**: the cover, the icon with the name and the short description, the day it was registered,
+  who registered it, and the full description. A part with no value is not drawn.
+- **Who registered it** is the photo and name that person uses in the place they registered it from
+  (`<place>@<user>`), then the account's name the server sends. With neither the line is left out.
+- **Mine** adds the badge and **Public** or **Private**; a private one also says only I can see it.
+- **The heart** turns at once and turns back, with a message, when the save fails. It takes no other press
+  meanwhile. It is not drawn when the favorites cannot be read.
+- **Start** opens it as the tile does, and is off for one that is not active.
+
+### Favorites — `/miniapps/favorites`
+
+- Every favorite in the server's order, opened by a press. One that was deleted or turned private by someone else
+  stays in the server's ids but is left out here, and out of the count.
+- **Edit** shows a minus on each. Taking one out says so with **Undo**; nothing is sent until **Done**, which
+  sends them together. A save that fails stays in editing.
+- **Back while editing** asks once something was taken out, and otherwise just stops editing.
+- **They are read apart from the list** (`listFavoriteMiniApps`), so a shell that holds the session and does
+  not know the method loses the favorites, not the mini apps.
+
 ### Motion
 
 `components/motion.ts` holds the class strings these screens share, all from `tailwindcss-animate`, none
@@ -186,10 +218,12 @@ the web is. The web does not guess an owner for such an answer; updating that sh
 
 ### The menu over a running mini app
 
-Pressing a tile sends the shell the registered name, and `mine` for one I registered. The bridge also
+Pressing a tile sends the shell the registered name, `mine` for one I registered, `detail`, and `favorite` (whether
+it is one now) when the favorites could be read. The bridge also
 takes an icon address, which nothing sends now. The shell's menu closes the mini app with a choice and `useMiniAppOpener` hands
-it to the grid as `onMenuAction`: `edit` opens the edit screen, `delete` deletes at once,
-since the shell has already asked. A choice is dropped when the cloud has changed or the mini app is no
+it to the grid as `onMenuAction`: `detail` opens the details, `edit` the edit screen, `delete` deletes at once,
+since the shell has already asked. A favorite changed in the menu arrives with the close as `favorite` and is
+saved then (`onFavoriteChange`). A choice is dropped when the cloud has changed, and an edit or delete when the mini app is no
 longer in my list. The list under the first toggle sends none of this.
 
 ## The tab as a list — `/miniapps`
@@ -329,8 +363,7 @@ The copy says the list is seen by everyone in the cloud.
 - The native shell: the tab is web. It is not hidden by the shell's `subWebViewOpenScope`.
 - The lists the Lab's old mini app card kept on phones (`dou.miniAppLinks.<cloudId>`): nothing reads,
   moves or removes them.
-- Reordering, and searching by description.
-- What the icon grid's design also draws: a detail screen, which is where the cover and the full description
-  will show, the person who registered it, and favourites.
+- Reordering the tab or the favorites, hiding a mini app, and searching by description.
+- Details of DoU's own mini apps, or making one a favorite: they run without the menu.
 - Drawing the bar and menu over a running mini app, or its loading and failure screens: the native
   shell does ([sub-webview.md](../../../../mobile/docs/webview/sub-webview.md)).

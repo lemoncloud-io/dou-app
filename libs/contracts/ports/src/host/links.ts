@@ -119,15 +119,18 @@ export type SubWebViewMiniApp = {
     name: string;
     icon?: string;
     mine?: boolean;
+    detail?: boolean;
+    favorite?: boolean;
 };
 
-export type SubWebViewMenuAction = 'edit' | 'delete';
+export type SubWebViewMenuAction = 'edit' | 'delete' | 'detail';
 
 export type SubWebViewClosed = {
     viewId: string;
     reason: SubWebViewCloseReason;
     result?: unknown;
     action?: SubWebViewMenuAction;
+    favorite?: boolean;
 };
 
 export type ClipboardImage = {

@@ -29,6 +29,7 @@ export type SubWebViewEvent =
           notifyHost: boolean;
           result?: unknown;
           action?: SubWebViewMenuAction;
+          favorite?: boolean;
       };
 
 export interface ISubWebViewService {
@@ -46,6 +47,7 @@ export interface ISubWebViewService {
         result?: unknown,
         action?: SubWebViewMenuAction
     ): SubWebViewCloseResult;
+    setFavorite(viewId: string, favorite: boolean): void;
     resetForNewHost(): void;
     subscribe(listener: (event: SubWebViewEvent) => void): () => void;
 }

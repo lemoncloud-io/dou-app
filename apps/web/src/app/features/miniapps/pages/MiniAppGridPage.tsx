@@ -6,6 +6,7 @@ import { IconChevronRight, IconSearch } from '@chatic/design-system-assets/icons
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ROUTES } from '../../../routes/paths';
 import { BottomNavSpacer } from '../../../ui/components/BottomNavSpacer';
+import { MiniAppFavoritesCard } from '../components/MiniAppFavoritesCard';
 import { MiniAppGrid, MiniAppLoadFailed } from '../components/MiniAppGrid';
 import { MiniAppLauncherDialogs } from '../components/MiniAppLauncherDialogs';
 import { ENTER, PRESS } from '../components/motion';
@@ -72,6 +73,11 @@ export const MiniAppGridPage = () => {
                         <IconChevronRight className="size-[18px] shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-active:translate-x-0.5 motion-reduce:transition-none" />
                     </button>
                 )}
+
+                <MiniAppFavoritesCard
+                    tiles={launcher.favoriteTiles}
+                    onMore={() => navigate(ROUTES.miniApps.favorites)}
+                />
 
                 <h2 className="flex h-12 items-center px-4 text-heading font-bold text-foreground">
                     {t('miniApps.all')}

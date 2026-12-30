@@ -5,7 +5,14 @@ import type {
     CloudVerifyEmailBody,
     CloudVerifyEmailView,
 } from '@lemoncloud/chatic-backend-api';
-import type { DomainCloud, DomainListResult, DomainMiniApp, MiniAppInput, MiniAppPatch } from '@chatic/data-model';
+import type {
+    DomainCloud,
+    DomainListResult,
+    DomainMiniApp,
+    MiniAppFavoriteMode,
+    MiniAppInput,
+    MiniAppPatch,
+} from '@chatic/data-model';
 import { createDomainListResult } from '@chatic/data-model';
 import type { ICloudLocalDataSource } from '@chatic/data-local';
 import type { CloudGetInput, ICloudSocketDataSource, IMiniAppSocketDataSource } from '@chatic/data-api';
@@ -59,6 +66,8 @@ export interface ICloudRepository extends DisposableRepository {
     addMiniApp(cloudId: string, input: MiniAppInput): Promise<DomainMiniApp>;
     updateMiniApp(id: string, patch: MiniAppPatch): Promise<DomainMiniApp>;
     removeMiniApp(id: string): Promise<void>;
+    listFavoriteMiniApps(cloudId: string): Promise<string[]>;
+    changeFavoriteMiniApps(cloudId: string, mode: MiniAppFavoriteMode, ids: string[]): Promise<string[]>;
 }
 
 export interface CloudGetOptions {
@@ -182,6 +191,14 @@ export class CloudRepository extends BaseRepository implements ICloudRepository 
 
     public async removeMiniApp(id: string): Promise<void> {
         return this.requireMiniApps().removeMiniApp(id);
+    }
+
+    public async listFavoriteMiniApps(_cloudId: string): Promise<string[]> {
+        return this.requireMiniApps().listFavoriteIds();
+    }
+
+    public async changeFavoriteMiniApps(_cloudId: string, mode: MiniAppFavoriteMode, ids: string[]): Promise<string[]> {
+        return this.requireMiniApps().changeFavorites(mode, ids);
     }
 
     public observeList(callback: (result: DomainListResult<DomainCloud> | null) => void): () => void {

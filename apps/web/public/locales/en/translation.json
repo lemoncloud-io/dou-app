@@ -3265,6 +3265,29 @@
             "publicHint": "Other people can see it too",
             "private": "Private",
             "privateHint": "Only you can see it. You can change this anytime."
+        },
+        "detail": {
+            "start": "Start",
+            "registeredOn": "Registered on",
+            "registeredBy": "Registered by",
+            "about": "About",
+            "onlyMe": "Only you can see this mini app"
+        },
+        "favorites": {
+            "title": "Favorites",
+            "more": "More",
+            "toggle": "Favorite",
+            "added": "Added to favorites",
+            "removed": "Removed from favorites",
+            "failed": "Couldn't change your favorites",
+            "undo": "Undo",
+            "edit": "Edit",
+            "done": "Done",
+            "editHint": "Tap − to remove a mini app from favorites",
+            "takeOut": "Remove {{name}} from favorites",
+            "empty": "No favorite mini apps yet",
+            "leaveBody": "Your changes won't be saved.",
+            "stay": "Keep editing"
         }
     },
     "inviteAcceptVerify": {

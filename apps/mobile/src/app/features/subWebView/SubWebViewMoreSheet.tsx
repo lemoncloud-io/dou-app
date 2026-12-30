@@ -10,14 +10,27 @@ interface Props {
     miniApp: SubWebViewMiniApp;
     isDark: boolean;
     bottomInset: number;
+    favorite: boolean | undefined;
     onDismiss: () => void;
+    onDetail: () => void;
+    onFavorite: (favorite: boolean) => void;
     onEdit: () => void;
     onDelete: () => void;
 }
 
 export const SUB_WEBVIEW_SHEET_ENTER_MS = 220;
 
-export const SubWebViewMoreSheet = ({ miniApp, isDark, bottomInset, onDismiss, onEdit, onDelete }: Props) => {
+export const SubWebViewMoreSheet = ({
+    miniApp,
+    isDark,
+    bottomInset,
+    favorite,
+    onDismiss,
+    onDetail,
+    onFavorite,
+    onEdit,
+    onDelete,
+}: Props) => {
     const entered = useRef(new Animated.Value(0)).current;
     const enter = () =>
         Animated.timing(entered, {
@@ -29,6 +42,7 @@ export const SubWebViewMoreSheet = ({ miniApp, isDark, bottomInset, onDismiss, o
 
     const color = isDark ? '#FFFFFF' : '#222325';
     const surface = isDark ? '#232427' : '#FFFFFF';
+    const soft = isDark ? '#34363A' : '#F1F2F5';
     return (
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onLayout={enter}>
             <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: entered }]}>
@@ -66,17 +80,43 @@ export const SubWebViewMoreSheet = ({ miniApp, isDark, bottomInset, onDismiss, o
                         <Text style={[styles.name, { color }]} numberOfLines={1}>
                             {miniApp.name}
                         </Text>
-                        <View style={[styles.badge, { backgroundColor: color }]}>
-                            <Text style={[styles.badgeText, { color: surface }]}>{t('webview.subMine')}</Text>
-                        </View>
+                        {miniApp.mine && (
+                            <View style={[styles.badge, { backgroundColor: color }]}>
+                                <Text style={[styles.badgeText, { color: surface }]}>{t('webview.subMine')}</Text>
+                            </View>
+                        )}
                     </View>
                 </View>
-                <TouchableOpacity accessibilityRole="button" onPress={onEdit} style={styles.item}>
-                    <Text style={[styles.itemText, { color }]}>{t('webview.subEdit')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" onPress={onDelete} style={styles.item}>
-                    <Text style={[styles.itemText, styles.destructive]}>{t('webview.subDelete')}</Text>
-                </TouchableOpacity>
+                {miniApp.detail && (
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        onPress={onDetail}
+                        style={[styles.detail, { backgroundColor: soft }]}
+                    >
+                        <Text style={[styles.itemText, { color }]}>{t('webview.subDetail')}</Text>
+                    </TouchableOpacity>
+                )}
+                {favorite !== undefined && (
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        onPress={() => onFavorite(!favorite)}
+                        style={styles.item}
+                    >
+                        <Text style={[styles.itemText, { color }]}>
+                            {t(favorite ? 'webview.subFavoriteRemove' : 'webview.subFavoriteAdd')}
+                        </Text>
+                    </TouchableOpacity>
+                )}
+                {miniApp.mine && (
+                    <>
+                        <TouchableOpacity accessibilityRole="button" onPress={onEdit} style={styles.item}>
+                            <Text style={[styles.itemText, { color }]}>{t('webview.subEdit')}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity accessibilityRole="button" onPress={onDelete} style={styles.item}>
+                            <Text style={[styles.itemText, styles.destructive]}>{t('webview.subDelete')}</Text>
+                        </TouchableOpacity>
+                    </>
+                )}
             </Animated.View>
         </View>
     );
@@ -101,6 +141,7 @@ const styles = StyleSheet.create({
     name: { flexShrink: 1, fontSize: 18, fontWeight: '700' },
     badge: { marginLeft: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
     badgeText: { fontSize: 11, fontWeight: '700' },
+    detail: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
     item: { minHeight: 52, justifyContent: 'center' },
     itemText: { fontSize: 16 },
     destructive: { color: '#E5484D' },

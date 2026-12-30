@@ -335,6 +335,8 @@ describe('CloudRepository — mini app list', () => {
         addMiniApp: jest.fn(),
         updateMiniApp: jest.fn(),
         removeMiniApp: jest.fn(),
+        listFavoriteIds: jest.fn(),
+        changeFavorites: jest.fn(),
     });
 
     it('throws a clear error when IMiniAppSocketDataSource is not injected', async () => {
@@ -382,6 +384,12 @@ describe('CloudRepository — mini app list', () => {
         expect(miniApps.addMiniApp).toHaveBeenCalledWith({ name: 'Shop', url: 'https://shop.example/' });
         expect(miniApps.updateMiniApp).toHaveBeenCalledWith('m1', { enabled: false });
         expect(miniApps.removeMiniApp).toHaveBeenCalledWith('m1');
+
+        miniApps.listFavoriteIds.mockResolvedValue(['m1']);
+        miniApps.changeFavorites.mockResolvedValue([]);
+        await expect(repository.listFavoriteMiniApps('c1')).resolves.toEqual(['m1']);
+        await expect(repository.changeFavoriteMiniApps('c1', 'remove', ['m1'])).resolves.toEqual([]);
+        expect(miniApps.changeFavorites).toHaveBeenCalledWith('remove', ['m1']);
         expect(local.cacheWrite).not.toHaveBeenCalled();
     });
 

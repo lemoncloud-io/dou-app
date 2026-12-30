@@ -3,7 +3,9 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { runtime } from '@chatic/runtime-react';
 
 import { ROUTES } from '../../../routes/paths';
+import { MiniAppDetailPage } from '../pages/MiniAppDetailPage';
 import { MiniAppEditPage } from '../pages/MiniAppEditPage';
+import { MiniAppFavoritesPage } from '../pages/MiniAppFavoritesPage';
 import { MiniAppGridPage } from '../pages/MiniAppGridPage';
 import { MiniAppManagePage } from '../pages/MiniAppManagePage';
 import { MiniAppRegisterPage } from '../pages/MiniAppRegisterPage';
@@ -21,6 +23,8 @@ export const MiniAppRoutes = () => {
             <Route path="manage" element={iconGrid ? <MyMiniAppsPage /> : <MiniAppManagePage />} />
             {iconGrid && <Route path="register" element={<MiniAppRegisterPage />} />}
             {iconGrid && <Route path="edit/:id" element={<MiniAppEditPage />} />}
+            {iconGrid && <Route path="detail/:id" element={<MiniAppDetailPage />} />}
+            {iconGrid && <Route path="favorites" element={<MiniAppFavoritesPage />} />}
             {iconGrid && <Route path="search" element={<MiniAppSearchPage />} />}
             <Route path="*" element={<Navigate to={ROUTES.miniApps.root} replace />} />
         </Routes>

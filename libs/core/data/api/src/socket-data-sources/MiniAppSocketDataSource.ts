@@ -1,4 +1,10 @@
-import type { DomainMiniApp, DomainMiniAppStatus, MiniAppInput, MiniAppPatch } from '@chatic/data-model';
+import type {
+    DomainMiniApp,
+    DomainMiniAppStatus,
+    MiniAppFavoriteMode,
+    MiniAppInput,
+    MiniAppPatch,
+} from '@chatic/data-model';
 import type { MiniAppSocketDomainGateway } from '../gateways';
 import { refuseMiniAppSave } from '../miniAppSaveRefused';
 
@@ -13,6 +19,9 @@ export interface MiniAppWireView {
     state$?: { use?: MiniAppWireUse; hold?: string };
     status?: MiniAppWireStatus;
     uid?: string;
+    $?: { sid?: string };
+    user$?: { id?: string; name?: string };
+    createdAt?: number;
     uploadId?: string;
     coverUploadId?: string;
     summary?: string;
@@ -24,6 +33,11 @@ export interface MiniAppWireList {
     total?: number;
     page?: number;
     limit?: number;
+    favoriteIds?: string[];
+}
+
+export interface MiniAppWireFavorites {
+    favoriteIds?: string[];
 }
 
 interface MiniAppWireDetails {
@@ -45,6 +59,8 @@ export interface IMiniAppSocketDataSource {
     addMiniApp(input: MiniAppInput): Promise<DomainMiniApp>;
     updateMiniApp(id: string, patch: MiniAppPatch): Promise<DomainMiniApp>;
     removeMiniApp(id: string): Promise<void>;
+    listFavoriteIds(): Promise<string[]>;
+    changeFavorites(mode: MiniAppFavoriteMode, ids: string[]): Promise<string[]>;
 }
 
 const STATUSES: readonly DomainMiniAppStatus[] = ['active', 'inactive', 'held'];
@@ -59,6 +75,9 @@ const toDomainMiniApp = (view: MiniAppWireView): DomainMiniApp => ({
     enabled: view.state$?.use === 'on',
     status: STATUSES.includes(view.status as DomainMiniAppStatus) ? (view.status as DomainMiniAppStatus) : 'inactive',
     ...textOf('addedBy', view.uid),
+    ...textOf('addedByName', view.user$?.name),
+    ...textOf('addedInPlace', view.$?.sid),
+    ...(typeof view.createdAt === 'number' && view.createdAt > 0 ? { createdAt: view.createdAt } : {}),
     ...textOf('uploadId', view.uploadId),
     ...textOf('coverUploadId', view.coverUploadId),
     ...textOf('summary', view.summary),
@@ -71,6 +90,9 @@ const toWireDetails = (patch: MiniAppPatch): MiniAppWireDetails => ({
     ...(patch.summary === undefined ? {} : { summary: patch.summary }),
     ...(patch.description === undefined ? {} : { desc: patch.description }),
 });
+
+const favoriteIdsOf = (result: MiniAppWireFavorites | null | undefined): string[] =>
+    (result?.favoriteIds ?? []).filter(id => typeof id === 'string' && !!id);
 
 const toUse = (enabled: boolean): MiniAppWireUse => (enabled ? 'on' : 'off');
 
@@ -108,5 +130,13 @@ export class MiniAppSocketDataSource implements IMiniAppSocketDataSource {
 
     async removeMiniApp(id: string): Promise<void> {
         await this.gateway.delete({ id }).catch(refuseMiniAppSave);
+    }
+
+    async listFavoriteIds(): Promise<string[]> {
+        return favoriteIdsOf(await this.gateway.list<MiniAppWireFavorites>({ limit: 1 }));
+    }
+
+    async changeFavorites(mode: MiniAppFavoriteMode, ids: string[]): Promise<string[]> {
+        return favoriteIdsOf(await this.gateway.favorite<MiniAppWireFavorites>({ mode, ids }));
     }
 }

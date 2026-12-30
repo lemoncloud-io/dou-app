@@ -65,7 +65,18 @@ export const useCloudMiniApps = () => {
             cloud.updateMiniApp(id, patch),
         onMutate: holdReads,
         onSuccess: (updated, { cloudId: forCloud }) =>
-            patchList(forCloud, list => list.map(app => (app.id === updated.id ? updated : app))),
+            patchList(forCloud, list =>
+                list.map(app =>
+                    app.id === updated.id
+                        ? {
+                              addedByName: app.addedByName,
+                              addedInPlace: app.addedInPlace,
+                              createdAt: app.createdAt,
+                              ...updated,
+                          }
+                        : app
+                )
+            ),
     });
     const remove = useMutation({
         mutationFn: ({ id }: { cloudId: string; id: string }) => cloud.removeMiniApp(id),

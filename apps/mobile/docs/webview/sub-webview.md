@@ -352,15 +352,18 @@ says: the allowlist and the review are the gate, not where the link came from.
 
 ## A registered mini app's bar, and the loading and failure screens
 
-When `OpenSubWebView` carries `miniApp` (`name` up to 100 characters, an optional https `icon`, `mine`),
+When `OpenSubWebView` carries `miniApp` (`name` up to 100 characters, an optional https `icon`, `mine`, `detail`, `favorite`),
 the screen draws `SubWebViewRunBar` whatever the page's `display`: back, the icon or the name's first
-letter, the name, a menu when `mine`, and close. The name is the web's; the host, the document title and
+letter, the name, a menu when there is anything to offer in it, and close. The name is the web's; the host, the document title and
 `SetSubWebViewTitle` do not reach this bar, and the page's context says `titled`. A malformed `miniApp`
 is refused as `INVALID`. Back follows `decideSubWebViewBack`, as Android's button does, and close goes
 through the page's guard.
 
-The menu (`SubWebViewMoreSheet`) offers edit and delete. Either closes the view as `user` with `action`
-in `OnSubWebViewClosed`, past the close guard; delete asks first. The web does the editing and deleting.
+The menu (`SubWebViewMoreSheet`) offers the details when `detail`, adding to or removing from favorites when
+`favorite` is there at all (its value is how it stands), and edit and delete when `mine`. Details, edit and
+delete close the view as `user` with `action` in `OnSubWebViewClosed`, past the close guard; delete asks first.
+The favorite only turns in the menu: `SubWebViewService.setFavorite` keeps it, and whatever closes the view
+carries it as `favorite` when it differs from the one the view opened with. The web does all of the work.
 
 `SubWebViewLoadCover` covers every sub WebView, with or without `miniApp`. It says the page is loading
 until the first load ends, and does not come back for a navigation inside the page. It says the load

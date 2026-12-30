@@ -7,6 +7,7 @@ let mockClosePresses: Array<() => void> = [];
 let mockRequestClose: (() => void) | undefined;
 let mockWebViewProps: Record<string, any> | undefined;
 const mockClose = jest.fn();
+const mockSetFavorite = jest.fn();
 const mockViewStyles: unknown[] = [];
 let mockExposeHandle = false;
 const mockRequestCloseHandle = jest.fn();
@@ -71,7 +72,10 @@ jest.mock('../../hooks', () => ({ useResolvedTheme: () => ({ isDark: false, back
 jest.mock('../../utils', () => ({ t: (key: string) => key }));
 jest.mock('../../services', () => ({
     DEFAULT_SUB_WEBVIEW_MANIFEST: { permissions: new Set(), display: 'clean', orientation: 'any' },
-    subWebViewService: { close: (...args: unknown[]) => mockClose(...args) },
+    subWebViewService: {
+        close: (...args: unknown[]) => mockClose(...args),
+        setFavorite: (...args: unknown[]) => mockSetFavorite(...args),
+    },
     subWebViewManifestStore: { get: (origin: string) => mockManifestGet(origin) },
 }));
 jest.mock('../../subWebView', () => {
@@ -416,6 +420,22 @@ describe('SubWebViewScreen', () => {
             await openMiniApp({ name: 'Lunch' });
 
             expect(mockPresses['webview.subMore']).toBeUndefined();
+        });
+
+        it('offers the details and the favorite, but no edit, on one someone else registered', async () => {
+            const view = await openMiniApp({ name: 'Lunch', detail: true, favorite: false });
+            act(() => mockPresses['webview.subMore']());
+
+            expect(view.container.textContent).not.toContain('webview.subMine');
+            expect(view.container.textContent).not.toContain('webview.subEdit');
+
+            act(() => mockPresses['webview.subFavoriteAdd']());
+            expect(mockSetFavorite).toHaveBeenCalledWith('view-1', true);
+            expect(view.container.textContent).toContain('webview.subFavoriteRemove');
+            expect(mockClose).not.toHaveBeenCalled();
+
+            act(() => mockPresses['webview.subDetail']());
+            expect(mockClose).toHaveBeenCalledWith('view-1', 'user', undefined, 'detail');
         });
 
         it('closes with the edit choice', async () => {

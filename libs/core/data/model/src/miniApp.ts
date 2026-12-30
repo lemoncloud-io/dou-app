@@ -7,6 +7,9 @@ export interface DomainMiniApp {
     enabled: boolean;
     status: DomainMiniAppStatus;
     addedBy?: string;
+    addedByName?: string;
+    addedInPlace?: string;
+    createdAt?: number;
     uploadId?: string;
     coverUploadId?: string;
     summary?: string;
@@ -22,5 +25,7 @@ export interface MiniAppInput {
     summary?: string;
     description?: string;
 }
+
+export type MiniAppFavoriteMode = 'add' | 'remove';
 
 export type MiniAppPatch = Partial<MiniAppInput>;
