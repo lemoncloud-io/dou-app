@@ -1,6 +1,7 @@
 # ADR-0229: Statistics are turned on by a policy the web app ships
 
 > Status: Accepted · Decided: 2026-10-26
+> · Amended by [ADR-0483](./0483-a-log-entry-names-the-app-it-came-from.md): DoU Studio is collected too
 > · Scope: `apps/web/src/app/runtime/telemetry/policy.ts` · `apps/web/src/app/runtime/telemetry/telemetryRuntime.ts`
 > · Amends: [ADR-0222](./0222-performance-traces-also-go-to-the-log-pipeline-beside-firebase.md), on
 > where the sampling policy comes from until the server serves one

@@ -34,11 +34,20 @@ The server has no policy route yet, so the app serves its own (`BUILT_IN_TELEMET
 | ------------------------ | --------------------------- |
 | iOS and Android apps     | `host: app`, the platform   |
 | the web in a browser tab | `host: browser`             |
-| the desktop app          | no rule — nothing collected |
+| DoU Studio               | `app: studio`               |
+| any other desktop shell  | no rule — nothing collected |
 
 Every mobile app this web runs in has a statistics share in its native queue (it arrived in 0.29.2,
-below the app version floor), so the rules carry no version bound. The desktop app runs the web as
-`host: app` with `platform: web`, so the two platform rules leave it out.
+below the app version floor), so the rules carry no version bound. A desktop shell runs the web as
+`host: app` with `platform: desktop`, so the two platform rules leave it out; Studio is let in by its
+`app`, at any version. The Electron app, `desktop-web` and the CLI have no rule: they do not run this
+web, so a rule here would match nothing. The policy keeps `version: 1`, so `pv` on the phone apps' and
+the browser's statistics does not change. A Studio that stored the policy before the rule existed
+starts collecting on its second run after the web deploy.
+
+Studio's queue has no separate statistics share: logs and statistics are one list of 2,000 entries or 2 MiB,
+oldest dropped first, and it counts no drops. A Studio that cannot upload for long can lose older logs to
+newer statistics.
 
 | Records                                                                                                             | Rate       |
 | ------------------------------------------------------------------------------------------------------------------- | ---------- |
@@ -109,16 +118,32 @@ no template — never the path itself, which would split the axis into one group
 
 ## The log context
 
-`readLogContext` adds six fields for statistics, and every log entry carries them too:
+`readLogContext` adds seven fields for statistics, and every log entry carries them too:
 
-| Field           | Value                                                                    |
-| --------------- | ------------------------------------------------------------------------ |
-| `sessionId`     | the usage session's id                                                   |
-| `platform`      | the injected `ios` / `android` inside the app, `web` in a standalone tab |
-| `host`          | `app` inside the app, `browser` standalone                               |
-| `network`       | the browser's `effectiveType`, where there is one (not on WebKit)        |
-| `locale`        | the document language, or the browser's                                  |
-| `routeTemplate` | as above                                                                 |
+| Field           | Value                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| `sessionId`     | the usage session's id                                                                                   |
+| `app`           | which DoU app this is — see below                                                                        |
+| `platform`      | the injected `ios` / `android` in the phone app, `desktop` in a desktop shell, `web` in a standalone tab |
+| `host`          | `app` inside the app, `browser` standalone                                                               |
+| `network`       | the browser's `effectiveType`, where there is one (not on WebKit)                                        |
+| `locale`        | the document language, or the browser's                                                                  |
+| `routeTemplate` | as above                                                                                                 |
+
+`app` tells the products that run this web apart (`src/app/runtime/logging/logApp.ts`):
+
+| `app`           | When                                                                          |
+| --------------- | ----------------------------------------------------------------------------- |
+| `web`           | no shell: no bridge on the page                                               |
+| `mobile`        | the shell injected `CHATIC_APP_PLATFORM` `ios` or `android`                   |
+| `studio`        | `CHATIC_APP_APPLICATION` is `chatic-desktop-tauri`                            |
+| `desktop`       | `CHATIC_APP_APPLICATION` is `chatic-desktop`                                  |
+| `unknown-shell` | any other shell — never `web`, which would mix its entries into the browser's |
+
+A shell is there when the page has its bridge, even if it declares that the page keeps its own logs (`host` is
+then `browser`). `desktop` is recognised for the day the Electron app loads this web; today it loads `desktop-web`,
+so nothing sends it. A shell that injects neither a phone platform, `desktop`, nor a known application keeps `platform: web`.
+`os` is still the injected `CHATIC_APP_PLATFORM` as it is.
 
 ## Upload
 
@@ -141,6 +166,10 @@ statistics fields, and the forwarder never folds a statistic into a "+N identica
 
 ## Things to know when reading the data
 
+- **Entries uploaded before `app` existed have none**, and Studio's say `platform: web`. From the web deploy that
+  added it, Studio's say `platform: desktop`, so a chart by platform moves them from one line to the other. An
+  entry still waiting in a shell's queue at that deploy gets its `app` and keeps its old `platform`, so a few say
+  `studio` and `web`.
 - **`seq` orders entries within one runtime of a run.** The web and the app's native side each count
   from 1 under the same run id, and a WebView reload restarts the web's count. Order across runtimes
   by `timestamp`.

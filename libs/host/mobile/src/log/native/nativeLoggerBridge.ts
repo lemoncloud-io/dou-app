@@ -28,6 +28,7 @@ export const attachNativeLoggerBridge = (nativeLogger: NativeLoggerModule | null
             timestamp: payload.timestamp ?? Date.now(),
             ...(payload.error !== undefined ? { error: payload.error } : {}),
             source: 'native',
+            app: 'mobile',
         });
     });
     nativeLogger.ready?.();

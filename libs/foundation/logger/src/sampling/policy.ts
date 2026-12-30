@@ -1,4 +1,4 @@
-import type { LogHost, LogPlatform, TelemetryKind } from '../core/types';
+import type { LogApp, LogHost, LogPlatform, TelemetryKind } from '../core/types';
 
 export type TelemetryStream = 'perf' | 'usage';
 
@@ -11,6 +11,7 @@ export const telemetryStreamOf = (kind: TelemetryKind): TelemetryStream => (kind
 export interface TelemetryPolicyMatch {
     stream?: TelemetryStream;
     tag?: string;
+    app?: LogApp;
     platform?: LogPlatform;
     host?: LogHost;
     appVersion?: string;
@@ -21,6 +22,7 @@ export interface TelemetryPolicyMatch {
 const MATCH_KEYS: readonly (keyof TelemetryPolicyMatch)[] = [
     'stream',
     'tag',
+    'app',
     'platform',
     'host',
     'appVersion',
@@ -129,6 +131,7 @@ export interface TelemetryRateQuery {
     tag: string;
     uid?: string;
     runId?: string;
+    app?: string;
     platform?: string;
     host?: string;
     appVersion?: string;

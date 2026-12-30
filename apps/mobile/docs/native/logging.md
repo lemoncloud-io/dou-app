@@ -22,7 +22,8 @@ shared log hub from `@chatic/logger`. The shell wires three listeners onto it, b
   because they are tenancy axes. It is also injected into the WebView, so native and web lines from one
   launch carry the same id. The context is attached first, so nothing logged before it would be
   unattributable. Tenancy fields stay empty on the native side, because only the web session knows them;
-  the server fills in what arrives. `sessionOwner` says which side holds the session this launch, and a
+  the server fills in what arrives. `app` is always `mobile`, also on the pure-native lines below, which
+  carry no other context. `sessionOwner` says which side holds the session this launch, and a
   source that throws leaves the field off rather than taking logging down.
 - **Pure-native lines** reach the hub through `nativeLoggerBridge.ts`, which subscribes to the
   `ChaticNativeLog` events and signals `ready()` only after subscribing, so the native cold-start queue

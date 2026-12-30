@@ -75,6 +75,18 @@ describe('useLogStoreHandler — 배출', () => {
         expect(res).toMatchObject({ type: 'OnFetchLogUploadQueue', success: true, data: { size: 1 } });
     });
 
+    it('answers each entry with the app it came from', async () => {
+        const { result } = renderHook(() => useLogStoreHandler());
+        queue.seed({ level: 'info', tag: 'TEST', message: 'a', timestamp: 1, app: 'mobile', platform: 'ios' });
+
+        const res = await result.current.handleFetchLogUploadQueue({
+            type: 'FetchLogUploadQueue',
+            data: {},
+        } as WebMessageData<'FetchLogUploadQueue'>);
+
+        expect(res.data?.logs).toEqual([expect.objectContaining({ app: 'mobile', platform: 'ios' })]);
+    });
+
     it('keeps the message and stack of an Error once the response is JSON', async () => {
         const { result } = renderHook(() => useLogStoreHandler());
         const error = new Error('socket closed');

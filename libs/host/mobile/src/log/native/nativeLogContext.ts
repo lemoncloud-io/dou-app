@@ -7,6 +7,7 @@ import type { LogContext } from '@chatic/logger';
 export const NATIVE_RUN_ID = createLogId();
 
 const DEVICE = {
+    app: 'mobile',
     platform: Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : undefined,
     host: 'app',
     os: Platform.OS.toLowerCase(),

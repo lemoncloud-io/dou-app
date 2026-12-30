@@ -16,6 +16,7 @@ export interface LogContext {
     osVersion?: string;
     model?: string;
     sessionId?: string;
+    app?: LogApp;
     platform?: LogPlatform;
     host?: LogHost;
     network?: string;
@@ -24,7 +25,19 @@ export interface LogContext {
     sessionOwner?: string;
 }
 
-export type LogPlatform = 'ios' | 'android' | 'web' | (string & {});
+export type LogApp =
+    | 'mobile'
+    | 'studio'
+    | 'desktop'
+    | 'web'
+    | 'desktop-web'
+    | 'cli'
+    | 'landing'
+    | 'admin'
+    | 'unknown-shell'
+    | (string & {});
+
+export type LogPlatform = 'ios' | 'android' | 'web' | 'desktop' | (string & {});
 
 export type LogHost = 'app' | 'browser' | (string & {});
 

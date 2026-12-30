@@ -24,8 +24,9 @@ asserts the agreement because this package cannot import the logger.
       within the run, `httpStatus`,
       `errorCode`) are a statistic's numbers and dimensions, kept as numbers and objects end to end. Every one is
       optional: an app or web build older than these fields sends and accepts entries without them.
-    - `sessionId` is the usage session id and is shorter-lived than `runId`. `platform` is `ios`, `android` or
-      `web`; `host` is `app` (WebView or native) or `browser` (standalone web). `routeTemplate` is the route pattern
+    - `sessionId` is the usage session id and is shorter-lived than `runId`. `app` is the DoU app the
+      entry came from (`mobile`, `studio`, `desktop`, `web`, or `unknown-shell`). `platform` is `ios`, `android`,
+      `desktop` or `web`; `host` is `app` (WebView or native) or `browser` (standalone web). `routeTemplate` is the route pattern
       (`/channels/:id/room`), the screen axis statistics aggregate on. `sessionOwner` is `web` or `native`: which side
       holds the session this run.
 - **`FetchLogUploadQueue`** — a batch from the app's upload queue (since the old ring buffer was retired it is

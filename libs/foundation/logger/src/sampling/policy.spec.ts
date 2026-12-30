@@ -110,6 +110,19 @@ describe('resolveTelemetryRate', () => {
         expect(resolveTelemetryRate(base, { stream: 'perf', tag: 'perf.boot', platform: 'ios' }, NOW).rate).toBe(0.2);
     });
 
+    it('matches on the app an entry came from', () => {
+        const policy = parseTelemetryPolicy({
+            version: 1,
+            enabled: true,
+            rules: [{ match: { app: 'studio' }, rate: 1 }],
+        }) as TelemetryPolicy;
+        const query = { stream: 'usage' as const, tag: 'usage.screen_view' };
+
+        expect(resolveTelemetryRate(policy, { ...query, app: 'studio' }, NOW).rate).toBe(1);
+        expect(resolveTelemetryRate(policy, { ...query, app: 'web' }, NOW).rate).toBe(0);
+        expect(resolveTelemetryRate(policy, query, NOW).rate).toBe(0);
+    });
+
     it('falls through to the stream default, and to 0 when the stream has none', () => {
         expect(resolveTelemetryRate(base, { stream: 'usage', tag: 'usage.screen_view' }, NOW).rate).toBe(1);
         expect(resolveTelemetryRate({ version: 1, enabled: true }, { stream: 'usage', tag: 'usage.x' }, NOW).rate).toBe(

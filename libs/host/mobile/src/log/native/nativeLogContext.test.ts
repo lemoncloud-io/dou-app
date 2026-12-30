@@ -21,6 +21,10 @@ describe('readNativeLogContext', () => {
         expect(readNativeLogContext()).toMatchObject({ sessionOwner: 'native', platform: 'ios', host: 'app' });
     });
 
+    it('names the app the entry came from', () => {
+        expect(readNativeLogContext().app).toBe('mobile');
+    });
+
     it('leaves the field off when the source throws, rather than failing the entry', () => {
         setLogSessionOwnerSource(() => {
             throw new Error('mmkv');

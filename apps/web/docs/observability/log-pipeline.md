@@ -114,7 +114,9 @@ cannot remove a newer uploader's.
 It is an object literal, not a class, because it stores nothing: every call goes over the bridge. `peek`
 returning empty is indistinguishable from an unreachable store and does not need to be, since both mean
 nothing ships; nothing is released except by `ack`. Entries without an id cannot be released remotely (the app
-stamps one on every entry, so this is a guard). The reported size is the last round trip's, not a fresh one:
+stamps one on every entry, so this is a guard). An entry the shell answers without an
+`app` gets the one of the shell the page runs in: a phone app from before the field drops it when it answers a
+fetch, and that queue only ever holds its own app's entries. The reported size is the last round trip's, not a fresh one:
 both fetch and ack answer with the size, it is a display value only, and a bridge call for a number nothing
 decides on would cost a round trip.
 
